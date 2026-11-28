@@ -10,6 +10,9 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 13.1.2 (28.11.2026)
+- Pausenmenü Grafik: immer 5 Chips (lite/low/medium/high/ultra), setQualPause: aus LOWMEM heraus settings.lite='off' + setLite (sticky weg), applyQuality sofort, Hinweis + «Jetzt neu laden» (löscht swissSky-alive, damit kein Absturz-Merker). 'lite' → settings.lite='on'. qualPend hält die Auswahl bis zum Neuladen.
+
 ## Version 13.1.1 (27.11.2026)
 - Jahreszeit: startFlight nimmt mission.season, sonst cfg.season, sonst save.free.season (Aufträge/Missionen vorher immer Sommer). Menü: Chip setzt world.setSeason sofort (CTX.world), showMenu mit save.free.season statt Sommer.
 
