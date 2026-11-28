@@ -39,14 +39,14 @@ import {createLogbook,SPECIAL_LIV,logGet} from './logbook.js';
 import {createCamera} from './camera.js';
 import {createMenus} from './menus.js';
 import {setClockTime} from './realcity.js';
-import {LOWMEM,MOBILE,CRASHED} from './device.js';
+import {LOWMEM,MOBILE,CRASHED,setLite} from './device.js';
 import {taxiNet,holdFor,standsFor,planPushback,route} from './taxinet.js';
 import {UNITS,uTxt} from './units.js';
 import {initStream} from './stream.js';
 
 const _el={},$=id=>_el[id]&&_el[id].isConnected?_el[id]:(_el[id]=document.getElementById(id)),DEG=Math.PI/180;
 // gemeinsamer Zustand für die ausgelagerten Module (Getter liefern immer den aktuellen Wert, z. B. den laufenden Flug G)
-const CTX={get G(){return G;},get world(){return world;},get S(){return S;},get AP(){return AP;},get atc(){return atc;},get audio(){return audio;},get scene(){return scene;},get hud(){return hud;},get career(){return career;},get save(){return save;},get attr(){return attr;},get renderer(){return renderer;},get MISSIONS(){return MISSIONS;},buildComposer:(...a)=>buildComposer(...a),checkBadges:(...a)=>checkBadges(...a),ewIds:(...a)=>ewIds(...a),fmtH:(...a)=>fmtH(...a),hourName:(...a)=>hourName(...a),liveWeather:(...a)=>liveWeather(...a),myLivery:(...a)=>myLivery(...a),renderLog:(...a)=>renderLog(...a),showBrief:(...a)=>showBrief(...a),starsHtml:(...a)=>starsHtml(...a),totalStars:(...a)=>totalStars(...a),get cam(){return cam;},get drag(){return drag;},get lastDrag(){return lastDrag;},get SHOW(){return SHOW;},get wx(){return wx;},get clamp(){return clamp;},get state(){return state;},get env(){return env;},get pad(){return pad;},get K(){return K;},get T(){return T;},ZS,applyShake:(...a)=>applyShake(...a),rpClear:(...a)=>rpClear(...a),showroomOn:(...a)=>showroomOn(...a),get world(){return world;},$,DEG,esc:(...a)=>esc(...a),
+const CTX={get G(){return G;},get S(){return S;},get AP(){return AP;},get atc(){return atc;},get audio(){return audio;},get scene(){return scene;},get hud(){return hud;},get career(){return career;},get save(){return save;},get attr(){return attr;},get renderer(){return renderer;},get MISSIONS(){return MISSIONS;},buildComposer:(...a)=>buildComposer(...a),checkBadges:(...a)=>checkBadges(...a),ewIds:(...a)=>ewIds(...a),fmtH:(...a)=>fmtH(...a),hourName:(...a)=>hourName(...a),liveWeather:(...a)=>liveWeather(...a),myLivery:(...a)=>myLivery(...a),renderLog:(...a)=>renderLog(...a),showBrief:(...a)=>showBrief(...a),starsHtml:(...a)=>starsHtml(...a),totalStars:(...a)=>totalStars(...a),get cam(){return cam;},get drag(){return drag;},get lastDrag(){return lastDrag;},get SHOW(){return SHOW;},get wx(){return wx;},get clamp(){return clamp;},get state(){return state;},get env(){return env;},get pad(){return pad;},get K(){return K;},get T(){return T;},ZS,applyShake:(...a)=>applyShake(...a),rpClear:(...a)=>rpClear(...a),showroomOn:(...a)=>showroomOn(...a),get world(){return world;},$,DEG,esc:(...a)=>esc(...a),
   award:(...a)=>award(...a),fmtT:(...a)=>fmtT(...a),nearestAP:(...a)=>nearestAP(...a),persist:(...a)=>persist(...a),toast:(...a)=>toast(...a)};
 const {setupGate,noseDist,placeTug,startPushback,pushTick,planTaxi,buildTaxiDots,routeToRunway}=createGroundOps(CTX);
 const {buildCockpit,updateCockpit}=createCockpit(CTX);
@@ -942,6 +942,16 @@ const PADK={thrUp:'R2',thrDn:'L2',pUp:'L-Stick ↓',pDn:'L-Stick ↑',rL:'L-Stic
 function applyQuality(q){if(!QUAL[q])return;const was=save.settings.quality||'high';save.settings.quality=q;persist();
   Q.pr=prFor(q);Q.bloom=QUAL[q].bloom;perf.lvl=0;perf.hold=2;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Q.pr));buildComposer();resize();
   if(was!==q)$('pQualH').textContent='Auflösung und Effekte sofort umgestellt – Bäume, Schatten und Texturen ab dem nächsten Laden der Seite.';}
+// Grafik im Pausenmenü immer wählbar – auch aus dem Sparmodus heraus (der braucht für volle Texturen/Bäume einen Neustart der Seite)
+let qualPend=null;
+function setQualPause(v){qualPend=v;const st=save.settings;let msg='';
+  if(v==='lite'){st.lite='on';persist();applyQuality('low');msg=LOWMEM?'':'Sparmodus ab dem nächsten Laden der Seite (kleinere Texturen, weniger Objekte).';}
+  else{if(LOWMEM||st.lite==='on'){st.lite=LOWMEM?'off':'auto';setLite(st.lite);}persist();applyQuality(v);
+    if(LOWMEM)msg='Sparmodus aus – Auflösung sofort umgestellt, volle Texturen, Bäume und Schatten ab dem nächsten Laden der Seite.';}
+  if(msg)$('pQualH').innerHTML=esc(msg)+' <button class="chip" id="pReload">Jetzt neu laden (Flug endet)</button>';
+  else if(v==='lite')$('pQualH').textContent='';
+  const r=$('pReload');if(r)r.onclick=()=>{try{localStorage.removeItem('swissSky-alive');}catch(e){}location.reload();};
+  renderSettings();}
 function renderPause(){if(!G)return;const o=G.obj[G.oi];$('pEye').textContent='PAUSE · '+(G.lesson?'LEKTION':G.mission?(G.mission.contract?'AUFTRAG':'MISSION'):'FREIER FLUG');
   const s=Math.floor(G.t),tt=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
   $('pStat').innerHTML=`<b>${esc(G.lesson?G.lesson.name:G.mission?G.mission.name:'Freier Flug · '+G.P.name)}</b><span>Flugzeit ${tt}${G.obj.length?` · Ziel ${Math.min(G.oi+1,G.obj.length)} von ${G.obj.length}`:''}${G.wp?' · Eigenes Ziel: '+esc(G.wp.name||'Kartenpunkt'):''}</span>`;
@@ -949,7 +959,7 @@ function renderPause(){if(!G)return;const o=G.obj[G.oi];$('pEye').textContent='P
   $('pAssist').querySelectorAll('button').forEach(b=>b.onclick=()=>{G.F.assist=b.dataset.v==='1';save.settings.assist=G.F.assist;persist();renderPause();});
   const chips=(id,vals,cur,fn)=>{$(id).innerHTML=vals.map(([v,n])=>`<button class="chip ${cur===v?'sel':''}" data-v="${v}">${n}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{fn(b.dataset.v);renderPause();});};
   chips('pUnits',[['metric','Metrisch'],['aviation','Pilot (kt, ft)']],save.settings.units||'metric',v=>{save.settings.units=v;UNITS.mode=v;persist();});
-  chips('pQual',LOWMEM?[['low','Niedrig (Sparmodus)']]:[['low','Niedrig'],['medium','Mittel'],['high','Hoch'],['ultra','Ultra']],LOWMEM?'low':save.settings.quality||'high',v=>{if(!LOWMEM)applyQuality(v);});
+  chips('pQual',[['lite','Sparmodus'],['low','Niedrig'],['medium','Mittel'],['high','Hoch'],['ultra','Ultra']],qualPend||(LOWMEM?'lite':save.settings.quality||'high'),setQualPause);
   $('pVol').value=save.settings.vol??0.7;
   const k=save.settings.keys||{},gp=pad.connected,skip=gp?['photo','push']:[];
   $('pKeys').innerHTML=(gp?'<p class="hint">Controller</p>':'')+'<div class="kgrid">'+ACTS.filter(a=>!skip.includes(a[0])&&!(a[0]==='drop'&&!G.crates&&!G.P.amphib)&&!(a[0]==='push'&&!G.atGate)).map(([a,n,d])=>`<span>${n}</span><kbd>${gp?PADK[a]:keyName(k[a]||d)}</kbd>`).join('')+'</div>';}
