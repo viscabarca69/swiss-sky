@@ -10,6 +10,25 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 13.8 (02.12.2026) – Anflugplaner: Höhenprofil
+- Anlass: Luis «Routen schlecht abgestimmt bei Steigung/Sinkflug». Messung (tools/dev/anflug, 9504 Bahnen, 20 Plätze, 4 Flugzeuge, 8 Richtungen × 8/25/60 km × tief/mittel/hoch):
+  vorher 54 % mit Sprung am Start (zu hoch → Bahn beginnt bis 8 km tiefer, cr ≥ y0 aber TOD vor dem Start), 23 % unmöglich steil steigen (Gelände nur als laufendes Maximum, keine Vorausschau),
+  71 % Klippen beim Sinken (nach dem Grat, vor dem IF: Reserve 300 m vor dem IF gegen IF-Höhe mit 260 m).
+- approach.js fly(): Profil neu. Untergrenze lo = Gelände + Reserve (letzte 3 km vor IF auf 60 % auslaufend); Sinkpfad Dn zum IF mit gE = 3° oder, wenn y0 darüber, (y0−yIF)/sIF bis GDX
+  (Jet 0,085, Prop > 8 t 0,1, leicht 0,12); ys = max(min(y0+gc·s, cr, Dn), y0−GDX·s); Vorausschau rückwärts r = max(r−gc·ds, lo) (rechtzeitig steigen);
+  Steigphase nie runter, Sinkphase nie rauf; vorwärts höchstens GDX sinken; nie schneller als gc steigen (dann judge «zu nah am Gelände»). gc Jet 0,065 (> 150 t 0,05).
+  vex = Überhöhe am FAF (über IF ankommen ist gut, wenn man auf dem Endanflugkurs mit GDX herunterkommt), cdef = fehlende Steigleistung.
+- judge: score = 1e7 − L − 250·max(0, vex−40); Suche läuft weiter, bis sicher UND vex ≤ 40 (höchstens 150 ms nach der ersten sicheren, gesamt 350 ms).
+  Rückfälle (Zeitbudget 450 ms): (1) IF weiter hinaus auf die Pistenachse (mkIF, bis 3 Schritte à 1,2·vex/GDX), (2) Abbaukreise: Wegpunkt mit orb=n, dir, r
+  (Radius für Einflugtempo max(1,5·Vref, min(v, 2,1·Vref)) bei 25°), Orte neben IF, über dem Platz, auf der Route wo unter dem Kreis wenig Gelände; (3) bei !ok und cdef > 40 Steigkreise am Start.
+- fly(): Kreise am Wegpunkt (pts.orb=1), Schleife läuft auch, wenn der Kreis am letzten Wegpunkt vor J liegt. approachGuide: nächster Punkt erst knapp voraus suchen,
+  Index-Abstand kostet 2 m/Punkt (sonst sprang die Führung in die nächste Kreisrunde); Hinweise Sinkrate aus der Bahn, «steiler als 3°, Luftbremse (B)», Abbau-/Steigkreise, Überhöhe.
+  main.js: AP vor und in Kreisen höchstens 1,5·Vref; setAppr-Toast nennt Kreise/steilen Sinkflug, Warnung bei fehlender Steigleistung eigens.
+- Ergebnis (7128 Bahnen): Sprünge 0 (vorher 3807), zu steil steigen 0 (vorher 1697), grosse Plätze zu steil sinken 6,5 % (vorher 49 %), Überhöhe > 150 m dort 1 %.
+  Bergplätze: Überhöhe > 150 m noch in 22 % (v. a. 4000 m hoch 8 km vor Samedan/Meiringen/Ambri – Tal zu eng für Kreise) → Hinweis in der Führung. 219 «unsicher» statt 0:
+  vorher schien die Bahn nur dank unmöglichem Steigen sicher (tief gestartet vor Bergen). Rechenzeit grosse Plätze p90 28 ms, Berg p90 ~400 ms, max ~0,8 s (vorher 0,25 s).
+- Autopilot-Flüge (flytest.js): ZRH 14 aus 3500 m/15 km (4,3°) und 6500 m/12 km, GVA 22 aus 9000 m/40 km, Samedan – Abweichung meist < 15 m, ohne Neuberechnung.
+
 ## Version 13.7 (02.12.2026) – Fluggastbrücken Genf und Basel
 - airports3d: jetBridges(g,id,p,h,F,piv,fix,ll) → oneBridge() je Tür. Ohne piv wie Zürich (Rotunde 9 m vor der Fassade, F). Mit piv: Rotunde am gemessenen Drehpunkt, fix = Ansatz der Festbrücke an der Fassade (0 = Rotunde direkt am Gebäude), ll = WGS84 statt LV95. Zürich unverändert (Screenshot g340).
 - GVA_STANDS (22): A1–A5, A8–A10, F61 (Achse = OSM-Standlinie, Nase 13 m vor deren Ende, Drehpunkt = OSM aeroway=jet_bridge-Anfang + 2 m nach aussen), B31–B34/B41–B44 (Satelliten 30/40: Flugzeuge tangential im Gegenuhrzeigersinn, linke Seite zum Satelliten, Tür L1 4 m vor der Drehpunkt-Projektion; B41 10 m nach Westen wegen Rollweg «Inner»), C15–C19 (Aile Est, Fassade g = 1 910 499 in Richtung 136,4°, Nase 16 m davor, Brücken wie Zürich mit F). Kurs im Spiel aus zwei LV95-Punkten (Genf: LV95-Nord = 359,0°).

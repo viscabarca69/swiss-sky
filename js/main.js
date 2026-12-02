@@ -754,8 +754,9 @@ function apprAuto(x,z){if(!G||G.lesson)return false;const A=runwayAt(x,z,Math.ma
   setAppr(best);return true;}
 function setAppr(o){if(!G)return;G.apprOpt=o;G.appr=planApproach(G.F,G.P,o,S);G.apprT=G.t;G.wp=null;buildApprRibbon();if(G.ap)G.ap.nav=true;audio.click();
   const pl=G.appr,tod=pl.iTOD>=0?` · Sinkflug in ${(pl.pts[pl.iTOD].s/1000).toFixed(1)} km`:'';
-  if(pl.unsafe){const alt=approachOptions(o.A.icao).find(q=>q!==o&&q.safe);toast(`Achtung: Aus dieser Richtung gibt es keinen sicheren Anflug auf Piste ${pl.rwy} – das Gelände ist im Weg.${alt?' Besser Piste '+alt.rwy+' wählen.':''}`,6500);audio.warn&&audio.warn();return;}
-  toast(`Anflug Piste ${pl.rwy} ${pl.name}: ${(pl.L/1000).toFixed(1)} km${tod}${pl.ang?' · Zwischenanflug schräg durchs Tal':''} – folge der violetten Bahn`,4500);}
+  if(pl.unsafe){const alt=approachOptions(o.A.icao).find(q=>q!==o&&q.safe);toast(pl.cdef>40?`Achtung: Von hier aus steigt kein Flugzeug schnell genug über das Gelände vor Piste ${pl.rwy} – zuerst Höhe gewinnen (in einem Tal kreisen) und den Anflug dann neu wählen.`:`Achtung: Aus dieser Richtung gibt es keinen sicheren Anflug auf Piste ${pl.rwy} – das Gelände ist im Weg.${alt?' Besser Piste '+alt.rwy+' wählen.':''}`,6500);audio.warn&&audio.warn();return;}
+  const orb=pl.orbits?` · ${pl.orbits} ${pl.climbOrb?'Steigkreise':'Abbaukreise'}`:'',hi=pl.vex>120?` · Achtung: ${Math.round(pl.vex)} m zu hoch am Gleitpfad – stark sinken`:pl.gE>0.062?' · steiler Sinkflug, Luftbremse (B)':'';
+  toast(`Anflug Piste ${pl.rwy} ${pl.name}: ${(pl.L/1000).toFixed(1)} km${tod}${orb}${hi}${pl.ang?' · Zwischenanflug schräg durchs Tal':''} – folge der violetten Bahn`,4500);}
 function clearAppr(){if(!G||!G.appr)return;G.appr=null;G.apprG=null;if(G.apprRib){scene.remove(G.apprRib);G.apprRib.geometry.dispose();G.apprRib=null;}}
 // goldenes Band mit Pfeilen entlang der Flugbahn durch die Ringe; bereits durchflogene Abschnitte verschwinden (uOi)
 const PATH_U={uOi:{value:0}};
@@ -844,6 +845,7 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
   if(A.nav!==false&&G.appr)G.apprG=approachGuide(G.appr,F,P);
   if(A.nav!==false&&G.appr&&G.apprG){const g=G.apprG,pts=G.appr.pts;mode='ANFLUG';follow(pts,g.bi,pts.length-1);
     if(g.phase!=='route')cap=Math.min(cap,P.Vref*(g.phase==='final'?1.3:1.45));
+    else if(pts.slice(g.bi,g.bi+150).some(q=>q.orb))cap=Math.min(cap,P.Vref*1.5);// vor und in Abbau-/Steigkreisen langsam
     else if(G.appr.iTOD>=0&&g.bi>=G.appr.iTOD)cap=Math.min(cap,Math.max(P.Vref*1.6,apMaxSpd(F,P)*0.82));
     landing=g.phase==='final';if(landing&&agl<110){apOff('Autopilot AUS – jetzt von Hand landen');return;}}
   else if(A.nav!==false&&G.path&&G.obj&&G.obj[G.oi]&&!P.heli){const o=G.obj[G.oi],pts=G.path;
