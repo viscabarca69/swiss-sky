@@ -31,6 +31,10 @@ BOXES = {  # Süd, West, Nord, Ost
     'liechtenstein': (47.04, 9.47, 47.28, 9.64),
     'como': (45.75, 8.70, 46.10, 9.25),        # Como, Varese, Campione
 }
+try:  # «nobox» in jobs.txt: nur die Schweiz (schnell, ohne Overpass)
+    if 'nobox' in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jobs.txt')).read().split(): BOXES = {}
+except OSError:
+    pass
 BLK, Q = 2000, 0.25
 NB = int(2 * HALF // BLK) + 1
 out = sys.argv[1] if len(sys.argv) > 1 else 'out'
