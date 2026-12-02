@@ -168,6 +168,12 @@ export function createHUD(){
     for(const A of AIR){c.strokeStyle='#fff';c.lineWidth=(A.small?3:5)*Math.min(2,Math.sqrt(z));c.beginPath();c.moveTo(X(A.x-A.sin*A.len/2),Y(A.z+A.cos*A.len/2));c.lineTo(X(A.x+A.sin*A.len/2),Y(A.z-A.cos*A.len/2));c.stroke();
       if(seen[A.icao])continue;seen[A.icao]=1;if(!apLbl[A.icao])continue;const rw=AIR.filter(a=>a.icao===A.icao).map(a=>a.rwyA+'/'+a.rwyB).join(' · ');
       const fs2=Math.max(1,S/((cv.clientWidth)||S));c.fillStyle='rgba(0,0,0,.55)';c.font=`800 ${Math.round(14*fs2)}px Inter`;c.fillText(`${A.name} ${A.icao}`,X(A.x)+17*fs2,Y(A.z)-9*fs2);c.fillStyle='#29d4ff';c.fillText(`${A.name} ${A.icao}`,X(A.x)+16*fs2,Y(A.z)-10*fs2);if(2*hw<120000){c.font=`600 ${Math.round(11*fs2)}px Inter`;c.fillText(uTxt(`${rw} · ${A.elev} m`),X(A.x)+16*fs2,Y(A.z)+5*fs2);}}
+    // VOR-Stationen: blaues Sechseck mit Kennung und Frequenz
+    for(const V of EXTRA.vors||[]){const x=X(V.x),y=Y(V.z);if(x<-20||y<-20||x>S+20||y>Hc+20)continue;const r=7*fs;c.strokeStyle='#5fd0ff';c.lineWidth=2*fs;c.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}c.closePath();c.stroke();
+      c.fillStyle='#5fd0ff';c.beginPath();c.arc(x,y,1.8*fs,0,7);c.fill();if(Wkm<260){c.font=F(800,11);c.textAlign='left';const t=Wkm<90?`${V.id} ${V.f}`:V.id;c.fillStyle='rgba(0,0,0,.6)';c.fillText(t,x+10*fs,y+4*fs);c.fillStyle='#9fe3ff';c.fillText(t,x+9*fs,y+3*fs);}}
+    // Flugplan: gestrichelte Linie über alle Punkte, nummeriert
+    if(d.plan&&d.plan.length>1){c.setLineDash([10,7]);c.strokeStyle='#22e0ff';c.lineWidth=3;c.beginPath();d.plan.forEach((p,i)=>i?c.lineTo(X(p.x),Y(p.z)):c.moveTo(X(p.x),Y(p.z)));c.stroke();c.setLineDash([]);
+      d.plan.forEach((p,i)=>{if(!i)return;c.fillStyle='#22e0ff';c.strokeStyle='#04202a';c.lineWidth=2;c.beginPath();c.arc(X(p.x),Y(p.z),8,0,7);c.fill();c.stroke();c.fillStyle='#04202a';c.font='800 10px Inter';c.textAlign='center';c.fillText(String(i+1),X(p.x),Y(p.z)+3.5);c.textAlign='left';});}
     for(const g of EXTRA.gold||[]){c.fillStyle='#ffd23a';c.strokeStyle='#5a3d00';c.lineWidth=1.5;c.beginPath();for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2,rr=i%2?4:9;c.lineTo(X(g.x)+Math.cos(a)*rr,Y(g.z)+Math.sin(a)*rr);}c.closePath();c.fill();c.stroke();}
     for(const t of EXTRA.traffic||[]){c.fillStyle='#7fe0ff';c.beginPath();c.arc(X(t.x),Y(t.z),4,0,7);c.fill();}
     if(trail.length>1){c.strokeStyle='#ff4fd8';c.lineWidth=2.5;c.beginPath();trail.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.stroke();}

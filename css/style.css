@@ -413,3 +413,5 @@ body.touchui #ctxBtn kbd{display:none}
 .ckl .cki.act{cursor:pointer}.ckl .cki.act:hover{background:rgba(255,255,255,.08)}
 .ckl .ckf{opacity:.55;font-size:11px;margin:6px 4px 0}
 @media (max-height:700px){.ckl{top:200px;width:240px;font-size:12px}}
+
+.mapbar #mapPlan.on{background:#22c8ef;color:#04202a}
