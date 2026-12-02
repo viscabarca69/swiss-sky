@@ -3,10 +3,28 @@ import * as THREE from 'three';
 import {inOrtho,lv95ToXZ} from './ortho.js';
 // [Typ, E, N, Kurs, Abstand Flugzeugmitte–Dockfassade in Kursrichtung (0 = Aussenposition ohne Brücke)]
 const ZRH_STANDS=[["l380",2683861.8,1257401.9,156,0],["l350",2683939.9,1257401.9,186,56.75],["l340",2684013.2,1257399.4,186,60.75],["l747",2684096.2,1257394.5,186,63.25],["l350",2684164.6,1257389.6,186,64.5],["l330",2684242.7,1257382.3,186,64.5],["l350",2684313.5,1257375.0,186,63.75],["l340",2684384.3,1257372.6,186,67.25],["l340",2683981.4,1257250.5,6,57.0],["l330",2684052.2,1257243.2,6,57.75],["l350",2684123.0,1257238.3,6,56.25],["l330",2684198.7,1257231.0,6,56.5],["l350",2684269.5,1257223.6,6,57.5],["l747",2684352.5,1257216.3,6,57.5],["l330",2684425.8,1257216.3,6,0],["l320",2684336.6,1256292.0,184.5,0],["l32n",2684377.6,1256285.5,184.5,46.25],["l320",2684419.9,1256279.0,184.5,56.5],["l32n",2684518.9,1256272.5,184.5,59.25],["l320",2684559.9,1256262.7,184.5,52.75],["l32n",2684296.2,1256458.0,4.5,35.75],["l320",2684337.2,1256458.0,4.5,32.25],["l32n",2684377.6,1256448.2,4.5,38.25],["l320",2684418.6,1256441.7,4.5,40.75],["l32n",2684459.0,1256454.8,4.5,24.25],["l320",2684518.9,1256435.2,4.5,38.25],["l330",2684462.2,1256103.2,4.5,66.25]];
+// Genf (LSGG): Kontakt-Gates A1–A10, F61 (Hauptterminal), B31–B44 (Satelliten 30/40), C15–C19 (Aile Est). [Typ, E, N, Kurs, F, Drehpunkte]
+// Achsen aus den OSM-Standlinien, Brücken-Drehpunkte aus OSM (aeroway=jet_bridge) bzw. bei der Aile Est wie Zürich (F); geprüft am SWISSIMAGE 2026
+const GVA_STANDS=[["l32n",2497037.2,1120634.8,150.3,0.0,[[2497078.5,1120622.6]]],["l320",2497069.5,1120665.0,136.2,0.0,[[2497112.7,1120654.8]]],["l320",2497104.5,1120698.6,135.7,0.0,[[2497153.0,1120692.9]]],["l32n",2497137.1,1120724.7,135.8,0.0,[[2497170.7,1120709.9]]],["l32n",2497164.3,1120756.5,135.7,0.0,[[2497201.9,1120739.5]]],["l320",2497195.5,1120784.0,135.5,0.0,[[2497238.5,1120774.3]]],["l32n",2497244.2,1120828.7,136.0,0.0,[[2497282.3,1120828.1]]],["l32n",2497272.4,1120859.0,135.6,0.0,[[2497308.4,1120853.0]]],["l32n",2497303.2,1120887.1,135.7,0.0,[[2497341.6,1120884.6]]],["l32n",2497179.1,1120904.8,0.5,0.0,[[2497145.2,1120915.5]]],["l320",2497118.0,1120855.8,90.6,0.0,[[2497132.2,1120888.8]]],["l32n",2497070.1,1120912.7,180.7,0.0,[[2497105.8,1120901.8]]],["l32n",2497133.6,1120962.6,270.7,0.0,[[2497122.8,1120929.4]]],["l32n",2497305.7,1121029.5,0.8,0.0,[[2497281.1,1121040.1]]],["l32n",2497257.0,1120983.3,89.9,0.0,[[2497267.4,1121016.7]]],["l320",2497205.7,1121044.3,180.3,0.0,[[2497240.6,1121030.2]]],["l32n",2497264.3,1121091.1,270.3,0.0,[[2497253.7,1121056.9]]],["l330",2497474.2,1121081.8,135.8,47.83,0],["l32n",2497542.9,1121129.2,135.8,34.8,0],["l350",2497589.0,1121198.1,135.8,52.9,0],["l320",2497654.0,1121239.7,135.8,38.26,0],["l340",2497707.2,1121303.7,135.8,47.85,0]];
+// Basel-Mulhouse (LFSB, Frankreich – kein SWISSIMAGE): die 6 Brücken der Y-Jetée = Ausbuchtungen im OSM-Terminal (Festbrücke + Rotunde).
+// [Typ, lat, lon, Kurs, 0, Rotunden [[lat,lon]], Festbrücken-Ansatz an der Fassade [[lat,lon]]] – Kontrolle am IGN-Luftbild
+const BSL_STANDS=[["l32n",47.5988551,7.5276558,65.3,0,[[47.5991265,7.527901]],[[47.5991983,7.5280606]]],["l320",47.5987018,7.5281542,65.3,0,[[47.5989868,7.5282398]],[[47.5990632,7.5283662]]],["l32n",47.5984093,7.5284875,65.3,0,[[47.5986808,7.5285318]],[[47.5987301,7.5287845]]],["l32n",47.5980467,7.528689,65.3,0,[[47.5983101,7.5287373]],[[47.5983028,7.5289367]]],["l32n",47.5994842,7.5293496,155.8,0,[[47.5994399,7.5296566]],[[47.5992015,7.5298091]]],["l320",47.5984206,7.5301136,6.6,0,[[47.5987066,7.530154]],[[47.5989585,7.5299949]]]];
+// Terminals aus OpenStreetMap, wo swisstopo-Gebäude fehlen: Genf «Aile Est» (2021), Basel-Mulhouse. {ICAO:[[Höhe m,[lat,lon,…]]]}
+const OSM_HALLS={"LSGG":[[19,[46.2319955,6.1084638,46.2318804,6.1086053,46.2318224,6.1086839,46.2319136,6.1088218,46.2317871,6.1090087,46.2319574,6.1092605,46.2319914,6.1093058,46.232087,6.1091797,46.2321068,6.1091536,46.2321612,6.1090639,46.232814,6.1100577,46.2351038,6.1134833,46.2352629,6.113257,46.2329202,6.1098158,46.2324305,6.1090965]]],"LFSB":[[13,[47.5996009,7.5311545,47.6002393,7.5307111,47.600231,7.530685,47.6002215,7.5306917,47.6001777,7.5305525,47.600123,7.5305902,47.6001066,7.530538,47.6002672,7.5304271,47.6002836,7.5304794,47.6002306,7.5305159,47.6002826,7.5306811,47.6003009,7.5306683,47.6004212,7.5310496,47.6003595,7.5310923,47.6004485,7.5313746,47.600514,7.5315825,47.6003263,7.5317127,47.6002868,7.5317401,47.6002473,7.5317675,47.6000095,7.5319324,47.5999699,7.5319598,47.5999304,7.5319872,47.5997774,7.5320933,47.5996283,7.5321968,47.5995901,7.5322232,47.5995519,7.5322497,47.599312,7.5324161,47.599291,7.5324306,47.5992735,7.5324428,47.599235,7.5324694,47.5990566,7.5325932,47.5989911,7.5323852,47.5989777,7.5323427,47.5989021,7.532103,47.5988219,7.5321586,47.5987564,7.5319507,47.5986687,7.5320114,47.5986922,7.5320859,47.5984209,7.532274,47.5984436,7.5323459,47.5981562,7.5325207,47.5981472,7.5324638,47.5978669,7.5326582,47.597791,7.5324175,47.5983447,7.5320335,47.5983527,7.5320588,47.5986243,7.5318705,47.5986315,7.5318933,47.5987191,7.5318326,47.5987021,7.5317787,47.5987107,7.5317728,47.5986577,7.5316048,47.5986008,7.5316443,47.598584,7.5315912,47.5987452,7.5314795,47.598762,7.5315326,47.5987094,7.531569,47.5987623,7.531737,47.5987823,7.5317231,47.5993825,7.5313062,47.599374,7.5312793,47.5993291,7.5313105,47.5992886,7.5311814,47.5992077,7.5312374,47.5991632,7.531097,47.5992445,7.5310404,47.5992408,7.5310287,47.5991111,7.5310635,47.5991016,7.5310326,47.5991843,7.5309758,47.5991826,7.5309718,47.5991807,7.5309565,47.599183,7.5309413,47.599189,7.5309285,47.5991978,7.5309202,47.5992061,7.5309179,47.5991405,7.5307083,47.5991794,7.5306815,47.5991741,7.5306648,47.5991729,7.5306459,47.5989748,7.5300367,47.5987525,7.5301924,47.5987779,7.5302719,47.5987425,7.5302967,47.5986667,7.5300588,47.5987021,7.530034,47.5987268,7.5301115,47.5989492,7.5299557,47.5988714,7.5296965,47.5988123,7.5295157,47.5985356,7.5292319,47.5978458,7.5291466,47.5977503,7.5292126,47.597325,7.5291597,47.5977449,7.5288682,47.5980438,7.528905,47.5980429,7.5289208,47.5982871,7.5289508,47.5982886,7.5289241,47.5982974,7.5287664,47.5982217,7.528757,47.5982247,7.528702,47.5983297,7.5287149,47.5983267,7.52877,47.5983226,7.5287695,47.5983138,7.5289272,47.5985193,7.5289525,47.5985801,7.5289107,47.5985731,7.5288886,47.5986993,7.5288014,47.5986322,7.5285876,47.5985768,7.5286258,47.5985609,7.528575,47.59872,7.5284651,47.598736,7.5285159,47.5986829,7.5285526,47.5987501,7.5287664,47.5988795,7.528677,47.5988859,7.5286974,47.598946,7.5286563,47.5990646,7.528403,47.5989762,7.5283119,47.5989722,7.5283204,47.5989407,7.528288,47.5990032,7.5281545,47.5990347,7.528187,47.5989895,7.5282835,47.5990779,7.5283746,47.5990936,7.5283907,47.5992094,7.5281434,47.5991944,7.528128,47.5992036,7.5281084,47.5991151,7.5280172,47.5991102,7.5280278,47.5990804,7.5279972,47.5991425,7.5278645,47.5991723,7.5278951,47.599129,7.5279877,47.5992175,7.5280788,47.5992245,7.528086,47.5993957,7.5277204,47.5998145,7.5274292,47.5995722,7.5279466,47.5994752,7.5280135,47.5990815,7.5288541,47.599052,7.5293637,47.5991047,7.5295357,47.5991943,7.5298114,47.5994175,7.5296535,47.5994074,7.529622,47.5994452,7.5295953,47.5994721,7.5296788,47.5994703,7.52968,47.5994951,7.5297571,47.5994591,7.5297826,47.5994306,7.5296942,47.5992072,7.5298522,47.5994045,7.530482,47.5994126,7.5304983,47.5994185,7.5305169,47.599442,7.5305007,47.5994522,7.5305331,47.599558,7.5304591,47.5997278,7.5303405,47.5997399,7.5303787,47.5995854,7.5304869,47.5996177,7.5305197,47.5995846,7.5305428,47.5995132,7.5305927,47.5995168,7.5306063,47.5995166,7.5306218,47.5995124,7.5306361,47.5995049,7.5306469,47.5994951,7.5306526,47.5994894,7.5306522,47.5995248,7.5307651,47.5996312,7.5306912,47.5996967,7.5308978,47.5995896,7.5309721,47.5996302,7.5311017,47.5995925,7.5311278]],[6,[47.5991016,7.5310326,47.5989311,7.5310775,47.5989346,7.5311068,47.5991111,7.5310635]],[6,[47.597791,7.5324175,47.5978669,7.5326582,47.5978528,7.532668,47.5977769,7.5324272]],[7,[47.5991047,7.5295357,47.5992313,7.5294475,47.5995312,7.5303938,47.5994045,7.530482,47.5992072,7.5298522,47.5991943,7.5298114]],[7,[47.5988714,7.5296965,47.5987324,7.5297936,47.5990337,7.530743,47.5991729,7.5306459,47.5989748,7.5300367,47.5989492,7.5299557]]]};
+// Liegt (x,z) in einem OSM-Terminal oder näher als m daran? (Bäume und erfundene Häuser der Spielwelt meiden die Grundrisse)
+let HALLS_XZ=null;
+export function inOsmHall(x,z,m){m=m||0;
+  if(!HALLS_XZ){HALLS_XZ=[];for(const ic in OSM_HALLS)for(const [,ll] of OSM_HALLS[ic]){const P=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+    for(let i=0;i<ll.length;i+=2){const v=toXZ(ll[i],ll[i+1]);P.push(v);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);z0=Math.min(z0,v.z);z1=Math.max(z1,v.z);}HALLS_XZ.push({P,x0,x1,z0,z1});}}
+  for(const H of HALLS_XZ){if(x<H.x0-m||x>H.x1+m||z<H.z0-m||z>H.z1+m)continue;const P=H.P;let c=false;
+    for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)c=!c;
+      if(m){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(a.x+dx*t-x,a.z+dz*t-z)<m)return true;}}
+    if(c)return true;}
+  return false;}
 import {bakeStatic} from './bake.js';
 import {LOWMEM,TEXS} from './device.js';
 import {buildOsmTaxi} from './taxirender.js';
-import {toLocal,RIVERS} from './worldgen.js';
+import {toLocal,toXZ,RIVERS} from './worldgen.js';
 import {AIRPORTS,fromLocal} from './worldgen.js';
 import {mulberry} from './noise.js';
 import {makeGlow} from './env.js';
@@ -108,32 +126,39 @@ export function buildAirports(scene,S,addParked,inReal){
   const blk=(g,x,y,z,w,hh,d,ry,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mat);m.position.set(x,y+hh/2,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
   const frame=(id,p,h)=>{const C=AIRLINER[id],fw={x:Math.sin(h*SD),z:-Math.cos(h*SD)},lf={x:-Math.cos(h*SD),z:-Math.sin(h*SD)},gy=S.heightAt(p.x,p.z);
     return{C,gy,ry:-h*SD,at:(f,l,y)=>new THREE.Vector3(p.x+fw.x*f+lf.x*l,y,p.z+fw.z*f+lf.z*l)};};
-  function jetBridges(g,id,p,h,F){const {C,gy,ry,at}=frame(id,p,h),R=C.R,floorY=gy+PLANES[id].gearH-R*(C.sy||1)*0.42;
+  // eine Brücke: Festbrücke (Fassadenpunkt f0 -> Rotunde, mit Stützen), Rotunde, Teleskoptunnel zur Tür (df vor der Mitte, linke Seite)
+  function oneBridge(g,fr,R,floorY,ryF,rot,f0,df){const {gy,ry,at}=fr;
+    if(f0){const ux=rot.x-f0.x,uz=rot.z-f0.z,ul=Math.hypot(ux,uz)||1,ex=ux/ul,ez=uz/ul;
+      if(ul>3.5){const a=new THREE.Vector3(f0.x,ryF,f0.z),b=new THREE.Vector3(rot.x-ex*2.2,ryF,rot.z-ez*2.2);beam(g,a,b,3.0,3.0,bW);beam(g,a.clone().setY(ryF+0.95),b.clone().setY(ryF+0.95),3.08,1.25,bG);
+        for(let q=5;q<ul-1;q+=7)blk(g,rot.x-ex*q,gy,rot.z-ez*q,0.45,ryF-gy,0.45,ry,bS);}}
+    // Rotunde
+    {const c=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.6,ryF-gy,10),bS);c.position.set(rot.x,(ryF+gy)/2,rot.z);c.castShadow=true;g.add(c);
+     const r=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,3.3,18),bW);r.position.set(rot.x,ryF+1.65,rot.z);r.castShadow=true;r.receiveShadow=true;g.add(r);
+     const rr2=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,0.35,18),bS);rr2.position.set(rot.x,ryF+3.4,rot.z);g.add(rr2);}
+    // Tunnel: Richtung Rotunde -> Kabine
+    const cab=at(df,R+2.1,floorY-0.15),dir=cab.clone().sub(rot);dir.y=0;dir.normalize();
+    const t0=rot.clone().addScaledVector(dir,2.2),t1=cab.clone().addScaledVector(dir,-1.9);t0.y=ryF;t1.y=floorY-0.15;
+    const tm=t0.clone().lerp(t1,0.56),tm2=t0.clone().lerp(t1,0.5);
+    beam(g,t0,tm,3.4,3.25,bW);beam(g,t0.clone().setY(t0.y+0.95),tm.clone().setY(tm.y+0.95),3.48,1.3,bG);
+    beam(g,tm2,t1,3.05,2.95,bW);beam(g,tm2.clone().setY(tm2.y+0.85),t1.clone().setY(t1.y+0.85),3.13,1.2,bG);
+    // Fahrwerk (Hubsäulen + Drehgestell)
+    const dv=t0.clone().lerp(t1,0.74),px=-dir.z,pz=dir.x,yaw=Math.atan2(dir.x,dir.z);
+    for(const sd of [-1,1])blk(g,dv.x+px*sd*1.15,gy+0.9,dv.z+pz*sd*1.15,0.42,dv.y-gy-0.9,0.42,yaw,bS);
+    blk(g,dv.x,gy+0.15,dv.z,3.2,0.75,1.5,yaw,bD);blk(g,dv.x,dv.y-0.35,dv.z,3.2,0.35,0.6,yaw,bS);
+    // Kabine (quer zum Rumpf) + Faltenbalg
+    const n=at(0,-1,0).sub(at(0,0,0));const cy=Math.atan2(n.x,n.z);
+    blk(g,cab.x,cab.y,cab.z,3.5,3.3,3.4,cy,bW);blk(g,cab.x,cab.y+1.0,cab.z,3.58,1.3,2.6,cy,bG);
+    const cb=at(df,R+0.25,0);blk(g,cb.x,cab.y-0.05,cb.z,3.0,3.0,0.9,cy,bD);
+    const ws=at(df,R+3.9,0);blk(g,ws.x,cab.y+3.3,ws.z,1.6,0.28,0.5,cy,bS);}
+  // Brücken eines Standplatzes. Zürich: aus dem Fassadenabstand F (Rotunde 9 m vor der Fassade, seitlich versetzt).
+  // Genf/Basel: piv = gemessene Drehpunkte (Rotunden) je Tür, fix = Ansatz der Festbrücke an der Fassade (oder 0: Rotunde direkt am Gebäude);
+  // ll: Punkte in WGS84 statt LV95
+  function jetBridges(g,id,p,h,F,piv,fix,ll){const fr=frame(id,p,h),{C,gy,at}=fr,R=C.R,floorY=gy+PLANES[id].gearH-R*(C.sy||1)*0.42,ryF=Math.max(floorY+0.6,gy+3.2);
+    if(piv){const P=q=>{const v=ll?toXZ(q[0],q[1]):lv95ToXZ(q[0],q[1]);return new THREE.Vector3(v.x,ryF,v.z);};
+      piv.forEach((q,i)=>oneBridge(g,fr,R,floorY,ryF,P(q),fix&&fix[i]?P(fix[i]):null,C.L/2-C.doors[i]*C.L));return;}
     const nd=C.L>50?2:1;let lPrev=0;
     for(let i=0;i<nd;i++){const df=C.L/2-C.doors[i]*C.L,rf=F-9;let lr=R+4+0.55*(rf-df);if(i)lr=Math.max(lr+4,lPrev+9);lPrev=lr;
-      const ryF=Math.max(floorY+0.6,gy+3.2),rot=at(rf,lr,ryF),cab=at(df,R+2.1,floorY-0.15);
-      // Festbrücke + Stützen
-      const f0=at(F+1,lr,ryF),f1=at(rf+2.2,lr,ryF);beam(g,f0,f1,3.0,3.0,bW);beam(g,at(F+1,lr,ryF+0.95),at(rf+2.2,lr,ryF+0.95),3.08,1.25,bG);
-      for(let q=rf+5;q<F-1;q+=7){const c=at(q,lr,0);blk(g,c.x,gy,c.z,0.45,ryF-gy,0.45,ry,bS);}
-      // Rotunde
-      {const c=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.6,ryF-gy,10),bS);c.position.set(rot.x,(ryF+gy)/2,rot.z);c.castShadow=true;g.add(c);
-       const r=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,3.3,18),bW);r.position.set(rot.x,ryF+1.65,rot.z);r.castShadow=true;r.receiveShadow=true;g.add(r);
-       const rr2=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,0.35,18),bS);rr2.position.set(rot.x,ryF+3.4,rot.z);g.add(rr2);}
-      // Tunnel: Richtung Rotunde -> Kabine
-      const dir=cab.clone().sub(rot);dir.y=0;const dl=dir.length();dir.normalize();
-      const t0=rot.clone().addScaledVector(dir,2.2),t1=cab.clone().addScaledVector(dir,-1.9);t0.y=ryF;t1.y=floorY-0.15;
-      const tm=t0.clone().lerp(t1,0.56),tm2=t0.clone().lerp(t1,0.5);
-      beam(g,t0,tm,3.4,3.25,bW);beam(g,t0.clone().setY(t0.y+0.95),tm.clone().setY(tm.y+0.95),3.48,1.3,bG);
-      beam(g,tm2,t1,3.05,2.95,bW);beam(g,tm2.clone().setY(tm2.y+0.85),t1.clone().setY(t1.y+0.85),3.13,1.2,bG);
-      // Fahrwerk (Hubsäulen + Drehgestell)
-      const dv=t0.clone().lerp(t1,0.74),px=-dir.z,pz=dir.x,yaw=Math.atan2(dir.x,dir.z);
-      for(const sd of [-1,1])blk(g,dv.x+px*sd*1.15,gy+0.9,dv.z+pz*sd*1.15,0.42,dv.y-gy-0.9,0.42,yaw,bS);
-      blk(g,dv.x,gy+0.15,dv.z,3.2,0.75,1.5,yaw,bD);blk(g,dv.x,dv.y-0.35,dv.z,3.2,0.35,0.6,yaw,bS);
-      // Kabine (quer zum Rumpf) + Faltenbalg
-      const n=at(0,-1,0).sub(at(0,0,0));const cy=Math.atan2(n.x,n.z);
-      blk(g,cab.x,cab.y,cab.z,3.5,3.3,3.4,cy,bW);blk(g,cab.x,cab.y+1.0,cab.z,3.58,1.3,2.6,cy,bG);
-      const cb=at(df,R+0.25,0);blk(g,cb.x,cab.y-0.05,cb.z,3.0,3.0,0.9,cy,bD);
-      const ws=at(df,R+3.9,0);blk(g,ws.x,cab.y+3.3,ws.z,1.6,0.28,0.5,cy,bS);}}
+      oneBridge(g,fr,R,floorY,ryF,at(rf,lr,ryF),at(F+1,lr,ryF),df);}}
   // ---- Bodenfahrzeuge am Stand: Pushback-Schlepper, Förderband am vorderen Frachttor, Gepäckwagen, Catering/Tankwagen bei Grossraumjets
   function groundCrew(g,id,p,h,F,rq,si){const {C,gy,ry,at}=frame(id,p,h),R=C.R,L=C.L;
     const tug=at(L/2+5.5,0,0);blk(g,tug.x,gy+0.35,tug.z,2.5,1.05,5.2,ry,bY);const tc=at(L/2+7.0,0.5,0);blk(g,tc.x,gy+1.4,tc.z,1.4,1.0,1.4,ry,vGl);
@@ -152,6 +177,29 @@ export function buildAirports(scene,S,addParked,inReal){
     // Stromaggregat (GPU) unter der Nase
     const gp=at(L/2-3,-(R+1.5),0);blk(g,gp.x,gy,gp.z,1.6,1.3,2.4,ry,vW);
     }
+  // ---- Terminal aus einem OSM-Grundriss: Glasfassade (Module 8 × 4,2 m), Flachdach; Grundrisse je Flugplatz für clearOf
+  const hallF=facadeMat(1,1).mat,hallR=new THREE.MeshStandardMaterial({color:0xaeb2b5,roughness:0.85});nightMats.push(hallF);const HALLP={};
+  const inPoly=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)c=!c;}return c;};
+  const inHall=(ic,x,z,m)=>(HALLP[ic]||[]).some(P=>inPoly(P,x,z)||(m&&[[m,0],[-m,0],[0,m],[0,-m]].some(([dx,dz])=>inPoly(P,x+dx,z+dz))));
+  function osmHall(A,H,ll){const P=[];for(let i=0;i<ll.length;i+=2)P.push(toXZ(ll[i],ll[i+1]));(HALLP[A.icao]=HALLP[A.icao]||[]).push(P);
+    let y0=Infinity;for(const v of P)y0=Math.min(y0,S.heightAt(v.x,v.z));y0-=0.3;const y1=y0+H+0.3,n=P.length;
+    // Wände nach aussen zeigen lassen: an der längsten Kante prüfen, ob die Normale ins Innere zeigt
+    let li=0,lm=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],l=Math.hypot(b.x-a.x,b.z-a.z);if(l>lm){lm=l;li=i;}}
+    {const a=P[li],b=P[(li+1)%n],dx=(b.x-a.x)/lm,dz=(b.z-a.z)/lm;if(inPoly(P,(a.x+b.x)/2-dz*0.6,(a.z+b.z)/2+dx*0.6))P.reverse();}
+    const pos=[],uv=[],idx=[];let k=0,run=0;
+    for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],l=Math.hypot(b.x-a.x,b.z-a.z);if(l<0.05)continue;
+      pos.push(a.x,y0,a.z,b.x,y0,b.z,b.x,y1,b.z,a.x,y1,a.z);uv.push(run/8,0,(run+l)/8,0,(run+l)/8,(y1-y0)/4.2,run/8,(y1-y0)/4.2);run+=l;idx.push(k,k+1,k+2,k,k+2,k+3);k+=4;}
+    const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));wg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));wg.setIndex(idx);wg.computeVertexNormals();
+    const tri=THREE.ShapeUtils.triangulateShape(P.map(v=>new THREE.Vector2(v.x,v.z)),[]),rp=[],ri=[];for(const v of P)rp.push(v.x,y1,v.z);
+    for(const [a,b,c] of tri){const cr=(P[b].z-P[a].z)*(P[c].x-P[a].x)-(P[b].x-P[a].x)*(P[c].z-P[a].z);if(cr>=0)ri.push(a,b,c);else ri.push(a,c,b);}
+    const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));rg.setIndex(ri);rg.computeVertexNormals();
+    const g=grpOf(A);for(const [geo,mat] of [[wg,hallF],[rg,hallR]]){const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;g.add(m);}}
+  // Kontakt-Standplätze mit Brücken (Genf, Basel): abgestellte Flugzeuge, Brücken, Bodenfahrzeuge; gibt die Flugzeug-Mitten zurück
+  function gateStands(A,ST,ll){const out=[],rq=mulberry(A.len|0),G0=grpOf(A);let si=0;
+    for(const [id,a,b,h,F,piv,fix] of ST){const p=ll?toXZ(a,b):lv95ToXZ(a,b),occ=!LOWMEM||si%2===0;out.push(p);
+      if(addParked&&occ)addParked(id,A,0,0,0,0,{x:p.x,z:p.z,h});
+      jetBridges(G0,id,p,h,F,piv||null,fix||null,ll);if(occ)groundCrew(G0,id,p,h,F,rq,si);si++;}
+    return out;}
   // Rollwege, Vorfelder, Schilder und Rollweg-Lichter aus OpenStreetMap
   const OSM=buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats});out.osm=OSM;
   // grösstes OSM-Vorfeld als Anker für Terminal, Tower und Hallen: Seite, Längsposition, äusserer Rand
@@ -166,16 +214,16 @@ export function buildAirports(scene,S,addParked,inReal){
   const clearOf=(A,objs,sd)=>{if(!OSM.drawn[A.icao])return;wetFor(A);if(!OSM.drawn[A.icao])return;const ux=A.cos*sd,uz=A.sin*sd,bb=new THREE.Box3();
     for(const o of objs){o.updateMatrixWorld(true);bb.setFromObject(o);if(bb.isEmpty())continue;const x0=bb.min.x,x1=bb.max.x,z0=bb.min.z,z1=bb.max.z,sx=Math.max(4,(x1-x0)/6),sz=Math.max(4,(z1-z0)/6);
       // frei = kein Belag, kein See, kein Fluss; gesucht wird nach aussen, entlang der Piste und schräg
-      const hit=(ox,oz)=>{for(let x=x0;x<=x1+0.1;x+=sx)for(let z=z0;z<=z1+0.1;z+=sz){const px=x+ox,pz=z+oz;if(OSM.paved(A.icao,px,pz,3)||S.isLake(px,pz)||wet(px,pz))return true;}return false;};
+      const hit=(ox,oz)=>{for(let x=x0;x<=x1+0.1;x+=sx)for(let z=z0;z<=z1+0.1;z+=sz){const px=x+ox,pz=z+oz;if(OSM.paved(A.icao,px,pz,3)||S.isLake(px,pz)||wet(px,pz)||inHall(A.icao,px,pz,6))return true;}return false;};
       let dx=0,dz=0;if(hit(0,0)){let f=null;for(let r=10;r<=420&&!f;r+=10)for(const [a,b] of [[1,0],[0,1],[0,-1],[0.7,0.7],[0.7,-0.7],[-0.5,1],[-0.5,-1]]){const ox=ux*a*r+A.sin*b*r,oz=uz*a*r-A.cos*b*r;if(!hit(ox,oz)){f=[ox,oz];break;}}if(f){[dx,dz]=f;o.position.x+=dx;o.position.z+=dz;}}
       let mn=Infinity;for(const [x,z] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1],[(x0+x1)/2,(z0+z1)/2]])mn=Math.min(mn,S.heightAt(x+dx,z+dz));if(isFinite(mn)&&Math.abs(mn-A.elev)>0.3)o.position.y+=mn-A.elev-0.2;
       o.updateMatrixWorld(true);}};
   // abgestellte Flugzeuge auf echte OSM-Standplätze (Nase entlang der Zufahrt)
-  const parkOnStands=(A,max,bigOK)=>{const net=OSM.nets[A.icao];if(!net||!addParked||!OSM.drawn[A.icao])return 0;const {X,Z,adj,edges}=net,cand=[];
+  const parkOnStands=(A,max,bigOK,excl)=>{const net=OSM.nets[A.icao];if(!net||!addParked||!OSM.drawn[A.icao])return 0;const {X,Z,adj,edges}=net,cand=[];
     for(const st of net.stands){const n=st.n;if(n<0||adj[n].length!==1)continue;const e=edges[adj[n][0]],m=e.a===n?e.b:e.a,dl=Math.hypot(X[n]-X[m],Z[n]-Z[m])||1;
       let nn=1e9;for(const o of net.stands)if(o!==st)nn=Math.min(nn,Math.hypot(o.x-st.x,o.z-st.z));cand.push({x:X[n],z:Z[n],fx:(X[n]-X[m])/dl,fz:(Z[n]-Z[m])/dl,nn});}
     const pick=[],rr=mulberry(A.len|0);cand.sort((a,b)=>b.nn-a.nn);
-    for(const c of cand){if(pick.length>=max)break;if(pick.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<45))continue;pick.push(c);}
+    for(const c of cand){if(pick.length>=max)break;if(pick.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<45)||(excl&&excl.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<60)))continue;pick.push(c);}
     let k=0;for(const c of pick){const id=bigOK&&c.nn>=40?(rr()<0.5?'l320':'l32n'):c.nn>=20?(rr()<0.5?'foehn':'titlis'):(rr()<0.5?'alpina':'saentis');
       const Lh=id[0]==='l'?14:id==='foehn'||id==='titlis'?6:3,h=Math.atan2(c.fx,-c.fz)*180/Math.PI;const r=addParked(id,A,0,0,0,0,{x:c.x-c.fx*Lh,z:c.z-c.fz*Lh,h});if(r&&r.m)grpOf(A).add(r.m);k++;}
     return k;};
@@ -273,9 +321,10 @@ export function buildAirports(scene,S,addParked,inReal){
       const an=osmD?apronAnchor(A):null,s=an?an.s:A.side;// mit OSM: Gebäude hinter das echte Vorfeld
       const G0=grpOf(A),n0=G0.children.length,aC=an?an.al:-A.len*0.12,acA=an?s*(an.far-69):s*(A.w/2+tx+95),big=['LSZB','LSGS','LSME','LSZG','LSGG','LFSB','LSMP','LSZA'].includes(A.icao);
       if(!an){flat(A,aC,acA,150,440,regApron(A),0.05);flat(A,aC,s*(A.w/2+tx/2+8),tx-10,36,asph2,0.045);}
+      if(OSM_HALLS[A.icao])for(const [H,ll] of OSM_HALLS[A.icao])osmHall(A,H,ll);
       if(!realB){
-      // Terminal
-      {const tb=new THREE.Group(),TL=big?150:90,TH=big?12:9,TW=24,f1=facadeMat(TL/8,TH/4),f2=facadeMat(TW/8,TH/4);nightMats.push(f1.mat,f2.mat);
+      // Terminal (nicht, wo der echte Grundriss aus OSM steht)
+      if(!OSM_HALLS[A.icao]){const tb=new THREE.Group(),TL=big?150:90,TH=big?12:9,TW=24,f1=facadeMat(TL/8,TH/4),f2=facadeMat(TW/8,TH/4);nightMats.push(f1.mat,f2.mat);
         const b=new THREE.Mesh(new THREE.BoxGeometry(TW,TH,TL),[f1.mat,f1.mat,concrete,concrete,f2.mat,f2.mat]);b.position.y=TH/2;tb.add(b);
         const rf=new THREE.Mesh(new THREE.BoxGeometry(TW+8,0.9,TL+8),white);rf.position.y=TH+0.45;tb.add(rf);
         const can=new THREE.Mesh(new THREE.BoxGeometry(8,0.5,TL*0.5),white);can.position.set(s*(TW/2+4),5.2,0);tb.add(can);
@@ -314,7 +363,8 @@ export function buildAirports(scene,S,addParked,inReal){
       clearOf(A,G0.children.slice(n0),s);
       }
       // geparkte Flugzeuge: auf echten Standplätzen, sonst auf dem erfundenen Vorfeld
-      if(addParked&&!parkOnStands(A,LOWMEM?2:big?6:4,big)){let np=0;const P2=(id,al,ac)=>{if(LOWMEM&&np++>=2)return;const r=addParked(id,A,al,ac,parkRot(s));if(r&&r.m)G0.add(r.m);};
+      const ST=A.icao==='LSGG'?GVA_STANDS:A.icao==='LFSB'?BSL_STANDS:null,excl=ST?gateStands(A,ST,A.icao==='LFSB'):null;
+      if(addParked&&!parkOnStands(A,LOWMEM?2:big?6:4,big,excl)){let np=0;const P2=(id,al,ac)=>{if(LOWMEM&&np++>=2)return;const r=addParked(id,A,al,ac,parkRot(s));if(r&&r.m)G0.add(r.m);};
         if(big){P2('l320',aC-120,acA+s*30);P2('foehn',aC-20,acA+s*25);P2('titlis',aC+70,acA+s*20);}
         else{P2('foehn',aC-60,acA+s*25);P2('titlis',aC+30,acA+s*20);}
         P2('alpina',aC-200,acA+s*10);P2('saentis',aC-230,acA+s*10);}

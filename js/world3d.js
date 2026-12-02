@@ -7,6 +7,7 @@ import {loadRealCity,coverTest,buildRealCity} from './realcity.js';
 import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
 import {WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineForest,rwObstacle} from './worldgen.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
+import {inOsmHall} from './airports3d.js';
 
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const SF=makeSimplex(71),SV=makeSimplex(97);
@@ -327,7 +328,7 @@ ${ORTHO_GLSL_BODY}`)
   // ---------- Häuser ----------
   progress(0.62,'Städte und Dörfer werden gebaut');await tick();
   const rnd=mulberry(5);const houses=[],towers=[],churches=[];
-  function okSpot(x,z){if(S.isLake(x,z)||S.lakeId(x,z))return false;if(inOrtho(x,z,-200))return false;if(sample(SL,x,z)>0.32)return false;if(airportNear(x,z,200))return false;if(inReal(x,z))return false;if(rwObstacle(x-15,z-15,x+15,z+15,S.heightAt(x,z)+45))return false;return true;}// +45 m: auch Kirchtürme/Hochhäuser
+  function okSpot(x,z){if(S.isLake(x,z)||S.lakeId(x,z))return false;if(inOrtho(x,z,-200))return false;if(sample(SL,x,z)>0.32)return false;if(airportNear(x,z,200))return false;if(inReal(x,z)||inOsmHall(x,z,20))return false;if(rwObstacle(x-15,z-15,x+15,z+15,S.heightAt(x,z)+45))return false;return true;}// +45 m: auch Kirchtürme/Hochhäuser
   for(const Tn of TOWNS){
     const n=Math.round(Tn.r*Tn.r/(Tn.city?1500:2400)*Q.house*(Tn.name==='Zürich'?2.2:Tn.city?1.3:1));const ang=rnd()*Math.PI;
     for(let i=0;i<n;i++){const rr=Math.sqrt(rnd())*Tn.r*1.0,a=rnd()*Math.PI*2,x=Tn.x+Math.cos(a)*rr,z=Tn.z+Math.sin(a)*rr;
@@ -404,12 +405,12 @@ ${ORTHO_GLSL_BODY}`)
         if(!t){// offenes Land: Hochstamm-Obstgärten in Reihen, Einzelbäume auf Feldern, Gartenbäume in Dörfern
           if(dx*dx+dz*dz>RAD*RAD*0.55)continue;const hz=hash2(i*3-1,j*7+5);
           const orch=SV(x/480,z/480)>0.56&&SV(x/2600+7,z/2600)>-0.1,lone=hz<0.016,gard=hz<0.16;if(!orch&&!lone&&!gard)continue;
-          if(S.isLake(x,z)||airportNear(x,z,60)||rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+34))continue;const tw=sample(TW,x,z);if(gard&&!orch&&!lone&&(tw<0.06||tw>0.75))continue;if(tw>0.75)continue;
+          if(S.isLake(x,z)||airportNear(x,z,60)||rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+34)||inOsmHall(x,z,8))continue;const tw=sample(TW,x,z);if(gard&&!orch&&!lone&&(tw<0.06||tw>0.75))continue;if(tw>0.75)continue;
           const sl=sample(SL,x,z);if(sl>0.3)continue;const h=S.heightAt(x,z);if(h>1250)continue;if(out[1].length>=CAP*5)continue;
           if(orch){const ox=(i+0.5)*SP+(hv-0.5)*3,oz=(j+0.5)*SP+(hz-0.5)*3;out[1].push(ox,S.heightAt(ox,oz)-0.3,oz,0.55+hz*0.2,hv);}
           else out[1].push(x,h-0.3,z,lone?1.05+hz*20:0.6+hv*0.35,hv);
           continue;}
-        if(airportNear(x,z,30)||rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+34))continue;
+        if(airportNear(x,z,30)||rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+34)||inOsmHall(x,z,8))continue;
         const pc=t===2?0.85:t===1?0.35:t===11?0.93:t===12?0.5:0.08,kind=hv<pc?0:1;if(out[kind].length>=CAP*5)continue;
         out[kind].push(x,S.heightAt(x,z)-0.3,z,0.75+hash2(i-3,j+9)*0.75,hv);
       }

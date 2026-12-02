@@ -299,7 +299,7 @@ function startFlight(cfg){
     if(gateP){parkVis(gateP,false);gateP.gate=true;pos=gateP.m.position.clone();yaw=gateP.m.rotation.y;air=false;}}
   // andere Flugplätze: Start auf einem echten Standplatz (OSM), Nase in die Box
   let standS=null,standPB=null;if(!mission&&!lesson&&cfg.gate&&!gateP&&!P.heli&&AP[cfg.ap]){const A0=AP[cfg.ap],jet=P.cls==='jet',L=standsFor(A0.icao,jet);
-    if(L.length){const occ=s=>PARKED.some(q=>Math.hypot(q.m.position.x-s.x,q.m.position.z-s.z)<30),free=L.filter(s=>!occ(s)),pool=(free.length?free:L).map(s=>[s,Math.random()+(s.ap?0:1)]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
+    if(L.length){const occ=s=>PARKED.some(q=>Math.hypot(q.m.position.x-s.x,q.m.position.z-s.z)<(q.abs?45:30)),free=L.filter(s=>!occ(s)),pool=(free.length?free:L).map(s=>[s,Math.random()+(s.ap?0:1)]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
       const back=AIRLINER[planeId]?AIRLINER[planeId].L*0.32:2.5,net=taxiNet(A0.icao),h=jet?holdFor(net,A0,cfg.rev?-1:1):null;
       for(const s of pool.slice(0,12)){const x=s.x-s.fx*back,z=s.z-s.fz*back;let pb=null;
         if(jet&&h){try{pb=planPushback(net,x,z,[s.fx,s.fz],AIRLINER[planeId]?AIRLINER[planeId].L:30,h.n,{jet:true});}catch(e){pb=null;}if(!pb)continue;}
@@ -519,7 +519,7 @@ function step(dt){
   // nach der Landung: Weg zu einem freien Standplatz (OSM) – vom Stand zum Stand
   if(G.arrAP&&!G.arrDone&&F.onGround&&!G.push&&F.vel.length()<13&&!WF.runwayAt(F.pos.x,F.pos.z)&&(!G.arrTry||performance.now()-G.arrTry>4000)){G.arrTry=performance.now();
     const A=G.arrAP,net=taxiNet(A.icao),L=net?standsFor(A.icao,F.P.cls==='jet'):[];
-    if(L.length){const occ=s=>PARKED.some(q=>q.m.visible&&Math.hypot(q.m.position.x-s.x,q.m.position.z-s.z)<30),e=new THREE.Euler().setFromQuaternion(F.q,'YXZ');
+    if(L.length){const occ=s=>PARKED.some(q=>q.m.visible&&Math.hypot(q.m.position.x-s.x,q.m.position.z-s.z)<(q.abs?45:30)),e=new THREE.Euler().setFromQuaternion(F.q,'YXZ');
       const cand=L.filter(s=>!occ(s)).sort((a,b)=>Math.hypot(a.x-F.pos.x,a.z-F.pos.z)+(a.ap?0:600)-Math.hypot(b.x-F.pos.x,b.z-F.pos.z)-(b.ap?0:600)).slice(0,5);let best=null;
       for(const s of cand){const r=route(net,F.pos.x,F.pos.z,s.n,{jet:F.P.cls==='jet',maxD:200,heading:[-Math.sin(e.y),-Math.cos(e.y)]});if(r&&(!best||r.len<best.r.len))best={s,r};}
       G.arrDbg={n:L.length,c:cand.length,ok:!!best};if(best){G.arrDone=true;if(best.s.ex!==undefined)best.r.pts.push([best.s.ex,best.s.ez]);best.r.pts.push([best.s.x,best.s.z]);G.taxiRoute=best.r;G.taxiHold={x:best.s.x,z:best.s.z,ref:best.s.ref,stand:true};buildTaxiDots();audio.chime();

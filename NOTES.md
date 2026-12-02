@@ -10,6 +10,15 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 13.7 (02.12.2026) – Fluggastbrücken Genf und Basel
+- airports3d: jetBridges(g,id,p,h,F,piv,fix,ll) → oneBridge() je Tür. Ohne piv wie Zürich (Rotunde 9 m vor der Fassade, F). Mit piv: Rotunde am gemessenen Drehpunkt, fix = Ansatz der Festbrücke an der Fassade (0 = Rotunde direkt am Gebäude), ll = WGS84 statt LV95. Zürich unverändert (Screenshot g340).
+- GVA_STANDS (22): A1–A5, A8–A10, F61 (Achse = OSM-Standlinie, Nase 13 m vor deren Ende, Drehpunkt = OSM aeroway=jet_bridge-Anfang + 2 m nach aussen), B31–B34/B41–B44 (Satelliten 30/40: Flugzeuge tangential im Gegenuhrzeigersinn, linke Seite zum Satelliten, Tür L1 4 m vor der Drehpunkt-Projektion; B41 10 m nach Westen wegen Rollweg «Inner»), C15–C19 (Aile Est, Fassade g = 1 910 499 in Richtung 136,4°, Nase 16 m davor, Brücken wie Zürich mit F). Kurs im Spiel aus zwei LV95-Punkten (Genf: LV95-Nord = 359,0°).
+- BSL_STANDS (6, WGS84): Basel-Mulhouse hat laut Wikipedia 6 Brücken = die 6 Ausbuchtungen (Festbrücke + Querstück) im OSM-Terminal 481916833. West-Jetée 25/24/22/34 Kurs 65° (wie OSM-Stand 22), Tunnel 160–200°, 21–22 m; Verbindungsbau Nord 21 (Kurs 156°), Süd 44 (Kurs 6,5° wie das Flugzeug im IGN-Bild). Prüfung mit shapely: kein Überlapp mit Terminal, ≥ 33 m zu Rollweg-Achsen, ≥ 7 m zum Nachbarn.
+- OSM_HALLS + osmHall(): Glasbau aus OSM-Grundriss (Wände mit UV in Metern, facadeMat 8 × 4,2 m, Dach triangulateShape) – Genf Aile Est (19 m, fehlt in swissBUILDINGS3D), Basel Terminal (13 m) + 2 Nebenbauten + 2 Gepäckhallen (7 m). Basel ohne erfundenes Terminal; clearOf meidet die Grundrisse (inHall), Bäume/erfundene Häuser auch (export inOsmHall, world3d).
+- gateStands(): Flugzeuge (addParked abs), Brücken, Bodenfahrzeuge; parkOnStands(…,excl) lässt 60 m um diese Stände frei; main.js: Stand gilt als belegt bis 45 m um abs-geparkte Flugzeuge (vorher 30 m) – Gate-Start in GVA/BSL landet nicht in einem Flugzeug.
+- Mess-Werkzeuge (Pipeline, nur zum Ausmessen): osm_gates.py (Overpass: Terminals, jet_bridge, Gates, Stände), ortho_raw.py (SWISSIMAGE-Kacheln roh 4096² aus raw_ids.txt, Genf mit Flugzeugen an den Gates), ign_raw.py (IGN BD ORTHO für Basel, Licence Ouverte). Jobs-Wörter gates/raw/ign.
+- Kontrolle: Screenshots (Übersicht, Draufsicht, Tür-Nahaufnahme je Bauart) – jede Kabine sitzt an Tür L1 (Grossraum L1+L2); Gate-Start GVA/BSL ohne Fehler; Rauchtest OK.
+
 ## Version 13.6 (02.12.2026) – Gelände, Zeitraffer, Tests
 - Terrain-Shader: Schneegrenze sl0 = 2750 − 900·Frühling − 150·Herbst (Winter 330), Nordhang −300; Alpine Zone 1850–2500 m (oliv/grau, ×0,75, nicht in Siedlung); Gletscher 2500–2900 m.
 - Felder: Drehwinkel je Gebiet + Rauschen, Koordinaten-Warp ±18 m, Zellgrösse je Gebiet (130–220 × 70–125 m), 45 % der Felder an zufälliger Stelle geteilt (Hecke an der Teilung).
@@ -17,7 +26,7 @@ Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs 
 - Zeitraffer: G.warp 1/2/4 (Z), step(dt·warp), aus bei Boden/AGL < 300/Strömungsabriss/Absturz/Lektion, nur Freiflug + Aufträge; Anzeige #warp.
 - Genf 2497_1121: 7 Flugzeuge (Gates + Fracht) per Hand ausgewählt, Maske = Abweichung vom Median-Belag (61 px) im Kreis, Inpainting TELEA, leichtes Rauschen; _l neu.
 - CI: .github/workflows/test.yml – ESLint (tools/test/eslintrc.json) + tools/test/smoke.mjs (Playwright, SwiftShader, ?lite, 5 Flüge: l320 ZRH, alpina GRE Luft, rega BRN, segler Luft, titlis EMM Kaltstart; Fehler = pageerror/console.error ohne Netzfehler). Lokal: CHROME=/usr/bin/google-chrome THREE_DIR=…/node_modules/three node smoke.mjs <repo>.
-- Offen: Fluggastbrücken Genf/Basel (braucht je Gate Position, Kurs und Abstand zur Fassade aus dem Luftbild).
+- Offen (erledigt in 13.7): Fluggastbrücken Genf/Basel.
 
 ## Version 13.5 (02.12.2026) – Flugplan und VOR
 - js/nav.js: VORS (11 VOR/DME aus OurAirports navaids.csv, toXZ), brg(). Karte: blaue Sechsecke mit Kennung/Frequenz (Kennung ab Wkm < 260, Frequenz < 90), poiNear findet VORs ('VOR KLO Kloten', p.vor).
