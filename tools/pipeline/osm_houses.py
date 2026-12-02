@@ -36,6 +36,7 @@ out = sys.argv[1] if len(sys.argv) > 1 else 'out'
 os.makedirs(out, exist_ok=True)
 work = os.path.join(out, '_osm'); os.makedirs(work, exist_ok=True)
 T0 = time.time()
+subprocess.run(['osmium', '--version'])
 def log(*a): print(f'[{time.time() - T0:6.0f}s]', *a, flush=True)
 
 def fetch(url, dst):
@@ -57,9 +58,9 @@ for name, box in SRC:
     src = f
     if box:
         cut = f[:-8] + '_cut.osm.pbf'
-        subprocess.run(['osmium', 'extract', '-O', '-q', '-s', 'complete_ways', '-b', ','.join(map(str, box)), f, '-o', cut], check=True); src = cut
+        subprocess.run(['osmium', 'extract', '-O', '-s', 'complete_ways', '-b', ','.join(map(str, box)), f, '-o', cut], check=True); src = cut
     b = f[:-8] + '_b.osm.pbf'
-    subprocess.run(['osmium', 'tags-filter', '-O', '-q', src, 'a/building', '-o', b], check=True)
+    subprocess.run(['osmium', 'tags-filter', '-O', src, 'a/building', '-o', b], check=True)
     pbfs.append((name, b, box))
     log(name, os.path.getsize(f) // 1e6, 'MB →', os.path.getsize(b) // 1e6, 'MB Gebäude')
     if f != b:
