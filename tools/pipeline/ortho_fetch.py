@@ -6,7 +6,8 @@ Aufruf: python3 tools/pipeline/ortho_fetch.py out [id ...]   (Gebiete: REGIONS u
 import sys, os, re, json, time, urllib.request, urllib.error, urllib.parse, subprocess, tempfile
 from PIL import Image
 
-REGIONS = {'gva': (2495, 2500, 1119, 1124), 'brn': (2603, 2606, 1194, 1198), 'lug': (2712, 2716, 1094, 1098), 'sio': (2589, 2594, 1117, 1120)}
+REGIONS = {'gva': (2495, 2500, 1119, 1124), 'brn': (2603, 2606, 1194, 1198), 'lug': (2712, 2716, 1094, 1098), 'sio': (2589, 2594, 1117, 1120),
+           'gre': (2596, 2600, 1224, 1227), 'emm': (2664, 2668, 1214, 1219), 'ach': (2758, 2762, 1260, 1263)}
 STAC = 'https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissimage-dop10/items/'
 CFG = ['--config', 'GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR', '--config', 'GDAL_HTTP_MULTIRANGE', 'YES', '--config', 'GDAL_HTTP_MAX_RETRY', '5', '--config', 'GDAL_HTTP_RETRY_DELAY', '3']
 
