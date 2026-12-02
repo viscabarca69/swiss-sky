@@ -1,0 +1,6 @@
+{"sec":1300,"sc":[
+ {"ap":"GVA","icao":"LSGG","rwy":"22","pid":"l32n","b":30,"dk":40,"y":9000},
+ {"ap":"ZRH16","icao":"LSZH","rwy":"14","pid":"l32n","b":20,"dk":12,"y":6500},
+ {"ap":"SMV","icao":"LSZS","rwy":"03","pid":"titlis","b":90,"dk":25,"y":4000},
+ {"ap":"SMV","icao":"LSZS","rwy":"21","pid":"titlis","b":0,"dk":10,"y":4300}
+]}

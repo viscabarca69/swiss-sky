@@ -7,3 +7,6 @@ Erwartete Pfade: Repo unter /home/claude/swiss-sky, three.js 0.160 unter /home/c
 - `shot.py id:view …` + `view.html` – Flugzeugmodell allein (Ansichten side, wing, front, belly, q; FLAP=1 Klappen aus). Bilder /tmp/v_<id>_<view>.png.
 - `offline_test.py` – lädt die Offline-Datei /home/claude/out/Swiss Sky.html ohne Internet. `freeze_test.py` – Einfrier-Test.
 - CI-Rauchtest: tools/test/smoke.mjs (lokal: CHROME=/usr/bin/google-chrome THREE_DIR=/home/claude/tools/node_modules/three node smoke.mjs <repo>).
+- `anflug/` – Anflugplaner prüfen. `python3 probe.py analyse.js alle.json r.json` rechnet für alle Flugplätze, sichere Pisten, Flugzeuge, 8 Richtungen,
+  3 Distanzen und 3 Höhen die Bahn (approach.js direkt) und misst steilstes Steigen/Sinken, Überhöhe am FAF (vex), Kreise, Rechenzeit; `python3 auswertung.py r.json`
+  fasst zusammen (~20 min). `python3 probe.py flytest.js flug.json f.json` fliegt Szenarien mit Autopilot (alle 5 s Höhe Flugzeug/Bahn, Phase, Tempo).
