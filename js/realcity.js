@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import {ORU,ORTHO_GLSL_HEAD,inAirportArea} from './ortho.js';
 import {BUILDINGS} from './swissdata.js';
 import {nightU} from './gfx.js';
-import {toXZ,rwObstacle} from './worldgen.js';
+import {toXZ,rwObstacle,FLATS,toLocal} from './worldgen.js';
+import {hitIndex} from './osmhouses.js';
 // Wahrzeichen: Gebäude im Umkreis bekommen ein eigenes Aussehen (Art 2 = Sandstein mit Kupfer- oder Schieferdach, 6 = roter Sandstein mit bunten Ziegeln)
 // tint < 128 → grünes Kupferdach, sonst dunkles Dach; nachts werden Kirchen und Wahrzeichen angestrahlt
 const LANDMARKS=[
@@ -171,6 +172,8 @@ function towerTop(pos,v0,v,tw){const ys=[];for(let j=v0;j<v;j++)ys.push(pos[j*3+
 // Gebäude-Meshes pro Kachel aufbauen; Häuser auf die Spiel-Geländehöhe setzen
 export function buildRealCity(scene,RC,S,lights){
   const {H,data,base}=RC,sc=H.sc,mat=cityMaterial(),meshes=[];let nb=0;
+  // Kollision (Hineinfliegen = Absturz): gedrehter Quader je Gebäude (Hauptachse aus den Grundriss-Punkten), ohne Flughafen-Gebäude (dort wird angedockt)
+  const HI=hitIndex(),apFlat=(x,z)=>{for(const A of FLATS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW+40&&Math.abs(l.along)<A.flatL+40)return true;}return false;};
   // Dachaufbauten (Flughafen Zürich): ein InstancedMesh für alle Geräte
   const roofBoxes=(()=>{const max=2500,geo=new THREE.BoxGeometry(1,1,1),m=new THREE.MeshStandardMaterial({color:0xb9bec3,roughness:0.55,metalness:0.35});
     const im=new THREE.InstancedMesh(geo,m,max);im.count=0;im.castShadow=true;im.receiveShadow=true;const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),SC=new THREE.Vector3(),col=new THREE.Color();
@@ -193,7 +196,7 @@ export function buildRealCity(scene,RC,S,lights){
       for(const [px,pz] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1],[(x0+x1)/2,(z0+z1)/2]])g=Math.min(g,S.heightAt(gx+px,gz+pz));
       g-=0.4;for(let j=v0;j<v;j++)pos[j*3+1]+=g;
       // im Weg eines Flugzeugs (Piste, Streifen, Anflugschneise über der Hindernisfläche): Gebäude weglassen
-      if(rwObstacle(gx+x0,gz+z0,gx+x1,gz+z1,g+y1)){for(let j=v0;j<v;j++){pos[j*3]=pos[v0*3];pos[j*3+1]=g-50;pos[j*3+2]=pos[v0*3+2];}RC.removed=(RC.removed||0)+1;gone=true;}
+      if(rwObstacle(gx+x0,gz+z0,gx+x1,gz+z1,g+y1,true)){for(let j=v0;j<v;j++){pos[j*3]=pos[v0*3];pos[j*3+1]=g-50;pos[j*3+2]=pos[v0*3+2];}RC.removed=(RC.removed||0)+1;gone=true;}
       // Flughafengebäude (Zürich, sonst am Vorfeldrand): Art aus Form/Höhe – k = 16 + Art*48 + Höhe (Art 0 Glas-Terminal/Dock, 1 Hangar, 2 Büro mit Fensterbändern, 3 Nebengebäude); tint = (Bodenhöhe-200 m)/2
       if(!gone&&inAirportArea(gx+(x0+x1)/2,gz+(z0+z1)/2)){const w=x1-x0,d=z1-z0,hb=y1-y0,asp=Math.max(w,d)/Math.max(1,Math.min(w,d)),ar=w*d;
         const sub=hb<7.5?3:asp>3.2?0:(ar>3500&&hb>13)?1:hb>17?0:2,at=16+sub*48+Math.min(47,Math.round(hb)),gt=Math.max(0,Math.min(255,Math.round((g+y0-200)/2)));
@@ -207,6 +210,11 @@ export function buildRealCity(scene,RC,S,lights){
       if(lights&&!gone&&(nb%3===0)&&nv>14)lights.push(gx+(x0+x1)/2,g+3,gz+(z0+z1)/2);
       const ii0=ii;let hw=0;for(let j=0;j<nt*3;j++,ii++){const code=clo[ii]|(chi[ii]<<8);let l;if(code===0)l=hw++;else l=hw-code;idx[ii]=v0+l;}
       if(gone){nb++;continue;}
+      {const wx=gx+(x0+x1)/2,wz=gz+(z0+z1)/2;if(y1-y0>2.5&&!inAirportArea(wx,wz)&&!apFlat(wx,wz)){let sx=0,sz=0,m=0;for(let j=v0;j<v;j++){sx+=pos[j*3];sz+=pos[j*3+2];m++;}
+        const mx=sx/m,mz=sz/m;let cxx=0,czz=0,cxz=0;for(let j=v0;j<v;j++){const dx=pos[j*3]-mx,dz=pos[j*3+2]-mz;cxx+=dx*dx;czz+=dz*dz;cxz+=dx*dz;}
+        const a=-0.5*Math.atan2(2*cxz,cxx-czz),ca=Math.cos(a),sa=Math.sin(a);let u0=1e9,u1=-1e9,w0=1e9,w1=-1e9;
+        for(let j=v0;j<v;j++){const dx=pos[j*3]-mx,dz=pos[j*3+2]-mz,u=dx*ca-dz*sa,w=dx*sa+dz*ca;if(u<u0)u0=u;if(u>u1)u1=u;if(w<w0)w0=w;if(w>w1)w1=w;}
+        const um=(u0+u1)/2,wm=(w0+w1)/2;HI.add(gx+mx+um*ca+wm*sa,gz+mz-um*sa+wm*ca,ca,sa,Math.max(0.5,(u1-u0)/2-0.6),Math.max(0.5,(w1-w0)/2-0.6),g+y1-(y1-y0)*0.12);}}
       // Flughafen: Lüftungsgeräte und Aufbauten auf grossen Flachdächern (nur wo wirklich Dach ist: Punkt in einem Dach-Dreieck)
       if(roofBoxes&&inAirportArea(gx+(x0+x1)/2,gz+(z0+z1)/2)&&(x1-x0)*(z1-z0)>1200&&y1-y0>6){
         const top=y1+g-0.8,tris=[];let ang=0,best=0;
@@ -229,5 +237,5 @@ export function buildRealCity(scene,RC,S,lights){
   if(roofBoxes.n){roofBoxes.im.instanceMatrix.needsUpdate=true;if(roofBoxes.im.instanceColor)roofBoxes.im.instanceColor.needsUpdate=true;roofBoxes.im.computeBoundingSphere();scene.add(roofBoxes.im);}
   // Kacheln weiter als ~25 km ausblenden
   const update=cp=>{for(const c of meshes){const d=Math.hypot(cp.x-c.cx,cp.z-c.cz);c.m.visible=d<25000+Math.max(0,cp.y-1500)*4;}};
-  return {meshes:meshes.map(c=>c.m),update,count:nb};
+  return {meshes:meshes.map(c=>c.m),update,count:nb,hit:(x,z,y,r)=>HI.hit(x,z,y,r)};
 }

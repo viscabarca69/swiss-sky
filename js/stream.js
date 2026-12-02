@@ -4,9 +4,14 @@
 // werden nur die neu sichtbaren Streifen geleert und mit Kacheln gefüllt – Teil-Uploads statt ganzer Texturen.
 // Ohne Internet oder wenn der Server gesperrt ist (Artefakt), bleibt der generierte Boden.
 import * as THREE from 'three';
-import {GEO} from './worldgen.js';
+import {GEO,BORDER} from './worldgen.js';
 import {LOWMEM} from './device.js';
 const URL=(z,x,y)=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`;
+// Frankreich (Basel-Mulhouse, Genf, Jura): IGN BD ORTHO über die Géoplateforme (Licence Ouverte Etalab 2.0), gleiche Web-Mercator-Kacheln
+const URL_FR=(z,x,y)=>`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}&FORMAT=image/jpeg`;
+function inCH(x,z){let c=false;for(const r of BORDER){for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const xi=r[i],zi=r[i+1],xj=r[j],zj=r[j+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;}}return c;}
+// grob: westlich des Rheins (Elsass), Jura-Seite und Savoyen/Ain bis zur italienischen Grenze
+function inFR(lat,lon){if(lat>=47.45){const rh=lat<47.6?7.585:lat<47.8?7.515:lat<48.1?7.555:7.555+(lat-48.1)*0.48;return lon<rh-0.01;}return lon<6.95&&!(lat<45.93&&lon>6.78);}
 const blank=new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1);blank.needsUpdate=true;
 // Uniforms für den Geländeshader: Texturen + je Ebene (Mitte x, Mitte z, Ausdehnung, an)
 export const STU={stT0:{value:blank},stT1:{value:blank},stT2:{value:blank},stT3:{value:blank},stL:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,1,0))}};
@@ -76,15 +81,16 @@ export function initStream(renderer,opt={}){
   function want(L,cx,cz){const n=2**L.z,[x0,z0,x1,z1]=L.N;const a=Math.floor(tx(lonOf(x0),n)),b=Math.floor(tx(lonOf(x1),n)),c=Math.floor(ty(latOf(z0),n)),d=Math.floor(ty(latOf(z1),n));
     const list=[];for(let X=a;X<=b;X++)for(let Y=c;Y<=d;Y++){const k=X+'_'+Y;if(L.tiles.has(k))continue;
       const wx0=(lonT(X,n)-GEO.lon0)*GEO.kx,wx1=(lonT(X+1,n)-GEO.lon0)*GEO.kx,wz0=-(latT(Y,n)-GEO.lat0)*GEO.kz,wz1=-(latT(Y+1,n)-GEO.lat0)*GEO.kz;
-      list.push({L,k,X,Y,x0:wx0,x1:wx1,z0:wz0,z1:wz1,d:Math.hypot((wx0+wx1)/2-cx,(wz0+wz1)/2-cz)});}
+      let fr=false;if(BORDER.length&&!st.frDead){fr=true;for(const [qx,qz] of [[wx0,wz0],[wx1,wz0],[wx0,wz1],[wx1,wz1]])if(inCH(qx,qz)||!inFR(latOf(qz),lonOf(qx))){fr=false;break;}}
+      list.push({L,k,X,Y,fr,x0:wx0,x1:wx1,z0:wz0,z1:wz1,d:Math.hypot((wx0+wx1)/2-cx,(wz0+wz1)/2-cz)});}
     return list;}
   const UP=[];// fertig dekodierte Kacheln, warten auf den Upload
   function pump(){while(!st.dead&&st.inflight<MAXQ&&st.queue.length){const t=st.queue.shift(),L=t.L;if(L.tiles.has(t.k)||!L.on)continue;L.tiles.set(t.k,{...t,pending:true});st.inflight++;
       const X0=Math.round(px(L,t.x0)),Z0=Math.round(px(L,t.z0)),w=Math.max(1,Math.round(px(L,t.x1))-X0),h=Math.max(1,Math.round(px(L,t.z1))-Z0);
-      fetch(URL(L.z,t.X,t.Y),{mode:'cors'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();})
+      fetch((t.fr?URL_FR:URL)(L.z,t.X,t.Y),{mode:'cors'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();})
         .then(b=>{st.bytes+=b.size;return createImageBitmap(b,{resizeWidth:w,resizeHeight:h,resizeQuality:'medium'}).catch(()=>createImageBitmap(b));})
-        .then(bm=>{st.ok++;st.loaded++;UP.push({L,t,bm,X0,Z0,w,h});})
-        .catch(()=>{st.fail++;L.tiles.delete(t.k);if(st.ok===0&&st.fail>=6&&!st.dead){st.dead=true;st.queue.length=0;LV.forEach(l=>{l.on=false;STU.stL.value[l.i].w=0;});if(st.onDead)st.onDead();}})
+        .then(bm=>{if(t.fr)st.frOk=(st.frOk||0)+1;else st.ok++;st.loaded++;UP.push({L,t,bm,X0,Z0,w,h});})
+        .catch(()=>{L.tiles.delete(t.k);if(t.fr){st.frFail=(st.frFail||0)+1;if(!st.frOk&&st.frFail>=4)st.frDead=true;return;}st.fail++;if(st.ok===0&&st.fail>=6&&!st.dead){st.dead=true;st.queue.length=0;LV.forEach(l=>{l.on=false;STU.stL.value[l.i].w=0;});if(st.onDead)st.onDead();}})
         .finally(()=>{st.inflight--;});}}
   // je Bild höchstens ~3 ms Uploads
   function flush(){const t0=performance.now();let n=0;

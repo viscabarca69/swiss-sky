@@ -8,6 +8,7 @@ import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
 import {WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineForest,rwObstacle} from './worldgen.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
 import {inOsmHall} from './airports3d.js';
+import {loadHouses,housesCover,createHouses} from './osmhouses.js';
 
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const SF=makeSimplex(71),SV=makeSimplex(97);
@@ -17,6 +18,10 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   progress(0.01,'Echte Gebäude von swisstopo werden geladen');await tick();
   let RC=null;try{RC=await loadRealCity();}catch(e){console.warn('Echte Gebäude nicht geladen:',e.message);}
   const inReal=coverTest(RC);W.inReal=inReal;W.inRealAp=coverTest(RC,true);W.inOrtho=inOrtho;
+  // Echte Gebäude ganze Schweiz (OpenStreetMap + GWR): wo Daten liegen, keine erfundenen Häuser, Kirchtürme, Hochhäuser
+  progress(0.015,'Gebäude der ganzen Schweiz werden geladen');await tick();
+  let HD=null;if(!(Q.house===0)){try{HD=await loadHouses();}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}}
+  const inHouses=housesCover(HD);W.inHouses=inHouses;
   const RWS=AIRPORTS.filter(a=>inOrtho(a.x,a.z,-2000)).map(a=>({x:a.x,z:a.z,dx:Math.sin(a.a),dz:-Math.cos(a.a),h:a.len/2}));
   const rwNear=(x,z,d)=>RWS.some(r=>{const px=x-r.x,pz=z-r.z,t=Math.max(-r.h,Math.min(r.h,px*r.dx+pz*r.dz));return Math.hypot(px-t*r.dx,pz-t*r.dz)<d;});
   // ---------- Hilfsgitter ----------
@@ -87,7 +92,8 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
         if(h>snow&&sl<1.4){const s=0.88+0.12*hn;r=236*s;g=240*s;b=248*s;}
         else if(sl>1.0||h>2150+va*220||(sl>0.72&&h>1450)){const t=hn2*0.5+0.25+va*0.35;r=110+42*t;g=104+38*t;b=94+34*t;if(sl<0.7){r+=14;g+=12;b+=6;}if(h>snow-200&&hn>0.6){r=214;g=218;b=226;}}
         else if(tw>0.02+hn*0.3){const q=hash2(i>>1,j>>1);
-          if(q<0.32){r=150;g=92;b=72;}else if(q<0.55){r=124;g=122;b=124;}else if(q<0.7){r=90;g=108;b=62;}else{r=150;g=144;b=136;}
+          if(inHouses(x,z)){if(q<0.5){r=92;g=112;b=64;}else if(q<0.8){r=122;g=121;b=118;}else{r=140;g=137;b=130;}}
+          else if(q<0.32){r=150;g=92;b=72;}else if(q<0.55){r=124;g=122;b=124;}else if(q<0.7){r=90;g=108;b=62;}else{r=150;g=144;b=136;}
           const s=0.85+0.3*hn;r*=s;g*=s;b*=s;}
         else if(fo+(hn-0.5)*0.05-forestThr(h,sl)>0){const s=0.72+0.5*hn*hn2;if(h>900){r=30*s;g=47*s;b=30*s;}else{r=42*s;g=62*s;b=32*s;}}
         else if(h>1650){const s=0.9+0.2*hn;r=126*s;g=130*s;b=80*s;}
@@ -112,7 +118,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   const cls=new Uint8Array(N1*N1*4);
   for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const k=j*N1+i,x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)*N1+i)*4,h=H[k],sl=SL[k];
     const wat=isWater(k),town=TW[k]>0.05,fo=!wat&&!town&&FO[k]-forestThr(h,sl)>0&&sl<=1.0&&h<2050;
-    cls[o]=(!wat&&!town&&!fo&&sl<0.16&&h<1150&&!airportNear(x,z,-40))?255:0;cls[o+1]=fo?255:0;cls[o+2]=town?Math.min(255,40+TW[k]*200):0;cls[o+3]=town&&inReal(x,z)?0:255;}
+    cls[o]=(!wat&&!town&&!fo&&sl<0.16&&h<1150&&!airportNear(x,z,-40))?255:0;cls[o+1]=fo?255:0;cls[o+2]=town?Math.min(255,40+TW[k]*200):0;cls[o+3]=town&&(inReal(x,z)||inHouses(x,z))?0:255;}
   const clsTex=new THREE.DataTexture(cls,N1,N1,THREE.RGBAFormat);clsTex.magFilter=THREE.LinearFilter;clsTex.minFilter=THREE.LinearFilter;clsTex.needsUpdate=true;
   // Seespiegel je Gitterpunkt (auch 3 Punkte um den See herum) für den Uferstreifen: R/G = Höhe·16 (16 bit), B = 255 in Seenähe
   const lkd=new Uint8Array(N1*N1*4);{const R=3;for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const id=LK[j*N1+i];if(!id)continue;const lv=Math.round(LAKES[id-1].level*16);
@@ -328,7 +334,7 @@ ${ORTHO_GLSL_BODY}`)
   // ---------- Häuser ----------
   progress(0.62,'Städte und Dörfer werden gebaut');await tick();
   const rnd=mulberry(5);const houses=[],towers=[],churches=[];
-  function okSpot(x,z){if(S.isLake(x,z)||S.lakeId(x,z))return false;if(inOrtho(x,z,-200))return false;if(sample(SL,x,z)>0.32)return false;if(airportNear(x,z,200))return false;if(inReal(x,z)||inOsmHall(x,z,20))return false;if(rwObstacle(x-15,z-15,x+15,z+15,S.heightAt(x,z)+45))return false;return true;}// +45 m: auch Kirchtürme/Hochhäuser
+  function okSpot(x,z){if(S.isLake(x,z)||S.lakeId(x,z))return false;if(inOrtho(x,z,-200))return false;if(sample(SL,x,z)>0.32)return false;if(airportNear(x,z,200))return false;if(inReal(x,z)||inOsmHall(x,z,20)||inHouses(x,z))return false;if(rwObstacle(x-15,z-15,x+15,z+15,S.heightAt(x,z)+45))return false;return true;}// +45 m: auch Kirchtürme/Hochhäuser
   for(const Tn of TOWNS){
     const n=Math.round(Tn.r*Tn.r/(Tn.city?1500:2400)*Q.house*(Tn.name==='Zürich'?2.2:Tn.city?1.3:1));const ang=rnd()*Math.PI;
     for(let i=0;i<n;i++){const rr=Math.sqrt(rnd())*Tn.r*1.0,a=rnd()*Math.PI*2,x=Tn.x+Math.cos(a)*rr,z=Tn.z+Math.sin(a)*rr;
@@ -377,7 +383,15 @@ ${ORTHO_GLSL_BODY}`)
     for(let k=0;k<n;k++){const x=x0+(x1-x0)*k/n,z=z0+(z1-z0)*k/n;if(S.isLake(x,z))continue;if(sample(TW,x,z)>0.02||rnd()<0.05)lightsPos.push(x,S.heightAt(x,z)+7,z);}}}
   // Echte Gebäude (swissBUILDINGS3D) in Zürich, Genf, Basel, Bern, Lugano, St. Gallen, Zofingen/Strengelbach
   let real=null;if(RC){progress(0.66,'Echte Gebäude werden aufgebaut');await tick();try{real=buildRealCity(scene,RC,S,lightsPos);W.realCount=real.count;}catch(e){console.warn('Echte Gebäude:',e);}}
-  {const uh=W.updateHouses;W.updateHouses=cp=>{uh(cp);if(real)real.update(cp);};}
+  // Echte Gebäude (OpenStreetMap) überall sonst in der Schweiz: blockweise rund um die Kamera
+  let osm=null;if(HD){try{
+    const apNear=(x0,z0,x1,z1)=>{for(const A of AIRPORTS){const r=A.len/2+4600;if(x1>A.x-r&&x0<A.x+r&&z1>A.z-r&&z0<A.z+r)return true;}
+      for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)if(inReal(x0+(x1-x0)*i/4,z0+(z1-z0)*j/4))return true;return false;};
+    osm=createHouses(scene,HD,{S,radius:Q.houseR,near:apNear,skip:(x,z,r)=>inReal(x,z)||!!airportNear(x,z,12+r)||inOsmHall(x,z,4),
+      obstacle:(x0,z0,x1,z1,top)=>!!rwObstacle(x0,z0,x1,z1,top,true)});
+    osm.lights(lightsPos,LOWMEM?40:20,(x,z)=>inReal(x,z)||!!airportNear(x,z,0));W.osmHouses=osm;}catch(e){console.warn('Gebäude (OSM):',e);}}
+  W.hitBuilding=(x,z,y,r)=>(osm&&osm.hit(x,z,y,r))||(real&&real.hit&&real.hit(x,z,y,r))||null;
+  {const uh=W.updateHouses;W.updateHouses=(cp,force)=>{uh(cp);if(real)real.update(cp);if(osm){try{osm.update(cp,force);}catch(e){console.warn('Gebäude (OSM) abgeschaltet:',e);osm=null;}}};}
   W.cityLights=lightsPos;
 
   // ---------- Bäume (dynamisch um die Kamera) ----------
@@ -433,7 +447,7 @@ ${ORTHO_GLSL_BODY}`)
       M.count=n;}
     yield 'swap';}
   function swap(){SETS[cur].forEach(t=>t.visible=false);cur=1-cur;SETS[cur].forEach(t=>t.visible=true);SETS[1-cur].forEach(t=>t.count=0);}
-  W.updateTrees=(camPos,force)=>{W.updateTerrain(camPos,force);W.updateHouses(camPos);
+  W.updateTrees=(camPos,force)=>{W.updateTerrain(camPos,force);W.updateHouses(camPos,force);
     if(force&&(fill||gen)){fill=null;gen=null;SETS[1-cur].forEach(t=>t.count=0);}
     if(fill){const r=fill.next();if(r.done||r.value==='swap'){swap();fill=null;}return;}
     if(gen){const r=gen.next();if(r.done){fill=fillGen(r.value);gen=null;}return;}

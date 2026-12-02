@@ -12,13 +12,14 @@ import {STU,STREAM_GLSL} from './stream.js';
 export const ORTHO_REGIONS=[
   {id:'zrh',name:'Flughafen Zürich',e0:2682,e1:2686,n0:1254,n1:1261,T:512},
   {id:'sbg',name:'Strengelbach/Zofingen',e0:2636,e1:2640,n0:1235,n1:1239,T:512},
-  {id:'gva',name:'Flughafen Genf',e0:2495,e1:2500,n0:1119,n1:1124,T:256,ic:'LSGG',skip:['2495_1123','2496_1123']},// Frankreich: keine SWISSIMAGE-Kachel
+  {id:'gva',name:'Flughafen Genf',e0:2495,e1:2500,n0:1119,n1:1124,T:256,ic:'LSGG'},// 2495/2496_1123 (Frankreich): IGN BD ORTHO
   {id:'brn',name:'Flughafen Bern-Belp',e0:2603,e1:2606,n0:1194,n1:1198,T:256,ic:'LSZB'},
   {id:'lug',name:'Flughafen Lugano-Agno',e0:2712,e1:2716,n0:1094,n1:1098,T:256,ic:'LSZA'},
   {id:'sio',name:'Flughafen Sion',e0:2589,e1:2594,n0:1117,n1:1120,T:256,ic:'LSGS'},
   {id:'gre',name:'Flugplatz Grenchen',e0:2596,e1:2600,n0:1224,n1:1227,T:256,ic:'LSZG'},
   {id:'emm',name:'Militärflugplatz Emmen',e0:2664,e1:2668,n0:1214,n1:1219,T:256,ic:'LSME'},
-  {id:'ach',name:'Flugplatz St. Gallen-Altenrhein',e0:2758,e1:2762,n0:1260,n1:1263,T:256,ic:'LSZR'}];
+  {id:'ach',name:'Flugplatz St. Gallen-Altenrhein',e0:2758,e1:2762,n0:1260,n1:1263,T:256,ic:'LSZR'},
+  {id:'bsl',name:'Flughafen Basel-Mulhouse',e0:2603,e1:2611,n0:1268,n1:1275,T:256,ic:'LFSB'}];// Frankreich: IGN BD ORTHO (tools/pipeline/ign_ortho.py), Basel-Allschwil SWISSIMAGE
 const ORTHO_DATA=typeof window!=='undefined'&&window.__OFF&&window.__OFF.ortho||null; // Offline-Datei: Bilder als Data-URLs
 const url=(e,n,k)=>{const key=`${e}_${n}_${k}`;return ORTHO_DATA&&ORTHO_DATA[key]||`data/ortho/${key}.webp`;};
 
