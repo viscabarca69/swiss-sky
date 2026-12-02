@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import ROOT, AIRPORTS, to_latlon, _json_after, LAT0, LON0, KX, KZ
 from ortho_fetch import REGIONS
-ICAO = {'gva': 'LSGG', 'brn': 'LSZB', 'lug': 'LSZA', 'sio': 'LSGS', 'gre': 'LSZG', 'emm': 'LSME', 'ach': 'LSZR'}
+ICAO = {'gva': 'LSGG', 'brn': 'LSZB', 'lug': 'LSZA', 'sio': 'LSGS', 'gre': 'LSZG', 'emm': 'LSME', 'ach': 'LSZR', 'bsl': 'LFSB'}
 args = sys.argv[1:]
 OSMB = {}
 if '--osm' in args:
