@@ -233,6 +233,7 @@ function keyAction(code){
   if(CK.open&&/^(Digit|Numpad)[1-9]$/.test(code)&&CK.key(F,+code.slice(-1)))return;
   switch(code){
     case'KeyX':CK.toggle();audio.click();break;
+    case'KeyZ':{if(G.lesson||(G.mission&&!G.mission.contract)){toast('Zeitraffer gibt es im Freiflug und bei Aufträgen');break;}const agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(F.onGround||agl<300){toast('Zeitraffer nur in der Luft, ab 300 m über Grund');break;}const w=(G.warp||1)>=4?1:(G.warp||1)*2;audio.click();setWarp(w,w>1?`Zeitraffer ${w}× – Z schaltet weiter`:'Zeitraffer aus');break;}
     case'KeyG':if(G.gearStuck){G.pump=(G.pump||0)+1;audio.click();pad.rumble(0.15,0.3,90);if(G.pump>=6){G.gearStuck=false;F.gear=true;audio.gear();toast('Fahrwerk ausgefahren und verriegelt ✓',2600);hideEmerg();}else toast(`Handpumpe: ${G.pump} / 6`,900);break;}
       if(F.P.fixedGear)toast('Festes Fahrwerk – immer ausgefahren');else if(F.onGround)toast('Am Boden bleibt das Fahrwerk unten');else{F.gear=!F.gear;audio.gear();toast(F.gear?'Fahrwerk wird ausgefahren':'Fahrwerk wird eingefahren');}break;
     case'KeyF':if(F.flaps<3){F.flaps++;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
@@ -308,7 +309,7 @@ function startFlight(cfg){
   const F=P.heli?createHeli(P,pos,yaw,{air,assist:save.settings.assist,speed:25}):createFlight(P,pos,yaw,{air,assist:save.settings.assist,level:LEVEL[save.settings.level]??0.35,speed:P.Vref*1.3});
   if(air&&!P.heli){F.thr=F.eng=P.glider?0:P.prop?0.55:0.42;F.gammaT=mission&&mission.air?-1.5*DEG:-2.5*DEG;if(!P.prop){F.flaps=1;F.flapPos=1/3;}}
   if(gateP){F.brake=true;}
-  CK.reset(cfg,F);
+  CK.reset(cfg,F);{const e=$('warp');if(e)e.classList.add('hidden');}
   if(lesson&&lesson.airAt){F.gammaT=0;F.thr=F.eng=0.62;}if(lesson&&lesson.noAssist)F.assist=false;
   const model=buildModel(planeId,{landingLight:true,livery:myLivery(planeId)});scene.add(model);if(SHOW.m)SHOW.m.visible=false;cam.clearViewOffset();setMFade(0);
   G={cfg,mission,F,P,model,dyn:[model],obj:mission?buildObjectives(mission,S,{vref:P.heli?0:P.Vref}):[],oi:0,t:0,cam:0,camSnap:true,look:new THREE.Vector2(),zoom:1,
@@ -485,6 +486,8 @@ function groundCue(F,P,agl,dt){const el=$('gnd');if(!el)return;if(G.tdbUntil!=nu
   if(need&&!C.fl){C.fl=1;$('flare').classList.add('on');if(G.t-C.last>6){C.last=G.t;audio.click&&audio.click();}}else if(!need&&C.fl&&(agl>fh*1.6||sink<lim*0.5)){C.fl=0;$('flare').classList.remove('on');}}
 
 // ---------- Simulation ----------
+// Zeitraffer (Z): 1× → 2× → 4× → 1×, nur in der Luft ab 300 m über Grund (Physik in kleinen Schritten, also gleich genau)
+function setWarp(w,msg){if(!G)return;G.warp=w;const e=$('warp');if(e){e.textContent=w>1?`Zeitraffer ${w}×`:'';e.classList.toggle('hidden',w<=1);}if(msg)toast(msg,1800);}
 function step(dt){
   const F=G.F;G.t+=dt;
   if(G.t>=G.ghN&&!F.crashed&&G.gh.length<28000){G.ghN+=0.25;const q=F.q;G.gh.push(Math.round(F.pos.x*10)/10,Math.round(F.pos.y*10)/10,Math.round(F.pos.z*10)/10,Math.round(q.x*1e3)/1e3,Math.round(q.y*1e3)/1e3,Math.round(q.z*1e3)/1e3,Math.round(q.w*1e3)/1e3);}
@@ -1027,7 +1030,7 @@ function finish(ok,reason){
 // ---------- Tastenbelegung ----------
 const ACTS=[['thrUp','Schub mehr','KeyW'],['thrDn','Schub weniger','KeyS'],['pUp','Nase hoch (ziehen)','ArrowDown'],['pDn','Nase runter','ArrowUp'],['rL','Kurve links','KeyA'],['rR','Kurve rechts','KeyD'],
   ['yL','Seitenruder links','KeyQ'],['yR','Seitenruder rechts','KeyE'],['fDn','Klappen aus','KeyF'],['fUp','Klappen ein','KeyV'],['gear','Fahrwerk','KeyG'],['brk','Bremse / Luftbremse','KeyB'],
-  ['drop','Abwurf','Space'],['cam','Kamera','KeyC'],['map','Karte','KeyM'],['pause','Pause','KeyP'],['assist','Flughilfe','KeyH'],['ap','Autopilot','KeyU'],['radio','Funk','KeyT'],['photo','Fotomodus','KeyK'],['push','Pushback','KeyJ'],['abrk','Autobrake','KeyO'],['units','Einheiten km/h ↔ kt','KeyI'],['check','Checkliste','KeyX']];
+  ['drop','Abwurf','Space'],['cam','Kamera','KeyC'],['map','Karte','KeyM'],['pause','Pause','KeyP'],['assist','Flughilfe','KeyH'],['ap','Autopilot','KeyU'],['radio','Funk','KeyT'],['photo','Fotomodus','KeyK'],['push','Pushback','KeyJ'],['abrk','Autobrake','KeyO'],['units','Einheiten km/h ↔ kt','KeyI'],['check','Checkliste','KeyX'],['warp','Zeitraffer 1×/2×/4×','KeyZ']];
 let REMAP={},REC=null;
 function buildRemap(){REMAP={};const k=save.settings.keys||{};for(const [a,,d] of ACTS){const p=k[a];if(p&&p!==d&&REMAP[d]===undefined)REMAP[d]='None';}for(const [a,,d] of ACTS){const p=k[a];if(p&&p!==d)REMAP[p]=d;}}
 const keyName=c=>!c?'–':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Leertaste',ShiftLeft:'Shift',ShiftRight:'Shift rechts',ControlLeft:'Ctrl',Enter:'Enter',Backspace:'⌫',Tab:'Tab'}[c]||c);
@@ -1417,7 +1420,8 @@ function loop(now){
   else if(G&&state==='replay'){replayTick(dt);wx.updateRain(dt,cam);env.update(G.model.position,cam,P_shadow(G.P));audio.update({silent:true});}
   else if(G&&(state==='fly'||state==='map'||state==='result'||state==='pause'||state==='jobs')){
     const F=G.F;
-    if(state==='fly'||state==='map'){step(dt);if(env.weather==='storm')lightning(dt);}
+    if(state==='fly'||state==='map'){if(G.warp>1){const F=G.F,agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(F.onGround||F.crashed||agl<300||F.stalled||G.lesson){setWarp(1,agl<300&&!F.crashed?'Zeitraffer aus – unter 300 m über Grund':'Zeitraffer aus');}}
+      step(dt*(G.warp||1));if(env.weather==='storm')lightning(dt);}
     G.model.position.copy(F.pos);G.model.quaternion.copy(F.q);
     const Vg=F.onGround?F.vel.length():0;
     animateModel(G.model,{susp:F.susp?F.susp.y:0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:Vg,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night},T,state==='fly'||state==='map'?dt:0);

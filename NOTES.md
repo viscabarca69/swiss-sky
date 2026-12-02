@@ -10,6 +10,15 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 13.6 (02.12.2026) – Gelände, Zeitraffer, Tests
+- Terrain-Shader: Schneegrenze sl0 = 2750 − 900·Frühling − 150·Herbst (Winter 330), Nordhang −300; Alpine Zone 1850–2500 m (oliv/grau, ×0,75, nicht in Siedlung); Gletscher 2500–2900 m.
+- Felder: Drehwinkel je Gebiet + Rauschen, Koordinaten-Warp ±18 m, Zellgrösse je Gebiet (130–220 × 70–125 m), 45 % der Felder an zufälliger Stelle geteilt (Hecke an der Teilung).
+- Seeufer: lkTex (N1², R/G = Seespiegel·16, B = 255 bis 3 Gitterpunkte um den See, Nearest) → Streifen 0–2,6 m über dem Spiegel (Kies/Sand, Schilf nach Rauschen), nicht an steilen Ufern.
+- Zeitraffer: G.warp 1/2/4 (Z), step(dt·warp), aus bei Boden/AGL < 300/Strömungsabriss/Absturz/Lektion, nur Freiflug + Aufträge; Anzeige #warp.
+- Genf 2497_1121: 7 Flugzeuge (Gates + Fracht) per Hand ausgewählt, Maske = Abweichung vom Median-Belag (61 px) im Kreis, Inpainting TELEA, leichtes Rauschen; _l neu.
+- CI: .github/workflows/test.yml – ESLint (tools/test/eslintrc.json) + tools/test/smoke.mjs (Playwright, SwiftShader, ?lite, 5 Flüge: l320 ZRH, alpina GRE Luft, rega BRN, segler Luft, titlis EMM Kaltstart; Fehler = pageerror/console.error ohne Netzfehler). Lokal: CHROME=/usr/bin/google-chrome THREE_DIR=…/node_modules/three node smoke.mjs <repo>.
+- Offen: Fluggastbrücken Genf/Basel (braucht je Gate Position, Kurs und Abstand zur Fassade aus dem Luftbild).
+
 ## Version 13.5 (02.12.2026) – Flugplan und VOR
 - js/nav.js: VORS (11 VOR/DME aus OurAirports navaids.csv, toXZ), brg(). Karte: blaue Sechsecke mit Kennung/Frequenz (Kennung ab Wkm < 260, Frequenz < 90), poiNear findet VORs ('VOR KLO Kloten', p.vor).
 - Flugplan: Kartenknopf #mapPlan (MV.plan) → setWp hängt an G.plan an (G.planFrom = Startpunkt des Abschnitts), G.wp = plan[0]; erreicht → shift, Autopilot nav weiter, sichere Höhe routeSafeAlt; apprMenu im Plan-Modus aus. wpInfo zeigt VOR-Frequenz, Kurs, Radial (QDR = Kurs+180), Ablage (Kreuzprodukt, > 150 m) und Restpunkte. Test-Hook __af.__setWp(x,z,plan).

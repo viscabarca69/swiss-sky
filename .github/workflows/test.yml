@@ -1,0 +1,24 @@
+name: Tests
+# Bei jedem Push auf main: Code-Prüfung (ESLint) und ein Rauchtest im Headless-Browser
+on:
+  push:
+    branches: [main]
+    paths: ['js/**', 'index.html', 'css/**', 'tools/test/**', '.github/workflows/test.yml']
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Werkzeuge
+        run: |
+          mkdir -p /tmp/t && cd /tmp/t && npm init -y >/dev/null && npm i eslint@8 playwright@1 >/dev/null
+          npx playwright install --with-deps chromium
+      - name: ESLint
+        run: /tmp/t/node_modules/.bin/eslint --no-eslintrc -c tools/test/eslintrc.json js/*.js
+      - name: Rauchtest
+        run: cp tools/test/smoke.mjs /tmp/t/ && cd /tmp/t && node smoke.mjs "$GITHUB_WORKSPACE"
