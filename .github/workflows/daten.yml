@@ -41,7 +41,7 @@ jobs:
         if: always()
         run: |
           if test -f tools/pipeline/jobs.txt && grep -qw houses tools/pipeline/jobs.txt; then set -o pipefail
-            sudo apt-get install -y -qq osmium-tool > /dev/null && pip3 install -q --break-system-packages osmium
+            sudo apt-get install -y -qq osmium-tool > /dev/null && pip3 install -q --break-system-packages osmium zopfli
             python3 tools/pipeline/osm_houses.py out 2>&1 | tee -a out_log.txt; fi
       - name: Luftbild Frankreich (IGN) als Spiel-Kacheln (Basel, Genf)
         if: always()
