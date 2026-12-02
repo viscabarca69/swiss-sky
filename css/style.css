@@ -403,3 +403,13 @@ body.touchui #ctxBtn kbd{display:none}
   #objbox{max-width:46vw;padding:6px 10px}#objtext{font-size:11.5px;max-height:2.8em;overflow:hidden}#ctxBtn{--ctxb:86px;padding:8px 14px;font-size:13.5px}#sys{transform:scale(.82);transform-origin:bottom right}}
 /* Im Flug kein Hintergrund-Weichzeichner: der Browser müsste das 3D-Bild in jedem Frame unter jedem Feld neu verwischen (teuer auf Laptop-Grafik) */
 #hud .glass,#hud .side,#radio{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(12,16,24,.74)}
+
+/* Checkliste (Taste X) */
+.ckl{position:absolute;top:250px;right:16px;width:270px;padding:10px 10px 8px;border-radius:12px;background:rgba(12,14,18,.84);color:#d6dbe2;font-size:13px;pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.ckl .ckh{display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px;font-size:13px}.ckl .ckh span{opacity:.7}
+.ckl .cki{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:7px;line-height:1.25}
+.ckl .cki i{flex:0 0 20px;height:20px;border-radius:50%;background:#2a2f36;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:700}
+.ckl .cki.ok{color:#9be8b0}.ckl .cki.ok i{background:#2fb84f;color:#07140b}
+.ckl .cki.act{cursor:pointer}.ckl .cki.act:hover{background:rgba(255,255,255,.08)}
+.ckl .ckf{opacity:.55;font-size:11px;margin:6px 4px 0}
+@media (max-height:700px){.ckl{top:200px;width:240px;font-size:12px}}

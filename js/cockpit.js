@@ -13,7 +13,7 @@ function buildCockpit(model,P){const {hud,$}=ctx;
   const pfd=new THREE.CanvasTexture(hud.pfdCanvas);pfd.colorSpace=THREE.SRGBColorSpace;
   const nd=new THREE.CanvasTexture($('mini'));nd.colorSpace=THREE.SRGBColorSpace;
   const E=cvT(256,256),SD=cvT(256,256),FCU=cvT(1024,128),MC=cvT(256,320),OV=cvT(512,512);
-  const scrM=tex=>new THREE.MeshBasicMaterial({map:tex,toneMapped:false});
+  const scrs=[],scrM=tex=>{const m=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});scrs.push(m);return m;};// Bildschirme (beim Kaltstart dunkel bis Avionik EIN)
   const lev=(x,y,z,len,col)=>{const piv=new THREE.Group();piv.position.set(x,y,z);g.add(piv);const r=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,len,8),metal);r.position.y=len/2;piv.add(r);
     const k=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.035,0.04),new THREE.MeshStandardMaterial({color:col,roughness:0.5}));k.position.y=len;piv.add(k);return piv;};
   const ne=jet&&['l340','l346','l380','l747'].includes(P.id)?4:jet||P.id==='foehn'?2:1;const thr=[];let flapL,gearL=null;const sticks=[];let u_pan=[];
@@ -115,7 +115,7 @@ function buildCockpit(model,P){const {hud,$}=ctx;
     const scr=(tex,w,h,x,hh)=>{const a=onP(hh,0.026);add(new THREE.PlaneGeometry(w*1.16,h*1.24),bzM,x,a[0],a[1],tl);const b=onP(hh,0.03);return add(new THREE.PlaneGeometry(w,h),scrM(tex),x,b[0],b[1],tl);};
     // Rundinstrumente (Canvas, ~20 Hz nachgeführt)
     const gg=[];const gauge=(kind,x,hh,d)=>{const T=cvT(192,192);const a=onP(hh,0.028);add(new THREE.CylinderGeometry(d/2+0.008,d/2+0.008,0.02,28),bez0,x,a[0],a[1],tl+Math.PI/2);
-      const b=onP(hh,0.04);add(new THREE.CircleGeometry(d/2,32),scrM(T.t),x,b[0],b[1],tl);gg.push({...T,kind});};
+      const b=onP(hh,0.04);add(new THREE.CircleGeometry(d/2,32),new THREE.MeshBasicMaterial({map:T.t,toneMapped:false}),x,b[0],b[1],tl);gg.push({...T,kind});};
     const bez0=new THREE.MeshStandardMaterial({color:0x0b0c0e,roughness:0.45});
     if(gl){gauge('asi',-0.17,0.05,0.1);gauge('vario',0,0.06,0.115);gauge('alt',0.17,0.05,0.1);scr(nd,0.16,0.11,0,-0.12);
       const cp=add(new THREE.CylinderGeometry(0.035,0.04,0.05,16),bez0,0,pY+pH/2+0.06,pz+0.1);cp.rotation.x=0.2;}
@@ -153,9 +153,9 @@ function buildCockpit(model,P){const {hud,$}=ctx;
     g.userData.gg=gg;
   }
 
-  g.visible=false;g.userData={gg:g.userData.gg||[],tex:pfd,nd,E,SD,FCU,MC,thr,flapL,gearL,sticks,jet:jet&&!!AL,boe,small,pan:u_pan};return g;
+  g.visible=false;g.userData={scr:scrs,gg:g.userData.gg||[],tex:pfd,nd,E,SD,FCU,MC,thr,flapL,gearL,sticks,jet:jet&&!!AL,boe,small,pan:u_pan};return g;
 }
-function updateCockpit(F){const {G,DEG,env}=ctx;const u=G.cockpit.userData;u.tex.needsUpdate=true;u.nd.needsUpdate=true;
+function updateCockpit(F){const {G,DEG,env}=ctx;const u=G.cockpit.userData;{const on=!F.cold||F.cold.av;if(u.scrOn!==on){u.scrOn=on;for(const m of u.scr)m.color.setHex(on?0xffffff:0x040506);}}u.tex.needsUpdate=true;u.nd.needsUpdate=true;
   if(u.pan&&u.pan.length){const n=env?env.night||0:0;for(const m of u.pan)m.emissiveIntensity=0.06+0.32*n;}
   for(const l of u.thr)l.rotation.x=-0.5+F.thr*1.0;if(u.flapL)u.flapL.rotation.x=0.2-F.flaps*0.25;if(u.gearL)u.gearL.rotation.x=F.gear?0.5:-0.5;
   for(const s of u.sticks){if((u.jet&&!u.boe)||s.userData.tilt)s.rotation.set(-F.elev*0.25,0,-F.ail*0.3);else{s.rotation.set(0,0,-F.ail*0.35);s.position.z=(s.userData.z0??(u.jet?-0.62:-0.72))+F.elev*0.06;}}

@@ -10,6 +10,11 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 13.4 (02.12.2026) – Checklisten, Kaltstart
+- js/checklist.js: createChecklist(ctx) → reset(cfg,F), toggle (X), key(F,n), update(F,dt). Phasen: Anlassen (nur F.cold && !ok), Vor dem Start/Start (am Boden), Nach dem Start (vy > −1,5, AGL < 1800), Anflug und Landung. Punkte mit id sind Aktionen (bat, pump, bcn, start, av), Klick oder Ziffer.
+- Kaltstart: cfg.cold (Freiflug-Chip fCold, nicht Heli/Segler, nur Bodenstart) → F.cold {bat,pump,bcn,av,eng[],k,tk,spin,ok}; flight.js: solange !ok folgt F.eng nur spin (Anlasser, max 0,06·Anteil); Propeller-rpm = F.eng·3, Ton 'none' bei F.eng < 0,004; Bildschirme (scrM-Materialien) dunkel bis av. Anlassdauer: Kolben 4 s, Turboprop 8 s, Jet 14 s je Triebwerk.
+- main.js: CTX-Getter für audio (TDZ!), ACTS 'check' KeyX.
+
 ## Version 13.3 (02.12.2026) – Cockpit Kleinflugzeuge/Segler/Heli
 - cockpit.js else-Zweig neu: Brett pz −0,8, Neigung −0,16, onP(h,d) für Teile auf der geneigten Fläche; Canvas-Paneltextur (Schalterreihe, Sicherungen, Typname), Blendschutz mit Polsterkante; Bildschirme mit G1000-Rahmen (Softkeys/Knöpfe); Rundinstrumente drawGauge (asi/alt/vario/att, 192², 20 Hz) zwischen PFD und MFD (GA), Segler asi/vario/alt + Kompass ohne Pfosten, Heli 4 Bildschirme + Horizont + Collective; Steuerhorn (yoke) mit z0, Knüppel mit userData.tilt; Motorhaube nur Einmotorige, hinteres Ende hinter dem Brett.
 - camera.js: Klasse ck (HUD-PFD/System ausgeblendet) jetzt für alle Flugzeuge in der Cockpitansicht. Airliner-Bildschirme 0,21×0,205.
