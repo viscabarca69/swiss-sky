@@ -10,6 +10,39 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 13.9 (02.12.2026) – Echte Gebäude ganze Schweiz, Basel-Luftbild, Kollision, A320neo-Form
+- Anlass Luis: Häuser stehen «irgendwo» (erfundene Häuser um TOWNS), Strengelbach/Zofingen unvollständig (Häuser fehlen/unfertig, Rand, Lage), A320neo-Form nach Fotos
+  (v. a. Cockpitfenster), rötliche Böden bei Basel weg + Frankreich-Luftbild, Haus-Kollision, Landen überall.
+- Strengelbach: Ursache = rwObstacle (1:40-Schneise 4 km) des Platzes ZOF löschte echte sb3d-Häuser. rwObstacle(…, real=true): bei kleinen Plätzen nur Piste
+  + 12 m Streifen + 30 m Überlauf, Schneise 1:15 bis 1,2 km (realcity, OSM-Häuser). Erfundene Objekte weiter mit alter Regel.
+- **OSM-Häuser** (`tools/pipeline/osm_houses.py` → `data/houses.txt`(+_2…), Format SSH1 im Kopf der Datei beschrieben; `js/osmhouses.js`):
+  Quelle Schweiz-Auszug (Geofabrik von GitHub aus nicht erreichbar → Spiegel download.openstreetmap.fr), Grenzräume (Basel, Genf, Hochrhein, Vorarlberg,
+  Liechtenstein, Como) über Overpass in 0,15°-Kacheln, Doppelte über OSM-ID. osmium-tool 1.16 (kein -q!) + pyosmium. GWR (public.madd.bfs.admin.ch/ch.zip,
+  data.sqlite, Tabelle building: GKODE/GKODN/GASTW/GKLAS/GBAUJ/GSTAT, 3,2 Mio.) → Punkt im Grundriss → Geschosse, Klasse, Baujahr.
+  Je Gebäude kleinstes umschliessendes Rechteck; Füllung < 0,78 → Raster + Schnitte an Stufen (bis 4 Rechtecke, nur wenn Füllung +0,12).
+  Traufhöhe: height-Tag, sonst Geschosse·2,95+0,4, sonst Typ/Fläche; Dach: roof:shape, sonst Typ/Klasse/Baujahr (neue MFH oft flach), Neigung 28–50°.
+  Kirchtürme: building:part=tower/steeple/bell_tower und man_made=tower+bell_tower → Turmhelm. Abdeckung (1-km-Zellen): Landesgrenze (area_ch BORDER) + Grenzraum-Rechtecke.
+  Ergebnis (Lauf nur Schweiz, Spiegel-Auszug enthält ~5–10 km Grenzstreifen): 3 013 910 Grundrisse → 3 282 882 Rechtecke (231 205 geteilt, 162 897 < 15 m² weg),
+  GWR-Treffer 2 382 104 (79 %), height-Tag 6 958, building:levels 167 852. Packen (houses_pack.py, SSH2: 0,5 m, Richtung 7 Bit, Art statt Farben, Dachhöhe aus Neigungsklasse,
+  zopfli): 29,7 MB roh → 17,2 MB gzip → 22,9 MB Base64 (houses.txt + houses_2.txt). Lauf mit Overpass-Grenzräumen dauert > 1,5 h (Overpass langsam) – Nachtrag, wenn fertig.
+  Spiel: Zellen mit echten Gebäuden zählen auch ausserhalb der Grenze als abgedeckt (Saint-Louis usw.).
+- Spiel: Blöcke 2 km, gebaut im Zeitbudget (5–12 ms/Bild, beim Teleport 400 ms) bis Radius Q.houseR (11/8,5/6/4 km, Sparmodus 3,5 km), weg ab R+2,5 km.
+  Wände: InstancedMesh mit windowShader (+ iFac: Scheune/Garage ohne Fenster, Büro Fensterbänder), Decke = Flachdach (Dachfarbe/Luftbild); Dächer: Satteldach-Prisma,
+  iRid schiebt die Firstpunkte zusammen (Walm 1−w/d, Turmhelm 0), flatShading, Luftbild-Farbe (orthoAt), Schnee. Alpen (> 1050 m): Stein-/Blechdächer, Holzwände.
+  Nicht in sb3d-Gebieten (inReal), Flugplatz-Flächen (airportNear+12 m), OSM-Hallen, Schneisen. Nachtlichter: jedes 20. Gebäude (Sparmodus 40.).
+  W.inHouses(x,z): dort keine erfundenen Häuser/Bauernhöfe/Hochhäuser/Kirchen (world3d okSpot, gfx Kirchtürme), Satellitenbild ohne rote Dachpixel, keine Fake-Strassen (cls.a=0).
+- **Kollision**: hitIndex (gedrehte Quader in 48-m-Zellen) je OSM-Block und für alle sb3d-Gebäude (PCA-Achse, ohne Flughafengebäude) → W.hitBuilding(x,z,y,r);
+  main.js prüft Rumpf + beide Flügelspitzen (wingTip·0,92), ab 5 m/s am Boden bzw. 12 m/s in der Luft → «In ein Gebäude geflogen!».
+- **Aussenlandung** (flight.js): ausserhalb Piste/Platz erlaubt bis Hang 0,16 und Sinkrate 1,8·ldgSink; Absturz im Wald (WF.isForest = world.isForest), am Steilhang,
+  zu hart; Rollen: Hang > 0,18 oder > 9 m/s in den Wald → Absturz.
+- **Basel/Genf-Luftbild** (`tools/pipeline/ign_ortho.py`): IGN BD ORTHO (WMTS data.geopf.fr, Zoom 18) ins LV95-Raster umgerechnet, mit SWISSIMAGE (wo vorhanden) weich gemischt;
+  Region bsl E 2603–2611 / N 1268–1275 (56 Kacheln, Flughafen bis Saint-Louis/Huningue), gva 2495/2496_1123 (vorher skip). ortho_clean (bsl→LFSB) lokal: Flugzeuge weg.
+  stream.js: Kacheln ganz in Frankreich (alle Ecken ausserhalb CH, grobe Grenzlinie inFR) von IGN statt swisstopo; eigene Fehlerzählung (frDead), stört den swisstopo-Stream nicht.
+- **A320neo/A321neo** (aircraft.js): ws:'a320' – Frontscheiben grösser (yb 0,305H, yt 0,585H), Aussenkante fast senkrecht (xt 0,95), Unterkante zur Mitte abfallend (ob 0,07),
+  grosse erste Seitenscheibe; schmaler schwarzer Rahmen (0,075 m, Pfosten schwarz) mit feiner grauer Linie an der Scheibe. Gondel a20n (LEAP-1A wie SWISS): len 4,9, Profil voller,
+  Düse r·0,76, Kern grau, kurzer Abgaskegel, Strake innen oben, Hitzeschild am Pylon. Sharklet: rb 0,62, cant 11, Blatt gerade gepfeilt (le: Pfeilung erst nach dem Bogen).
+- Testwerkzeuge: tools/dev/shot.py CAM='[px,py,pz,tx,ty,tz,fov]' + Ansicht custom (view.html).
+
 ## Version 13.8 (02.12.2026) – Anflugplaner: Höhenprofil
 - Anlass: Luis «Routen schlecht abgestimmt bei Steigung/Sinkflug». Messung (tools/dev/anflug, 9504 Bahnen, 20 Plätze, 4 Flugzeuge, 8 Richtungen × 8/25/60 km × tief/mittel/hoch):
   vorher 54 % mit Sprung am Start (zu hoch → Bahn beginnt bis 8 km tiefer, cr ≥ y0 aber TOD vor dem Start), 23 % unmöglich steil steigen (Gelände nur als laufendes Maximum, keine Vorausschau),

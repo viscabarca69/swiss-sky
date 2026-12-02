@@ -31,16 +31,18 @@ export const FLATS=Z16?[...AIRPORTS,...REGF,{...Z16,flatW:330,flatL:720,blend:30
 export const MAIN_AP=AIRPORTS.find(a=>a.main)||AIRPORTS[0];
 // Hindernisfreiheit: Piste mit Streifen ganz frei; An-/Abflugschneisen (bis 4 km hinter dem Pistenende, 15 % Aufweitung)
 // frei bis zur Hindernisfläche 1:40 über der Pistenhöhe. Rechteck (Weltkoordinaten, achsparallel) + Oberkante (absolute Höhe).
-export function rwObstacle(x0,z0,x1,z1,top){
+// real=true: echte Gebäude (swisstopo/OSM) – bei kleinen Plätzen nur Piste, schmaler Streifen und kurze, steilere Schneise (1:15 bis 1.2 km),
+// sonst verschwinden ganze Quartiere (z. B. Strengelbach unter der Schneise von Zofingen)
+export function rwObstacle(x0,z0,x1,z1,top,real){
   for(const A of AIRPORTS){const L2=A.len/2,R=L2+4200;if(x1<A.x-R||x0>A.x+R||z1<A.z-R||z0>A.z+R)continue;
     let amin=1e9,amax=-1e9,cmin=1e9,cmax=-1e9;
     for(let k=0;k<4;k++){const x=k&1?x1:x0,z=k&2?z1:z0,dx=x-A.x,dz=z-A.z,al=dx*A.sin-dz*A.cos,ac=dx*A.cos+dz*A.sin;
       if(al<amin)amin=al;if(al>amax)amax=al;if(ac<cmin)cmin=ac;if(ac>cmax)cmax=ac;}
-    const sw=A.w/2+(A.small?35:60);
-    if(amax>-L2-90&&amin<L2+90&&cmax>-sw&&cmin<sw)return A;
+    const rs=real&&A.small,sw=A.w/2+(rs?12:A.small?35:60),ov=rs?30:90;
+    if(amax>-L2-ov&&amin<L2+ov&&cmax>-sw&&cmin<sw)return A;
     const cAbs=cmin>0?cmin:cmax<0?-cmax:0;
     for(const sg of [1,-1]){if(sg>0?amax<=L2:amin>=-L2)continue;const d=Math.max(0,sg>0?amin-L2:-amax-L2);
-      if(d<4000&&cAbs<A.w/2+60+0.15*d&&top>A.elev+d/40-2)return A;}}
+      if(rs?(d<1200&&cAbs<A.w/2+25+0.1*d&&top>A.elev+d/15-1):(d<4000&&cAbs<A.w/2+60+0.15*d&&top>A.elev+d/40-2))return A;}}
   return null;}
 export const ICAOS=[...new Set(AIRPORTS.map(a=>a.icao))].map(icao=>({icao,name:AIRPORTS.find(a=>a.icao===icao).name,rwys:AIRPORTS.filter(a=>a.icao===icao)}));
 

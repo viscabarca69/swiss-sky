@@ -91,7 +91,8 @@ export function stepFlight(F,ctl,dt,W){
       if(F.water&&!lk&&F.gearPos<0.9)return crash(F,'Mit eingefahrenem Fahrwerk ans Ufer gerutscht.');
       F.water=false;F.pos.y=W.heightAt(F.pos.x,F.pos.z)+P.gearH+(F.susp?F.susp.y:0);
       if(lk)return crash(F,'Im See versunken.');
-      if(!W.airportZone(F.pos.x,F.pos.z)&&W.slopeAt(F.pos.x,F.pos.z)>0.14&&Math.abs(vl)>4)return crash(F,'Im unebenen Gelände verunglückt.');
+      if(!W.airportZone(F.pos.x,F.pos.z)&&W.slopeAt(F.pos.x,F.pos.z)>0.18&&Math.abs(vl)>4)return crash(F,'Im unebenen Gelände verunglückt.');
+      if(Math.abs(vl)>9&&W.isForest&&!W.runwayAt(F.pos.x,F.pos.z)&&!W.airportZone(F.pos.x,F.pos.z)&&W.isForest(F.pos.x,F.pos.z))return crash(F,'In den Wald gerollt.');
     }
     return;
   }
@@ -157,7 +158,12 @@ export function stepFlight(F,ctl,dt,W){
     // Bugrad zuerst: nur bei steiler Nase oder hartem Aufprall ein Absturz, sonst harte Landung (Hinweis in main.js)
     if(pitch<-11||(pitch<-5&&sink>P.ldgSink*1.4))return crash(F,'Mit der Nase voran aufgeschlagen.');
     const rw=W.runwayAt(F.pos.x,F.pos.z),zone=W.airportZone(F.pos.x,F.pos.z);
-    if(!rw&&!zone){if(W.slopeAt(F.pos.x,F.pos.z)<0.09&&sink<P.ldgSink*1.2&&Vs<P.Vr*1.4)F.events.push({type:'outlanding'});else return crash(F,'Bodenberührung im Gelände.');}
+    // Aussenlandung: überall möglich, wo kein Wasser, Wald oder Steilhang ist (Häuser: Kollision in main.js)
+    if(!rw&&!zone){const sl=W.slopeAt(F.pos.x,F.pos.z);
+      if(W.isForest&&W.isForest(F.pos.x,F.pos.z))return crash(F,'In den Wald gestürzt – zwischen den Bäumen kann man nicht landen.');
+      if(sl>0.16)return crash(F,'Am steilen Hang aufgeschlagen.');
+      if(sink>P.ldgSink*1.8)return crash(F,`Zu harter Aufprall im Gelände (Sinkrate ${sink.toFixed(1)} m/s).`);
+      F.events.push({type:'outlanding',sink});}
     F.onGround=true;F.pos.y=gh+P.gearH;F.vel.y=0;F.susp={y:0,v:-Math.min(sink,4.5),r:clamp(_e.z,-0.2,0.2)};if(F.autobrake)F.abOn=true;
     _e.set(clamp(_e.x,0,P.tailStrike*DEG),_e.y,F.susp.r,'YXZ');F.q.setFromEuler(_e);F.w.set(0,0,0);
     if(F.airTime>4)F.events.push({type:'touchdown',sink,pitch,bank,x:F.pos.x,z:F.pos.z,rw:rw||zone,grass:!rw});

@@ -16,6 +16,7 @@ import {MISSIONS as ALL_MISSIONS,buildObjectives,objPath,turnRadius} from './mis
 import {runwayAt,approachOptions,planApproach,approachGuide,finalSlope} from './approach.js';
 import {initOrtho,onOrthoReady,orthoPaved} from './ortho.js';
 let orthoUp=null,streamUp=null,streamWarned=false;
+const HB_R=new THREE.Vector3();
 const MISSIONS=ALL_MISSIONS;
 import {createHUD} from './hud.js';
 import {createAudio} from './audio.js';
@@ -69,10 +70,10 @@ try{const s=JSON.parse(localStorage.getItem('alpenflug-ch1'));if(s){save.lessons
 const persist=()=>{try{localStorage.setItem('alpenflug-ch1',JSON.stringify(save));}catch(e){}};
 const career=createCareer(save,persist);
 const myLivery=id=>career.C.liv[id]||null;
-const QUAL={ultra:{tex:4096,trees:50000,treeSpacing:18,treeRadius:4400,farms:2200,house:1.15,shadows:true,aniso:16,pr:2,reflect:true,bloom:true},
-  high:{tex:4096,trees:36000,treeSpacing:20,treeRadius:4000,farms:1900,house:1,shadows:true,aniso:8,pr:1.5,reflect:false,bloom:false},
-  medium:{tex:4096,trees:20000,treeSpacing:25,treeRadius:3200,farms:1200,house:0.75,shadows:true,aniso:4,pr:1.25,reflect:false,bloom:false},
-  low:{tex:2048,trees:7000,treeSpacing:36,treeRadius:2300,farms:500,house:0.45,shadows:false,aniso:2,pr:1,reflect:false,bloom:false}};
+const QUAL={ultra:{tex:4096,trees:50000,treeSpacing:18,treeRadius:4400,farms:2200,houseR:11000,house:1.15,shadows:true,aniso:16,pr:2,reflect:true,bloom:true},
+  high:{tex:4096,trees:36000,treeSpacing:20,treeRadius:4000,farms:1900,houseR:8500,house:1,shadows:true,aniso:8,pr:1.5,reflect:false,bloom:false},
+  medium:{tex:4096,trees:20000,treeSpacing:25,treeRadius:3200,farms:1200,houseR:6000,house:0.75,shadows:true,aniso:4,pr:1.25,reflect:false,bloom:false},
+  low:{tex:2048,trees:7000,treeSpacing:36,treeRadius:2300,farms:500,houseR:4000,house:0.45,shadows:false,aniso:2,pr:1,reflect:false,bloom:false}};
 // Sparmodus (Telefon/Tablet, wenig Speicher oder nach einem Absturz): höchstens «Niedrig», Gelände-Textur 2048
 const Q={...(LOWMEM?QUAL.low:QUAL[save.settings.quality]||QUAL.high),world:WORLD};
 const LEVEL={off:0,weak:0.35,mid:0.8,strong:1.7};
@@ -158,7 +159,8 @@ async function boot(){
   // Landeplattformen (Spitaldach, Hütte) zählen als Boden
   WF={heightAt:(x,z)=>{const h=S.heightAt(x,z),d=helipads&&helipads.deckAt(x,z);return d!=null&&d>h?d:h;},slopeAt:S.slopeAt,isLake:S.isLake,waterLevel:S.waterLevel,groundAt:S.groundAt,
     runwayAt:(x,z)=>{for(const A of AIRPORTS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.w/2+3&&Math.abs(l.along)<A.len/2+6)return A;}return null;},
-    airportZone:(x,z)=>{for(const A of AIRPORTS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW-8&&Math.abs(l.along)<A.flatL-8)return A;}return null;}};
+    airportZone:(x,z)=>{for(const A of AIRPORTS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW-8&&Math.abs(l.along)<A.flatL-8)return A;}return null;},
+    isForest:(x,z)=>!!(world.isForest&&world.isForest(x,z,0)>0)};
   env.setTime(20.0,'fair');
   menuCam(0);world.updateTrees(cam.position,true);
   prog(0.97,'Shader werden vorbereitet');await new Promise(r=>setTimeout(r,0));
@@ -550,6 +552,10 @@ function step(dt){
   if(F.crashed)return;
   if(attr&&!G.lesson){const c=attr.collect(F.pos);if(c){save.edelweiss=c.ids.filter(i=>i<EWZ);save.edelweissBO=c.ids.filter(i=>i>=EWZ&&i<EWC).map(i=>i-EWZ);save.edelweissCH=c.ids.filter(i=>i>=EWC).map(i=>i-EWC);persist();audio.chime();pad.rumble(0.2,0.6,200);toast(`Goldenes Edelweiss «${c.name}» gefunden! ${c.count} / ${c.total}`,3500);if(c.count>=10)award('sammler');if(c.count>=c.total)award('edel');}
     const ha=attr.hit(F.pos);if(ha){F.crashed=true;audio.crash();pad.rumble(1,1,900);boom(F.pos);G.model.visible=false;const g=G;setTimeout(()=>{if(G===g&&!g.done)finish(false,'Zusammenstoss mit '+ha+'!');},2600);return;}}
+  // In ein Haus geflogen (echte Gebäude): Rumpf und beide Flügelspitzen prüfen; ganz langsam (Rollen ans Gate, Heli auf dem Spitaldach) zählt nicht
+  if(world.hitBuilding&&!G.lesson){const sp=F.vel.length();if(sp>(F.onGround?5:12)){const P=F.P,wt=(P.wingTip||8)*0.92;HB_R.set(1,0,0).applyQuaternion(F.q);let hb=false;
+    for(const k of [0,1,-1]){const x=F.pos.x+HB_R.x*wt*k,z=F.pos.z+HB_R.z*wt*k,y=F.pos.y+HB_R.y*wt*k-(k?0:(P.gearH||1.5)*0.5);if(world.hitBuilding(x,z,y,k?0.4:1.2)){hb=true;break;}}
+    if(hb){F.crashed=true;audio.crash();pad.rumble(1,1,900);boom(F.pos);G.model.visible=false;const g=G;setTimeout(()=>{if(G===g&&!g.done&&state!=='replay')finish(false,'In ein Gebäude geflogen!');},2600);return;}}}
   {const hitAI=traffic&&traffic.hit(F);if(hitAI){F.crashed=true;audio.crash();pad.rumble(1,1,900);boom(F.pos);G.model.visible=false;{const g=G;setTimeout(()=>{if(G===g&&!g.done)finish(false,'Zusammenstoss mit '+hitAI.cs+'!');},2600);}return;}}
   atc.update(dt,atcCtx());
   if(F.onGround&&F.vel.length()<1&&!G.stopMsg&&G.t>5){G.stopMsg=true;atc.event('stopped');}else if(!F.onGround)G.stopMsg=false;
