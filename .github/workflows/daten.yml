@@ -45,7 +45,7 @@ jobs:
             python3 tools/pipeline/osm_houses.py out 2>&1 | tee -a out_log.txt; fi
       - name: Luftbild Frankreich (IGN) als Spiel-Kacheln (Basel, Genf)
         if: always()
-        run: if test -f tools/pipeline/jobs.txt && grep -qw ignortho tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/ign_ortho.py out 2>&1 | tee -a out_log.txt; fi
+        run: if test -f tools/pipeline/jobs.txt && grep -qw ignortho tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/ign_ortho.py out $(cat tools/pipeline/ign_ids.txt 2>/dev/null) 2>&1 | tee -a out_log.txt; fi
       - name: Feines Höhenmodell (30 m)
         run: if test -f tools/pipeline/jobs.txt && grep -qw fine tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/terrain_fine.py out 2>&1 | tee -a out_log.txt; fi
       - name: Wald LFI (30 m)

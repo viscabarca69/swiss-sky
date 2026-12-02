@@ -10,7 +10,8 @@ from PIL import Image, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ortho_fetch import search, CFG
 
-TILES = {'bsl': [(e, n) for e in range(2603, 2609) for n in range(1268, 1275)],
+TILES = {'bsl': [(e, n) for e in range(2603, 2611) for n in range(1268, 1275)],  # bis Saint-Louis/Huningue
+         'bsl2': [(e, n) for e in range(2609, 2611) for n in range(1268, 1275)],  # Nachtrag Ostrand
          'gva': [(2495, 1123), (2496, 1123)]}
 Z = 18
 URL = ('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal'
@@ -87,7 +88,7 @@ def soft(mask, rad):
 out = os.path.join(sys.argv[1] if len(sys.argv) > 1 else 'out', 'ortho')
 os.makedirs(out, exist_ok=True)
 info = {}
-for rid in (sys.argv[2:] or list(TILES)):
+for rid in (sys.argv[2:] or ['bsl', 'gva']):
     for e, n in TILES[rid]:
         ig, iv = ign_tile(e, n)
         sw, sv = swiss_tile(e, n)
