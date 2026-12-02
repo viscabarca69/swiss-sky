@@ -15,7 +15,10 @@ export const ORTHO_REGIONS=[
   {id:'gva',name:'Flughafen Genf',e0:2495,e1:2500,n0:1119,n1:1124,T:256,ic:'LSGG',skip:['2495_1123','2496_1123']},// Frankreich: keine SWISSIMAGE-Kachel
   {id:'brn',name:'Flughafen Bern-Belp',e0:2603,e1:2606,n0:1194,n1:1198,T:256,ic:'LSZB'},
   {id:'lug',name:'Flughafen Lugano-Agno',e0:2712,e1:2716,n0:1094,n1:1098,T:256,ic:'LSZA'},
-  {id:'sio',name:'Flughafen Sion',e0:2589,e1:2594,n0:1117,n1:1120,T:256,ic:'LSGS'}];
+  {id:'sio',name:'Flughafen Sion',e0:2589,e1:2594,n0:1117,n1:1120,T:256,ic:'LSGS'},
+  {id:'gre',name:'Flugplatz Grenchen',e0:2596,e1:2600,n0:1224,n1:1227,T:256,ic:'LSZG'},
+  {id:'emm',name:'Militärflugplatz Emmen',e0:2664,e1:2668,n0:1214,n1:1219,T:256,ic:'LSME'},
+  {id:'ach',name:'Flugplatz St. Gallen-Altenrhein',e0:2758,e1:2762,n0:1260,n1:1263,T:256,ic:'LSZR'}];
 const ORTHO_DATA=typeof window!=='undefined'&&window.__OFF&&window.__OFF.ortho||null; // Offline-Datei: Bilder als Data-URLs
 const url=(e,n,k)=>{const key=`${e}_${n}_${k}`;return ORTHO_DATA&&ORTHO_DATA[key]||`data/ortho/${key}.webp`;};
 
