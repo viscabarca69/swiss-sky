@@ -60,7 +60,7 @@ for name, box in SRC:
         cut = f[:-8] + '_cut.osm.pbf'
         subprocess.run(['osmium', 'extract', '-O', '-s', 'complete_ways', '-b', ','.join(map(str, box)), f, '-o', cut], check=True); src = cut
     b = f[:-8] + '_b.osm.pbf'
-    subprocess.run(['osmium', 'tags-filter', '-O', src, 'a/building', '-o', b], check=True)
+    subprocess.run(['osmium', 'tags-filter', '-O', src, 'a/building', 'a/building:part=tower,steeple,bell_tower,campanile', 'a/man_made=tower', '-o', b], check=True)
     pbfs.append((name, b, box))
     log(name, os.path.getsize(f) // 1e6, 'MB →', os.path.getsize(b) // 1e6, 'MB Gebäude')
     if f != b:
@@ -348,9 +348,12 @@ class Hd(osmium.SimpleHandler):
     def area(self, a):
         t = a.tags
         b = t.get('building')
+        if not b and (t.get('building:part') in ('tower', 'steeple', 'bell_tower', 'campanile') or (t.get('man_made') == 'tower' and t.get('tower:type') == 'bell_tower')):
+            b = 'tower'  # Kirchtürme sind oft nur als Gebäudeteil erfasst
         if not b or b in SKIP_B: return
         if t.get('location') in ('underground', 'underwater') or (fnum(t.get('layer')) or 0) < 0 or t.get('tunnel'): return
-        tg = {k: t.get(k) for k in ('building', 'building:levels', 'height', 'roof:shape', 'roof:height', 'roof:levels', 'man_made', 'tower:type', 'amenity', 'roof:colour') if t.get(k)}
+        tg = {k: t.get(k) for k in ('building', 'building:part', 'building:levels', 'height', 'roof:shape', 'roof:height', 'roof:levels', 'man_made', 'tower:type', 'amenity', 'roof:colour') if t.get(k)}
+        tg['building'] = b
         for ring in a.outer_rings():
             try:
                 P = [xz(n.lat, n.lon) for n in ring]
