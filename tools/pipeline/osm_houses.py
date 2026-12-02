@@ -1,7 +1,7 @@
 """Echte Gebäude für die ganze Schweiz (mit Liechtenstein und den Grenzräumen Basel, Genf, Hochrhein/Konstanz, Vorarlberg, Como/Varese)
 aus OpenStreetMap (Geofabrik-Auszüge, © OpenStreetMap-Mitwirkende, ODbL); Geschosszahl, Baujahr und Gebäudeklasse aus dem GWR (BFS, öffentliche Daten).
 Jedes Gebäude wird zu 1–4 gedrehten Rechtecken (kleinstes umschliessendes Rechteck, L-/U-Formen geteilt), mit Traufhöhe, Dachform, Dach- und Wandfarbe.
-Ausgabe: <out>/houses.txt (+ _2, _3 … je ≤ 14 MB): Base64 einer gzip-Datei «SSH1» (siehe unten), <out>/houses_info.json (Zahlen)
+Ausgabe: <out>/houses.txt (+ _2, _3 … je ≤ 14 MB): Base64 einer gzip-Datei «SSH2» (houses_pack.py packt das hier beschriebene SSH1), <out>/houses_info.json
 Aufruf: python3 tools/pipeline/osm_houses.py out   (braucht osmium-tool und pyosmium)
 
 Format SSH1 (alles little-endian): b'SSH1', uint32 Länge des JSON-Kopfs, JSON-Kopf, dann die Ebenen hintereinander (Längen im Kopf).
@@ -485,14 +485,11 @@ head = {'v': 'SSH1', 'half': HALF, 'blk': BLK, 'q': Q, 'n': int(N), 'bl': bl, 'e
         'quelle': 'OpenStreetMap-Mitwirkende (ODbL), GWR BFS'}
 hj = json.dumps(head, separators=(',', ':')).encode()
 raw = b'SSH1' + struct.pack('<I', len(hj)) + hj + b''.join(v.tobytes() for k, v in planes)
-gz = gzip.compress(raw, 9)
-b64 = base64.b64encode(gz).decode()
-PART = 14_000_000
-parts = [b64[i:i + PART] for i in range(0, len(b64), PART)]
-for k, p in enumerate(parts):
-    open(os.path.join(out, 'houses.txt' if k == 0 else f'houses_{k + 1}.txt'), 'w').write(p)
-info = {'n': int(N), 'roh_MB': len(raw) / 1e6, 'gz_MB': len(gz) / 1e6, 'b64_MB': len(b64) / 1e6, 'teile': len(parts), 'bloecke': len(ub), **stat,
-        'ebenen_gz_KB': {k: len(gzip.compress(v.tobytes(), 6)) // 1024 for k, v in planes}}
+# kompakt packen (SSH2, siehe houses_pack.py): Spiel liest nur SSH2
+from houses_pack import parse, pack
+H1, P1 = parse(raw)
+info = pack(H1, P1, out)
+info.update(stat)
 json.dump(info, open(os.path.join(out, 'houses_info.json'), 'w'), indent=1)
 log('fertig', info)
 import shutil; shutil.rmtree(work, ignore_errors=True)
