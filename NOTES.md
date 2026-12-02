@@ -10,6 +10,10 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 13.5 (02.12.2026) – Flugplan und VOR
+- js/nav.js: VORS (11 VOR/DME aus OurAirports navaids.csv, toXZ), brg(). Karte: blaue Sechsecke mit Kennung/Frequenz (Kennung ab Wkm < 260, Frequenz < 90), poiNear findet VORs ('VOR KLO Kloten', p.vor).
+- Flugplan: Kartenknopf #mapPlan (MV.plan) → setWp hängt an G.plan an (G.planFrom = Startpunkt des Abschnitts), G.wp = plan[0]; erreicht → shift, Autopilot nav weiter, sichere Höhe routeSafeAlt; apprMenu im Plan-Modus aus. wpInfo zeigt VOR-Frequenz, Kurs, Radial (QDR = Kurs+180), Ablage (Kreuzprodukt, > 150 m) und Restpunkte. Test-Hook __af.__setWp(x,z,plan).
+
 ## Version 13.4 (02.12.2026) – Checklisten, Kaltstart
 - js/checklist.js: createChecklist(ctx) → reset(cfg,F), toggle (X), key(F,n), update(F,dt). Phasen: Anlassen (nur F.cold && !ok), Vor dem Start/Start (am Boden), Nach dem Start (vy > −1,5, AGL < 1800), Anflug und Landung. Punkte mit id sind Aktionen (bat, pump, bcn, start, av), Klick oder Ziffer.
 - Kaltstart: cfg.cold (Freiflug-Chip fCold, nicht Heli/Segler, nur Bodenstart) → F.cold {bat,pump,bcn,av,eng[],k,tk,spin,ok}; flight.js: solange !ok folgt F.eng nur spin (Anlasser, max 0,06·Anteil); Propeller-rpm = F.eng·3, Ton 'none' bei F.eng < 0,004; Bildschirme (scrM-Materialien) dunkel bis av. Anlassdauer: Kolben 4 s, Turboprop 8 s, Jet 14 s je Triebwerk.
