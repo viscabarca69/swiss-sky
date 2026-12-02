@@ -10,6 +10,11 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 13.2 (02.12.2026) – Luftbilder Grenchen, Emmen, Altenrhein
+- ORTHO_REGIONS + ortho_fetch.REGIONS: gre 2596–2600/1224–1227, emm 2664–2668/1214–1219, ach 2758–2762/1260–1263 (44 Kacheln, alle mit SWISSIMAGE, auch Altenrhein-Ost). Pipeline: tools/pipeline/ortho_ids.txt wählt Gebiete (Workflow übergibt sie an ortho_fetch).
+- ortho_clean: gre/ach angewendet (Business-Jets/Kleinflugzeuge weg), emm bewusst nicht (keine Flugzeuge im Bild, die Reinigung hätte Hallenschatten und Autos verschmiert → graue Flecken).
+- Kontrolle: Foto unter den Pisten-Mittellinien (7 Punkte) überall Belag, 40 m daneben Gras → Pisten deckungsgleich; echte Gebäude (sb3d) vorhanden.
+
 ## Version 13.1.2 (28.11.2026)
 - Pausenmenü Grafik: immer 5 Chips (lite/low/medium/high/ultra), setQualPause: aus LOWMEM heraus settings.lite='off' + setLite (sticky weg), applyQuality sofort, Hinweis + «Jetzt neu laden» (löscht swissSky-alive, damit kein Absturz-Merker). 'lite' → settings.lite='on'. qualPend hält die Auswahl bis zum Neuladen.
 
