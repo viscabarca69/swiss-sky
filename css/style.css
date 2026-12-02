@@ -415,3 +415,5 @@ body.touchui #ctxBtn kbd{display:none}
 @media (max-height:700px){.ckl{top:200px;width:240px;font-size:12px}}
 
 .mapbar #mapPlan.on{background:#22c8ef;color:#04202a}
+
+.warp{position:absolute;top:118px;left:50%;transform:translateX(-50%);padding:5px 14px;border-radius:999px;background:rgba(255,190,40,.92);color:#2a1a00;font-weight:800;font-size:13px;letter-spacing:.02em}
