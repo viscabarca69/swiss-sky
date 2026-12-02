@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: GDAL installieren
         run: sudo apt-get update -qq && sudo apt-get install -y -qq gdal-bin python3-gdal python3-numpy python3-pil > /dev/null && gdalinfo --version
-      # Welche Schritte laufen: Wörter in tools/pipeline/jobs.txt (terrain sb3d ortho osm fine forest); ohne Datei alle alten
+      # Welche Schritte laufen: Wörter in tools/pipeline/jobs.txt (terrain sb3d ortho osm fine forest gates); ohne Datei alle alten
       - name: Höhenmodell swissALTIRegio
         run: if ! test -f tools/pipeline/jobs.txt || grep -qw terrain tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/terrain_fetch.py out 2>&1 | tee -a out_log.txt; fi
       - name: Gebäude swissBUILDINGS3D (Regionalflugplätze)
@@ -28,6 +28,9 @@ jobs:
         run: if ! test -f tools/pipeline/jobs.txt || grep -qw ortho tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/ortho_fetch.py out $(cat tools/pipeline/ortho_ids.txt 2>/dev/null) 2>&1 | tee -a out_log.txt; fi
       - name: Gebäude-Grundrisse OpenStreetMap (Luftbild-Gebiete)
         run: if ! test -f tools/pipeline/jobs.txt || grep -qw osm tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/osm_buildings.py out 2>&1 | tee -a out_log.txt; fi
+      - name: Terminals, Fluggastbrücken, Standplätze OpenStreetMap (Genf, Basel)
+        if: always()
+        run: if test -f tools/pipeline/jobs.txt && grep -qw gates tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/osm_gates.py out 2>&1 | tee -a out_log.txt; fi
       - name: Feines Höhenmodell (30 m)
         run: if test -f tools/pipeline/jobs.txt && grep -qw fine tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/terrain_fine.py out 2>&1 | tee -a out_log.txt; fi
       - name: Wald LFI (30 m)
