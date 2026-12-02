@@ -54,7 +54,7 @@ function buildCockpit(model,P){const {hud,$}=ctx;
     for(const sd of [-1,1]){add(new THREE.BoxGeometry(0.24,0.075,0.02),new THREE.MeshStandardMaterial({color:0x2a2d31,roughness:0.6}),cx+sd*(0.39+0.15),-0.25,pz+0.228,-0.3);
       for(let k=0;k<4;k++)add(new THREE.CylinderGeometry(0.011,0.011,0.018,10),metal,cx+sd*(0.39+0.06+k*0.05),-0.25,pz+0.245,Math.PI/2-0.3);}
     // sechs Anzeigen: PFD, ND | E/WD über SD | ND, PFD
-    const dw=big?0.25:0.19,dh=big?0.21:0.19,dy=-0.47,ang=big?0.22:0;
+    const dw=big?0.25:0.21,dh=big?0.21:0.205,dy=-0.465,ang=big?0.22:0;
     const du=(tex,x,y,ry)=>{const b=add(new THREE.BoxGeometry(dw+0.03,dh+0.03,0.02),bez,x,y,pz+0.04,tilt,ry||0);const m=add(new THREE.PlaneGeometry(dw,dh),scrM(tex),x,y,pz+0.052,tilt,ry||0);return m;};
     du(pfd,-0.13,dy,ang);du(nd,0.13,dy,ang*0.4);du(E.t,cx,dy+0.02);du(SD.t,cx,dy-0.23);du(nd,2*cx-0.13,dy,-ang*0.4);du(pfd,2*cx+0.13,dy,-ang);
     // Fahrwerkshebel und Autobrake neben der Mitte
@@ -89,31 +89,77 @@ function buildCockpit(model,P){const {hud,$}=ctx;
      for(let r=0;r<6;r++)for(let k=0;k<5;k++){const x0=12+k*100,y0=12+r*84;c.strokeRect(x0,y0,90,74);for(let b=0;b<6;b++){const bx=x0+8+(b%3)*27,by=y0+10+Math.floor(b/3)*32;c.fillStyle='#1f2328';c.fillRect(bx,by,22,24);
        const on=((r*7+k*3+b)%5===0);c.fillStyle=on?'#ffffff':'rgba(255,255,255,0.12)';c.fillRect(bx+3,by+3,16,4);if((r+k+b)%11===0){c.fillStyle='#ffb000';c.fillRect(bx+3,by+15,16,4);}}}OV.t.needsUpdate=true;}
   }else{
-    // ---- Kleinflugzeuge: Glascockpit mit zwei grossen Bildschirmen (PFD/MFD), Steuerhorn oder Sidestick
-    const panelM=new THREE.MeshStandardMaterial({color:0x2c2f34,roughness:0.7}),frameM=new THREE.MeshStandardMaterial({color:0x22252a,roughness:0.6});
-    add(new THREE.BoxGeometry(hw*2,0.07,0.55),dark,cx,-0.2,-0.88);
-    add(new THREE.BoxGeometry(hw*2,0.62,0.05),panelM,cx,-0.55,-1.0,-0.2);
-    const scr=(tex,w,h,x,y)=>{add(new THREE.BoxGeometry(w+0.03,h+0.03,0.015),new THREE.MeshStandardMaterial({color:0x0d0e10,roughness:0.5}),x,y,-0.972,-0.2);return add(new THREE.PlaneGeometry(w,h),scrM(tex),x,y,-0.962,-0.2);};
-    scr(pfd,small?0.27:0.3,small?0.2:0.22,0,-0.5);scr(nd,small?0.27:0.26,small?0.2:0.22,small?0.33:0.36,-0.5);scr(E.t,0.14,0.14,cx+(small?0.18:0),-0.75+(small?0.12:0.1));
-    const post=(x,top)=>{const m=add(new THREE.BoxGeometry(0.028,0.6,0.03),frameM,x,0.08,-0.92,-0.55,0,0);if(top)m.rotation.z=top;return m;};
-    if(!small||P.id==='titlis')post(cx,0);
-    for(const s2 of [-1,1]){const pl=post(cx+s2*hw*0.98,-s2*0.42);pl.rotation.x=-0.45;add(new THREE.BoxGeometry(0.03,0.45,0.03),frameM,cx+s2*hw*1.1,0.05,0.05);}
-    add(new THREE.BoxGeometry(hw*2.1,0.04,0.3),frameM,cx,0.38,-0.62);
-    if(P.id==='titlis'){const h=add(new THREE.SphereGeometry(1,28,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xeef0f2,roughness:0.35,metalness:0.1}),cx,-0.4,-2.62);h.scale.set(0.6,0.27,1.5);}
-    add(new THREE.BoxGeometry(small?0.18:0.34,0.18,0.55),panelM,cx,-0.62,-0.55);
-    for(let i=0;i<ne;i++)thr.push(lev(cx+(i-(ne-1)/2)*0.05,-0.53,-0.6,0.16,0x2a2a2a));
-    flapL=lev(cx+(small?0.07:0.14),-0.53,-0.6,0.11,0xdedede);
-    if(!P.fixedGear){const piv=new THREE.Group();piv.position.set(cx+0.06,-0.44,-0.98);g.add(piv);const r=new THREE.Mesh(new THREE.CylinderGeometry(0.01,0.01,0.09,8),metal);r.position.y=0.045;piv.add(r);
-      const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.02,16),new THREE.MeshStandardMaterial({color:0xdddddd}));wh.rotation.z=Math.PI/2;wh.position.y=0.095;piv.add(wh);gearL=piv;}
-    const st=new THREE.Group();g.add(st);st.position.set(0,-0.42,-0.72);const col=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.25,8),metal);col.rotation.x=Math.PI/2;col.position.z=-0.12;st.add(col);
-    const yk=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.014,8,24,Math.PI),dark);yk.rotation.z=Math.PI;yk.position.y=0.03;st.add(yk);sticks.push(st);
+    // ---- Kleinflugzeuge, Segler, Helikopter: Instrumentenbrett mit Glascockpit (G1000-Art), Reserve-Rundinstrumenten,
+    //      Steuerhorn (Flugzeuge) bzw. Knüppel (Segler, Heli-Cyclic) – Segler ohne Bildschirmpaar, mit Fahrtmesser/Variometer/Höhenmesser
+    const gl=!!P.glider,he=!!P.heli,single=gl||Math.abs(cx)<0.05,tl=-0.16,pz=-0.8,PW=single?0.62:hw*2,X0=single?0:cx,pH=0.5,pY=-0.42;
+    const onP=(h,d)=>[pY+h*Math.cos(tl)-d*Math.sin(tl),pz+h*Math.sin(tl)+d*Math.cos(tl)];
+    const panHex2=he?'#3a3d42':'#2b2e33',panelM=new THREE.MeshStandardMaterial({color:panHex2,roughness:0.75}),frameM=new THREE.MeshStandardMaterial({color:0x22252a,roughness:0.6});
+    const panT=(()=>{const T=cvT(1024,512),c=T.c.getContext('2d');c.fillStyle=panHex2;c.fillRect(0,0,1024,512);
+      for(let i=0;i<5000;i++){c.fillStyle=`rgba(${Math.random()<0.5?'255,255,255':'0,0,0'},0.03)`;c.fillRect(Math.random()*1024,Math.random()*512,2,2);}
+      c.strokeStyle='rgba(255,255,255,0.1)';c.lineWidth=3;c.strokeRect(4,4,1016,504);
+      for(const [x,y] of [[14,14],[1010,14],[14,498],[1010,498],[512,14],[512,498]]){c.fillStyle='#17191c';c.beginPath();c.arc(x,y,4,0,7);c.fill();}
+      const nm=gl?['FUNK','FLARM','VARIO','LOGGER']:he?['BATT','GEN 1','GEN 2','FUEL','AVIONIK','NVG','LANDE-LT','SUCH-LT']:['MASTER','AVIONIK','BCN','LANDE','TAXI','NAV','STROBE','PITOT'];
+      c.font='600 15px Arial';c.textAlign='center';
+      nm.forEach((n,k)=>{const x=60+k*70,y=448;c.fillStyle='#111316';c.fillRect(x-15,y-28,30,34);c.fillStyle=k%3===1?'#41454b':'#dde1e6';c.fillRect(x-10,y-22,20,13);c.fillStyle='rgba(255,255,255,0.8)';c.fillText(n,x,y+28);});
+      if(!gl)for(let k=0;k<9;k++){const x=650+k*38,y=446;c.fillStyle='#0e0f11';c.beginPath();c.arc(x,y,11,0,7);c.fill();c.fillStyle='#c9ccd0';c.beginPath();c.arc(x,y,5,0,7);c.fill();}
+      c.fillStyle='rgba(255,255,255,0.5)';c.font='700 18px Arial';c.textAlign='left';c.fillText(P.name.toUpperCase(),26,42);T.t.needsUpdate=true;return T.t;})();
+    const panM=new THREE.MeshStandardMaterial({color:0xffffff,map:panT,roughness:0.75,emissive:0x8899aa,emissiveMap:panT,emissiveIntensity:0});u_pan=[panM];
+    add(new THREE.BoxGeometry(PW,pH,0.04),panM,X0,pY,pz,tl);
+    // Blendschutz mit Polsterkante
+    add(new THREE.BoxGeometry(PW+0.04,0.05,0.3),dark,X0,pY+pH/2+0.01,pz+0.12);
+    add(new THREE.CylinderGeometry(0.03,0.03,PW+0.04,14),dark,X0,pY+pH/2+0.005,pz+0.27,0,0,Math.PI/2);
+    // Bildschirme mit Rahmen (Softkeys unten, Drehknöpfe seitlich)
+    const BZ=cvT(256,192);{const c=BZ.c.getContext('2d');c.fillStyle='#141518';c.fillRect(0,0,256,192);for(let k=0;k<12;k++){c.fillStyle='#24272b';c.fillRect(22+k*18.5,176,14,10);}
+      for(const x of [10,246])for(const y of [30,96,160]){c.fillStyle='#08090a';c.beginPath();c.arc(x,y,8,0,7);c.fill();c.fillStyle='#2d3035';c.beginPath();c.arc(x,y,5,0,7);c.fill();}BZ.t.needsUpdate=true;}
+    const bzM=new THREE.MeshStandardMaterial({color:0xffffff,map:BZ.t,roughness:0.5});
+    const scr=(tex,w,h,x,hh)=>{const a=onP(hh,0.026);add(new THREE.PlaneGeometry(w*1.16,h*1.24),bzM,x,a[0],a[1],tl);const b=onP(hh,0.03);return add(new THREE.PlaneGeometry(w,h),scrM(tex),x,b[0],b[1],tl);};
+    // Rundinstrumente (Canvas, ~20 Hz nachgeführt)
+    const gg=[];const gauge=(kind,x,hh,d)=>{const T=cvT(192,192);const a=onP(hh,0.028);add(new THREE.CylinderGeometry(d/2+0.008,d/2+0.008,0.02,28),bez0,x,a[0],a[1],tl+Math.PI/2);
+      const b=onP(hh,0.04);add(new THREE.CircleGeometry(d/2,32),scrM(T.t),x,b[0],b[1],tl);gg.push({...T,kind});};
+    const bez0=new THREE.MeshStandardMaterial({color:0x0b0c0e,roughness:0.45});
+    if(gl){gauge('asi',-0.17,0.05,0.1);gauge('vario',0,0.06,0.115);gauge('alt',0.17,0.05,0.1);scr(nd,0.16,0.11,0,-0.12);
+      const cp=add(new THREE.CylinderGeometry(0.035,0.04,0.05,16),bez0,0,pY+pH/2+0.06,pz+0.1);cp.rotation.x=0.2;}
+    else if(he){scr(pfd,0.18,0.18,0,0.04);scr(nd,0.18,0.18,0.215,0.04);scr(E.t,0.14,0.14,cx+0.02,0.04);scr(nd,0.18,0.18,2*cx-0.215,0.04);scr(pfd,0.18,0.18,2*cx,0.04);
+      gauge('att',cx+0.02,-0.13,0.075);}
+    else{const sw=P.id==='titlis'?0.27:0.25,sh=sw*0.76,mx=cx+Math.max(0.13,sw/2+0.025)+0.02;
+      scr(pfd,sw,sh,0,0.04);scr(nd,sw,sh,mx,0.04);
+      const gx=(sw/2+0.03+mx-sw/2-0.03)/2,gd=Math.min(0.085,(mx-sw-0.07)*0.95);
+      if(gd>0.05){gauge('att',gx,0.1,gd);gauge('asi',gx,0.0,gd);gauge('alt',gx,-0.1,gd);}
+      if(mx+sw/2+0.17<cx+hw)scr(E.t,0.13,0.13,mx+sw/2+0.1,0.04);}
+    // Fensterpfosten (nicht beim Segler mit einteiliger Haube)
+    if(!gl){const post=(x,top)=>{const m=add(new THREE.BoxGeometry(0.028,0.6,0.03),frameM,x,0.08,-0.92,-0.55,0,0);if(top)m.rotation.z=top;return m;};
+      if(!small||P.id==='titlis'||he)post(cx,0);
+      for(const s2 of [-1,1]){const pl=post(cx+s2*hw*0.98,-s2*0.42);pl.rotation.x=-0.45;add(new THREE.BoxGeometry(0.03,0.45,0.03),frameM,cx+s2*hw*1.1,0.05,0.05);}
+      add(new THREE.BoxGeometry(hw*2.1,0.04,0.3),frameM,cx,0.38,-0.62);}
+    else{for(const s2 of [-1,1])add(new THREE.BoxGeometry(0.04,0.06,1.4),frameM,s2*0.34,-0.2,-0.4);}
+    // Motorhaube vor der Scheibe (einmotorige Propellerflugzeuge)
+    if(!gl&&!he&&ne===1){const ti=P.id==='titlis',h=add(new THREE.SphereGeometry(1,28,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xeef0f2,roughness:0.35,metalness:0.1}),cx,-0.48,ti?-2.7:-2.15);// hinteres Ende hinter dem Instrumentenbrett (nicht in der Kabine)
+      h.scale.set(ti?0.58:0.5,ti?0.31:0.3,ti?1.75:1.25);}
+    if(!gl&&!he){add(new THREE.BoxGeometry(small?0.18:0.34,0.18,0.5),panelM,cx,-0.66,-0.5);
+      for(let i=0;i<ne;i++)thr.push(lev(cx+(i-(ne-1)/2)*0.05,-0.57,-0.55,0.15,0x2a2a2a));
+      flapL=lev(cx+(small?0.07:0.14),-0.57,-0.55,0.1,0xdedede);
+      if(!P.fixedGear){const piv=new THREE.Group();const a=onP(-0.17,0.03);piv.position.set(cx+0.09,a[0],a[1]);g.add(piv);const r=new THREE.Mesh(new THREE.CylinderGeometry(0.01,0.01,0.08,8),metal);r.position.y=0.04;piv.add(r);
+        const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.018,16),new THREE.MeshStandardMaterial({color:0xdddddd}));wh.rotation.z=Math.PI/2;wh.position.y=0.085;piv.add(wh);gearL=piv;}
+      // Steuerhorn: Säule aus dem Brett, Querholm mit zwei Griffen (Pilot und – bei Zweisitzern – Copilot)
+      const yoke=x=>{const st=new THREE.Group();st.position.set(x,pY-0.04,pz+0.24);st.userData.z0=pz+0.24;g.add(st);
+        const col=new THREE.Mesh(new THREE.CylinderGeometry(0.016,0.016,0.3,10),metal);col.rotation.x=Math.PI/2;col.position.z=-0.15;st.add(col);
+        st.add(new THREE.Mesh(new THREE.BoxGeometry(0.08,0.05,0.045),dark));const bar=new THREE.Mesh(new THREE.BoxGeometry(0.27,0.026,0.03),dark);bar.position.y=-0.012;st.add(bar);
+        for(const sd of [-1,1]){const gr=new THREE.Mesh(new THREE.CapsuleGeometry(0.017,0.075,4,10),dark);gr.position.set(sd*0.135,0.03,0);gr.rotation.z=sd*0.12;st.add(gr);}sticks.push(st);};
+      yoke(0);if(!single)yoke(2*cx);}
+    else{// Knüppel (Segler) bzw. Cyclic (Heli), beim Heli zusätzlich der Collective links
+      const st=new THREE.Group();st.position.set(0,-0.8,-0.36);st.userData.tilt=1;g.add(st);const r=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.016,0.42,8),dark);r.position.y=0.21;st.add(r);
+      const gr=new THREE.Mesh(new THREE.CapsuleGeometry(0.02,0.07,4,10),dark);gr.position.y=0.45;st.add(gr);sticks.push(st);
+      if(he){const c=lev(-0.27,-0.72,-0.25,0.32,0x2a2a2a);c.rotation.x=-1.0;thr.push(c);}}
+    g.userData.gg=gg;
   }
-  g.visible=false;g.userData={tex:pfd,nd,E,SD,FCU,MC,thr,flapL,gearL,sticks,jet:jet&&!!AL,boe,small,pan:u_pan};return g;
+
+  g.visible=false;g.userData={gg:g.userData.gg||[],tex:pfd,nd,E,SD,FCU,MC,thr,flapL,gearL,sticks,jet:jet&&!!AL,boe,small,pan:u_pan};return g;
 }
 function updateCockpit(F){const {G,DEG,env}=ctx;const u=G.cockpit.userData;u.tex.needsUpdate=true;u.nd.needsUpdate=true;
   if(u.pan&&u.pan.length){const n=env?env.night||0:0;for(const m of u.pan)m.emissiveIntensity=0.06+0.32*n;}
   for(const l of u.thr)l.rotation.x=-0.5+F.thr*1.0;if(u.flapL)u.flapL.rotation.x=0.2-F.flaps*0.25;if(u.gearL)u.gearL.rotation.x=F.gear?0.5:-0.5;
-  for(const s of u.sticks){if(u.jet&&!u.boe)s.rotation.set(-F.elev*0.25,0,-F.ail*0.3);else{s.rotation.set(0,0,-F.ail*0.35);s.position.z=(u.jet?-0.62:-0.72)+F.elev*0.06;}}
+  for(const s of u.sticks){if((u.jet&&!u.boe)||s.userData.tilt)s.rotation.set(-F.elev*0.25,0,-F.ail*0.3);else{s.rotation.set(0,0,-F.ail*0.35);s.position.z=(s.userData.z0??(u.jet?-0.62:-0.72))+F.elev*0.06;}}
+  if(u.gg.length&&(G.t*20|0)!==u.lastG){u.lastG=G.t*20|0;for(const q of u.gg)drawGauge(q,F,DEG);}
   if((G.t*6|0)===u.lastE)return;u.lastE=G.t*6|0;
   const P=F.P,ne=u.thr.length;
   {const c=u.E.c.getContext('2d'),W=256;c.fillStyle='#05080c';c.fillRect(0,0,W,W);c.font='bold 18px Inter,Arial';c.fillStyle='#7fe0ff';c.textAlign='left';
@@ -144,4 +190,28 @@ function updateCockpit(F){const {G,DEG,env}=ctx;const u=G.cockpit.userData;u.tex
     else{c.fillText('FREIER FLUG',8,62);}
     c.fillStyle='#7fe0ff';c.fillText('ALT '+Math.round(F.pos.y*3.281)+' FT',8,140);c.fillText('SPD '+Math.round(F.vel.length()*1.944)+' KT',8,170);
     c.fillStyle='#bfc6cf';for(let r=0;r<3;r++)for(let k=0;k<6;k++){c.fillRect(8+k*41,214+r*34,34,26);}u.MC.t.needsUpdate=true;}}
+// Rundinstrumente: Fahrtmesser (kt), Höhenmesser (ft, zwei Zeiger), Variometer (m/s), künstlicher Horizont
+const _e=new THREE.Euler();
+function drawGauge(q,F,DEG){const c=q.c.getContext('2d'),W=192,C=96,R=86;c.clearRect(0,0,W,W);c.fillStyle='#121316';c.beginPath();c.arc(C,C,R+5,0,7);c.fill();
+  const tick=(a,r0,r1,w,col)=>{c.strokeStyle=col||'#e8e8e8';c.lineWidth=w;c.beginPath();c.moveTo(C+Math.cos(a)*r0,C+Math.sin(a)*r0);c.lineTo(C+Math.cos(a)*r1,C+Math.sin(a)*r1);c.stroke();};
+  const num=(t,a,r,sz)=>{c.fillStyle='#f2f2f2';c.font=`700 ${sz||17}px Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(t,C+Math.cos(a)*r,C+Math.sin(a)*r);};
+  const needle=(a,len,w)=>{c.save();c.translate(C,C);c.rotate(a);c.fillStyle='#f5f5f5';c.beginPath();c.moveTo(-10,-w);c.lineTo(len,0);c.lineTo(-10,w);c.closePath();c.fill();c.restore();c.fillStyle='#2a2c30';c.beginPath();c.arc(C,C,7,0,7);c.fill();};
+  const k=q.kind;
+  if(k==='asi'){const mx=F.P.glider?160:F.P.vmax?Math.min(300,Math.ceil(F.P.vmax*1.944*1.1/20)*20):200,v=Math.min(mx,F.vel.length()*1.944),A=t=>-Math.PI/2+t*Math.PI*1.75;
+    c.lineWidth=9;for(const [a0,a1,col] of [[0.25,0.7,'#2fb84f'],[0.7,0.88,'#e7c32c'],[0.88,0.9,'#d8342c']]){c.strokeStyle=col;c.beginPath();c.arc(C,C,R-9,A(a0),A(a1));c.stroke();}
+    for(let s=0;s<=mx;s+=10){tick(A(s/mx),R-(s%20?8:14),R-1,s%20?1.5:3);if(s%40===0&&s>0)num(String(s),A(s/mx),R-30,15);}
+    c.fillStyle='#bbb';c.font='700 12px Arial';c.textAlign='center';c.fillText('KNOTS',C,C+34);needle(A(v/mx),R-12,4);}
+  else if(k==='alt'){const ft=Math.max(0,F.pos.y*3.281),A=t=>-Math.PI/2+t*Math.PI*2;for(let n=0;n<50;n++){tick(A(n/50),R-(n%5?6:13),R-1,n%5?1.3:3);}for(let n=0;n<10;n++)num(String(n),A(n/10),R-27,18);
+    c.fillStyle='#bbb';c.font='700 11px Arial';c.textAlign='center';c.fillText('ALT FT',C,C+30);c.fillStyle='#e9e9e9';c.font='700 13px Arial';c.fillText(String(Math.round(ft)),C,C-28);
+    needle(A((ft%10000)/10000),R-40,6);needle(A((ft%1000)/1000),R-14,3.5);}
+  else if(k==='vario'){const v=Math.max(-5,Math.min(5,F.vel.y)),A=t=>Math.PI+t*Math.PI*0.85;for(let n=-5;n<=5;n++){tick(A(n/5),R-14,R-1,3);if(n)num(String(Math.abs(n)),A(n/5),R-28,15);}
+    for(let n=-10;n<=10;n++)if(n%2)tick(A(n/10),R-7,R-1,1.4);c.fillStyle='#bbb';c.font='700 12px Arial';c.textAlign='center';c.fillText('m/s',C+22,C+30);
+    c.fillStyle='#2fb84f';c.fillText('STEIGEN',C-8,C-36);needle(A(v/5),R-12,4);}
+  else if(k==='att'){_e.setFromQuaternion(F.q,'YXZ');const pit=_e.x,bk=_e.z;c.save();c.beginPath();c.arc(C,C,R,0,7);c.clip();c.translate(C,C);c.rotate(bk);const off=pit/DEG*3.2;
+    c.fillStyle='#3d7fd6';c.fillRect(-200,-400+off,400,400);c.fillStyle='#8c5a2c';c.fillRect(-200,off,400,400);c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.moveTo(-200,off);c.lineTo(200,off);c.stroke();
+    c.lineWidth=1.5;for(let d=-20;d<=20;d+=5){if(!d)continue;const y=off-d*3.2,w=d%10?14:26;c.beginPath();c.moveTo(-w,y);c.lineTo(w,y);c.stroke();}
+    for(const a of [-60,-45,-30,-20,-10,0,10,20,30,45,60]){const r=a*DEG-Math.PI/2;c.lineWidth=a%30?1.5:3;c.beginPath();c.moveTo(Math.cos(r)*(R-14),Math.sin(r)*(R-14));c.lineTo(Math.cos(r)*(R-2),Math.sin(r)*(R-2));c.stroke();}
+    c.restore();c.strokeStyle='#ffcf3a';c.lineWidth=5;c.beginPath();c.moveTo(C-44,C);c.lineTo(C-16,C);c.lineTo(C-8,C+8);c.moveTo(C+44,C);c.lineTo(C+16,C);c.lineTo(C+8,C+8);c.stroke();
+    c.fillStyle='#ffcf3a';c.beginPath();c.moveTo(C,C-R+16);c.lineTo(C-7,C-R+28);c.lineTo(C+7,C-R+28);c.fill();}
+  c.strokeStyle='rgba(255,255,255,0.08)';c.lineWidth=3;c.beginPath();c.arc(C,C,R+2,0,7);c.stroke();q.t.needsUpdate=true;}
 return {buildCockpit,updateCockpit};}

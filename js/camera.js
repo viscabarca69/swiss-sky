@@ -7,7 +7,7 @@ export function createCamera(ctx){
 function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,clamp}=ctx;
   const F=G.F,P=G.P,e=new THREE.Euler().setFromQuaternion(F.q,'YXZ');
   if(performance.now()-lastDrag>2500&&!drag&&G.cam!==1){G.look.x*=Math.exp(-dt*1.2);G.look.y*=Math.exp(-dt*1.2);}
-  G.cockpit.visible=G.cam===1&&!F.crashed;{const ck=G.cam===1&&!F.crashed&&!!AIRLINER[P.id];if(ck!==G.ckHud){G.ckHud=ck;$('hud').classList.toggle('ck',ck);}}
+  G.cockpit.visible=G.cam===1&&!F.crashed;{const ck=G.cam===1&&!F.crashed;if(ck!==G.ckHud){G.ckHud=ck;$('hud').classList.toggle('ck',ck);}}
   if(G.cam===1&&!F.crashed){
     const body=G.model.children[0];const p=G.model.userData.parts.eye.clone().add(body.position).applyQuaternion(F.q).add(F.pos);
     cam.position.copy(p);cam.quaternion.copy(F.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(clamp(G.look.y*-1,-1.2,1.2)*0.8-(AIRLINER[P.id]?0.13:0.06),G.look.x,0,'YXZ')));

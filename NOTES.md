@@ -10,6 +10,10 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 13.3 (02.12.2026) – Cockpit Kleinflugzeuge/Segler/Heli
+- cockpit.js else-Zweig neu: Brett pz −0,8, Neigung −0,16, onP(h,d) für Teile auf der geneigten Fläche; Canvas-Paneltextur (Schalterreihe, Sicherungen, Typname), Blendschutz mit Polsterkante; Bildschirme mit G1000-Rahmen (Softkeys/Knöpfe); Rundinstrumente drawGauge (asi/alt/vario/att, 192², 20 Hz) zwischen PFD und MFD (GA), Segler asi/vario/alt + Kompass ohne Pfosten, Heli 4 Bildschirme + Horizont + Collective; Steuerhorn (yoke) mit z0, Knüppel mit userData.tilt; Motorhaube nur Einmotorige, hinteres Ende hinter dem Brett.
+- camera.js: Klasse ck (HUD-PFD/System ausgeblendet) jetzt für alle Flugzeuge in der Cockpitansicht. Airliner-Bildschirme 0,21×0,205.
+
 ## Version 13.2 (02.12.2026) – Luftbilder Grenchen, Emmen, Altenrhein
 - ORTHO_REGIONS + ortho_fetch.REGIONS: gre 2596–2600/1224–1227, emm 2664–2668/1214–1219, ach 2758–2762/1260–1263 (44 Kacheln, alle mit SWISSIMAGE, auch Altenrhein-Ost). Pipeline: tools/pipeline/ortho_ids.txt wählt Gebiete (Workflow übergibt sie an ortho_fetch).
 - ortho_clean: gre/ach angewendet (Business-Jets/Kleinflugzeuge weg), emm bewusst nicht (keine Flugzeuge im Bild, die Reinigung hätte Hallenschatten und Autos verschmiert → graue Flecken).
