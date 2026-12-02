@@ -25,7 +25,7 @@ jobs:
       - name: Gebäude swissBUILDINGS3D (Regionalflugplätze)
         run: if ! test -f tools/pipeline/jobs.txt || grep -qw sb3d tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/sb3d_fetch.py out 2>&1 | tee -a out_log.txt; fi
       - name: Luftbilder SWISSIMAGE (Flughäfen)
-        run: if ! test -f tools/pipeline/jobs.txt || grep -qw ortho tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/ortho_fetch.py out 2>&1 | tee -a out_log.txt; fi
+        run: if ! test -f tools/pipeline/jobs.txt || grep -qw ortho tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/ortho_fetch.py out $(cat tools/pipeline/ortho_ids.txt 2>/dev/null) 2>&1 | tee -a out_log.txt; fi
       - name: Gebäude-Grundrisse OpenStreetMap (Luftbild-Gebiete)
         run: if ! test -f tools/pipeline/jobs.txt || grep -qw osm tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/osm_buildings.py out 2>&1 | tee -a out_log.txt; fi
       - name: Feines Höhenmodell (30 m)
