@@ -21,15 +21,16 @@ from array import array
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import LAT0, LON0, KX, KZ, HALF
 
-GF = 'https://download.geofabrik.de/europe/'
-SRC = [  # (Datei, Begrenzung lon0, lat0, lon1, lat1 oder None = ganzer Auszug)
-    ('switzerland', None),
-    ('france/alsace', (7.25, 47.42, 7.62, 47.72)),                        # Saint-Louis, Huningue, Blotzheim (Flughafen Basel-Mulhouse)
-    ('germany/baden-wuerttemberg/freiburg-regbez', (7.50, 47.52, 9.25, 47.80)),  # Weil, Lörrach, Rheinfelden, Waldshut, Jestetten, Singen, Konstanz
-    ('france/rhone-alpes', (5.85, 46.05, 6.60, 46.45)),                   # Genf: Pays de Gex, Annemasse, Saint-Julien
-    ('austria', (9.50, 47.20, 9.80, 47.56)),                              # Vorarlberg: Bregenz, Dornbirn, Feldkirch
-    ('italy/nord-ovest', (8.70, 45.75, 9.25, 46.10)),                     # Como, Varese, Campione
-]
+# Schweiz als ganzer Auszug (Geofabrik, sonst Spiegel von openstreetmap.fr); Grenzräume über Overpass in Kacheln (Doppelte über die OSM-ID weg)
+CH_URLS = ['https://download.geofabrik.de/europe/switzerland-latest.osm.pbf', 'https://download.openstreetmap.fr/extracts/europe/switzerland-latest.osm.pbf']
+BOXES = {  # Süd, West, Nord, Ost
+    'basel': (47.42, 7.25, 47.72, 7.80),       # Saint-Louis, Huningue, Blotzheim, Weil am Rhein, Lörrach
+    'genf': (46.05, 5.85, 46.45, 6.60),        # Pays de Gex, Annemasse, Saint-Julien
+    'hochrhein': (47.52, 7.70, 47.80, 9.25),   # Rheinfelden (D), Waldshut, Jestetten, Singen, Konstanz
+    'vorarlberg': (47.20, 9.50, 47.56, 9.80),  # Bregenz, Dornbirn, Feldkirch
+    'liechtenstein': (47.04, 9.47, 47.28, 9.64),
+    'como': (45.75, 8.70, 46.10, 9.25),        # Como, Varese, Campione
+}
 BLK, Q = 2000, 0.25
 NB = int(2 * HALF // BLK) + 1
 out = sys.argv[1] if len(sys.argv) > 1 else 'out'
@@ -39,70 +40,51 @@ T0 = time.time()
 subprocess.run(['osmium', '--version'])
 def log(*a): print(f'[{time.time() - T0:6.0f}s]', *a, flush=True)
 
-def fetch(url, dst):
+def fetch(url, dst, tries=3):
     if os.path.exists(dst) and os.path.getsize(dst) > 1000: return dst
-    for k in range(4):
+    for k in range(tries):
         try:
-            subprocess.run(['curl', '-sSfL', '--retry', '4', '-o', dst, url], check=True); return dst
+            subprocess.run(['curl', '-sSfL', '--connect-timeout', '20', '--retry', '3', '-o', dst, url], check=True); return dst
         except Exception as ex:
-            log('Fehler', url, ex); time.sleep(10 * (k + 1))
+            log('Fehler', url, ex); time.sleep(5 * (k + 1))
     return None
 
 def xz(lat, lon): return (lon - LON0) * KX, -(lat - LAT0) * KZ
 
-# ---------- 1) OSM-Auszüge holen, auf Gebäude (und die Grenzräume) zuschneiden ----------
+# ---------- 1) Schweiz: Auszug holen, auf Gebäude zuschneiden ----------
 pbfs = []
-for name, box in SRC:
-    f = fetch(GF + name + '-latest.osm.pbf', os.path.join(work, name.replace('/', '_') + '.osm.pbf'))
-    if not f: log('fehlt', name); continue
-    src = f
-    if box:
-        cut = f[:-8] + '_cut.osm.pbf'
-        subprocess.run(['osmium', 'extract', '-O', '-s', 'complete_ways', '-b', ','.join(map(str, box)), f, '-o', cut], check=True); src = cut
-    b = f[:-8] + '_b.osm.pbf'
-    subprocess.run(['osmium', 'tags-filter', '-O', src, 'a/building', 'a/building:part=tower,steeple,bell_tower,campanile', 'a/man_made=tower', '-o', b], check=True)
-    pbfs.append((name, b, box))
-    log(name, os.path.getsize(f) // 1e6, 'MB →', os.path.getsize(b) // 1e6, 'MB Gebäude')
-    if f != b:
-        os.remove(f)
-        if box: os.remove(src)
+f = None
+for u in CH_URLS:
+    f = fetch(u, os.path.join(work, 'switzerland.osm.pbf'))
+    if f: log('Auszug', u, os.path.getsize(f) // 1e6, 'MB'); break
+if f:
+    b = os.path.join(work, 'switzerland_b.osm.pbf')
+    subprocess.run(['osmium', 'tags-filter', '-O', f, 'a/building', 'a/building:part=tower,steeple,bell_tower,campanile', 'a/man_made=tower', '-o', b], check=True)
+    pbfs.append(('switzerland', b, None)); log('Gebäude-Auszug', os.path.getsize(b) // 1e6, 'MB'); os.remove(f)
 
-# Abdeckung: 1-km-Zellen innerhalb des Geofabrik-Schweiz-Umrisses (mit Liechtenstein) oder der Grenzraum-Rechtecke
+# Abdeckung: 1-km-Zellen innerhalb der Schweizer Grenze (js/area_ch.js) oder eines Grenzraum-Rechtecks
 NC = int(2 * HALF // 1000)
-def read_poly(path):
-    rings, cur = [], None
-    for ln in open(path):
-        t = ln.split()
-        if not t: continue
-        if t[0] == 'END':
-            if cur is not None: rings.append(cur); cur = None
-            continue
-        if len(t) == 2 and cur is not None:
-            try: cur.append(xz(float(t[1]), float(t[0]))); continue
-            except ValueError: pass
-        if len(t) == 1 and cur is None and not t[0].startswith('!') and t[0] != 'switzerland': cur = []
-        elif len(t) == 1 and cur is None and t[0].startswith('!'): cur = []  # Loch (selten): grob als Fläche zählen
-    return rings
 cov = bytearray(NC * NC)
 try:
     import numpy as np
-    pf = fetch(GF + 'switzerland.poly', os.path.join(work, 'ch.poly'))
+    from common import ROOT, _json_after
+    BORDER = _json_after(open(os.path.join(ROOT, 'js', 'area_ch.js'), encoding='utf-8').read(), 'BORDER')
     cx = (np.arange(NC) + 0.5) * 1000 - HALF
     X, Z = np.meshgrid(cx, cx)
     inside = np.zeros(X.shape, bool)
-    for r in read_poly(pf):
-        P = np.array(r); xa, za = P[:, 0], P[:, 1]; xb, zb = np.roll(xa, -1), np.roll(za, -1)
-        for i in range(len(P)):
+    for r in BORDER:
+        xa, za = np.array(r[0::2], float), np.array(r[1::2], float); xb, zb = np.roll(xa, -1), np.roll(za, -1)
+        for i in range(len(xa)):
             c = ((za[i] > Z) != (zb[i] > Z)) & (X < (xb[i] - xa[i]) * (Z - za[i]) / (zb[i] - za[i] + 1e-12) + xa[i])
             inside ^= c
-    for name, box in SRC:
-        if not box: continue
-        x0, z1 = xz(box[1], box[0]); x1, z0 = xz(box[3], box[2])
+    log('Schweiz-Zellen', int(inside.sum()))
+    for name, (s_, w_, n_, e_) in BOXES.items():
+        x0, z1 = xz(s_, w_); x1, z0 = xz(n_, e_)
         inside |= (X > x0) & (X < x1) & (Z > z0) & (Z < z1)
     cov = bytearray(inside.astype(np.uint8).ravel())
     log('Abdeckung', int(inside.sum()), 'km²-Zellen')
 except Exception as ex:
-    log('Abdeckung Fehler', ex)
+    log('Abdeckung Fehler', repr(ex))
 
 # ---------- 2) GWR: Geschosse, Klasse, Baujahr (Punkte in LV95) ----------
 GW = {}  # (gx, gz) 40-m-Zelle -> [(x, z, geschosse, klasse, baujahr)]
@@ -342,71 +324,125 @@ import osmium
 REC = {k: array('f') for k in ('x', 'z', 'w', 'd', 'ux', 'uz', 'he', 'hr')}
 REC_B = {k: array('B') for k in ('shape', 'roof', 'wall', 'fac')}
 stat = {'gelesen': 0, 'klein': 0, 'aussen': 0, 'geteilt': 0, 'gwr': 0, 'teile': 0, 'hoehe_tag': 0, 'geschosse_tag': 0}
+TG0 = ('building', 'building:part', 'building:levels', 'height', 'roof:shape', 'roof:height', 'roof:levels', 'man_made', 'tower:type', 'amenity', 'roof:colour', 'location', 'layer', 'tunnel')
 SKIP_B = {'no', 'roof', 'ruins', 'construction', 'proposed', 'demolished', 'destroyed', 'abandoned', 'collapsed', 'disused', 'razed', 'entrance', 'bridge'}
+
+def add_area(t, outers, inners):
+    """t: Tags (dict), outers: Liste äusserer Ringe [(lat, lon)…], inners: je äusserem Ring die Liste innerer Ringe"""
+    b = t.get('building')
+    if not b and (t.get('building:part') in ('tower', 'steeple', 'bell_tower', 'campanile') or (t.get('man_made') == 'tower' and t.get('tower:type') == 'bell_tower')):
+        b = 'tower'  # Kirchtürme sind oft nur als Gebäudeteil erfasst
+    if not b or b in SKIP_B: return
+    if t.get('location') in ('underground', 'underwater') or (fnum(t.get('layer')) or 0) < 0 or t.get('tunnel'): return
+    tg = {k: t.get(k) for k in ('building', 'building:part', 'building:levels', 'height', 'roof:shape', 'roof:height', 'roof:levels', 'man_made', 'tower:type', 'amenity', 'roof:colour') if t.get(k)}
+    tg['building'] = b
+    for ring, inn in zip(outers, inners):
+        P = [xz(la, lo) for la, lo in ring]
+        if len(P) > 1 and P[0] == P[-1]: P = P[:-1]
+        if len(P) < 3: continue
+        add(P, [[xz(la, lo) for la, lo in r] for r in inn], tg)
 
 class Hd(osmium.SimpleHandler):
     def area(self, a):
-        t = a.tags
-        b = t.get('building')
-        if not b and (t.get('building:part') in ('tower', 'steeple', 'bell_tower', 'campanile') or (t.get('man_made') == 'tower' and t.get('tower:type') == 'bell_tower')):
-            b = 'tower'  # Kirchtürme sind oft nur als Gebäudeteil erfasst
-        if not b or b in SKIP_B: return
-        if t.get('location') in ('underground', 'underwater') or (fnum(t.get('layer')) or 0) < 0 or t.get('tunnel'): return
-        tg = {k: t.get(k) for k in ('building', 'building:part', 'building:levels', 'height', 'roof:shape', 'roof:height', 'roof:levels', 'man_made', 'tower:type', 'amenity', 'roof:colour') if t.get(k)}
-        tg['building'] = b
-        for ring in a.outer_rings():
-            try:
-                P = [xz(n.lat, n.lon) for n in ring]
-                inn = [[xz(n.lat, n.lon) for n in r] for r in a.inner_rings(ring)]
-            except Exception:
-                continue
-            if len(P) > 1 and P[0] == P[-1]: P = P[:-1]
-            if len(P) < 3: continue
-            self.add(P, inn, tg)
+        try:
+            SEEN.add(('w' if a.from_way() else 'r', a.orig_id()))
+            t = {k: a.tags.get(k) for k in TG0 if a.tags.get(k)}
+            outs, inns = [], []
+            for ring in a.outer_rings():
+                outs.append([(n.lat, n.lon) for n in ring]); inns.append([[(n.lat, n.lon) for n in r] for r in a.inner_rings(ring)])
+        except Exception:
+            return
+        add_area(t, outs, inns)
 
-    def add(self, P, inn, t):
-        stat['gelesen'] += 1
-        A = area(P) - sum(area(h) for h in inn)
-        if A < 15: stat['klein'] += 1; return
-        xs = [p[0] for p in P]; zs = [p[1] for p in P]
-        x0, x1, z0, z1 = min(xs), max(xs), min(zs), max(zs)
-        if x0 < -HALF + 50 or x1 > HALF - 50 or z0 < -HALF + 50 or z1 > HALF - 50: stat['aussen'] += 1; return
-        R = min_rect(P)
-        if not R: return
-        Ar, ux, uz, u0, u1, v0, v1 = R
-        gw = gwr_in(P, x0, z0, x1, z1) if GW else None
-        if gw: stat['gwr'] += 1
-        if t.get('height'): stat['hoehe_tag'] += 1
-        if t.get('building:levels'): stat['geschosse_tag'] += 1
-        rects = [(ux, uz, u0, u1, v0, v1)]
-        if A / max(Ar, 1) < 0.78 and A > 120:
-            try:
-                rr = split_rects(P, inn, R)
-                if len(rr) > 1: rects = rr; stat['geteilt'] += 1
-            except Exception:
-                pass
-        L, W = max(u1 - u0, v1 - v0), min(u1 - u0, v1 - v0)
-        cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-        he, hr, shape, roof, wall, fac = classify(t, A, L, W, cx, cz, gw)
-        for (ux, uz, a0, a1, b0, b1) in rects:
-            lu, lv = a1 - a0, b1 - b0
-            if lu < 1.2 or lv < 1.2: continue
-            um, vm = (a0 + a1) / 2, (b0 + b1) / 2
-            x = um * ux - vm * uz; z = um * uz + vm * ux
-            if lu >= lv: d, w, dx, dz = lu, lv, ux, uz
-            else: d, w, dx, dz = lv, lu, -uz, ux
-            h2 = hr
-            if shape in (1, 2) and len(rects) > 1:  # Teilstück: Dachhöhe aus der eigenen Breite
-                h2 = min(hr, (w / 2) * hr / max(W / 2, 0.5) * 1.0)
-            REC['x'].append(x); REC['z'].append(z); REC['w'].append(w); REC['d'].append(d); REC['ux'].append(dx); REC['uz'].append(dz)
-            REC['he'].append(he); REC['hr'].append(h2 if shape else hr)
-            REC_B['shape'].append(shape); REC_B['roof'].append(roof); REC_B['wall'].append(wall); REC_B['fac'].append(fac)
-            stat['teile'] += 1
+def add(P, inn, t):
+    stat['gelesen'] += 1
+    A = area(P) - sum(area(h) for h in inn)
+    if A < 15: stat['klein'] += 1; return
+    xs = [p[0] for p in P]; zs = [p[1] for p in P]
+    x0, x1, z0, z1 = min(xs), max(xs), min(zs), max(zs)
+    if x0 < -HALF + 50 or x1 > HALF - 50 or z0 < -HALF + 50 or z1 > HALF - 50: stat['aussen'] += 1; return
+    R = min_rect(P)
+    if not R: return
+    Ar, ux, uz, u0, u1, v0, v1 = R
+    gw = gwr_in(P, x0, z0, x1, z1) if GW else None
+    if gw: stat['gwr'] += 1
+    if t.get('height'): stat['hoehe_tag'] += 1
+    if t.get('building:levels'): stat['geschosse_tag'] += 1
+    rects = [(ux, uz, u0, u1, v0, v1)]
+    if A / max(Ar, 1) < 0.78 and A > 120:
+        try:
+            rr = split_rects(P, inn, R)
+            if len(rr) > 1: rects = rr; stat['geteilt'] += 1
+        except Exception:
+            pass
+    L, W = max(u1 - u0, v1 - v0), min(u1 - u0, v1 - v0)
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    he, hr, shape, roof, wall, fac = classify(t, A, L, W, cx, cz, gw)
+    for (ux, uz, a0, a1, b0, b1) in rects:
+        lu, lv = a1 - a0, b1 - b0
+        if lu < 1.2 or lv < 1.2: continue
+        um, vm = (a0 + a1) / 2, (b0 + b1) / 2
+        x = um * ux - vm * uz; z = um * uz + vm * ux
+        if lu >= lv: d, w, dx, dz = lu, lv, ux, uz
+        else: d, w, dx, dz = lv, lu, -uz, ux
+        h2 = hr
+        if shape in (1, 2) and len(rects) > 1:  # Teilstück: Dachhöhe aus der eigenen Breite
+            h2 = min(hr, (w / 2) * hr / max(W / 2, 0.5) * 1.0)
+        REC['x'].append(x); REC['z'].append(z); REC['w'].append(w); REC['d'].append(d); REC['ux'].append(dx); REC['uz'].append(dz)
+        REC['he'].append(he); REC['hr'].append(h2 if shape else hr)
+        REC_B['shape'].append(shape); REC_B['roof'].append(roof); REC_B['wall'].append(wall); REC_B['fac'].append(fac)
+        stat['teile'] += 1
 
+SEEN = set()
 for name, f, box in pbfs:
     n0 = stat['teile']
     Hd().apply_file(f, locations=True, idx='flex_mem')
     log(name, 'Rechtecke', stat['teile'] - n0, stat)
+
+# Grenzräume: Overpass in Kacheln zu 0,15°; was schon aus dem Schweizer Auszug kam (gleiche OSM-ID), wird übersprungen
+import urllib.parse
+def overpass(q):
+    for k in range(5):
+        for host in ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'):
+            try:
+                req = urllib.request.Request(host, data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': 'swiss-sky-pipeline (github.com/viscabarca69/swiss-sky)'})
+                with urllib.request.urlopen(req, timeout=300) as r: return json.loads(r.read())
+            except Exception as ex:
+                log('Overpass Fehler', host, repr(ex)[:120]); time.sleep(10 * (k + 1))
+    return None
+TG = ('building', 'building:part', 'building:levels', 'height', 'roof:shape', 'roof:height', 'roof:levels', 'man_made', 'tower:type', 'amenity', 'roof:colour', 'location', 'layer', 'tunnel')
+for name, (s_, w_, n_, e_) in BOXES.items():
+    n0 = stat['teile']; st = 0.15
+    la = s_
+    while la < n_ - 1e-9:
+        lo = w_
+        while lo < e_ - 1e-9:
+            bb = f'{la:.3f},{lo:.3f},{min(n_, la + st):.3f},{min(e_, lo + st):.3f}'
+            q = (f'[out:json][timeout:240][maxsize:1073741824];(way["building"]({bb});way["building:part"~"^(tower|steeple|bell_tower|campanile)$"]({bb});'
+                 f'relation["building"]["type"="multipolygon"]({bb}););out geom;')
+            js = overpass(q)
+            for el in (js or {}).get('elements', []):
+                key = ('w' if el['type'] == 'way' else 'r', el['id'])
+                if key in SEEN: continue
+                SEEN.add(key)
+                t = {k: v for k, v in (el.get('tags') or {}).items() if k in TG}
+                try:
+                    if el['type'] == 'way':
+                        g = el.get('geometry') or []
+                        if len(g) < 4 or g[0] != g[-1]: continue
+                        add_area(t, [[(p['lat'], p['lon']) for p in g]], [[]])
+                    else:
+                        outs, inns = [], []
+                        for m in el.get('members', []):
+                            g = m.get('geometry') or []
+                            if len(g) < 4 or g[0] != g[-1]: continue
+                            (outs if m.get('role') != 'inner' else inns).append([(p['lat'], p['lon']) for p in g])
+                        if outs: add_area(t, outs, [inns] + [[] for _ in outs[1:]])
+                except Exception:
+                    pass
+            lo += st; time.sleep(1)
+        la += st
+    log(name, 'Rechtecke', stat['teile'] - n0)
 
 # ---------- 6) kodieren ----------
 x = np.frombuffer(REC['x'], np.float32).astype(np.float64); z = np.frombuffer(REC['z'], np.float32).astype(np.float64)
