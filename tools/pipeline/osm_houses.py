@@ -377,7 +377,9 @@ def add_area(t, outers, inners):
 class Hd(osmium.SimpleHandler):
     def area(self, a):
         try:
-            SEEN.add(('w' if a.from_way() else 'r', a.orig_id()))
+            key = ('w' if a.from_way() else 'r', a.orig_id())
+            if key in SEEN: return  # schon aus einem anderen Auszug (Grenzstreifen)
+            SEEN.add(key)
             t = {k: a.tags.get(k) for k in TG0 if a.tags.get(k)}
             outs, inns = [], []
             for ring in a.outer_rings():
