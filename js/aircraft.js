@@ -271,7 +271,7 @@ function livery(L,R,cfg){
       for(let xm=x0*L;xm<x1*L;xm+=pitch){if(wn.skip&&wn.skip.some(([s0,s1])=>xm>s0*L&&xm<s1*L))continue;for(const s of [1,-1]){const yc=s>0?h*a:h*(1-a);
         // Spiegelung: zum Himmel hin (oben) heller, unten dunkel; feiner Glanz
         const y0=yc-wh*pr/2,y1=yc+wh*pr/2,gw=x.createLinearGradient(0,s>0?y0:y1,0,s>0?y1:y0);gw.addColorStop(0,'#5d7088');gw.addColorStop(0.45,'#26344a');gw.addColorStop(1,'#141b26');
-        x.fillStyle=gw;rr(x,xm*pa-ww*pa/2,y0,ww*pa,wh*pr,Math.min(ww*pa,wh*pr)*0.45);x.fill();if(L>12){x.strokeStyle='rgba(206,212,220,0.95)';x.lineWidth=Math.max(1.5,0.035*pa);x.stroke();}
+        x.fillStyle=gw;rr(x,xm*pa-ww*pa/2,y0,ww*pa,wh*pr,Math.min(ww*pa,wh*pr)*0.45);x.fill();if(L>12){x.strokeStyle='rgba(222,226,232,0.9)';x.lineWidth=Math.max(1.2,0.022*pa);x.stroke();}
         if(L>12){x.fillStyle='rgba(235,242,255,0.55)';x.beginPath();x.ellipse(xm*pa-ww*pa*0.18,yc-s*wh*pr*0.24,ww*pa*0.1,wh*pr*0.07,0,0,7);x.fill();}}}}
     if(cfg.doors)for(const d0 of cfg.doors){const D=typeof d0==='number'?{x:d0,t:'S',a:0.235}:d0,[dw,dh]=D.t==='S'?[0.9,1.9]:DOORT[D.t],dx=D.x*L*pa;
       x.strokeStyle='rgba(60,60,70,0.7)';x.lineWidth=2;
