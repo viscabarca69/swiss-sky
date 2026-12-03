@@ -305,6 +305,9 @@ function mats(){if(M.ok)return M;M.ok=1;
   M.glass=new THREE.MeshStandardMaterial({color:0x22384c,roughness:0.04,metalness:0.92,envMapIntensity:2.4});
   M.disc=new THREE.MeshBasicMaterial({map:canvasTex(256,256,(x,w,h)=>{const g=x.createRadialGradient(128,128,10,128,128,128);g.addColorStop(0,'rgba(30,30,30,0.45)');g.addColorStop(0.85,'rgba(40,40,40,0.25)');g.addColorStop(0.97,'rgba(240,240,240,0.35)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,w,h);}),transparent:true,depthWrite:false,side:THREE.DoubleSide});
   M.inlet=new THREE.MeshStandardMaterial({color:0x3a3e44,roughness:0.5,metalness:0.5,side:THREE.BackSide});
+  // Fan-Kanal von hinten: dunkle Innenwand und Rückseite des Fans (sonst sieht man durch die Gondel hindurch)
+  M.duct=new THREE.MeshStandardMaterial({color:0x2b2e33,roughness:0.6,metalness:0.4,side:THREE.BackSide});
+  M.fanBack=new THREE.MeshStandardMaterial({color:0x1d1f23,roughness:0.55,metalness:0.5});
   M.hot=new THREE.MeshStandardMaterial({color:0x4d4f52,roughness:0.55,metalness:0.7,side:THREE.DoubleSide});
   M.spin=new THREE.MeshStandardMaterial({map:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#e9ebee';x.fillRect(0,0,w,h);x.fillStyle='#24272b';for(let yy=0;yy<h;yy++){const u=(1-yy/h)*0.85;x.fillRect(u*w,yy,w*0.08,1);x.fillRect(((u+0.5)%1)*w,yy,w*0.08,1);}}),roughness:0.3,metalness:0.3});
   M.fan=new THREE.MeshStandardMaterial({map:canvasTex(256,256,(x)=>{x.fillStyle='#1a1c1f';x.fillRect(0,0,256,256);x.translate(128,128);x.strokeStyle='#5a5f66';x.lineWidth=7;for(let i=0;i<24;i++){x.rotate(Math.PI*2/24);x.beginPath();x.moveTo(18,0);x.quadraticCurveTo(70,22,124,6);x.stroke();}}),roughness:0.4,metalness:0.7});
@@ -680,6 +683,9 @@ function buildAirliner(C,body,parts,root,P){
   for(const E of C.eng)for(const sg of [1,-1]){const x=sg*E.x,yw=yW(E.x),zl=zLE(E.x);const cy=Math.max(yw-E.r*(E.k||1.15)-0.35,-P.gearH+E.r*1.06+(E.r>1.4?0.62:0.5)),z1=zl-E.len*(E.fwd||0.55),zc=z1+E.len/2;// Gondel mindestens ~0,5 m über dem Boden
     const NP=E.a20n?[{t:0,r:E.r*0.93},{t:0.035,r:E.r*1.0},{t:0.2,r:E.r*1.045},{t:0.52,r:E.r*1.03},{t:0.8,r:E.r*0.92},{t:1,r:E.r*0.76}]:E.cfm?[{t:0,r:E.r*0.9},{t:0.04,r:E.r*0.98},{t:0.3,r:E.r*1.02},{t:0.66,r:E.r*0.98},{t:0.9,r:E.r*0.8},{t:1,r:E.r*0.66}]:E.neo?[{t:0,r:E.r*0.92},{t:0.04,r:E.r*0.99},{t:0.3,r:E.r*1.04},{t:0.62,r:E.r*0.98},{t:0.86,r:E.r*0.8},{t:1,r:E.r*0.62}]:[{t:0,r:E.r*0.93},{t:0.05,r:E.r},{t:0.4,r:E.r*1.03},{t:0.82,r:E.r*0.84},{t:1,r:E.r*0.56}];
     const nac=new THREE.Mesh(fuselageGeo(E.len,NP,48),nacMat(FS[2]));nac.position.set(x,cy,zc);nac.castShadow=true;body.add(nac);
+    {const rE=NP[NP.length-1].r*0.985,rM=E.r*0.95,dl=E.len*0.55;// Innenwand hintere Gondelhälfte + Fan-Rückseite (Blick von hinten)
+      const duct=new THREE.Mesh(new THREE.CylinderGeometry(rE,rM,dl,40,1,true).rotateX(-Math.PI/2),M.duct);duct.position.set(x,cy,z1+E.len-dl/2);body.add(duct);
+      const fb=new THREE.Mesh(new THREE.CircleGeometry(rM,40),M.fanBack);fb.position.set(x,cy,z1+E.len-dl);body.add(fb);}
     const lip=new THREE.Mesh(new THREE.TorusGeometry(E.r*0.93,E.r*0.07,12,40),M.metal);lip.position.set(x,cy,z1);body.add(lip);
     // Einlauf mit Tiefe, Fan, Spinner mit Spirale
     const inl=new THREE.Mesh(new THREE.CylinderGeometry(E.r*0.92,E.r*0.9,E.r*0.42,40,1,true).rotateX(Math.PI/2),M.inlet);inl.position.set(x,cy,z1+E.r*0.2);body.add(inl);
@@ -690,7 +696,7 @@ function buildAirliner(C,body,parts,root,P){
     // GEnx-2B (747-8): Zacken (Chevrons) an der Fan-Düse und an der Kerndüse
     if(E.chev){const fc=new THREE.Mesh(chevronGeo(E.r*0.62*0.995,E.r*0.585,E.len*0.045,14),chevMat());fc.position.set(x,cy,z1+E.len*0.998);body.add(fc);
       const cc=new THREE.Mesh(chevronGeo(E.r*0.47,E.r*0.445,E.len*0.035,12),M.hot);cc.position.set(x,cy,z1+E.len*1.195);body.add(cc);}
-    const core=new THREE.Mesh(E.a20n?new THREE.CylinderGeometry(E.r*0.36,E.r*0.55,E.len*0.2,32,1,true).rotateX(-Math.PI/2):new THREE.CylinderGeometry(E.r*0.42,E.r*0.52,E.len*0.2,32,1,true).rotateX(-Math.PI/2),E.a20n?M.grey:M.hot);core.position.set(x,cy,z1+E.len*1.1);if(!E.cfm)body.add(core);
+    const core=new THREE.Mesh(E.a20n?new THREE.CylinderGeometry(E.r*0.36,E.r*0.55,E.len*0.2,32,1,false).rotateX(-Math.PI/2):new THREE.CylinderGeometry(E.r*0.42,E.r*0.52,E.len*0.2,32,1,false).rotateX(-Math.PI/2),E.a20n?M.grey:M.hot);core.position.set(x,cy,z1+E.len*1.1);if(!E.cfm)body.add(core);
     const ex=new THREE.Mesh(new THREE.ConeGeometry(E.r*(E.cfm?0.36:E.a20n?0.27:0.3),E.len*(E.cfm?0.16:E.a20n?0.17:0.24),24),M.hot);ex.rotation.x=Math.PI/2;ex.position.set(x,cy,z1+E.len*(E.cfm?1.07:E.a20n?1.285:1.3));body.add(ex);
     // A320neo: Strake (kleine Finne) innen oben an der Gondel, wie beim Vorbild – lenkt die Strömung über den Flügel
     if(E.a20n){const sh2=new THREE.Shape();sh2.moveTo(0,0);sh2.lineTo(E.len*0.2,0);sh2.lineTo(E.len*0.11,E.r*0.24);sh2.lineTo(E.len*0.03,E.r*0.2);sh2.closePath();
