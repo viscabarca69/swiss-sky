@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import LAT0, LON0, KX, KZ, HALF
 
 # Schweiz als ganzer Auszug (Geofabrik, sonst Spiegel von openstreetmap.fr); Grenzräume über Overpass in Kacheln (Doppelte über die OSM-ID weg)
-CH_URLS = ['https://download.geofabrik.de/europe/switzerland-latest.osm.pbf', 'https://download.openstreetmap.fr/extracts/europe/switzerland-latest.osm.pbf']
+CH_URLS = ['https://download.openstreetmap.fr/extracts/europe/switzerland-latest.osm.pbf', 'https://download.geofabrik.de/europe/switzerland-latest.osm.pbf']  # OSM-FR: breiterer Grenzstreifen
 BOXES = {  # Süd, West, Nord, Ost
     'basel': (47.42, 7.25, 47.72, 7.80),       # Saint-Louis, Huningue, Blotzheim, Weil am Rhein, Lörrach
     'genf': (46.05, 5.85, 46.45, 6.60),        # Pays de Gex, Annemasse, Saint-Julien
@@ -34,7 +34,7 @@ BOXES = {  # Süd, West, Nord, Ost
 # Nachbarn als Auszüge (openstreetmap.fr, Namen geraten – was fehlt, wird übersprungen): schneller als Overpass
 OSMFR = 'https://download.openstreetmap.fr/extracts/europe/'
 NEIGH = [('haut_rhin', ['france/grand_est/haut_rhin', 'france/alsace/haut_rhin', 'france/haut_rhin'], 'basel'),
-         ('baden_wuerttemberg', ['germany/baden_wuerttemberg'], 'basel', 'hochrhein'),
+         ('baden_wuerttemberg', ['germany/baden_wurttemberg', 'germany/baden-wuerttemberg', 'germany/baden_wuerttemberg', 'germany/baden-wurttemberg', 'GF:germany/baden-wuerttemberg/freiburg-regbez'], 'basel', 'hochrhein'),
          ('haute_savoie', ['france/auvergne_rhone_alpes/haute_savoie', 'france/rhone_alpes/haute_savoie', 'france/haute_savoie'], 'genf'),
          ('ain', ['france/auvergne_rhone_alpes/ain', 'france/rhone_alpes/ain', 'france/ain'], 'genf'),
          ('vorarlberg', ['austria/vorarlberg'], 'vorarlberg'),
@@ -82,14 +82,15 @@ if 'nooverpass' in JOBS:
     for nm, paths, *boxes in NEIGH:
         f = None
         for pth in paths:
-            f = fetch(OSMFR + pth + '-latest.osm.pbf', os.path.join(work, nm + '.osm.pbf'), tries=1)
+            u = ('https://download.geofabrik.de/europe/' + pth[3:]) if pth.startswith('GF:') else OSMFR + pth
+            f = fetch(u + '-latest.osm.pbf', os.path.join(work, nm + '.osm.pbf'), tries=1)
             if f: break
         if not f: log('Nachbar fehlt', nm); continue
         for bn in boxes:
             s_, w_, n_, e_ = BOXES[bn]; cut = os.path.join(work, f'{nm}_{bn}.osm.pbf'); b = cut[:-8] + '_b.osm.pbf'
             subprocess.run(['osmium', 'extract', '-O', '-s', 'complete_ways', '-b', f'{w_},{s_},{e_},{n_}', f, '-o', cut], check=True)
             subprocess.run(['osmium', 'tags-filter', '-O', cut, 'a/building', 'a/building:part=tower,steeple,bell_tower,campanile', 'a/man_made=tower', '-o', b], check=True)
-            pbfs.append((f'{nm}/{bn}', b, None)); COVB[bn] = BOXES[bn]; os.remove(cut)
+            pbfs.append((f'{nm}/{bn}', b, None)); os.remove(cut)  # Abdeckung im Ausland: Zellen mit Gebäuden (das Spiel rechnet sie selbst)
         log('Nachbar', nm, os.path.getsize(f) // 1e6, 'MB'); os.remove(f)
     BOXES = {}  # kein Overpass
 
