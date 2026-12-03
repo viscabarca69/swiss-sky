@@ -22,9 +22,11 @@ Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs 
   Je Gebäude kleinstes umschliessendes Rechteck; Füllung < 0,78 → Raster + Schnitte an Stufen (bis 4 Rechtecke, nur wenn Füllung +0,12).
   Traufhöhe: height-Tag, sonst Geschosse·2,95+0,4, sonst Typ/Fläche; Dach: roof:shape, sonst Typ/Klasse/Baujahr (neue MFH oft flach), Neigung 28–50°.
   Kirchtürme: building:part=tower/steeple/bell_tower und man_made=tower+bell_tower → Turmhelm. Abdeckung (1-km-Zellen): Landesgrenze (area_ch BORDER) + Grenzraum-Rechtecke.
-  Ergebnis (Lauf nur Schweiz, Spiegel-Auszug enthält ~5–10 km Grenzstreifen): 3 013 910 Grundrisse → 3 282 882 Rechtecke (231 205 geteilt, 162 897 < 15 m² weg),
-  GWR-Treffer 2 382 104 (79 %), height-Tag 6 958, building:levels 167 852. Packen (houses_pack.py, SSH2: 0,5 m, Richtung 7 Bit, Art statt Farben, Dachhöhe aus Neigungsklasse,
-  zopfli): 29,7 MB roh → 17,2 MB gzip → 22,9 MB Base64 (houses.txt + houses_2.txt). Lauf mit Overpass-Grenzräumen dauert > 1,5 h (Overpass langsam) – Nachtrag, wenn fertig.
+  Ergebnis: Schweiz-Auszug openstreetmap.fr (mit ~5–10 km Grenzstreifen: Saint-Louis, Weil, Lörrach, Konstanz, Annemasse, Liechtenstein) + Nachbar-Auszüge
+  Haut-Rhin, Haute-Savoie, Ain, Vorarlberg, Lombardia (zugeschnitten auf die Rechtecke; Baden-Württemberg-Name nicht gefunden), Overpass zu langsam (> 1,5 h, abgebrochen).
+  Schweiz allein: 3 013 910 Grundrisse → 3 282 882 Rechtecke (231 205 geteilt, 162 897 < 15 m² weg), GWR-Treffer 2 382 104 (79 %), height 6 958, building:levels 167 852.
+  Gesamt 4 008 202 Rechtecke, davon 185 792 doppelt (gleicher Bau in zwei Auszügen; lokal entfernt, Pipeline prüft jetzt SEEN auch im Auszug) → 3 822 410.
+  Packen (houses_pack.py, SSH2: 0,5 m, Richtung 7 Bit, Art statt Farben, Dachhöhe aus Neigungsklasse, zopfli): 20,0 MB gzip → 26,6 MB Base64 (houses.txt + houses_2.txt).
   Spiel: Zellen mit echten Gebäuden zählen auch ausserhalb der Grenze als abgedeckt (Saint-Louis usw.).
 - Spiel: Blöcke 2 km, gebaut im Zeitbudget (5–12 ms/Bild, beim Teleport 400 ms) bis Radius Q.houseR (11/8,5/6/4 km, Sparmodus 3,5 km), weg ab R+2,5 km.
   Wände: InstancedMesh mit windowShader (+ iFac: Scheune/Garage ohne Fenster, Büro Fensterbänder), Decke = Flachdach (Dachfarbe/Luftbild); Dächer: Satteldach-Prisma,
