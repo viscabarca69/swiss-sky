@@ -326,13 +326,27 @@ function mats(){if(M.ok)return M;M.ok=1;
   M.cascade=new THREE.MeshStandardMaterial({map:canvasTex(256,64,(x,w,h)=>{x.fillStyle='#2a2c30';x.fillRect(0,0,w,h);x.fillStyle='#5b6068';for(let i=0;i<w;i+=w/32)x.fillRect(i,0,w/90,h);for(let j=0;j<h;j+=h/5)x.fillRect(0,j,w,h/40);}),roughness:0.6,metalness:0.5,side:THREE.DoubleSide});
   M.hot=new THREE.MeshStandardMaterial({color:0x4d4f52,roughness:0.55,metalness:0.7,side:THREE.DoubleSide});
   M.spin=new THREE.MeshStandardMaterial({map:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#e9ebee';x.fillRect(0,0,w,h);x.fillStyle='#24272b';for(let yy=0;yy<h;yy++){const u=(1-yy/h)*0.85;x.fillRect(u*w,yy,w*0.08,1);x.fillRect(((u+0.5)%1)*w,yy,w*0.08,1);}}),roughness:0.3,metalness:0.3});
+  // PW1100G (A320neo) nach Fotos: dunkle breite Fan-Schaufeln, schwarzer Spinner mit weissem Wirbel, Kernverkleidung metallisch, Abgaskegel bronze angelaufen
+  M.bladeDk=new THREE.MeshStandardMaterial({color:0x3c4148,roughness:0.26,metalness:0.8,side:THREE.DoubleSide});
+  M.spinDk=new THREE.MeshStandardMaterial({map:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#16181b';x.fillRect(0,0,w,h);x.fillStyle='#eef0f2';for(let yy=Math.round(h*0.18);yy<h*0.8;yy++){const u=(1-yy/h)*0.55+0.1,bw=w*0.05*(1-Math.abs(yy/h-0.5)*1.4);x.fillRect(u*w,yy,Math.max(1,bw),1);}}),roughness:0.25,metalness:0.4});
+  M.metalIn=new THREE.MeshStandardMaterial({color:0xd3d7dc,roughness:0.18,metalness:0.9,side:THREE.BackSide});
+  M.coreCowl=new THREE.MeshStandardMaterial({color:0xb7bcc2,roughness:0.28,metalness:0.75,side:THREE.DoubleSide});
+  M.plug=new THREE.MeshStandardMaterial({map:canvasTex(16,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#8a7a68');g.addColorStop(0.35,'#6d5c4e');g.addColorStop(0.6,'#56495a');g.addColorStop(0.85,'#4a3d36');g.addColorStop(1,'#2e2724');x.fillStyle=g;x.fillRect(0,0,w,h);
+    x.globalAlpha=0.18;for(let i=0;i<220;i++){x.fillStyle=Math.random()<0.5?'#2a2220':'#9a8670';x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*3);}}),roughness:0.38,metalness:0.85,side:THREE.DoubleSide});
   M.fan=new THREE.MeshStandardMaterial({map:canvasTex(256,256,(x)=>{x.fillStyle='#1a1c1f';x.fillRect(0,0,256,256);x.translate(128,128);x.strokeStyle='#5a5f66';x.lineWidth=7;for(let i=0;i<24;i++){x.rotate(Math.PI*2/24);x.beginPath();x.moveTo(18,0);x.quadraticCurveTo(70,22,124,6);x.stroke();}}),roughness:0.4,metalness:0.7});
   return M;}
 
 // Glanzlack mit Klarlackschicht (spiegelt Himmel und Sonne)
 function paintMat(o){return new THREE.MeshPhysicalMaterial({color:0xe2e5e9,...o,roughness:Math.max(0.22,o.roughness??0.3),metalness:o.metalness??0.08,clearcoat:1,clearcoatRoughness:0.05,envMapIntensity:0.95});}// Lack nie reinweiss (sonst überstrahlt er), dafür glänzender Klarlack
 // Triebwerksgondel: Fan-Haube, Schubumkehr-Fuge, Scharnier oben, dunklerer hinterer Teil (UV: u = Länge)
-const NMC={};function nacMat(band){const k=band||'-';if(NMC[k])return NMC[k];
+const NMC={};function nacMat(band,pw){const k=(band||'-')+(pw?'p':'');if(NMC[k])return NMC[k];
+  if(pw){// wie Rumpf weiss, dünne rote Gefahrenlinie vor der Fan-Ebene, feine Fugen (Einlauf, Fan-Haube, Schubumkehr), Scharnierlinie oben
+    const tex=canvasTex(1024,256,(x,w,h)=>{x.fillStyle='#fdfdfe';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(0.9,'rgba(0,0,0,0.02)');g.addColorStop(1,'rgba(40,40,40,0.1)');x.fillStyle=g;x.fillRect(0,0,w,h);
+      x.strokeStyle='rgba(20,24,30,0.45)';x.lineWidth=Math.max(1,w*0.0016);for(const u of [0.12,0.47,0.72]){x.beginPath();x.moveTo(u*w,0);x.lineTo(u*w,h);x.stroke();}
+      x.strokeStyle='rgba(0,0,0,0.12)';for(const v of [0,0.5,1]){x.beginPath();x.moveTo(0.12*w,v*h);x.lineTo(0.97*w,v*h);x.stroke();}
+      x.fillStyle=band||'#c8102e';for(const v0 of [0.15,0.65])x.fillRect(w*0.205,h*v0,Math.max(2,w*0.006),h*0.2);
+      x.fillStyle='rgba(0,0,0,0.25)';for(const v0 of [0.18,0.68]){x.fillRect(w*0.16,h*v0,w*0.012,h*0.03);}});
+    return NMC[k]=paintMat({map:tex,roughness:0.3,metalness:0.12});}
   const tex=canvasTex(512,256,(x,w,h)=>{x.fillStyle='#c3c7cc';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(255,255,255,0.12)');g.addColorStop(0.5,'rgba(0,0,0,0)');g.addColorStop(0.85,'rgba(0,0,0,0.06)');g.addColorStop(1,'rgba(30,25,20,0.25)');x.fillStyle=g;x.fillRect(0,0,w,h);
     if(band){x.fillStyle=band;x.fillRect(w*0.15,0,w*0.07,h);}
     x.strokeStyle='rgba(0,0,0,0.25)';x.lineWidth=2;for(const u of [0.1,0.42,0.7]){x.beginPath();x.moveTo(u*w,0);x.lineTo(u*w,h);x.stroke();}
@@ -619,9 +633,9 @@ function keelBulge(g,PRF,L,R,sy,zA,zB){
     const k=w*b;p.setX(i,x*(1+0.075*k*(1-0.6*b)));p.setY(i,yc+y-R*sy*0.11*k*b);}
   g.computeVertexNormals();}
 // Fan-Schaufeln: n gedrehte, leicht gepfeilte Blätter (innen steil, aussen flach), Ebene xy, Achse z
-function fanBlades(rh,rt,n,cd){const pos=[],idx=[],M2=6;
+function fanBlades(rh,rt,n,cd,swp=0.18){const pos=[],idx=[],M2=6;
   for(let b=0;b<n;b++){const th0=b/n*Math.PI*2,base=pos.length/3;
-    for(let j=0;j<=M2;j++){const u=j/M2,r=rh+(rt-rh)*u,pitch=(62-34*u)*Math.PI/180,c=cd*(0.75+0.45*u),sw=0.18*u*u,dth=c*Math.cos(pitch)/(2*r),dz=c*Math.sin(pitch)/2,th=th0+sw;
+    for(let j=0;j<=M2;j++){const u=j/M2,r=rh+(rt-rh)*u,pitch=(62-34*u)*Math.PI/180,c=cd*(0.75+0.45*u),sw=swp*u*u,dth=c*Math.cos(pitch)/(2*r),dz=c*Math.sin(pitch)/2,th=th0+sw;
       pos.push(r*Math.cos(th-dth),r*Math.sin(th-dth),-dz,r*Math.cos(th+dth),r*Math.sin(th+dth),dz);}
     for(let j=0;j<M2;j++){const a=base+j*2;idx.push(a,a+1,a+3,a,a+3,a+2);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;}
@@ -722,8 +736,8 @@ function buildAirliner(C,body,parts,root,P){
   const S=ST;wing({x0:S.x0,span:S.span,root:S.root,tip:S.tip,sweep:S.sweep,dih:S.dih*Math.PI/180,y0:S.y,z0:S.z,tr:0.1,tt:0.1,split:0.68,surfaces:[[0,1,'elev']]},wm,wm,body,parts);
   const apu=new THREE.Mesh(new THREE.CylinderGeometry(R*0.08,R*0.1,0.6,12),M.dark);apu.rotation.x=Math.PI/2;apu.position.set(0,R*0.6*C.up,L/2+0.1);body.add(apu);
   for(const E of C.eng)for(const sg of [1,-1]){const x=sg*E.x,yw=yW(E.x),zl=zLE(E.x);const cy=Math.max(yw-E.r*(E.k||1.15)-0.35,-P.gearH+E.r*1.06+(E.r>1.4?0.62:0.5)),z1=zl-E.len*(E.fwd||0.55),zc=z1+E.len/2;// Gondel mindestens ~0,5 m über dem Boden
-    const NP=E.a20n?[{t:0,r:E.r*0.93},{t:0.035,r:E.r*1.0},{t:0.2,r:E.r*1.045},{t:0.52,r:E.r*1.03},{t:0.8,r:E.r*0.92},{t:1,r:E.r*0.76}]:E.cfm?[{t:0,r:E.r*0.9},{t:0.04,r:E.r*0.98},{t:0.3,r:E.r*1.02},{t:0.66,r:E.r*0.98},{t:0.9,r:E.r*0.8},{t:1,r:E.r*0.66}]:E.neo?[{t:0,r:E.r*0.92},{t:0.04,r:E.r*0.99},{t:0.3,r:E.r*1.04},{t:0.62,r:E.r*0.98},{t:0.86,r:E.r*0.8},{t:1,r:E.r*0.62}]:[{t:0,r:E.r*0.93},{t:0.05,r:E.r},{t:0.4,r:E.r*1.03},{t:0.82,r:E.r*0.84},{t:1,r:E.r*0.56}];
-    const nac=new THREE.Mesh(fuselageGeo(E.len,NP,48),nacMat(FS[2]));nac.position.set(x,cy,zc);nac.castShadow=true;body.add(nac);
+    const NP=E.a20n?[{t:0,r:E.r*0.92},{t:0.025,r:E.r*0.985},{t:0.09,r:E.r*1.02},{t:0.26,r:E.r*1.045},{t:0.46,r:E.r*1.045},{t:0.64,r:E.r*1.01},{t:0.8,r:E.r*0.95},{t:0.92,r:E.r*0.88},{t:1,r:E.r*0.83}]:E.cfm?[{t:0,r:E.r*0.9},{t:0.04,r:E.r*0.98},{t:0.3,r:E.r*1.02},{t:0.66,r:E.r*0.98},{t:0.9,r:E.r*0.8},{t:1,r:E.r*0.66}]:E.neo?[{t:0,r:E.r*0.92},{t:0.04,r:E.r*0.99},{t:0.3,r:E.r*1.04},{t:0.62,r:E.r*0.98},{t:0.86,r:E.r*0.8},{t:1,r:E.r*0.62}]:[{t:0,r:E.r*0.93},{t:0.05,r:E.r},{t:0.4,r:E.r*1.03},{t:0.82,r:E.r*0.84},{t:1,r:E.r*0.56}];
+    const nac=new THREE.Mesh(fuselageGeo(E.len,NP,48),nacMat(FS[2],E.a20n));nac.position.set(x,cy,zc);nac.castShadow=true;body.add(nac);
     {const nr=t=>{for(let i=1;i<NP.length;i++)if(t<=NP[i].t){const a=NP[i-1],b=NP[i];return a.r+(b.r-a.r)*(t-a.t)/(b.t-a.t);}return NP[NP.length-1].r;};
       const rc=nr(0.6),cas=new THREE.Mesh(new THREE.CylinderGeometry(rc*1.01,rc*1.01,E.len*0.13,40,1,true).rotateX(Math.PI/2),M.cascade);
       cas.position.set(x,cy,z1+E.len*0.6);cas.scale.set(0.96,0.96,1);cas.visible=false;body.add(cas);(parts.revs=parts.revs||[]).push(cas);
@@ -731,23 +745,31 @@ function buildAirliner(C,body,parts,root,P){
     {const rE=NP[NP.length-1].r*0.985,rM=E.r*0.95,dl=E.len*0.55;// Innenwand hintere Gondelhälfte + Fan-Rückseite (Blick von hinten)
       const duct=new THREE.Mesh(new THREE.CylinderGeometry(rE,rM,dl,40,1,true).rotateX(-Math.PI/2),M.duct);duct.position.set(x,cy,z1+E.len-dl/2);body.add(duct);
       const fb=new THREE.Mesh(new THREE.CircleGeometry(rM,40),M.fanBack);fb.position.set(x,cy,z1+E.len-dl);body.add(fb);}
-    const lip=new THREE.Mesh(new THREE.TorusGeometry(E.r*0.93,E.r*0.07,12,40),M.metal);lip.position.set(x,cy,z1);body.add(lip);
-    // Einlauf mit Tiefe, Fan, Spinner mit Spirale
-    const inl=new THREE.Mesh(new THREE.CylinderGeometry(E.r*0.92,E.r*0.9,E.r*0.42,40,1,true).rotateX(Math.PI/2),M.inlet);inl.position.set(x,cy,z1+E.r*0.2);body.add(inl);
-    const fan=new THREE.Mesh(new THREE.CircleGeometry(E.r*0.9,40),M.fanBack);fan.position.set(x,cy,z1+E.r*0.48);fan.rotation.y=Math.PI;body.add(fan);
-    const fb=new THREE.Mesh(fanBlades(E.r*0.29,E.r*0.89,E.blades||(E.r>1.5?22:E.a20n?18:20),E.r*0.34),M.blade);fb.position.set(x,cy,z1+E.r*0.4);body.add(fb);parts.fans.push(fb);
-    const spn=new THREE.Mesh(new THREE.ConeGeometry(E.r*0.3,E.r*0.62,28).rotateX(-Math.PI/2),M.spin);spn.position.set(x,cy,z1+E.r*0.12);body.add(spn);parts.fans.push(spn);
+    const lip=new THREE.Mesh(new THREE.TorusGeometry(E.r*(E.a20n?0.91:0.93),E.r*(E.a20n?0.085:0.07),12,48),M.metal);lip.position.set(x,cy,z1);body.add(lip);
+    // Einlauf mit Tiefe, Fan, Spinner mit Spirale (PW1100G: vorne polierter Metallring, dahinter dunkle Schallauskleidung – beim Vorbild grün, hier dunkel)
+    if(E.a20n){const ri=new THREE.Mesh(new THREE.CylinderGeometry(E.r*0.905,E.r*0.89,E.r*0.16,48,1,true).rotateX(Math.PI/2),M.metalIn);ri.position.set(x,cy,z1+E.r*0.08);body.add(ri);
+      const inl=new THREE.Mesh(new THREE.CylinderGeometry(E.r*0.89,E.r*0.885,E.r*0.34,48,1,true).rotateX(Math.PI/2),M.inlet);inl.position.set(x,cy,z1+E.r*0.33);body.add(inl);}
+    else{const inl=new THREE.Mesh(new THREE.CylinderGeometry(E.r*0.92,E.r*0.9,E.r*0.42,40,1,true).rotateX(Math.PI/2),M.inlet);inl.position.set(x,cy,z1+E.r*0.2);body.add(inl);}
+    const fan=new THREE.Mesh(new THREE.CircleGeometry(E.r*0.9,40),M.fanBack);fan.position.set(x,cy,z1+E.r*(E.a20n?0.56:0.48));fan.rotation.y=Math.PI;body.add(fan);
+    const fb=new THREE.Mesh(E.a20n?fanBlades(E.r*0.3,E.r*0.885,20,E.r*0.46,0.34):fanBlades(E.r*0.29,E.r*0.89,E.blades||(E.r>1.5?22:20),E.r*0.34),E.a20n?M.bladeDk:M.blade);fb.position.set(x,cy,z1+E.r*(E.a20n?0.44:0.4));body.add(fb);parts.fans.push(fb);
+    const spn=new THREE.Mesh(new THREE.ConeGeometry(E.r*0.3,E.r*(E.a20n?0.56:0.62),32).rotateX(-Math.PI/2),E.a20n?M.spinDk:M.spin);spn.position.set(x,cy,z1+E.r*(E.a20n?0.2:0.12));body.add(spn);parts.fans.push(spn);
     // Schubdüse: Ring, Kernstrom-Düse, Abgaskegel
-    const noz=new THREE.Mesh(E.a20n?new THREE.CylinderGeometry(E.r*0.73,E.r*0.76,E.len*0.04,36,1,true).rotateX(Math.PI/2):new THREE.CylinderGeometry(E.r*0.57,E.r*0.6,E.len*0.05,36,1,true).rotateX(Math.PI/2),M.metal);noz.position.set(x,cy,z1+E.len*1.0);body.add(noz);
+    if(E.a20n){// PW1100G hinten: Gondel endet mit scharfer Kante, dahinter schlanke metallische Kernverkleidung, polierter Düsenring, langer bronzefarbener Abgaskegel
+      const L=E.len,R0=E.r,rev=(pts,mat,segs)=>{const g=new THREE.LatheGeometry(pts.map(([r,t])=>new THREE.Vector2(r*R0,t*L)),segs||40);g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,mat);m.position.set(x,cy,z1);m.castShadow=true;body.add(m);return m;};
+      rev([[0.605,0.78],[0.595,0.9],[0.575,0.98],[0.55,1.03],[0.5,1.09],[0.45,1.145],[0.425,1.175]],M.coreCowl,44);
+      rev([[0.427,1.165],[0.418,1.19],[0.405,1.205],[0.395,1.2]],M.metal,44);
+      const ring=new THREE.Mesh(new THREE.RingGeometry(E.r*0.29,E.r*0.4,40),M.fanBack);ring.position.set(x,cy,z1+L*1.196);body.add(ring);
+      const pl=[];for(let k=0;k<=14;k++){const u=k/14;pl.push([Math.max(0.004,0.31*Math.pow(1-u,0.82)*(1-0.06*u)),1.16+0.27*u]);}rev(pl,M.plug,32);}
+    else{const noz=new THREE.Mesh(new THREE.CylinderGeometry(E.r*0.57,E.r*0.6,E.len*0.05,36,1,true).rotateX(Math.PI/2),M.metal);noz.position.set(x,cy,z1+E.len*1.0);body.add(noz);}
     // GEnx-2B (747-8): Zacken (Chevrons) an der Fan-Düse und an der Kerndüse
     if(E.chev){const fc=new THREE.Mesh(chevronGeo(E.r*0.62*0.995,E.r*0.585,E.len*0.045,14),chevMat());fc.position.set(x,cy,z1+E.len*0.998);body.add(fc);
       const cc=new THREE.Mesh(chevronGeo(E.r*0.47,E.r*0.445,E.len*0.035,12),M.hot);cc.position.set(x,cy,z1+E.len*1.195);body.add(cc);}
-    const core=new THREE.Mesh(E.a20n?new THREE.CylinderGeometry(E.r*0.36,E.r*0.55,E.len*0.2,32,1,false).rotateX(-Math.PI/2):new THREE.CylinderGeometry(E.r*0.42,E.r*0.52,E.len*0.2,32,1,false).rotateX(-Math.PI/2),E.a20n?M.grey:M.hot);core.position.set(x,cy,z1+E.len*1.1);if(!E.cfm)body.add(core);
-    const ex=new THREE.Mesh(new THREE.ConeGeometry(E.r*(E.cfm?0.36:E.a20n?0.27:0.3),E.len*(E.cfm?0.16:E.a20n?0.17:0.24),24),M.hot);ex.rotation.x=Math.PI/2;ex.position.set(x,cy,z1+E.len*(E.cfm?1.07:E.a20n?1.285:1.3));body.add(ex);
+    const core=new THREE.Mesh(E.a20n?new THREE.CylinderGeometry(E.r*0.36,E.r*0.55,E.len*0.2,32,1,false).rotateX(-Math.PI/2):new THREE.CylinderGeometry(E.r*0.42,E.r*0.52,E.len*0.2,32,1,false).rotateX(-Math.PI/2),E.a20n?M.grey:M.hot);core.position.set(x,cy,z1+E.len*1.1);if(!E.cfm&&!E.a20n)body.add(core);
+    const ex=new THREE.Mesh(new THREE.ConeGeometry(E.r*(E.cfm?0.36:E.a20n?0.27:0.3),E.len*(E.cfm?0.16:E.a20n?0.17:0.24),24),M.hot);ex.rotation.x=Math.PI/2;ex.position.set(x,cy,z1+E.len*(E.cfm?1.07:E.a20n?1.285:1.3));if(!E.a20n)body.add(ex);
     // A320neo: Strake (kleine Finne) innen oben an der Gondel, wie beim Vorbild – lenkt die Strömung über den Flügel
     if(E.a20n){const sh2=new THREE.Shape();sh2.moveTo(0,0);sh2.lineTo(E.len*0.2,0);sh2.lineTo(E.len*0.11,E.r*0.24);sh2.lineTo(E.len*0.03,E.r*0.2);sh2.closePath();
       const sg2=new THREE.ExtrudeGeometry(sh2,{depth:0.035,bevelEnabled:false});sg2.translate(0,0,-0.0175);sg2.rotateY(-Math.PI/2);// Länge entlang z, Höhe y, Dicke x
-      const ang=sg*0.85,st=new THREE.Mesh(sg2,nacMat(FS[2]));st.rotation.z=ang;// innen (zur Rumpfseite) und oben
+      const ang=sg*0.85,st=new THREE.Mesh(sg2,nacMat(FS[2],true));st.rotation.z=ang;// innen (zur Rumpfseite) und oben
       st.position.set(x-Math.sin(ang)*E.r*1.0,cy+Math.cos(ang)*E.r*1.0,z1+E.len*0.2);body.add(st);}
     // Pylon: schmale Finne, vorne flach auf der Gondel, steigt zum Flügel an, hinten Heckverkleidung unter dem Flügel
     const yb0=cy+E.r*0.82,Hp=Math.max(0.6,yw+0.3-yb0),Lp=E.len*1.02,wd=Math.max(0.16,E.r*0.2);
