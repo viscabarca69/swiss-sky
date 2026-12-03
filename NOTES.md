@@ -10,6 +10,29 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 14.0 (03.12.2026) – «alles davon»: Strassen/Bahn/Leitungen/Seilbahnen, ferne Häuser, BW, Basel-Farben, Flugzeug-Details, Notlandung
+- **Linien** (`tools/pipeline/osm_lines.py` → `data/lines.txt`, Format SSL1 im Kopf der Datei; `js/osmlines.js`): CH-Auszug openstreetmap.fr, 547 k Stücke
+  (≤ 400 m je 2-km-Block), 2,2 Mio. Punkte, 273 Bahn-Ketten > 3 km, 9,6 MB b64. Tunnel nicht gezeichnet (Ketten behalten sie mit Merker).
+  Zeichnen blockweise um die Kamera (Radius ≈ Häuser-Radius×1,1, 4–9 km): Strassen-/Gleisbänder auf dem Gelände (Brücken: Höhe zwischen den Enden),
+  Fragment-discard unter Luftbild (ORU/orthoAt wie gfx hideUnderPhoto), Autos je Stück (Einbahn/Autobahn in Zeichenrichtung), Laternen (Points, nachts),
+  Gittermasten (InstancedMesh, Höhe nach Spannungsklasse), Seile mit Durchhang (LineSegments, Ausblenden 0,6–2,6 km), Seilbahnen: Stationen an
+  Enden, Masten, Seile, fahrende Kabinen (Pendelbahn hin und her, Gondeln/Sessel umlaufend).
+- Kollision Seile: Segment-Raster 64 m je Block, Test Strecke(Bewegung dieses Bilds)–Strecke(Seil) für Rumpf + 8 Punkte auf den Flügeln → «In eine Leitung geflogen!».
+  Getestet: erzwungener Flug ins Seil bei Olten → Absturz. debugSeg(x,z) für Tests.
+- Ferne: Hauptstrassen + Bahn aus OSM in die Geländetextur gemalt (in CH statt der groben ROADS; ausserhalb CH bleiben ROADS). Altes ROADS-Band in CH weg.
+- Züge (ground.js): in CH auf den 64 längsten OSM-Ketten (LOWMEM 28), Höhe geglättet, Tunnel unter Gelände, Brücken über Gelände; alte grobe Linien nur
+  ausserhalb CH (Stücke > 2,5 km). Autos alter Art nur noch ausserhalb CH (140 statt 420).
+- **Ferne Häuser** (osmhouses.js): Ring R−2 km … min(1,9R, R+8 km) als Klötze (Fläche ≥ 45 m², Farbe Dach/Wand gemischt), nicht bei LOWMEM.
+  Grosse «Türme» (> 18 m, Kühltürme) ohne Spitzhelm.
+- **Baden-Württemberg**: Geofabrik freiburg-regbez von GitHub aus geladen (160 MB) → Rechtecke basel 39 k + hochrhein 127 k; gesamt 3,99 Mio. Häuser.
+- **Basel-Farben**: ign_ortho.py affiner Farbangleich IGN→SWISSIMAGE (lstsq, 789 k Punkte, MAE 26,4 → 23,8); fehlende IGN-Kacheln (graue Quadrate)
+  lokal aus den alten Kacheln mit derselben Matrix gefüllt (Erkennung: flache Rechtecke, lstd < 0,9, Fläche > 4000 px); danach ortho_clean bsl.
+- Flugzeuge (aircraft.js): Cockpitfenster a320-Stil für l330/l340/l346; Fan-Schaufeln (fanBlades), Hitzeflimmern (heatMat, HEAT_U), Schubumkehr-Kaskaden,
+  Spoiler (5 je Flügel, Boden 0,78 rad / Luftbremse 0,42), Bugfahrwerksklappen; Fenster-Glanz, Schmutz/Abnutzung in der Lackierung.
+- Spiel: Lektion l10 «Notlandung im Feld» (engFail), gradeOutlanding (Sinkrate/Tempo/Querlage/Gelände), fx.js (Wrack, Feuer, Rauch, Kaminrauch Winter),
+  litU/litFrac (Anteil beleuchteter Fenster nach Uhrzeit).
+- Achtung GLSL: Fehler im windowShader zeigen sich weder in ESLint noch im Smoke-Test (Wände unsichtbar) → immer Bild prüfen.
+
 ## Version 13.9.1 (03.12.2026)
 - Triebwerke von hinten durchsichtig (Gondel = Rotationsfläche nur aussen, Fan-Scheibe nur vorne sichtbar, Kern offen): neu M.duct (BackSide, Innenwand
   hintere 55 % der Gondel) + M.fanBack (Scheibe nach hinten), Kern geschlossen – gilt für alle Airliner-Triebwerke.

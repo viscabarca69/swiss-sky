@@ -163,7 +163,7 @@ export function stepFlight(F,ctl,dt,W){
       if(W.isForest&&W.isForest(F.pos.x,F.pos.z))return crash(F,'In den Wald gestürzt – zwischen den Bäumen kann man nicht landen.');
       if(sl>0.16)return crash(F,'Am steilen Hang aufgeschlagen.');
       if(sink>P.ldgSink*1.8)return crash(F,`Zu harter Aufprall im Gelände (Sinkrate ${sink.toFixed(1)} m/s).`);
-      F.events.push({type:'outlanding',sink});}
+      F.events.push({type:'outlanding',sink,bank,pitch});}
     F.onGround=true;F.pos.y=gh+P.gearH;F.vel.y=0;F.susp={y:0,v:-Math.min(sink,4.5),r:clamp(_e.z,-0.2,0.2)};if(F.autobrake)F.abOn=true;
     _e.set(clamp(_e.x,0,P.tailStrike*DEG),_e.y,F.susp.r,'YXZ');F.q.setFromEuler(_e);F.w.set(0,0,0);
     if(F.airTime>4)F.events.push({type:'touchdown',sink,pitch,bank,x:F.pos.x,z:F.pos.z,rw:rw||zone,grass:!rw});

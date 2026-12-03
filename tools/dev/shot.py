@@ -18,6 +18,7 @@ async def main():
     import os as _o
     if _o.environ.get('FLAP'):await pg.evaluate('window.__flap='+_o.environ['FLAP'])
     if _o.environ.get('CAM'):await pg.evaluate('window.__cam='+_o.environ['CAM'])
+    if _o.environ.get('ST'):await pg.evaluate('window.__st='+_o.environ['ST'])
     for a in sys.argv[1:]:
       q=a.split(':');zoom=q[2] if len(q)>2 else '1';cx=q[3] if len(q)>3 else '0'
       r=await pg.evaluate(f"show('{q[0]}','{q[1]}',{zoom},{cx})");print(a,r)

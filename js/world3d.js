@@ -9,6 +9,7 @@ import {WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLo
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
 import {inOsmHall} from './airports3d.js';
 import {loadHouses,housesCover,createHouses} from './osmhouses.js';
+import {loadLines,createLines,eachLine} from './osmlines.js';
 
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const SF=makeSimplex(71),SV=makeSimplex(97);
@@ -22,6 +23,8 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   progress(0.015,'Gebäude der ganzen Schweiz werden geladen');await tick();
   let HD=null;if(!(Q.house===0)){try{HD=await loadHouses();}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}}
   const inHouses=housesCover(HD);W.inHouses=inHouses;
+  // Strassen, Bahn, Leitungen, Seilbahnen (OpenStreetMap)
+  let LD=null;if(!(Q.house===0)){try{LD=await loadLines();W.railChains=LD.chains;W.hasLines=true;}catch(e){console.warn('Linien (OSM) nicht geladen:',e.message);}}
   const RWS=AIRPORTS.filter(a=>inOrtho(a.x,a.z,-2000)).map(a=>({x:a.x,z:a.z,dx:Math.sin(a.a),dz:-Math.cos(a.a),h:a.len/2}));
   const rwNear=(x,z,d)=>RWS.some(r=>{const px=x-r.x,pz=z-r.z,t=Math.max(-r.h,Math.min(r.h,px*r.dx+pz*r.dz));return Math.hypot(px-t*r.dx,pz-t*r.dz)<d;});
   // ---------- Hilfsgitter ----------
@@ -110,7 +113,12 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   ctx.lineCap='round';ctx.lineJoin='round';
   const stroke=(c,pts)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(W2P(p[0]),W2P(p[1])):c.moveTo(W2P(p[0]),W2P(p[1])));c.stroke();};
   for(const R of RIVERS){ctx.strokeStyle='rgb(46,74,80)';ctx.lineWidth=Math.max(1.4,R.w/px);stroke(ctx,R.pts);}
-  {const rs=Math.max(0.55,21.5/px);for(const R of ROADS){ctx.strokeStyle='rgba(72,70,68,0.92)';ctx.lineWidth=(R.w*0.7+0.6)*rs;stroke(ctx,R.pts);ctx.strokeStyle='rgba(152,148,142,0.9)';ctx.lineWidth=R.w*0.35*rs;stroke(ctx,R.pts);}}
+  {const rs=Math.max(0.55,21.5/px),runs=R=>{if(!LD||!CHM)return [R.pts];const o=[];let c=[];for(const p of R.pts){if(inCH(p[0],p[1])){if(c.length>1)o.push(c);c=[];}else c.push(p);}if(c.length>1)o.push(c);return o;};
+    // mit OSM-Linien: in der Schweiz die echten Hauptstrassen (Autobahn bis Nebenstrasse), ausserhalb weiter die groben
+    for(const R of ROADS)for(const pts of runs(R)){ctx.strokeStyle='rgba(72,70,68,0.92)';ctx.lineWidth=(R.w*0.7+0.6)*rs;stroke(ctx,pts);ctx.strokeStyle='rgba(152,148,142,0.9)';ctx.lineWidth=R.w*0.35*rs;stroke(ctx,pts);}
+    if(LD){const RW={motorway:2.6,trunk:2.1,primary:1.7,secondary:1.1,rail:0.9};
+      eachLine(LD,['secondary','primary','trunk','motorway','rail'],(pts,k)=>{ctx.strokeStyle=k==='rail'?'rgba(96,86,76,0.75)':'rgba(72,70,68,0.92)';ctx.lineWidth=RW[k]*rs;stroke(ctx,pts);
+        if(k!=='rail'){ctx.strokeStyle='rgba(152,148,142,0.9)';ctx.lineWidth=RW[k]*0.45*rs;stroke(ctx,pts);}});}}
   for(const A of AIRPORTS){ctx.save();ctx.translate(W2P(A.x),W2P(A.z));ctx.rotate(A.a);ctx.fillStyle='rgb(100,124,64)';ctx.fillRect(-A.flatW*0.85/px,-A.flatL*0.97/px,A.flatW*1.7/px,A.flatL*1.94/px);ctx.restore();}
   progress(0.52,'Textur wird hochgeladen');await tick();
   const sat=new THREE.CanvasTexture(cv);sat.colorSpace=THREE.SRGBColorSpace;sat.anisotropy=Q.aniso;sat.minFilter=THREE.LinearMipmapLinearFilter;
@@ -391,7 +399,10 @@ ${ORTHO_GLSL_BODY}`)
       obstacle:(x0,z0,x1,z1,top)=>!!rwObstacle(x0,z0,x1,z1,top,true)});
     osm.lights(lightsPos,LOWMEM?40:20,(x,z)=>inReal(x,z)||!!airportNear(x,z,0));W.osmHouses=osm;}catch(e){console.warn('Gebäude (OSM):',e);}}
   W.hitBuilding=(x,z,y,r)=>(osm&&osm.hit(x,z,y,r))||(real&&real.hit&&real.hit(x,z,y,r))||null;
-  {const uh=W.updateHouses;W.updateHouses=(cp,force)=>{uh(cp);if(real)real.update(cp);if(osm){try{osm.update(cp,force);}catch(e){console.warn('Gebäude (OSM) abgeschaltet:',e);osm=null;}}};}
+  let lines=null;if(LD){try{lines=createLines(scene,LD,{S,radius:Math.max(4000,Math.min(9000,(Q.houseR||6000)*1.1)),photo:(x,z)=>inOrtho(x,z,-150)&&!airportNear(x,z,0),skip:(x,z)=>S.isLake(x,z)||!!airportNear(x,z,0)});W.osmLines=lines;}catch(e){console.warn('Linien (OSM):',e);}}
+  W.hitWire=(px,py,pz,qx,qy,qz,r)=>!!(lines&&lines.hit(px,py,pz,qx,qy,qz,r));W.lineT=0;W.lineNight=0;
+  {const uh=W.updateHouses;W.updateHouses=(cp,force)=>{uh(cp);if(real)real.update(cp);if(osm){try{osm.update(cp,force);}catch(e){console.warn('Gebäude (OSM) abgeschaltet:',e);osm=null;}}
+    if(lines){try{lines.update(cp,force,W.lineT,W.lineNight);}catch(e){console.warn('Linien (OSM) abgeschaltet:',e);lines=null;}}};}
   W.cityLights=lightsPos;
 
   // ---------- Bäume (dynamisch um die Kamera) ----------

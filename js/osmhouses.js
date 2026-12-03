@@ -112,13 +112,16 @@ export function createHouses(scene,D,opt){
   function build(id){
     const B=blocks.get(id);if(!B)return null;
     const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
-    const n=B.n,wm=new Float32Array(n*16),wc=new Float32Array(n*3),wr=new Float32Array(n*3),wf=new Float32Array(n),rm=new Float32Array(n*16),rc=new Float32Array(n*3),rr=new Float32Array(n);
+    const n=B.n,nW=n+Math.ceil(n/3)+4,wm=new Float32Array(nW*16),wc=new Float32Array(nW*3),wr=new Float32Array(nW*3),wf=new Float32Array(nW),ch=[],rm=new Float32Array(n*16),rc=new Float32Array(n*3),rr=new Float32Array(n);
     let nw=0,nr=0,zq=0,e=B.e;const HI=hitIndex();
     for(let k=0;k<n;k++){const j=B.s+k;
       zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
       let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
-      const x=x0+xq*Q,z=z0+zq*Q,a=P.ang[j]/128*Math.PI,hc=P.he[j],he=hc<=200?hc*0.25:50+(hc-200)*2.5,kc=P.k[j];
+      const x=x0+xq*Q,z=z0+zq*Q,a=P.ang[j]/128*Math.PI,hc=P.he[j],he0=hc<=200?hc*0.25:50+(hc-200)*2.5,kc=P.k[j];
       let sh=kc&7;const pc=(kc>>3)&3,fac=(kc>>5)&3;if(sh===4)sh=1;// Pultdach als flaches Satteldach
+      if(sh===3&&Math.max(w,d)>18)sh=0;// grosse «Türme» (Kühlturm Leibstadt/Gösgen, Silos): kein riesiger Spitzhelm
+      // Sockel und Mindesthöhe: GWR zählt nur Vollgeschosse – Wohnhäuser stehen auf einem Sockel, Bauernhäuser haben hohe Wände unter dem Dach
+      const he=fac===0?Math.max(he0+0.6,w*d>60?3.9:3):fac===1&&w*d>120?Math.max(he0,4.2):he0;
       const hr=sh===0?(w*d>60?0.5:0.3):sh===3?w*SPK[pc]:Math.min(fac===3?11:7.5,w*0.5*PITCH[pc]);
       if(check&&opt.skip(x,z,Math.max(w,d)*0.5))continue;
       const ca=Math.cos(a),sa=Math.sin(a),hx=w*0.5,hz=d*0.5;
@@ -126,7 +129,7 @@ export function createHouses(scene,D,opt){
       let y0=1e9,y1=-1e9;
       for(const [u,v] of [[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]]){const y=S.heightAt(x+u*ca+v*sa,z-u*sa+v*ca);if(y<y0)y0=y;if(y>y1)y1=y;}
       if(y1-y0>Math.max(12,he*1.5))continue;// steiler Hang: lieber weglassen als schweben
-      const base=y0-0.6,top=(y0+y1)*0.5+he;
+      const base=y0-0.6,top=Math.max((y0+y1)*0.5+he,y1+he*0.85);
       if(check&&opt.obstacle(x-hz,z-hz,x+hz,z+hz,top+(sh?hr:0)))continue;
       q.setFromAxisAngle(UP,a);HI.add(x,z,ca,sa,hx,hz,top+(sh?hr*0.6:0));
       m4.compose(p.set(x,base,z),q,sc.set(w,top-base,d));m4.toArray(wm,nw*16);
@@ -139,7 +142,11 @@ export function createHouses(scene,D,opt){
       if(sh){const ov=sh===3?1.04:(fac===0?1:0.5);
         m4.compose(p.set(x,top,z),q,sc.set(sh===3?w*1.04:w+ov*0.9,Math.max(0.5,hr),sh===3?d*1.04:d+ov*0.8));m4.toArray(rm,nr*16);
         col.copy(rcol).multiplyScalar(0.9+h1*0.2);col.toArray(rc,nr*3);
-        rr[nr]=sh===2?Math.max(0,1-w/Math.max(d,0.1)):sh===3?0:1;nr++;}
+        rr[nr]=sh===2?Math.max(0,1-w/Math.max(d,0.1)):sh===3?0:1;nr++;
+        // Kamin bei jedem ~4. Wohnhaus: kleiner Klotz am First, Quelle für Kaminrauch im Winter
+        if(fac===0&&(sh===1||sh===2)&&h2%4===1&&nw<nW&&w>5){const off=d*0.22*((h2&2)?1:-1),cx=x+sa*off,cz=z+ca*off,cy=top+hr*0.55;
+          m4.compose(p.set(cx,cy,cz),q,sc.set(0.7,hr*0.45+1.1,0.7));m4.toArray(wm,nw*16);col.set(0x8a5a48);col.toArray(wc,nw*3);col.set(0x5a5450).toArray(wr,nw*3);wf[nw]=1;nw++;
+          ch.push(cx,cy+hr*0.45+1.2,cz);}}
     }
     if(!nw)return {ms:[],n:0,HI};
     const g1=WG.clone();g1.setAttribute('iFac',new THREE.InstancedBufferAttribute(wf.subarray(0,nw),1));g1.setAttribute('iRoof',new THREE.InstancedBufferAttribute(wr.subarray(0,nw*3),3));
@@ -149,9 +156,24 @@ export function createHouses(scene,D,opt){
       const M2=new THREE.InstancedMesh(g2,roofMat,nr);M2.instanceMatrix=new THREE.InstancedBufferAttribute(rm.subarray(0,nr*16),16);M2.instanceColor=new THREE.InstancedBufferAttribute(rc.subarray(0,nr*3),3);
       M2.count=nr;M2.computeBoundingSphere();M2.matrixAutoUpdate=false;ms.push(M2);}
     for(const m of ms){scene.add(m);}
-    return {ms,n:nw,HI,x0,z0};
+    return {ms,n:nw,HI,x0,z0,ch:new Float32Array(ch)};
   }
   function drop(id){const L=live.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);m.geometry.dispose();m.dispose();}count-=L.n;live.delete(id);}
+  // Ferne Häuser (R … RF): einfache Klötze in Dachfarbe, damit beim Näherkommen nichts aus dem Nichts auftaucht
+  const RF=LOWMEM?0:Math.min(R*1.9,R+8000),far=new Map(),FG=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0);
+  const farMat=new THREE.MeshLambertMaterial({color:0xffffff});
+  function buildFar(id){const B=blocks.get(id);if(!B)return null;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
+    const n=B.n,fm=new Float32Array(n*16),fc=new Float32Array(n*3);let nf=0,zq=0,e=B.e;
+    for(let k=0;k<n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
+      let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
+      if(w*d<45)continue;const x=x0+xq*Q,z=z0+zq*Q;if(check&&opt.skip(x,z,Math.max(w,d)*0.5))continue;
+      const hc=P.he[j],kc=P.k[j],sh=kc&7,fac=(kc>>5)&3,he=Math.max(hc<=200?hc*0.25:50+(hc-200)*2.5,3.5),y=S.heightAt(x,z),h2=((j*40503+zq*131+xq*7)>>>0)%9973;
+      q.setFromAxisAngle(UP,P.ang[j]/128*Math.PI);m4.compose(p.set(x,y-1.5,z),q,sc.set(w,he+1.5+(sh?Math.min(5,w*0.3):0.3),d));m4.toArray(fm,nf*16);
+      const RPl=sh===0?FLAT:sh===3?SPIRE:ROOFS[fac],WP=WALLS[fac];col.copy(RPl[(h2>>3)%RPl.length]).lerp(WP[h2%WP.length],sh?0.3:0.55);col.toArray(fc,nf*3);nf++;}
+    if(!nf)return {ms:[]};const M=new THREE.InstancedMesh(FG,farMat,nf);M.instanceMatrix=new THREE.InstancedBufferAttribute(fm.subarray(0,nf*16),16);M.instanceColor=new THREE.InstancedBufferAttribute(fc.subarray(0,nf*3),3);
+    M.count=nf;M.computeBoundingSphere();M.matrixAutoUpdate=false;scene.add(M);return {ms:[M]};}
+  function dropFar(id){const L=far.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);m.dispose();}far.delete(id);}
+  let farWant=[];
   let lastX=1e9,lastZ=1e9,want=[];
   function update(cp,force){
     const t0=performance.now();
@@ -160,9 +182,16 @@ export function createHouses(scene,D,opt){
       want=[];const r=Math.ceil(R/BLK)+1,bx0=Math.floor((cp.x+HALF)/BLK),bz0=Math.floor((cp.z+HALF)/BLK);
       for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const bx=bx0+i,bz=bz0+j;if(bx<0||bz<0||bx>=NB||bz>=NB)continue;const id=bz*NB+bx;if(live.has(id)||!blocks.has(id))continue;
         const cx=bx*BLK-HALF+BLK/2,cz=bz*BLK-HALF+BLK/2,dd=Math.hypot(cx-cp.x,cz-cp.z)-BLK*0.7;if(dd<R)want.push([dd,id]);}
-      want.sort((a,b)=>b[0]-a[0]);}
+      want.sort((a,b)=>b[0]-a[0]);
+      if(RF){farWant=[];for(const id of [...far.keys()]){const b=blocks.get(id),dd=Math.hypot(b.bx*BLK-HALF+BLK/2-cp.x,b.bz*BLK-HALF+BLK/2-cp.z)-BLK*0.7;if(dd>RF+2500)dropFar(id);}
+        const rf=Math.ceil(RF/BLK)+1;for(let i=-rf;i<=rf;i++)for(let j=-rf;j<=rf;j++){const bx=bx0+i,bz=bz0+j;if(bx<0||bz<0||bx>=NB||bz>=NB)continue;const id=bz*NB+bx;if(far.has(id)||live.has(id)||!blocks.has(id))continue;
+          const dd=Math.hypot(bx*BLK-HALF+BLK/2-cp.x,bz*BLK-HALF+BLK/2-cp.z)-BLK*0.7;if(dd>=R-BLK&&dd<RF)farWant.push([dd,id]);}
+        farWant.sort((a,b)=>b[0]-a[0]);}}
     const budget=force?400:(want.length&&want[want.length-1][0]<1500?12:5);
     while(want.length&&performance.now()-t0<budget){const [,id]=want.pop();if(live.has(id))continue;const L=build(id);if(L){live.set(id,L);count+=L.n;}}
+    // fertige nahe Blöcke ersetzen ihre Klötze
+    for(const id of far.keys())if(live.has(id))dropFar(id);
+    if(!want.length)while(farWant.length&&performance.now()-t0<budget*0.6){const [,id]=farWant.pop();if(far.has(id)||live.has(id))continue;far.set(id,buildFar(id));}
     // Schatten nur nahe der Kamera
     for(const [id,L] of live){const b=blocks.get(id),cx=b.bx*BLK-HALF+BLK/2,cz=b.bz*BLK-HALF+BLK/2,near=Math.hypot(cx-cp.x,cz-cp.z)<4500;for(const m of L.ms)m.castShadow=near;}
   }
@@ -173,5 +202,13 @@ export function createHouses(scene,D,opt){
         const x=x0+(P.x0l[j]|(P.x0h[j]<<8))*Q,z=z0+zq*Q;if(skip&&skip(x,z))continue;out.push(x+2,S.heightAt(x,z)+2.5,z+2);e0++;}}
     return e0;}
   function hit(x,z,y,r){for(const L of live.values()){if(!L.HI||!L.n)continue;if(x<L.x0-150||x>L.x0+BLK+150||z<L.z0-150||z>L.z0+BLK+150)continue;if(L.HI.hit(x,z,y,r))return true;}return false;}
-  return {update,lights,hit,get count(){return count;},get blocks(){return live.size;},total:H.n};
+  // Kamine nahe der Kamera (für den Rauch)
+  function chimneys(cp,max=600,rad=2500){const out=[];for(const L of live.values()){if(!L.ch||!L.ch.length)continue;if(cp.x<L.x0-rad||cp.x>L.x0+BLK+rad||cp.z<L.z0-rad||cp.z>L.z0+BLK+rad)continue;
+      for(let i=0;i<L.ch.length&&out.length<max*3;i+=3)if(Math.hypot(L.ch[i]-cp.x,L.ch[i+2]-cp.z)<rad)out.push(L.ch[i],L.ch[i+1],L.ch[i+2]);}return out;}
+  // Test: Datensätze um einen Punkt (Lage, Grösse, Traufhöhe, Art, Bodenhöhen)
+  function debugAt(px,pz,r=60){const out=[],bx=Math.floor((px+HALF)/BLK),bz=Math.floor((pz+HALF)/BLK),B=blocks.get(bz*NB+bx);if(!B)return out;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF;let zq=0,e=B.e;
+    for(let k=0;k<B.n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
+      const x=x0+(P.x0l[j]|(P.x0h[j]<<8))*Q,z=z0+zq*Q;if(Math.hypot(x-px,z-pz)<r)out.push({x:+x.toFixed(1),z:+z.toFixed(1),w,d,he:P.he[j]<=200?P.he[j]*0.25:50+(P.he[j]-200)*2.5,k:P.k[j],g:+S.heightAt(x,z).toFixed(1),skip:opt.skip(x,z,Math.max(w,d)*0.5)});}
+    return out;}
+  return {update,lights,hit,chimneys,debugAt,get count(){return count;},get blocks(){return live.size;},total:H.n};
 }

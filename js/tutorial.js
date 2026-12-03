@@ -74,6 +74,14 @@ const LESSONS_ZS=[
    {t:'Stabil auf dem Gleitpfad bleiben (6 s). Tipp: Autopilot U hilft beim Ausrichten – vor der Landung ausschalten!',hold:6,ok:c=>c.glide&&c.glide.ok,info:c=>c.glide?c.glide.txt:''},
    {t:'Lande auf Piste 14. Bremse mit B – grosse Jets nutzen dabei Schubumkehr.',land:true,ok:c=>c.F.onGround&&c.V<2.5&&c.G.lastTouch,info:c=>c.glide?c.glide.txt:`${kmh(c.V)} km/h`},
  ]},
+ {id:'l10',name:'Notlandung im Feld',plane:'alpina',ap:'BIR',rev:false,air:true,airAt:[9000,520],hour:14,weather:'fair',engFail:true,
+  brief:'Motorausfall! Der Platz ist zu weit weg. Du lernst, im Gleitflug ein Feld auszuwählen und sicher darauf zu landen – ohne Häuser, Wald, Wasser oder steilen Hang.',
+  steps:[
+   {t:'MOTORAUSFALL. Halte die beste Gleitgeschwindigkeit: ca. 115 km/h (Nase leicht runter).',hold:5,ok:c=>Math.abs(c.V*3.6-115)<15,info:c=>`${kmh(c.V)} km/h · Sinken ${(-c.vs).toFixed(1)} m/s`},
+   {t:'Such dir eine grosse Wiese oder ein Feld – möglichst eben, ohne Häuser, Wald und Leitungen. Fliege darauf zu (unter 250 m über Grund).',ok:c=>c.agl<250,info:c=>`${Math.round(c.agl)} m über Grund`},
+   {t:'Klappen (F), Fahrt halten, gegen den Wind ausrichten. Kurz vor dem Boden mit ↓ sanft abfangen.',ok:c=>c.agl<40||c.F.onGround,info:c=>`${Math.round(c.agl)} m · ${kmh(c.V)} km/h`},
+   {t:'Aufsetzen und ausrollen lassen (B bremst). Bewertet werden Sinkrate, Tempo, Querlage und Gelände.',land:true,ok:c=>c.F.onGround&&c.V<2.5&&c.G.lastTouch&&c.G.lastTouch.out,info:c=>`${kmh(c.V)} km/h`},
+ ]},
  {id:'l9',name:'Prüfungsflug: Platzrunde',plane:'alpina',ap:'BIR',rev:false,air:false,hour:19.6,weather:'fair',exam:true,
   brief:'Die praktische Prüfung: Start, Platzrunde und Landung ohne Hilfe der Ringe. Mindestnote C.',
   steps:[

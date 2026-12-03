@@ -8,6 +8,9 @@ import {ORU,ORTHO_GLSL_HEAD} from './ortho.js';
 import {makeSimplex,mulberry,clamp,sstep} from './noise.js';
 
 export const nightU={value:0};
+// Anteil beleuchteter Fenster nach Uhrzeit (abends viele, nach Mitternacht wenige, früh morgens wieder einige)
+export const litU={value:0.5};
+export function litFrac(h){h=((h%24)+24)%24;return h<5?0.08+0.04*Math.cos(h/5*Math.PI):h<6.5?0.08+(h-5)/1.5*0.32:h<9?0.4-(h-6.5)/2.5*0.15:h<16?0.25:h<19?0.25+(h-16)/3*0.45:h<22?0.7:h<24?0.7-(h-22)/2*0.5:0.2;}
 
 // ---------- Catmull-Rom-Glättung ----------
 export function smoothPts(pts,step){
@@ -81,7 +84,7 @@ export function buildExtras(scene,S,Q,W,airportNear){
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPs;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPs=(modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPs;\n'+ORTHO_GLSL_HEAD).replace('void main() {','void main() {\n{vec2 hq=floor(vWPs.xz*0.7);float hn=fract(sin(dot(hq,vec2(12.9898,78.233)))*43758.5453);if(orthoAt(vWPs.xz).a>0.4+0.35*hn)discard;}');};};
   hideUnderPhoto(rm);
-  const road=new THREE.Mesh(ribbon(ROADS,S,R=>R.w>2?22:12,0.8,(x,z)=>S.isLake(x,z)||!!airportNear(x,z,0)),rm);road.receiveShadow=true;scene.add(road);
+  const road=new THREE.Mesh(ribbon(ROADS,S,R=>R.w>2?22:12,0.8,(x,z)=>S.isLake(x,z)||!!airportNear(x,z,0)||!!(W.hasLines&&W.inCH&&W.inCH(x,z))),rm);// mit OSM-Linien: in der Schweiz die echten Strassenroad.receiveShadow=true;scene.add(road);
   const rvm=new THREE.MeshStandardMaterial({color:0x1d4148,roughness:0.12,metalness:0.1,envMapIntensity:1.0,normalMap:W.waterTex,normalScale:new THREE.Vector2(0.25,0.25),polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
   hideUnderPhoto(rvm);
   const river=new THREE.Mesh(ribbon(RIVERS,S,R=>Math.max(18,R.w),0.9,(x,z)=>S.isLake(x,z),true),rvm);scene.add(river);
@@ -211,10 +214,10 @@ void main(){vec2 p=vWP.xz;vec3 n1=texture2D(tNormal,p/65.0+vec2(uTime*0.006,uTim
 // ---------- Fassaden mit Fenstern (für InstancedMesh-Würfel) ----------
 export function windowShader(mat){
   mat.onBeforeCompile=sh=>{
-    sh.uniforms.uNight=nightU;
+    sh.uniforms.uNight=nightU;sh.uniforms.uLit=litU;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vL;varying vec3 vNo;varying vec3 vSz;varying vec2 vSeed;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvSz=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vSeed=instanceMatrix[3].xz;\n#else\nvSz=vec3(1.0);vSeed=vec2(0.0);\n#endif\nvL=position*vSz;vNo=normal;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uNight;varying vec3 vL;varying vec3 vNo;varying vec3 vSz;varying vec2 vSeed;\nfloat wh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\nfloat winMask;float winLit;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uNight;uniform float uLit;varying vec3 vL;varying vec3 vNo;varying vec3 vSz;varying vec2 vSeed;\nfloat wh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\nfloat winMask;float winLit;')
       .replace('#include <map_fragment>',`#include <map_fragment>
 winMask=0.0;winLit=0.0;
 if(abs(vNo.y)<0.5){float u=abs(vNo.x)>0.5?vL.z:vL.x;float tall=step(16.0,vSz.y);float fh=tall>0.5?3.3:2.7;float cw=tall>0.5?2.6:3.4;
@@ -222,7 +225,7 @@ if(abs(vNo.y)<0.5){float u=abs(vNo.x)>0.5?vL.z:vL.x;float tall=step(16.0,vSz.y);
  float aa=fwidth(g.x)+fwidth(g.y);float fade=1.0-smoothstep(0.25,0.9,aa);
  float inW=step(0.2,f.x)*step(f.x,tall>0.5?0.86:0.72)*step(0.28,f.y)*step(f.y,0.86)*step(0.0,vL.y-0.9)*step(vL.y,vSz.y-(tall>0.5?1.0:0.6));
  if(tall<0.5&&vSz.y>9.0)inW*=1.0;winMask=inW*fade;
- float r=wh(id+vSeed*0.37+vNo.xz*3.1);winLit=winMask*step(0.5,r)*(0.6+0.4*wh(id*1.7+vSeed));
+ float r=wh(id+vSeed*0.37+vNo.xz*3.1);winLit=winMask*step(1.0-uLit,r)*(0.6+0.4*wh(id*1.7+vSeed));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.035,0.05,0.07)+vec3(0.06,0.08,0.1)*tall,winMask*0.82);}
 else if(vNo.y>0.5&&vSz.y>16.0){diffuseColor.rgb*=0.55;}`)
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.0,0.72,0.42)*winLit*uNight*1.6;')
