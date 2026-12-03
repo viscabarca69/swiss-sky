@@ -10,6 +10,22 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 14.3 (03.12.2026) – Grossraum-Flugzeuge 2. Runde (Luis: «747 sieht gut aus, der Rest nicht wirklich 1:1 … auch Triebwerke und Form»)
+- A350: Nasentabelle aus Singapore-Seitenfoto (45 px/m, Spitze −0,41 H, Nase 11 m), Draufsicht deutlich spitzer (Breitenspalte 0,26 R bei s 0,03 …
+  0,7 R bei s 0,36) – dadurch reicht die Scheibengruppe von vorn nur noch bis ~0,59 R wie beim Lufthansa-Frontfoto (vorher 0,75 R).
+  Scheiben uP 2,64/2,83 m, Tür 1 bei 7,15 m. 747 unverändert.
+- Neues Profilfeld sxC + cabF: obere Rumpfhälfte im Cockpitbereich schmaler (Einzug/«tumblehome»). WICHTIG: glatt über c ∈ [−0,35; 0,6]
+  (smoothstep) und auch unter dem Äquator angewandt – mit pow(c,0,5) nur oben gab es eine Kante bzw. eine Delle («Entenschnabel»).
+  Stark einziehen sieht schlecht aus → Breite lieber über die Draufsicht (Breitenspalte der NOSE-Tabelle) steuern; sxC nur 0,2 (A350) / 0,3 (A330, Spitze s 0,36).
+- A330/A340: Breitenspalte schmaler/spitzer (Radom vorn rund), Seitenscheiben kürzer (w2m 1,05·0,198 H, w3m 1,0·0,198 H) → Gruppe von vorn ~0,66 R (SAS-Foto 0,65 R).
+- A380: Cockpitscheiben höher (0,13–0,29 H statt 0,155–0,285 H, Emirates-Foto).
+- Triebwerke nach Fotos neu proportioniert (Gondel L/D ≈ 1,65 statt 2,1–2,3): PW.g je Typ mit Gondelprofil np, Kernverkleidung cc, Kerndüse nz,
+  Kegel pl=[Basisradius, Start, Länge] (Einheiten E.r / E.len), Fugen + rote Linie (nacMat parametrisiert), Metall-Lippe vorne als Textur.
+  Trent XWB: Länge 7,6 → 6,0 m, bauchig vorn, hinten 0,7 D, schmaler beiger Ring + breite Bronze-Kerndüse + blauer Kegel; Trent 900: 7,3 → 6,0 m,
+  schwarze Düse, Silberring, kurzer violetter Kegel (heller); Trent 500: 6,2 → 4,8 m, lange metallische Kernverkleidung, langer Stahlkegel;
+  Trent 7000: 7,1 → 6,4 m, rote Linie 0,43; CFM56-5C: 5,0 → 4,6 m, r 1,06. fwd angepasst, damit der Einlauf am selben Ort bleibt.
+  RR-Typen: Spinner als stumpfe Ogive (Lathe), dunklere Schaufeln (bladeRR). view.html engInfo erkennt jetzt auch LatheGeometry.
+
 ## Version 14.2 (03.12.2026) – Grossraum-Flugzeuge nach Fotos (Luis: «1:1 wie in den Bildern», v. a. Cockpitscheiben)
 - Vergleich immer Foto | Bild nebeneinander: view.html kann jetzt `reln` (Kamera relativ zur Nasenspitze, Bruchteile der Länge), Canvas-Grösse per ?w=&h=,
   RoomEnvironment (Metalle). Skripte /tmp/mv.py (Spec-JSON) und /tmp/eng_view.py (Triebwerk). aircraft.js exportiert `__acTest` (prof, halfW, paneLayout) für
