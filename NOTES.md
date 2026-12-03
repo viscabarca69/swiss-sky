@@ -10,6 +10,28 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 14.4 (03.12.2026) – Seitenzeichnungen A330-900 / A340-300 / A380 (Luis), neuer Schriftzug
+- Luis schickte Seitenrisse (A380 Emirates, A330-900, A340-300): «schau wirklich genau die Cockpitscheiben an – beim neo anders als beim A380 und A340»,
+  «die Maske geht zu weit runter», «gib dir Mühe». Zeichnungen sind orthographisch → Kontur Pixel für Pixel ausgemessen (tools: /tmp/drprof2.py,
+  /tmp/panes.py für Scheiben-Umrisse, Overlay /tmp/ovl.py auf 3× hochskalierte Zeichnung). Massstab über Länge Spitze→Heckkonus (A330: 15,0 px/m, A380: 10,04 px/m).
+- A330/A340-Nase komplett neu: Spitze nur −0,12 H (vorher −0,4 H → «hängende Entennase»), voller Querschnitt nach 8,3 m (nose 0,1304; L-346 0,11),
+  Frontscheiben liegen als steilerer Abschnitt auf der Oberkontur (1,33–2,0 m). Rumpf R 2,82, sy 0,98 (5,64 × 5,53 m wie Zeichnung; vorher 6,15 m hoch).
+- Scheiben aus der Zeichnung (Option sp: Polygone in u [m] / y [H]; uP = A-Pfosten): A340/A330 0,235–0,43 H, Scheibe 1 1,39–2,19 m schräg, Scheibe 2
+  vorne schräg/hinten senkrecht bis 2,62 m, Scheibe 3 2,75–3,34 m mit abgeschrägter oberer Hinterkante. L-330neo zusätzlich Maske als Polygon (mk):
+  vorne spitz auf der Kontur (1,36 m), oben gerade 0,45–0,48 H, hinten rund 3,43 m, unten unter Scheibe 2/3 bis 0,17 H; Rand um Frontscheiben nur 0,05
+  (vorher 0,12 → schwarzer Keil die Nase runter). Frontansicht gegen SAS-Foto: Breitenspalte so, dass Frontscheibe ~0,35 R, Gruppe ~0,63 R.
+- A380 nach Zeichnung: Spitze −0,38 H, voll nach 11,6 m (nose 0,16); Scheiben tief zwischen den Decks 0,08–0,22 H (1,9–3,82 m); Flügel 7,2 m nach vorn
+  (z0 −17: Einlauf innen 23,3 m), Fahrwerk Flügel 33,9 m / Rumpf 38,5 m, Bugrad 5,1 m, cg 8,65 (Abstand Schwerpunkt–Hauptfahrwerk wie vorher),
+  Türen M3 35,1 m (über dem Flügel), U1 22,6 m; Hauptdeck-Fenster 0,48 m tiefer (winA 0,253). Trent 900 r 1,8, 5,7 m.
+- Türen 1 (A330/A340) bei 6,0 m, Typ 'AW' 1,2 × 2,12 m (Zeichnung zeigt grösseren Rahmen), erste Fensterreihe ab 7,6 m, Bugrad 6,7 m.
+- Triebwerke nach Zeichnung: Trent 7000 r 1,65, 5,6 m, rote Linie 0,28, Fugen 0,1/0,24/0,62; CFM56-5C 5,6 m lang, r 1,1 (vorher 4,6 m).
+- Augpunkte: L-330/L-340 (−29,1; 0,95 m), L-346 (−34,95), L-380 (−33,05; 0,78 m).
+- Schriftzug neu (Luis: «langweilig», «über die Fenster wie bei vielen Airlines»): Hauptwort Inter 900 kursiv (Skew 0,2 in Metern) mit Farbverlauf,
+  rechts roter Tempo-Balken (läuft nach hinten aus) und Nebenwort gesperrt (letterSpacing 0,38 em) auf der Grundlinie. Wird VOR den Fenstern gemalt →
+  Fenster (mit hellem Rahmenring) bleiben sichtbar. Höhe a ≈ Fensterreihe (0,198; A380 0,2 zwischen den Decks; 747 hinter dem Buckel 0,37 L).
+  Lage automatisch: Hauptwort darf keine Tür schneiden (Suche ±0,22 L um die Wunschstelle, Kosten = Überlappung), Nebenwort/Balken dürfen über eine Tür.
+  Inter wird beim Laden von aircraft.js vorgeladen (document.fonts.load), sonst bleibt Arial im Textur-Cache.
+
 ## Version 14.3 (03.12.2026) – Grossraum-Flugzeuge 2. Runde (Luis: «747 sieht gut aus, der Rest nicht wirklich 1:1 … auch Triebwerke und Form»)
 - A350: Nasentabelle aus Singapore-Seitenfoto (45 px/m, Spitze −0,41 H, Nase 11 m), Draufsicht deutlich spitzer (Breitenspalte 0,26 R bei s 0,03 …
   0,7 R bei s 0,36) – dadurch reicht die Scheibengruppe von vorn nur noch bis ~0,59 R wie beim Lufthansa-Frontfoto (vorher 0,75 R).
