@@ -5,6 +5,7 @@ import {ROADS,toXZ,AREA_ID,AIRPORTS,toLocal} from './worldgen.js';
 import {inAirportArea} from './ortho.js';
 import {makeGlow} from './env.js';
 import {smoothPts} from './gfx.js';
+import {LOWMEM} from './device.js';
 
 // Bahnstrecken (ungefähr nach den echten Linien)
 export const RAILS=[
@@ -52,11 +53,23 @@ export function shoreFix(S,raw){const out=[];for(let i=0;i<raw.length-1;i++){con
   for(let it=0;it<6;it++)for(let i=1;i<out.length-1;i++){const q=[(out[i-1][0]+out[i][0]*2+out[i+1][0])/4,(out[i-1][1]+out[i][1]*2+out[i+1][1])/4];
     if(!wet(q)&&!wet([(q[0]+out[i-1][0])/2,(q[1]+out[i-1][1])/2])&&!wet([(q[0]+out[i+1][0])/2,(q[1]+out[i+1][1])/2])){out[i][0]=q[0];out[i][1]=q[1];}}
   return out;}
-export function createGround(scene,S,Q){
+// Teilstücke ausserhalb der Schweiz (wo OSM-Linien fehlen, bleiben die groben Strassen/Bahnen)
+function outsideRuns(pts,inCH){const o=[];let c=[];for(const p of pts){if(inCH(p[0],p[1])){if(c.length>1)o.push(c);c=[];}else c.push(p);}if(c.length>1)o.push(c);return o;}
+// echte Bahnlinie aus OSM (Kette in Metern, je Punkt Tunnel-/Brücken-Merker): alle 20 m abtasten, Höhe: Gelände geglättet, im Tunnel/über Brücken zwischen den Enden durchgezogen
+function osmRailPath(S,C){const n0=C.pts.length/2,raw=[],tf=[];for(let i=0;i<n0;i++){raw.push([C.pts[i*2],C.pts[i*2+1]]);tf.push(C.tf[i]);}
+  const P=polyPath(raw),n=Math.max(2,Math.ceil(P.len/20)),pts=[],hs=[],fl=[],tmp={};
+  for(let k=0;k<=n;k++){at(P,P.len*k/n,0,tmp);pts.push([tmp.x,tmp.z]);hs.push(S.groundAt(tmp.x,tmp.z));fl.push(tf[tmp.i]&tf[Math.min(n0-1,tmp.i+1)]);}
+  const hm=hs.map((_,k)=>{let a=0,c=0;for(let j=-6;j<=6;j++){const q=Math.min(n,Math.max(0,k+j));if(fl[q])continue;a+=hs[q];c++;}return c?Math.min(a/c,hs[k]+10):hs[k];});
+  for(let k=0;k<=n;){if(!fl[k]){k++;continue;}let j=k;while(j<=n&&fl[j])j++;const a=Math.max(0,k-1),b=Math.min(n,j),ya=hm[a],yb=hm[b];
+    for(let i=k;i<j;i++){const u=(i-a)/Math.max(1,b-a),y=ya+(yb-ya)*u;hm[i]=fl[i]&1?Math.min(y,hs[i]-12):Math.max(y,hs[i]+1);}k=j;}
+  const Q2=polyPath(pts);Q2.h=hm;Q2.osm=true;return Q2;}
+export function createGround(scene,S,Q,W){
+  const OSM=!!(W&&W.hasLines&&W.inCH&&W.railChains),inCH=OSM?W.inCH:null;
   const GR={};const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(1,1,1),v=new THREE.Vector3(),tmp={};
   // ---------- Autos ----------
-  const paths=ROADS.map(R=>({...polyPath(smoothPts(R.pts,30)),mw:R.w>2})).filter(p=>p.len>900);
-  const NC=Math.round((Q.house||1)*420),tot=paths.reduce((a,p)=>a+p.len*(p.mw?3:1),0);
+  const paths=ROADS.flatMap(R=>(OSM?outsideRuns(smoothPts(R.pts,30),inCH):[smoothPts(R.pts,30)]).map(pts=>({...polyPath(pts),mw:R.w>2}))).filter(p=>p.len>900);// in der Schweiz fahren die Autos auf den OSM-Strassen (osmlines.js)
+  if(!paths.length)paths.push({...polyPath([[0,0],[1,0]]),mw:false});
+  const NC=Math.round((Q.house||1)*(OSM?140:420)),tot=paths.reduce((a,p)=>a+p.len*(p.mw?3:1),0);
   const body=new THREE.BoxGeometry(1.8,1.25,4.4).translate(0,0.75,0),cab=new THREE.BoxGeometry(1.6,0.6,2.3).translate(0,1.65,-0.2);
   const cgeo=mergeBoxes([body,cab]);
   const cars=new THREE.InstancedMesh(cgeo,new THREE.MeshStandardMaterial({roughness:0.35,metalness:0.5}),NC);cars.frustumCulled=false;cars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -68,16 +81,20 @@ export function createGround(scene,S,Q){
   const lp=new Float32Array(NC*6),lc=[],ls=[];for(let i=0;i<NC;i++){lc.push(1,0.92,0.75,1,0.08,0.04);ls.push(2.4,1.6);}
   const lights=makeGlow(Array.from(lp),lc,ls);lights.visible=false;scene.add(lights);
   // ---------- Züge ----------
-  const RP=(AREA_ID==='ch'?[...RAILS,...RAILS_BO,...RAILS_CH,...RAILS_EXT]:AREA_ID==='bo'?RAILS_BO:RAILS).map(r=>{const raw=shoreFix(S,railSmooth(r.map(([la,lo])=>{const p=toXZ(la,lo);return[p.x,p.z];})));const P=polyPath(raw);
+  const OLD=(AREA_ID==='ch'?[...RAILS,...RAILS_BO,...RAILS_CH,...RAILS_EXT]:AREA_ID==='bo'?RAILS_BO:RAILS).flatMap(r=>{const raw=shoreFix(S,railSmooth(r.map(([la,lo])=>{const p=toXZ(la,lo);return[p.x,p.z];})));
+    return OSM?outsideRuns(raw,inCH).filter(p=>polyPath(p).len>2500):[raw];});
+  // Schweiz: Züge auf den längsten echten Bahnlinien aus OSM (Tunnel und Brücken richtig), die Gleise zeichnet osmlines.js
+  const ORP=OSM?W.railChains.slice().sort((a,b)=>b.len-a.len).slice(0,LOWMEM?28:64).map(C=>osmRailPath(S,C)):[];
+  const RP=[...OLD.map(raw=>{const P=polyPath(raw);
     // auf 20 m abtasten, Höhe geglättet (Tunnel und Brücken ergeben sich von selbst)
     const n=Math.max(2,Math.ceil(P.len/20)),pts=[],hs=[];for(let k=0;k<=n;k++){at(P,P.len*k/n,0,tmp);pts.push([tmp.x,tmp.z]);hs.push(S.groundAt(tmp.x,tmp.z));}
     const hm=hs.map((_,k)=>{let a=0,c=0;for(let j=-12;j<=12;j++){const h=hs[Math.min(n,Math.max(0,k+j))];a+=h;c++;}return Math.min(a/c,hs[k]+14);});
     // Flughafenbahnhöfe liegen unterirdisch (Zürich, Genf): unter Vorfeld und Pisten im Tunnel statt quer über den Asphalt
     const under=(x,z)=>{if(inAirportArea(x,z))return true;for(const A of AIRPORTS){if(A.small||!(A.len>=2500)||A.sin==null)continue;const L=toLocal(A,x,z);if(Math.abs(L.along)<A.len/2+300&&Math.abs(L.across)<500)return true;}return false;};
     for(let k=0;k<=n;k++)if(under(pts[k][0],pts[k][1]))hm[k]=hs[k]-30;
-    const Q2=polyPath(pts);Q2.h=hm;return Q2;});
-  // Gleise als dunkles Schotterband
-  {const pos=[],idx=[];let vi=0;for(const P of RP){for(let k=0;k<P.pts.length;k++){const a=P.pts[Math.max(0,k-1)],b=P.pts[Math.min(P.pts.length-1,k+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,nx=-dz/L*2.6,nz=dx/L*2.6,y=P.h[k]+0.35;
+    const Q2=polyPath(pts);Q2.h=hm;return Q2;}),...ORP];
+  // Gleise als dunkles Schotterband (nur die groben Linien; die OSM-Gleise zeichnet osmlines.js)
+  {const pos=[],idx=[];let vi=0;for(const P of RP){if(P.osm)continue;for(let k=0;k<P.pts.length;k++){const a=P.pts[Math.max(0,k-1)],b=P.pts[Math.min(P.pts.length-1,k+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,nx=-dz/L*2.6,nz=dx/L*2.6,y=P.h[k]+0.35;
       pos.push(P.pts[k][0]+nx,y,P.pts[k][1]+nz,P.pts[k][0]-nx,y,P.pts[k][1]-nz);if(k>0)idx.push(vi-2,vi,vi-1,vi-1,vi,vi+1);vi+=2;}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
     const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x4a4640,roughness:1,polygonOffset:true,polygonOffsetFactor:-2}));m.receiveShadow=true;scene.add(m);}

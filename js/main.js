@@ -20,7 +20,8 @@ const HB_R=new THREE.Vector3();
 const MISSIONS=ALL_MISSIONS;
 import {createHUD} from './hud.js';
 import {createAudio} from './audio.js';
-import {nightU,snapRivers} from './gfx.js';
+import {nightU,snapRivers,litU,litFrac} from './gfx.js';
+import {createFx} from './fx.js';
 import {LESSONS,tutorTick} from './tutorial.js';
 import {createGamepad,createMenuNav,BTN} from './gamepad.js';
 import {createWeather,WIND_PRESETS} from './weather.js';
@@ -98,6 +99,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Q.pr));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.shadowMap.enabled=Q.shadows;renderer.shadowMap.type=IGPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;if(IGPU)Q.shadowMap=2048;
 const scene=new THREE.Scene();
+const FX=createFx(scene);let fxChimT=0;
 // genau EIN Scheinwerferlicht in der ganzen Szene, immer vorhanden (Lichterzahl bleibt konstant → keine Shader-Neuübersetzung)
 const LAND=new THREE.SpotLight(0xfff1dc,0,1400,0.32,0.6,1.3);scene.add(LAND,LAND.target);
 const _lv=new THREE.Vector3();
@@ -154,7 +156,7 @@ async function boot(){
   try{helipads=buildHelipads(scene,S,world.heavy);}catch(e){console.warn('Landeplätze',e);}
   traffic=createTraffic(scene,S,buildModel,animateModel,PLANES,helipads);traffic.prewarm();
   attr=createAttractions(scene,S,{collected:ewIds(),area:AREA_ID,realCover:world.inReal});
-  try{groundT=createGround(scene,S,Q);}catch(e){console.warn('Bodenverkehr',e);}
+  try{groundT=createGround(scene,S,Q,world);}catch(e){console.warn('Bodenverkehr',e);}
   {const cl=world.cityLights,n=cl.length/3,col=[],sz=[];for(let i=0;i<n;i++){const r=Math.random();col.push(1,0.72+r*0.2,0.38+r*0.25);sz.push(4+r*4);}cityGlow=makeGlow(cl,col,sz,cityU);scene.add(cityGlow);}
   // Landeplattformen (Spitaldach, Hütte) zählen als Boden
   WF={heightAt:(x,z)=>{const h=S.heightAt(x,z),d=helipads&&helipads.deckAt(x,z);return d!=null&&d>h?d:h;},slopeAt:S.slopeAt,isLake:S.isLake,waterLevel:S.waterLevel,groundAt:S.groundAt,
@@ -274,7 +276,7 @@ const ringMat=(fin)=>new THREE.MeshBasicMaterial({color:0xffffff,map:fin?RING_TE
 const ringHalo=(r,col)=>{const h=new THREE.Mesh(new THREE.TorusGeometry(r,3.0,8,48),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.1,blending:THREE.AdditiveBlending,depthWrite:false,fog:true,toneMapped:false}));h.name='halo';return h;};
 const crateGeo=new THREE.BoxGeometry(1.4,1.4,1.4),crateMat=new THREE.MeshStandardMaterial({color:0x9a6a36,roughness:0.85});
 const chuteGeo=new THREE.SphereGeometry(4,16,8,0,Math.PI*2,0,Math.PI/2),chuteMat=new THREE.MeshStandardMaterial({color:0xff6a1a,roughness:0.7,side:THREE.DoubleSide});
-function cleanup(){try{logCommit();}catch(e){console.warn('Logbuch',e);}{const b=$('tdb');if(b)b.className='';}if(G&&G.cshadow){try{G.cshadow.userData.rt.dispose();}catch(e){}}atc.stop();PARKED.forEach(p=>{if(p.gate||!p.m.visible){p.gate=false;parkVis(p,true);}});wx.set({dir:240},0);audio.setRain&&audio.setRain(0);if(!G)return;for(const o of G.dyn){scene.remove(o);}if(G.rfx)G.rfx.forEach(f=>scene.remove(f.m));G=null;}
+function cleanup(){FX.clearCrash();try{logCommit();}catch(e){console.warn('Logbuch',e);}{const b=$('tdb');if(b)b.className='';}if(G&&G.cshadow){try{G.cshadow.userData.rt.dispose();}catch(e){}}atc.stop();PARKED.forEach(p=>{if(p.gate||!p.m.visible){p.gate=false;parkVis(p,true);}});wx.set({dir:240},0);audio.setRain&&audio.setRain(0);if(!G)return;for(const o of G.dyn){scene.remove(o);}if(G.rfx)G.rfx.forEach(f=>scene.remove(f.m));G=null;}
 // echter Rollhalt (OSM): auf dem Rollweg kurz vor der Haltelinie, Nase zur Piste
 function holdStart(A,s,P){const net=taxiNet(A.icao),h=net&&holdFor(net,A,s);if(!h||!net.adj[h.n].length)return null;let best=null;
   for(const k of net.adj[h.n]){const e=net.edges[k],m=e.a===h.n?e.b:e.a,d=Math.abs(toLocal(A,net.X[m],net.Z[m]).across);if(!best||d>best.d)best={m,d,len:e.len};}
@@ -380,6 +382,10 @@ function dropCrate(){
 function crateStep(p,v,t,dt){const chute=t>0.9;v.y-=9.81*dt;if(chute){const k=Math.exp(-dt*1.1);v.x*=k;v.z*=k;v.y=-6+(v.y+6)*Math.exp(-dt*2.2);}else v.multiplyScalar(1-0.02*dt);p.addScaledVector(v,dt);}
 
 // ---------- Bewertung ----------
+// Aussenlandung: Sinkrate, Tempo (nahe Überziehgeschwindigkeit ist gut), Querlage, Gelände (eben, kein Hang)
+function gradeOutlanding(ev,F){const P=F.P,lin=(v,g,b)=>clamp(1-(v-g)/(b-g),0,1),V=F.vel.length(),vs=P.Vs||P.Vr*0.85;
+  const s1=lin(ev.sink||0,0.8,P.ldgSink*1.6)*25,s2=lin(V/vs,1.15,1.9)*25,s3=lin(Math.abs(ev.bank||0),2,10)*25,sl=WF.slopeAt(F.pos.x,F.pos.z),s4=lin(sl,0.03,0.14)*25,tot=s1+s2+s3+s4;
+  return{letter:tot>=90?'S':tot>=76?'A':tot>=60?'B':tot>=45?'C':'D',out:true,parts:[['Sinkrate',s1,(ev.sink||0).toFixed(1)+' m/s'],['Tempo',s2,Math.round(V*3.6)+' km/h'],['Querlage',s3,Math.abs(ev.bank||0).toFixed(1)+'°'],['Gelände',s4,'Hang '+(sl*100).toFixed(0)+' %']]};}
 function gradeLanding(ev,F){
   const A=ev.rw,P=F.P;const l=toLocal(A,ev.x,ev.z);const dir=new THREE.Vector3(A.sin,0,-A.cos);const s=F.vel.dot(dir)>=0?1:-1;
   const td=s>0?l.along+A.len/2:A.len/2-l.along;const aim=A.len>=2400?400:A.len>=1200?250:150;
@@ -529,6 +535,7 @@ function step(dt){
   if(G.taxiHold&&G.taxiHold.stand&&!G.parked&&F.onGround&&F.vel.length()<1.5&&Math.hypot(F.pos.x-G.taxiHold.x,F.pos.z-G.taxiHold.z)<14){G.parked=true;if(G.taxiDots)G.taxiDots.visible=false;audio.chime();toast('Parkposition erreicht – Bremse setzen, Triebwerke aus. Schöner Flug!',6000);}
   if(G.taxiDots&&G.taxiDots.visible&&G.taxiHold&&!G.taxiHold.stand&&F.onGround&&Math.hypot(F.pos.x-G.taxiHold.x,F.pos.z-G.taxiHold.z)<28){G.taxiDots.visible=false;audio.chime();toast('Rollhalt erreicht – T: Startfreigabe anfordern, dann auf die Piste rollen.',4500);}
   CK.update(F,dt);
+  if(G.lesson&&G.lesson.engFail&&!G.done){F.thr=0;F.eng=Math.min(F.eng,0.02);if(F.cold)F.cold.ok=false;}// Notlande-Lektion: Motor steht
   if(G.push)pushTick(F,dt);else if(F.P.heli){ctl.coll=thrUp-thrDn;const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)stepHeli(F,ctl,dt/n,WF);}else{const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)stepFlight(F,ctl,dt/n,WF);}
   // Kisten
   for(const b of G.boxes){if(b.landed){b.t+=dt;if(b.t>12)b.g.visible=false;continue;}b.t+=dt;crateStep(b.g.position,b.v,b.t,dt);const chute=b.t>0.9;b.ch.visible=b.lines.visible=chute;
@@ -545,7 +552,7 @@ function step(dt){
     if(ev.type==='touchdown'&&!ev.water){touchFx(F,ev);if(ev.pitch<-2.5)toast('Bugrad zuerst aufgesetzt – harte Landung. Kurz vor dem Aufsetzen die Nase leicht anheben (↓).',4500);}
     if(ev.type==='touchdown'&&ev.water){audio.splash(1.5);G.waterTouch=ev.sink;}
     if(ev.type==='touchdown'){const so=G.obj[G.oi];if(so&&so.type==='spot'&&(ev.rw===so.ap)){const al=toLocal(so.ap,ev.x,ev.z).along,d=Math.abs(al-(-so.ap.len/2+so.tgt));(G.spots=G.spots||[]).push(d);G.oi++;audio.chime();toast(`Ziellandung ${so.k}/${so.n}: ${d.toFixed(1)} m neben der Linie${so.k<so.n?' – Vollgas und durchstarten!':''}`,3200);}}
-    if(ev.type==='outlanding'){audio.touch(ev.sink||1);toast('Aussenlandung geglückt!',3000);}
+    if(ev.type==='outlanding'){audio.touch(ev.sink||1);const gr=gradeOutlanding(ev,F);G.lastTouch=gr;G.tdLetter=gr.letter;toast(`Aussenlandung geglückt · Note ${gr.letter}`,3200);}
     if(ev.type==='crash'){audio.crash();pad.rumble(1,1,900);boom(F.pos);G.model.visible=false;{const g=G;setTimeout(()=>{if(G===g&&!g.done&&state!=='replay')finish(false,ev.reason);},2600);}}
   }
   F.events.length=0;
@@ -556,6 +563,11 @@ function step(dt){
   if(world.hitBuilding&&!G.lesson){const sp=F.vel.length();if(sp>(F.onGround?5:12)){const P=F.P,wt=(P.wingTip||8)*0.92;HB_R.set(1,0,0).applyQuaternion(F.q);let hb=false;
     for(const k of [0,1,-1]){const x=F.pos.x+HB_R.x*wt*k,z=F.pos.z+HB_R.z*wt*k,y=F.pos.y+HB_R.y*wt*k-(k?0:(P.gearH||1.5)*0.5);if(world.hitBuilding(x,z,y,k?0.4:1.2)){hb=true;break;}}
     if(hb){F.crashed=true;audio.crash();pad.rumble(1,1,900);boom(F.pos);G.model.visible=false;const g=G;setTimeout(()=>{if(G===g&&!g.done&&state!=='replay')finish(false,'In ein Gebäude geflogen!');},2600);return;}}}
+  // Hochspannungsleitungen und Seilbahn-Seile: Rumpf und Flügel (Seil dünn, Flügel breit)
+  if(world.hitWire&&!G.lesson&&!F.onGround&&F.vel.length()>8){const P=F.P,wt=(P.wingTip||8)*0.9;HB_R.set(1,0,0).applyQuaternion(F.q);let hw=false;
+    const mx=F.vel.x*dt,my=F.vel.y*dt,mz=F.vel.z*dt;
+    for(const k of [0,0.25,-0.25,0.5,-0.5,0.75,-0.75,1,-1]){const x=F.pos.x+HB_R.x*wt*k,y=F.pos.y+HB_R.y*wt*k,z=F.pos.z+HB_R.z*wt*k;if(world.hitWire(x-mx,y-my,z-mz,x,y,z,k?1.6:2.2)){hw=true;break;}}
+    if(hw){F.crashed=true;audio.crash();pad.rumble(1,1,900);boom(F.pos);G.model.visible=false;const g=G;setTimeout(()=>{if(G===g&&!g.done&&state!=='replay')finish(false,'In eine Leitung geflogen!');},2600);return;}}
   {const hitAI=traffic&&traffic.hit(F);if(hitAI){F.crashed=true;audio.crash();pad.rumble(1,1,900);boom(F.pos);G.model.visible=false;{const g=G;setTimeout(()=>{if(G===g&&!g.done)finish(false,'Zusammenstoss mit '+hitAI.cs+'!');},2600);}return;}}
   atc.update(dt,atcCtx());
   if(F.onGround&&F.vel.length()<1&&!G.stopMsg&&G.t>5){G.stopMsg=true;atc.event('stopped');}else if(!F.onGround)G.stopMsg=false;
@@ -582,7 +594,8 @@ function step(dt){
   }
   if(G.t%2<dt)G.trail.push([F.pos.x,F.pos.z]);
 }
-function boom(p){const m=new THREE.Mesh(new THREE.SphereGeometry(6,20,14),new THREE.MeshBasicMaterial({color:0xffa040,transparent:true,opacity:1,toneMapped:false}));m.position.copy(p);scene.add(m);G.dyn.push(m);
+function boom(p){try{const F=G&&G.F,P=F&&F.P;FX.crash(S,p,F?F.vel:new THREE.Vector3(),P?Math.max(6,(P.wingTip||6)*1.6):10,[0xe8e8e8,0xf2f2f2,0x1d2b4a,0xc8102e]);}catch(e){console.warn('Wrack',e);}
+  const m=new THREE.Mesh(new THREE.SphereGeometry(6,20,14),new THREE.MeshBasicMaterial({color:0xffa040,transparent:true,opacity:1,toneMapped:false}));m.position.copy(p);scene.add(m);G.dyn.push(m);
   const sm=new THREE.Mesh(new THREE.SphereGeometry(6,16,10),new THREE.MeshStandardMaterial({color:0x2a2a2a,transparent:true,opacity:0.8,depthWrite:false}));sm.position.copy(p);scene.add(sm);G.dyn.push(sm);G.fx.push({m,sm,t:0});}
 
 
@@ -1432,7 +1445,7 @@ function loop(now){
       step(dt*(G.warp||1));if(env.weather==='storm')lightning(dt);}
     G.model.position.copy(F.pos);G.model.quaternion.copy(F.q);
     const Vg=F.onGround?F.vel.length():0;
-    animateModel(G.model,{susp:F.susp?F.susp.y:0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:Vg,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night},T,state==='fly'||state==='map'?dt:0);
+    animateModel(G.model,{susp:F.susp?F.susp.y:0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:Vg,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night,spoiler:!!F.spoiler,airbrake:!!F.airbrake&&!F.onGround,rev:!!F.reversing,thr:F.crashed?0:F.eng},T,state==='fly'||state==='map'?dt:0);
     if(G.deadProp!=null){const pr=G.model.userData.parts.props[G.deadProp];if(pr){pr.bl.visible=true;pr.disc.visible=false;pr.g.rotation.z+=(state==='fly'?dt:0)*(F.onGround?0:1.2);}}
     const pl=G.model.userData.parts.lights;if(pl){pl.u.uScale.value=glowU.uScale.value;pl.u.uFogD.value=glowU.uFogD.value;pl.u.uI.value=0.6+1.6*env.night;}
     puffTick(state==='fly'||state==='map'?dt:0);vaporTick(state==='fly'||state==='map'?dt:0);
@@ -1449,11 +1462,14 @@ function loop(now){
   if(traffic&&state!=='load')safe('Verkehr',()=>traffic.update(state==='pause'?0:dt,G&&state!=='menu'?G.F:null,T,env.night,{s:glowU.uScale.value,f:glowU.uFogD.value},cam.position));
   if(attr&&state!=='load')safe('Attraktionen',()=>attr.update(state==='pause'?0:dt,T,cam,env.night,glowU.uScale.value,wx.wind));
 
-  safe('Funk',()=>ctxUpdate(performance.now()/1000));safe('Gelände',()=>world.updateTrees(cam.position));{const agl=cam.position.y-S.groundAt(cam.position.x,cam.position.z);if(orthoUp)safe('Luftbild',()=>orthoUp(cam.position,agl));if(streamUp)safe('Luftbild-Stream',()=>streamUp.update(cam.position,agl));}
+  safe('Funk',()=>ctxUpdate(performance.now()/1000));world.lineT=T;world.lineNight=env.night;safe('Gelände',()=>world.updateTrees(cam.position));{const agl=cam.position.y-S.groundAt(cam.position.x,cam.position.z);if(orthoUp)safe('Luftbild',()=>orthoUp(cam.position,agl));if(streamUp)safe('Luftbild-Stream',()=>streamUp.update(cam.position,agl));}
   safe('Flugplätze',()=>{airports.update(G&&G.cam!==1?G.F.pos:cam.position,T,glowU.uScale.value,glowU.uFogD.value);farCull(cam.position,dt||0.016);});
   cityU.uI.value=env.night*1.25;if(helipads){helipads.setNight(env.night);if(G&&G.F)helipads.update(G.F.pos,1/30);}cityU.uScale.value=glowU.uScale.value;cityU.uFogD.value=glowU.uFogD.value;
   world.waterTex.offset.x=T*0.006;world.waterTex.offset.y=T*0.004;
-  nightU.value=env.night;setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T);}
+  nightU.value=env.night;litU.value=litFrac(G&&G.hour!=null?G.hour:20);
+  FX.update(now/1000,dt,G&&G.F?WF.wind:null,renderer.domElement.height);
+  if((fxChimT-=dt)<0){fxChimT=2.5;FX.chimneys(world&&world.season==='winter'&&world.osmHouses?world.osmHouses.chimneys(cam.position,LOWMEM?200:600):[]);}
+  setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T);}
   if(window.__camHold){const h=window.__camHold;cam.position.set(h[0],h[1],h[2]);cam.up.set(0,1,0);cam.lookAt(h[3],h[4],h[5]);cam.fov=h[6]||50;cam.near=1;cam.updateProjectionMatrix();}
   if(window.__dbgCam){const d=window.__dbgCam;cam.position.set(d[0],d[1],d[2]);cam.up.set(0,1,0);cam.lookAt(d[3],d[4],d[5]);cam.fov=d[6]||50;cam.near=0.5;cam.updateProjectionMatrix();}// Testkamera (nur für Bild-Tests)
   safe('Scheinwerfer',landLight);
