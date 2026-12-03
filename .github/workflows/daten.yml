@@ -43,6 +43,12 @@ jobs:
           if test -f tools/pipeline/jobs.txt && grep -qw houses tools/pipeline/jobs.txt; then set -o pipefail
             sudo apt-get install -y -qq osmium-tool > /dev/null && pip3 install -q --break-system-packages osmium zopfli
             python3 tools/pipeline/osm_houses.py out 2>&1 | tee -a out_log.txt; fi
+      - name: Strassen, Bahn, Leitungen, Seilbahnen (OSM)
+        if: always()
+        run: |
+          if test -f tools/pipeline/jobs.txt && grep -qw lines tools/pipeline/jobs.txt; then set -o pipefail
+            sudo apt-get install -y -qq osmium-tool > /dev/null && pip3 install -q --break-system-packages osmium zopfli
+            python3 tools/pipeline/osm_lines.py out 2>&1 | tee -a out_log.txt; fi
       - name: Luftbild Frankreich (IGN) als Spiel-Kacheln (Basel, Genf)
         if: always()
         run: if test -f tools/pipeline/jobs.txt && grep -qw ignortho tools/pipeline/jobs.txt; then set -o pipefail; python3 tools/pipeline/ign_ortho.py out $(cat tools/pipeline/ign_ids.txt 2>/dev/null) 2>&1 | tee -a out_log.txt; fi
