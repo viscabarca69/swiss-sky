@@ -31,10 +31,20 @@ BOXES = {  # Süd, West, Nord, Ost
     'liechtenstein': (47.04, 9.47, 47.28, 9.64),
     'como': (45.75, 8.70, 46.10, 9.25),        # Como, Varese, Campione
 }
-try:  # «nobox» in jobs.txt: nur die Schweiz (schnell, ohne Overpass)
-    if 'nobox' in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jobs.txt')).read().split(): BOXES = {}
+# Nachbarn als Auszüge (openstreetmap.fr, Namen geraten – was fehlt, wird übersprungen): schneller als Overpass
+OSMFR = 'https://download.openstreetmap.fr/extracts/europe/'
+NEIGH = [('haut_rhin', ['france/grand_est/haut_rhin', 'france/alsace/haut_rhin', 'france/haut_rhin'], 'basel'),
+         ('baden_wuerttemberg', ['germany/baden_wuerttemberg'], 'basel', 'hochrhein'),
+         ('haute_savoie', ['france/auvergne_rhone_alpes/haute_savoie', 'france/rhone_alpes/haute_savoie', 'france/haute_savoie'], 'genf'),
+         ('ain', ['france/auvergne_rhone_alpes/ain', 'france/rhone_alpes/ain', 'france/ain'], 'genf'),
+         ('vorarlberg', ['austria/vorarlberg'], 'vorarlberg'),
+         ('lombardia', ['italy/lombardia'], 'como')]
+JOBS = []
+try:
+    JOBS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jobs.txt')).read().split()
 except OSError:
     pass
+if 'nobox' in JOBS: BOXES = {}
 BLK, Q = 2000, 0.25
 NB = int(2 * HALF // BLK) + 1
 out = sys.argv[1] if len(sys.argv) > 1 else 'out'
@@ -66,6 +76,23 @@ if f:
     subprocess.run(['osmium', 'tags-filter', '-O', f, 'a/building', 'a/building:part=tower,steeple,bell_tower,campanile', 'a/man_made=tower', '-o', b], check=True)
     pbfs.append(('switzerland', b, None)); log('Gebäude-Auszug', os.path.getsize(b) // 1e6, 'MB'); os.remove(f)
 
+COVB = dict(BOXES)
+if 'nooverpass' in JOBS:
+    COVB = {}
+    for nm, paths, *boxes in NEIGH:
+        f = None
+        for pth in paths:
+            f = fetch(OSMFR + pth + '-latest.osm.pbf', os.path.join(work, nm + '.osm.pbf'), tries=1)
+            if f: break
+        if not f: log('Nachbar fehlt', nm); continue
+        for bn in boxes:
+            s_, w_, n_, e_ = BOXES[bn]; cut = os.path.join(work, f'{nm}_{bn}.osm.pbf'); b = cut[:-8] + '_b.osm.pbf'
+            subprocess.run(['osmium', 'extract', '-O', '-s', 'complete_ways', '-b', f'{w_},{s_},{e_},{n_}', f, '-o', cut], check=True)
+            subprocess.run(['osmium', 'tags-filter', '-O', cut, 'a/building', 'a/building:part=tower,steeple,bell_tower,campanile', 'a/man_made=tower', '-o', b], check=True)
+            pbfs.append((f'{nm}/{bn}', b, None)); COVB[bn] = BOXES[bn]; os.remove(cut)
+        log('Nachbar', nm, os.path.getsize(f) // 1e6, 'MB'); os.remove(f)
+    BOXES = {}  # kein Overpass
+
 # Abdeckung: 1-km-Zellen innerhalb der Schweizer Grenze (js/area_ch.js) oder eines Grenzraum-Rechtecks
 NC = int(2 * HALF // 1000)
 cov = bytearray(NC * NC)
@@ -82,7 +109,7 @@ try:
             c = ((za[i] > Z) != (zb[i] > Z)) & (X < (xb[i] - xa[i]) * (Z - za[i]) / (zb[i] - za[i] + 1e-12) + xa[i])
             inside ^= c
     log('Schweiz-Zellen', int(inside.sum()))
-    for name, (s_, w_, n_, e_) in BOXES.items():
+    for name, (s_, w_, n_, e_) in COVB.items():
         x0, z1 = xz(s_, w_); x1, z0 = xz(n_, e_)
         inside |= (X > x0) & (X < x1) & (Z > z0) & (Z < z1)
     cov = bytearray(inside.astype(np.uint8).ravel())
