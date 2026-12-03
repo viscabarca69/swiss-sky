@@ -26,6 +26,16 @@ Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs 
 - Türen 1 (A330/A340) bei 6,0 m, Typ 'AW' 1,2 × 2,12 m (Zeichnung zeigt grösseren Rahmen), erste Fensterreihe ab 7,6 m, Bugrad 6,7 m.
 - Triebwerke nach Zeichnung: Trent 7000 r 1,65, 5,6 m, rote Linie 0,28, Fugen 0,1/0,24/0,62; CFM56-5C 5,6 m lang, r 1,1 (vorher 4,6 m).
 - Augpunkte: L-330/L-340 (−29,1; 0,95 m), L-346 (−34,95), L-380 (−33,05; 0,78 m).
+- L-330neo Maske Mitte (Luis: «schau mal die Mitte an»): Mittelpfosten und Streifen über den Frontscheiben waren weiss → zusätzliches Masken-Feld FM
+  in der Frontansicht über beide Frontscheiben inkl. Pfosten (oben +0,045 H, unten −0,03 H).
+- 747 (Luis: «bro u kiddin me» beim Vergleich mit Boeing-Foto): Referenz FlightGear-747-8i-Modell von GitHub (FGMEMBERS/747-8i, .ac-Datei; GitHub ist
+  aus dem Container erreichbar!) + Foto 03edf809 (gespiegelt, 2,7° gedreht, 111 px/m über Fensterteilung 0,508 m). Parser /tmp/acparse.py.
+  Spitze 0,27 m unter der Achse (vorher 0,37 m darüber), Nase schlanker (b747-Tabelle neu, voll nach 14 m), sy 1,14 → 1,11, Buckel nur 0,83 m über
+  dem Scheitel (top 0,48 → 0,25), Buckelverlauf aus FG-Oberkontur. Hauptdeck-Fenster ab 2,0 m (vorher erst hinter Tür 1) und 0,4 m über der Achse,
+  Tür 1 bei 9,6 m (Foto, vorher 7,4), Oberdeck-Fenster R·0,85, Cockpitscheiben R·0,81–0,95 (vorher 1,05–1,19) mit hellem breitem Rahmen, Pfosten steiler
+  (pilLean 0,45). Fenster als abgerundete Rechtecke (pw 4). Auge (−0,55; 2,8; −32,15).
+- Kabinenfenster-Patch feiner (0,3 m statt 0,8 m, Abstand 0,015): an der stark gekrümmten Nase verschwanden Fenster halb im Rumpf.
+- FlightGear-Repos (github.com/FGMEMBERS/…) als Mass-Quelle für weitere Typen nutzbar (A330, A340-600, A350, A380, C172P, SR22 …).
 - Schriftzug neu (Luis: «langweilig», «über die Fenster wie bei vielen Airlines»): Hauptwort Inter 900 kursiv (Skew 0,2 in Metern) mit Farbverlauf,
   rechts roter Tempo-Balken (läuft nach hinten aus) und Nebenwort gesperrt (letterSpacing 0,38 em) auf der Grundlinie. Wird VOR den Fenstern gemalt →
   Fenster (mit hellem Rahmenring) bleiben sichtbar. Höhe a ≈ Fensterreihe (0,198; A380 0,2 zwischen den Decks; 747 hinter dem Buckel 0,37 L).
