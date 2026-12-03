@@ -88,9 +88,34 @@ def soft(mask, rad):
 out = os.path.join(sys.argv[1] if len(sys.argv) > 1 else 'out', 'ortho')
 os.makedirs(out, exist_ok=True)
 info = {}
-for rid in (sys.argv[2:] or ['bsl', 'gva']):
+rids = sys.argv[2:] or ['bsl', 'gva']
+# 1) Farbangleich: wo beide Bilder vorhanden sind, IGN → SWISSIMAGE affin anpassen (3×3 + Versatz, kleinste Quadrate)
+A = None
+try:
+    XS, YS = [], []
+    for rid in rids:
+        for e, n in TILES[rid]:
+            sw, sv = swiss_tile(e, n)
+            if sw is None or sv.mean() < 0.05: continue
+            ig, iv = ign_tile(e, n); CACHE.clear()
+            m = sv & iv
+            if m.sum() < 10000: continue
+            idx = np.flatnonzero(m.ravel())[::37]
+            XS.append(ig.reshape(-1, 3)[idx]); YS.append(sw.reshape(-1, 3)[idx])
+    if XS:
+        X = np.concatenate(XS); Y = np.concatenate(YS)
+        Xa = np.hstack([X, np.ones((len(X), 1))])
+        A, *_ = np.linalg.lstsq(Xa, Y, rcond=None)
+        info['farbangleich'] = {'punkte': int(len(X)), 'A': A.tolist(), 'vorher_mae': float(np.abs(X - Y).mean()), 'nachher_mae': float(np.abs(Xa @ A - Y).mean())}
+        print('Farbangleich', info['farbangleich'], flush=True)
+except Exception as ex:
+    print('Farbangleich Fehler', ex, flush=True); A = None
+def fix(ig):
+    if A is None: return ig
+    return np.clip(ig.reshape(-1, 3) @ A[:3] + A[3], 0, 255).reshape(ig.shape)
+for rid in rids:
     for e, n in TILES[rid]:
-        ig, iv = ign_tile(e, n)
+        ig, iv = ign_tile(e, n); ig = fix(ig)
         sw, sv = swiss_tile(e, n)
         if sw is None:
             img = ig; cov = iv

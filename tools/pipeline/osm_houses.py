@@ -34,7 +34,7 @@ BOXES = {  # Süd, West, Nord, Ost
 # Nachbarn als Auszüge (openstreetmap.fr, Namen geraten – was fehlt, wird übersprungen): schneller als Overpass
 OSMFR = 'https://download.openstreetmap.fr/extracts/europe/'
 NEIGH = [('haut_rhin', ['france/grand_est/haut_rhin', 'france/alsace/haut_rhin', 'france/haut_rhin'], 'basel'),
-         ('baden_wuerttemberg', ['germany/baden_wurttemberg', 'germany/baden-wuerttemberg', 'germany/baden_wuerttemberg', 'germany/baden-wurttemberg', 'GF:germany/baden-wuerttemberg/freiburg-regbez'], 'basel', 'hochrhein'),
+         ('baden_wuerttemberg', ['GF:germany/baden-wuerttemberg/freiburg-regbez', 'GF:germany/baden-wuerttemberg', 'germany/baden_wurttemberg', 'germany/baden-wuerttemberg'], 'basel', 'hochrhein'),
          ('haute_savoie', ['france/auvergne_rhone_alpes/haute_savoie', 'france/rhone_alpes/haute_savoie', 'france/haute_savoie'], 'genf'),
          ('ain', ['france/auvergne_rhone_alpes/ain', 'france/rhone_alpes/ain', 'france/ain'], 'genf'),
          ('vorarlberg', ['austria/vorarlberg'], 'vorarlberg'),
