@@ -10,6 +10,10 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 13.9.1 (03.12.2026)
+- Triebwerke von hinten durchsichtig (Gondel = Rotationsfläche nur aussen, Fan-Scheibe nur vorne sichtbar, Kern offen): neu M.duct (BackSide, Innenwand
+  hintere 55 % der Gondel) + M.fanBack (Scheibe nach hinten), Kern geschlossen – gilt für alle Airliner-Triebwerke.
+
 ## Version 13.9 (02.12.2026) – Echte Gebäude ganze Schweiz, Basel-Luftbild, Kollision, A320neo-Form
 - Anlass Luis: Häuser stehen «irgendwo» (erfundene Häuser um TOWNS), Strengelbach/Zofingen unvollständig (Häuser fehlen/unfertig, Rand, Lage), A320neo-Form nach Fotos
   (v. a. Cockpitfenster), rötliche Böden bei Basel weg + Frankreich-Luftbild, Haus-Kollision, Landen überall.
