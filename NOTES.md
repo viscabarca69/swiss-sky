@@ -10,6 +10,21 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 14.2 (03.12.2026) – Grossraum-Flugzeuge nach Fotos (Luis: «1:1 wie in den Bildern», v. a. Cockpitscheiben)
+- Vergleich immer Foto | Bild nebeneinander: view.html kann jetzt `reln` (Kamera relativ zur Nasenspitze, Bruchteile der Länge), Canvas-Grösse per ?w=&h=,
+  RoomEnvironment (Metalle). Skripte /tmp/mv.py (Spec-JSON) und /tmp/eng_view.py (Triebwerk). aircraft.js exportiert `__acTest` (prof, halfW, paneLayout) für
+  Messungen (acT in view.html: Halbbreite der Nase in Höhe y über u).
+- A330/A340 (ws 'a330', noseK 'a330'): SAS-Frontfoto ausgemessen (R ≈ 360 px): Frontscheiben 0,18–0,37 H über Rumpfachse, aussen 0,37 R; Gruppe nur bis
+  ~0,63 R (unsere ~0,76 R – Nase müsste an der Kabine «eckiger» sein, Rest). Nase 0,135 L (L-346: 0,114), Tabelle schmaler, sxT («Kabine» oben
+  schmaler, Wände steiler). R 2,82 → 2,9, sy 1,04 → 1,06 («dicker»). Seitenscheiben eigene Formen: 2 mit senkrechter Hinterkante, 3 mit Bogen (Azul-Foto).
+- A350 (ws 'a350'): Singapore-Seitenfoto: Scheiben 0,6–1,38 m über Achse (0,2–0,45 H), Scheibe 2 0,84 m, 3 0,71 m (D-Form), A-Pfosten steiler
+  (pilLean 0,35), Frontscheiben unten aussen tiefer (vIn), Maske 0,12. Nase 0,1 → 0,13 L, Tabelle schmaler, sxT.
+- 747 (hump): Seitenscheiben ~0,45 m rechteckig (box), R·1,05–1,19.
+- Front- und Seitenscheiben werden am A-Pfosten getrennt (lay.pil: davor nur Front-, dahinter nur Seitenscheiben) – vorher liefen sie bei spitzer Nase ineinander.
+- Augpunkt: L-330/L-340 −28,0 (L-346 −33,8), L-350 −33,0 (Fenster wanderten mit der längeren Nase nach hinten).
+- Triebwerke nach Fotos: Tabelle PW je Typ (a20n PW1100G, t7k Trent 7000, c5c CFM56-5C mixed, t5 Trent 500, txwb Trent XWB, t9 Trent 900, gx GEnx-2B +
+  Chevrons an Fan-/Kerndüse), Kegel-Materialien plug/plugBlue/plugPurple/plugGold, Spinner dunkel (metalness 0,12), Schaufelspitzen 0,868 R.
+
 ## Version 14.1 (03.12.2026) – PW1100G-Triebwerk, Grenzkacheln im Luftbild-Stream
 - Anlass Luis: Bildschirmfoto Genf→Sion «?!» (grellgrünes und braunes Rechteck im Luftbild bei Chancy) + Triebwerk nach PW1100G-Fotos, aber ohne grüne Einlauf-Auskleidung.
 - Ursache Rechtecke (tools/pipeline/stream_probe.py, Job «probe»): SWISSIMAGE-WMTS liefert ausserhalb der Schweiz ein grelles, grünes Fremdbild,
