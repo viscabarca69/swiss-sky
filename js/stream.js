@@ -12,6 +12,17 @@ const URL_FR=(z,x,y)=>`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&V
 function inCH(x,z){let c=false;for(const r of BORDER){for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const xi=r[i],zi=r[i+1],xj=r[j],zj=r[j+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;}}return c;}
 // grob: westlich des Rheins (Elsass), Jura-Seite und Savoyen/Ain bis zur italienischen Grenze
 function inFR(lat,lon){if(lat>=47.45){const rh=lat<47.6?7.585:lat<47.8?7.515:lat<48.1?7.555:7.555+(lat-48.1)*0.48;return lon<rh-0.01;}return lon<6.95&&!(lat<45.93&&lon>6.78);}
+// Kacheln, durch die die Landesgrenze läuft: Raster 1 km mit allen Zellen, die ein Grenzstück berührt
+const BCELL=1000,BGRID=new Set();for(const r of BORDER)for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length,ax=r[i],az=r[i+1],bx=r[j],bz=r[j+1],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/250));
+  for(let k=0;k<=n;k++)BGRID.add(Math.floor((ax+(bx-ax)*k/n)/BCELL)+','+Math.floor((az+(bz-az)*k/n)/BCELL));}
+function crossesBorder(x0,z0,x1,z1){const a=Math.floor(Math.min(x0,x1)/BCELL),b=Math.floor(Math.max(x0,x1)/BCELL),c=Math.floor(Math.min(z0,z1)/BCELL),d=Math.floor(Math.max(z0,z1)/BCELL);
+  for(let i=a;i<=b;i++)for(let j=c;j<=d;j++)if(BGRID.has(i+','+j))return true;return false;}
+// Grenzkachel zusammensetzen: Frankreich-Teil aus dem IGN-Bild, Schweizer Teil aus SWISSIMAGE (sonst zeigt swisstopo jenseits der Grenze ein grelles Fremdbild)
+function compose(bfr,bch,t,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  if(bfr)x.drawImage(bfr,0,0,w,h);if(bch){if(bfr){x.save();x.beginPath();const sx=w/(t.x1-t.x0),sz=h/(t.z1-t.z0);
+      for(const r of BORDER){for(let i=0;i<r.length;i+=2){const X=(r[i]-t.x0)*sx,Z=(r[i+1]-t.z0)*sz;if(i)x.lineTo(X,Z);else x.moveTo(X,Z);}x.closePath();}x.clip('evenodd');}
+    x.drawImage(bch,0,0,w,h);if(bfr)x.restore();}
+  bfr&&bfr.close&&bfr.close();bch&&bch.close&&bch.close();return c;}
 const blank=new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1);blank.needsUpdate=true;
 // Uniforms für den Geländeshader: Texturen + je Ebene (Mitte x, Mitte z, Ausdehnung, an)
 export const STU={stT0:{value:blank},stT1:{value:blank},stT2:{value:blank},stT3:{value:blank},stL:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,1,0))}};
@@ -34,7 +45,7 @@ export function initStream(renderer,opt={}){
     const zeros=new Uint8Array(S*S*4),tex=new THREE.DataTexture(zeros,S,S,THREE.RGBAFormat);tex.colorSpace=THREE.SRGBColorSpace;tex.flipY=false;
     tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=aniso;tex.needsUpdate=true;
     return{i,E,z:zz,maxAgl,tex,zeros,c:null,tiles:new Map(),on:false,w:0};});
-  const st={ok:0,fail:0,dead:false,inflight:0,queue:[],enabled:opt.enabled!==false,onDead:opt.onDead||null,loaded:0,bytes:0};
+  const st={ok:0,fail:0,dead:false,inflight:0,queue:[],frBad:new Set(),enabled:opt.enabled!==false,onDead:opt.onDead||null,loaded:0,bytes:0};
   const MAXQ=LOWMEM?4:8,px=(L,v)=>v/L.E*S;// Meter -> Texel
   // Ruckeln vermeiden: Leeren direkt auf der Grafikkarte (Framebuffer + Scissor statt Nullen hochladen),
   // Kacheln im Hintergrund dekodieren und auf Texelgrösse skalieren (createImageBitmap), danach je Bild nur wenige kleine Uploads
@@ -81,16 +92,27 @@ export function initStream(renderer,opt={}){
   function want(L,cx,cz){const n=2**L.z,[x0,z0,x1,z1]=L.N;const a=Math.floor(tx(lonOf(x0),n)),b=Math.floor(tx(lonOf(x1),n)),c=Math.floor(ty(latOf(z0),n)),d=Math.floor(ty(latOf(z1),n));
     const list=[];for(let X=a;X<=b;X++)for(let Y=c;Y<=d;Y++){const k=X+'_'+Y;if(L.tiles.has(k))continue;
       const wx0=(lonT(X,n)-GEO.lon0)*GEO.kx,wx1=(lonT(X+1,n)-GEO.lon0)*GEO.kx,wz0=-(latT(Y,n)-GEO.lat0)*GEO.kz,wz1=-(latT(Y+1,n)-GEO.lat0)*GEO.kz;
-      let fr=false;if(BORDER.length&&!st.frDead){fr=true;for(const [qx,qz] of [[wx0,wz0],[wx1,wz0],[wx0,wz1],[wx1,wz1]])if(inCH(qx,qz)||!inFR(latOf(qz),lonOf(qx))){fr=false;break;}}
-      list.push({L,k,X,Y,fr,x0:wx0,x1:wx1,z0:wz0,z1:wz1,d:Math.hypot((wx0+wx1)/2-cx,(wz0+wz1)/2-cz)});}
+      // Quelle: ganz in Frankreich → IGN; Grenze läuft durch und ein Teil liegt in Frankreich → beide, zusammengesetzt; sonst SWISSIMAGE
+      let fr=false,mix=false;if(BORDER.length&&!st.frDead&&!st.frBad.has(L.z+'_'+k)){const Q=[[wx0,wz0],[wx1,wz0],[wx0,wz1],[wx1,wz1],[(wx0+wx1)/2,(wz0+wz1)/2]],ch=Q.map(([qx,qz])=>inCH(qx,qz)),f=Q.map(([qx,qz])=>inFR(latOf(qz),lonOf(qx)));
+        const cross=crossesBorder(wx0,wz0,wx1,wz1);
+        if(!cross&&ch.every(v=>!v)&&f.slice(0,4).every(v=>v))fr=true;
+        else if(cross&&Q.some((_,i)=>!ch[i]&&f[i]))mix=true;}
+      list.push({L,k,X,Y,fr,mix,x0:wx0,x1:wx1,z0:wz0,z1:wz1,d:Math.hypot((wx0+wx1)/2-cx,(wz0+wz1)/2-cz)});}
     return list;}
   const UP=[];// fertig dekodierte Kacheln, warten auf den Upload
   function pump(){while(!st.dead&&st.inflight<MAXQ&&st.queue.length){const t=st.queue.shift(),L=t.L;if(L.tiles.has(t.k)||!L.on)continue;L.tiles.set(t.k,{...t,pending:true});st.inflight++;
       const X0=Math.round(px(L,t.x0)),Z0=Math.round(px(L,t.z0)),w=Math.max(1,Math.round(px(L,t.x1))-X0),h=Math.max(1,Math.round(px(L,t.z1))-Z0);
-      fetch((t.fr?URL_FR:URL)(L.z,t.X,t.Y),{mode:'cors'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();})
-        .then(b=>{st.bytes+=b.size;return createImageBitmap(b,{resizeWidth:w,resizeHeight:h,resizeQuality:'medium'}).catch(()=>createImageBitmap(b));})
+      const get=u=>fetch(u,{mode:'cors'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();})
+        .then(b=>{st.bytes+=b.size;return createImageBitmap(b,{resizeWidth:w,resizeHeight:h,resizeQuality:'medium'}).catch(()=>createImageBitmap(b));});
+      const fail=()=>{L.tiles.delete(t.k);st.fail++;if(st.ok===0&&st.fail>=6&&!st.dead){st.dead=true;st.queue.length=0;LV.forEach(l=>{l.on=false;STU.stL.value[l.i].w=0;});if(st.onDead)st.onDead();}};
+      const frFail=()=>{st.frFail=(st.frFail||0)+1;st.frBad.add(L.z+'_'+t.k);if(!st.frOk&&st.frFail>=4)st.frDead=true;};
+      if(t.mix){// Grenzkachel: beide Quellen, IGN aussen, SWISSIMAGE innen
+        Promise.all([get(URL_FR(L.z,t.X,t.Y)).then(b=>{st.frOk=(st.frOk||0)+1;return b;},()=>{frFail();return null;}),get(URL(L.z,t.X,t.Y)).then(b=>{st.ok++;return b;},()=>null)])
+          .then(([bf,bc])=>{if(!bf&&!bc){fail();return;}st.loaded++;UP.push({L,t,bm:compose(bf,bc,t,w,h),X0,Z0,w,h});})
+          .finally(()=>{st.inflight--;});continue;}
+      get((t.fr?URL_FR:URL)(L.z,t.X,t.Y))
         .then(bm=>{if(t.fr)st.frOk=(st.frOk||0)+1;else st.ok++;st.loaded++;UP.push({L,t,bm,X0,Z0,w,h});})
-        .catch(()=>{L.tiles.delete(t.k);if(t.fr){st.frFail=(st.frFail||0)+1;if(!st.frOk&&st.frFail>=4)st.frDead=true;return;}st.fail++;if(st.ok===0&&st.fail>=6&&!st.dead){st.dead=true;st.queue.length=0;LV.forEach(l=>{l.on=false;STU.stL.value[l.i].w=0;});if(st.onDead)st.onDead();}})
+        .catch(()=>{if(t.fr){L.tiles.delete(t.k);frFail();return;}fail();})// IGN-Lücke: beim nächsten Mal SWISSIMAGE
         .finally(()=>{st.inflight--;});}}
   // je Bild höchstens ~3 ms Uploads
   function flush(){const t0=performance.now();let n=0;
@@ -123,3 +145,5 @@ export function initStream(renderer,opt={}){
     q.sort((a,b)=>(a.d/a.L.E+a.L.i*0.15)-(b.d/b.L.E+b.L.i*0.15));st.queue=q.slice(0,400);}
   function setEnabled(v){st.enabled=v;if(!v)LV.forEach(L=>{L.on=false;L.c=null;L.w=0;L.tiles.clear();STU.stL.value[L.i].w=0;});}
   return{update,setEnabled,state:st,levels:LV};}
+// für Tests (tools/dev): Grenzkacheln wie im Spiel einteilen und zusammensetzen
+export const __streamTest={crossesBorder,compose,inCH,inFR,lonOf,latOf,lonT,latT};

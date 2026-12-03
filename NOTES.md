@@ -10,6 +10,18 @@ Artifact slug e3615a1f-7860-4277-b4c4-84ea1ba2abea · letzte veröffentlichte Ve
 Backup Etappe 1: /tmp/af_e1 (kann nach Neustart weg sein)
 Testen: /tmp/run.sh test/<x>.py (Playwright, SwiftShader) · node test/jobs.mjs (Routen) · node test/mis.mjs
 
+## Version 14.1 (03.12.2026) – PW1100G-Triebwerk, Grenzkacheln im Luftbild-Stream
+- Anlass Luis: Bildschirmfoto Genf→Sion «?!» (grellgrünes und braunes Rechteck im Luftbild bei Chancy) + Triebwerk nach PW1100G-Fotos, aber ohne grüne Einlauf-Auskleidung.
+- Ursache Rechtecke (tools/pipeline/stream_probe.py, Job «probe»): SWISSIMAGE-WMTS liefert ausserhalb der Schweiz ein grelles, grünes Fremdbild,
+  im Kanton Genf ist SWISSIMAGE herbstlich braun; IGN liefert innerhalb der Schweiz Weiss (Status 200). stream.js nahm für Grenzkacheln SWISSIMAGE →
+  grüne Rechtecke in Frankreich. Jetzt: Grenzraster 1 km (BGRID), Kachel mit Grenze und Teil in Frankreich → beide laden, compose(): IGN, darüber
+  SWISSIMAGE mit Clip auf die Landesgrenze (evenodd). IGN-Fehler je Kachel → st.frBad → SWISSIMAGE. Simulation mit echten Kacheln:
+  tools: /home/claude/tools/streamtest.html + /tmp/streamtest.py (__streamTest-Export in stream.js). Genf bleibt bräunlicher (Aufnahmezeit swisstopo).
+- Triebwerk a20n: neues Gondelprofil (bauchiger, Heck 0,83 R), nacMat(band,pw) weiss mit dünner roter Linie, Einlauf: polierter Ring (M.metalIn) +
+  dunkle Auskleidung, 20 Schaufeln (fanBlades mit Pfeilung swp), M.spinDk, hinten Lathe: Kernverkleidung (M.coreCowl), Düsenring, dunkler Ring,
+  Abgaskegel (M.plug, bronze). Alter Kern war verkehrt herum (hinten breiter) → flache graue Scheibe. view.html hat jetzt RoomEnvironment (Metalle).
+- Leitungen: Ausblenden 250–1300 m (Seilbahnen 500–2400 m).
+
 ## Version 14.0 (03.12.2026) – «alles davon»: Strassen/Bahn/Leitungen/Seilbahnen, ferne Häuser, BW, Basel-Farben, Flugzeug-Details, Notlandung
 - **Linien** (`tools/pipeline/osm_lines.py` → `data/lines.txt`, Format SSL1 im Kopf der Datei; `js/osmlines.js`): CH-Auszug openstreetmap.fr, 547 k Stücke
   (≤ 400 m je 2-km-Block), 2,2 Mio. Punkte, 273 Bahn-Ketten > 3 km, 9,6 MB b64. Tunnel nicht gezeichnet (Ketten behalten sie mit Merker).

@@ -70,8 +70,8 @@ export function createLines(scene,D,opt){
   // Leitungen sind 1 Pixel breit: aus der Ferne ausblenden, sonst liegen schwarze Kratzer über der Landschaft
   const fadeLine=(m,d0,d1)=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vDz;').replace('#include <project_vertex>','#include <project_vertex>\nvDz=-mvPosition.z;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vDz;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=clamp(1.0-(vDz-'+d0.toFixed(1)+')/'+(d1-d0).toFixed(1)+',0.0,1.0);');};return m;};
-  const wireMat=fadeLine(new THREE.LineBasicMaterial({color:0x34383d,transparent:true,opacity:0.85,depthWrite:false}),600,2600);
-  const cableMat=fadeLine(new THREE.LineBasicMaterial({color:0x26282b,transparent:true,depthWrite:false}),900,4000);
+  const wireMat=fadeLine(new THREE.LineBasicMaterial({color:0x34383d,transparent:true,opacity:0.85,depthWrite:false}),250,1300);
+  const cableMat=fadeLine(new THREE.LineBasicMaterial({color:0x26282b,transparent:true,depthWrite:false}),500,2400);
   const stG=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0),stMat=new THREE.MeshStandardMaterial({color:0xb9b4aa,roughness:0.8});
   const cabG=new THREE.BoxGeometry(1,1,1).translate(0,-0.5,0),cabMat=new THREE.MeshStandardMaterial({color:0xc8102e,roughness:0.5,metalness:0.2});
   const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,230,170,1)');g.addColorStop(0.25,'rgba(255,200,120,0.55)');g.addColorStop(1,'rgba(255,180,90,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
