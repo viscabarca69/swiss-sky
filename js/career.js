@@ -90,7 +90,7 @@ function fillet(seq,R,S,clr,lastKeep,onlyLast){const out=[],end=lastKeep?seq.len
     if(got)out.push(...got);else out.push(B);}
   return out;}
 export function planRoute(kind,from,to,plane,S,r){
-  const jet=!['alpina','saentis','titlis','foehn','feuer'].includes(plane),clr=jet?260:170,maxC=jet?0.075:0.11,maxD=jet?0.09:0.13,TR=jet?3200:['foehn','feuer'].includes(plane)?1500:850,TC=jet?70:45,RF={alpina:620,saentis:900,titlis:1150,foehn:1800,feuer:1500}[plane]||2800;
+  const jet=!['alpina','saentis','titlis','feuer'].includes(plane),clr=jet?260:170,maxC=jet?0.075:0.11,maxD=jet?0.09:0.13,TR=jet?3200:['foehn','feuer'].includes(plane)?1500:850,TC=jet?70:45,RF={alpina:620,saentis:900,titlis:1150,foehn:1800,feuer:1500}[plane]||2800;
   // Ecken der Route zu weiten Bögen ausrunden (mehrere Ringe statt einer scharfen Ecke)
   const round=(sp,after)=>{const Pin=sp.filter(o=>o.k==='P'),rest=sp.filter(o=>o.k!=='P'),pts=Pin.map(o=>({x:o.a[0],z:o.a[1],y:o.a[2],name:o.name}));
     const out=fillet([prev0,...pts,...(after?[after]:[])],RF,S,clr,!after,jet);return[...out.map(q=>({k:'P',a:[q.x,q.z,q.y],name:q.name,...(q.arc?{r:Math.round(Math.min(75,Math.max(45,RF/38)))}:{})})),...rest];};
@@ -161,7 +161,7 @@ export function planRoute(kind,from,to,plane,S,r){
 // Reiseflug-Profil: möglichst direkt; Steigen (Jet 6,5 %, Turboprop 5 %) auf die Reiseflughöhe, halten, Sinkflug mit 3°.
 // Reiseflughöhe wächst mit der Strecke (realistisch, aber spielbar) und liegt immer sicher über dem Gelände.
 function cruiseRoute(a,b,S,plane,jet,clr){
-  const gc=jet?0.065:0.05,gd=0.0524,g=(x,z)=>S.groundAt(x,z),crMax=jet?9000:plane==='foehn'?6000:4800;
+  const gc=jet?0.065:0.05,gd=0.0524,g=(x,z)=>S.groundAt(x,z),crMax=jet?(plane==='foehn'?8500:9000):4800;
   const gw=(x,z)=>{let m=g(x,z);for(let k=0;k<8;k++){const t=k/8*Math.PI*2;m=Math.max(m,g(x+Math.cos(t)*600,z+Math.sin(t)*600));}return m;};
   const build=(path,raise,valley)=>{
     const cs=[0];for(let i=1;i<path.length;i++)cs.push(cs[i-1]+Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z));const L=cs[cs.length-1];if(L<8000)return null;

@@ -169,7 +169,7 @@ export const MISSIONS=[
    tip:'Vollgas (W / R2) und die Kurven früh einleiten. Bei Brunnen kommt eine enge Wende – Tempo nicht verlieren, nicht zu steil kurven.',
    obj:({R})=>[R(46.99,8.47,45),R(46.985,8.525,45),R(46.99,8.56,50),R(46.997,8.585,55),R(46.99,8.56,40),R(46.983,8.522,45),R(46.986,8.47,40),R(46.982,8.43,40)]},
   {id:'m13',name:'Föhnsturm in Buochs',plane:'foehn',start:['BUO',true,{dist:5000,agl:300}],hour:17.8,weather:'foehn',wind:{spd:12,gust:7,turb:0.7,dir:222},
-   brief:'Föhnlage über der Zentralschweiz: klare Sicht, aber heftige Böen aus Süden. Lande die Föhn TP-42 auf Piste 24 in Buochs – mit kräftigem Seitenwind.',
+   brief:'Föhnlage über der Zentralschweiz: klare Sicht, aber heftige Böen aus Süden. Lande die Föhn RJ-100 auf Piste 24 in Buochs – mit kräftigem Seitenwind.',
    tip:'Bei Seitenwind dreht das Flugzeug die Nase in den Wind («Vorhaltewinkel»). Steuere mit A/D gegen die Drift und halte etwas mehr Tempo als sonst – Böen können dich plötzlich absacken lassen.',
    obj:({F,L})=>[...F('BUO',true,[3500,1600,700]),L('BUO')]},
   {id:'m14',name:'Nebelmeer: Blindanflug Zürich',plane:'l330',start:['ZRH14',false,{dist:12500,agl:950}],hour:9.4,weather:'fog',wind:'calm',

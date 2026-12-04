@@ -819,7 +819,7 @@ function apprTick(F){if(!G.appr)return;G.apprG=approachGuide(G.appr,F,G.P);const
   if(g.phase!=='final'&&Math.hypot(g.p.x-F.pos.x,g.p.z-F.pos.z)>1800&&G.t-G.apprT>12){G.appr=planApproach(F,G.P,G.apprOpt,S);G.apprT=G.t;buildApprRibbon();toast('Anflug neu berechnet',2000);G.apprG=approachGuide(G.appr,F,G.P);}
   if(F.onGround&&g.phase==='final'){clearAppr();toast('Gelandet – Anflug beendet',2200);}}
 // Geschwindigkeitsgrenzen: Höchstgeschwindigkeit, Klappen, Tempolimit im Flugplatz-Nahbereich – mit Erklärung beim ersten Überschreiten
-const VMO={alpina:94,saentis:136,segler:69,titlis:158,foehn:167,feuer:125,rega:89,l320:247,l330:239,l340:240,l346:267,l350:247,l380:233,l32n:247,l747:260};
+const VMO={alpina:94,saentis:136,segler:69,titlis:158,foehn:212,feuer:125,rega:89,l320:247,l330:239,l340:240,l346:267,l350:247,l380:233,l32n:247,l747:260};
 // ---------- Autopilot ----------
 // Folgt der Route wie ein Flugmanagement-System: Ringbahn der Mission/des Auftrags, Anflugplan oder eigenes Ziel.
 // Querführung: «Pure Pursuit» auf einen Punkt voraus (ergibt von selbst Kurvenvorhalt), Querlage gedämpft geregelt.
