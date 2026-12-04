@@ -1164,13 +1164,15 @@ async function fetchLiveCH(force){
 // Wetter am Ort: Wetterlage vom nächsten Messort, Wind/Temperatur aus den drei nächsten gemittelt
 function liveAt(x,z){const L=LIVE.pts.map(p=>({p,d:Math.hypot(p.x-x,p.z-z)})).sort((a,b)=>a.d-b.d).slice(0,3);
   let sw=0,T=0,vx=0,vz=0,wg=0,cc=0;for(const {p,d} of L){const w=1/Math.max(800,d)**2;sw+=w;T+=p.T*w;wg+=p.wg*w;cc+=p.cc*w;const a=p.wd*DEG;vx+=Math.sin(a)*p.ws*w;vz+=Math.cos(a)*p.ws*w;}
-  const n=L[0].p,spd=Math.hypot(vx,vz)/sw;return{n:n.n,cls:wxClass(n.code,n.cc,n.vis),T:T/sw,spd,dir:(Math.atan2(vx,vz)/DEG+360)%360,gust:Math.max(0,wg/sw-spd)};}
+  const n=L[0].p,spd=Math.hypot(vx,vz)/sw,vote={};for(const {p,d} of L){const c=wxClass(p.code,p.cc,p.vis);vote[c]=(vote[c]||0)+1/Math.max(800,d)**2;}
+  const cls=Object.keys(vote).sort((a,b)=>vote[b]-vote[a])[0];return{n:n.n,cls,T:T/sw,spd,dir:(Math.atan2(vx,vz)/DEG+360)%360,gust:Math.max(0,wg/sw-spd)};}
 function liveText(lw){return`${lw.n}: ${Math.round(lw.T)} °C · ${WXN[lw.cls]} · Wind ${Math.round(lw.dir/10)*10}° ${Math.round(lw.spd*3.6)} km/h`;}
 function applyLive(first){const F=G.F,lw=liveAt(F.pos.x,F.pos.z),wet=lw.cls==='rain'||lw.cls==='storm'||lw.cls==='snow';
   wx.set({spd:lw.spd,gust:lw.gust*0.7,turb:Math.min(0.9,0.08+lw.gust/14),dir:lw.dir},wet?1:0,lw.cls==='snow');G.windDir=lw.dir;
-  if(lw.cls!==env.weather){if(!first&&G.liveC!==lw.cls){G.liveC=lw.cls;return;}// erst beim zweiten Mal wechseln (kein Flackern an Grenzen)
-    env.setTime(G.hour,lw.cls);audio.setRain&&audio.setRain(lw.cls==='rain'||lw.cls==='storm'?1:0);if(!first)toast('Echtwetter · '+liveText(lw),4200);}
-  G.liveC=lw.cls;G.liveTxt=liveText(lw);}
+  // Wetterwechsel erst, wenn die neue Lage ~1 min lang gilt (kein Hin- und Herspringen an Grenzen zwischen Messorten); Übergang weich
+  if(lw.cls!==env.weather){if(!first){if(G.liveC!==lw.cls){G.liveC=lw.cls;G.liveN=0;}if(++G.liveN<7)return;}
+    env.setTime(G.hour,lw.cls,!first);audio.setRain&&audio.setRain(lw.cls==='rain'||lw.cls==='storm'?1:0);if(!first)toast('Echtwetter · '+liveText(lw),4200);}
+  G.liveC=lw.cls;G.liveN=0;G.liveTxt=liveText(lw);}
 function liveTick(dt){if(!G||!G.live||!LIVE)return;G.liveT=(G.liveT||0)-dt;if(G.liveT>0)return;G.liveT=8;
   if(Date.now()-LIVE.t>15*60e3&&!G.liveF){G.liveF=1;fetchLiveCH(true).catch(()=>{}).finally(()=>{if(G)G.liveF=0;});}
   try{applyLive(false);}catch(e){}}

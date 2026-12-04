@@ -122,7 +122,7 @@ export const MISSIONS=[
    brief:'Erste Schritte auf dem Flugplatz Birrfeld im Aargau: Start auf Piste 08, Linkskurven über Gegen- und Queranflug, dann Landung auf der kurzen Piste.',
    tip:'Die Piste ist nur 690 m lang: Im Endanflug Klappen 30° (F drücken), langsam fliegen und früh aufsetzen.',
    obj:({RL,F,L})=>[RL('BIR',1300,0,170),RL('BIR',1900,-1000,260),RL('BIR',300,-1400,300),RL('BIR',-1400,-1400,300),RL('BIR',-2100,-700,230),...F('BIR',false,[1300,600],0.06),L('BIR')]},
-  {id:'m2',name:'Seeflug Luzern–Alpnach',plane:'alpina',air:{lat:47.058,lon:8.318,alt:520,hdg:118},hour:19.7,weather:'fair',wind:'light',
+  {id:'m2',name:'Seeflug Luzern–Alpnach',plane:'alpina',air:{lat:47.058,lon:8.318,alt:600,hdg:118},hour:19.7,weather:'fair',wind:'light',
    brief:'Abendflug knapp über dem Wasser: vom Luzerner Seebecken am Meggenhorn vorbei zum Kreuztrichter, durch die Horwer Bucht und über den Alpnachersee zur Landung in Alpnach.',
    tip:'Bleib tief über dem Wasser und leite die Kurven früh ein – die Ringe liegen dicht hintereinander. Im Endanflug Klappen 20–30°.',
    obj:({R,F,L})=>[R(47.05,8.335,60),R(47.035,8.37,75),R(47.02,8.38,55),R(46.99,8.33,55),R(46.985,8.335,60),R(46.972,8.33,70),R(46.965,8.31,60),...F('ALP',true,[1800,800],0.075),L('ALP')]},
@@ -309,7 +309,7 @@ export const MISSIONS=[
    brief:'Airshow über dem Zürichsee: Fliege mit dem Leader der Kunstflugstaffel in Formation. Halte deine Position rechts hinten (etwa 30 m hinter und 20 m neben ihm), bis die Vorführung vorbei ist. Danach Landung in Hausen am Albis.',
    tip:'Mit dem Schub die Distanz halten, nicht mit der Nase. Kleine Korrekturen! Wenn du zurückfällst, wartet der Leader etwas.',
    obj:({FM,L})=>[FM([[47.300,8.580,450],[47.270,8.650,450],[47.240,8.745,450],[47.225,8.800,480],[47.240,8.815,500],[47.262,8.760,480],[47.290,8.680,450],[47.312,8.610,450],[47.318,8.575,470],[47.308,8.560,460]],45,'saentis',50),L('HAU')]},
-  {id:'n5',name:'Rennen durchs Lauterbrunnental',plane:'saentis',air:{lat:46.6700,lon:7.8850,alt:1000,hdg:165},hour:11.5,weather:'clear',wind:'calm',race:[170,220],
+  {id:'n5',name:'Rennen durchs Lauterbrunnental',plane:'saentis',air:{lat:46.6650,lon:7.8680,alt:1000,hdg:150},hour:11.5,weather:'clear',wind:'calm',race:[170,220],
    brief:'Zeitrennen im Tal der 72 Wasserfälle: von Interlaken tief durchs Lauterbrunnental bis Stechelberg, wenden und über Wengen zurück. Unter 2:50 gibt es drei Sterne.',
    tip:'Das Tal ist eng: vor Stechelberg rechtzeitig mit 45° Querlage wenden. Nach der Wende steigen, Wengen liegt 400 m höher.',
    obj:({R})=>[R(46.6295,7.9010,180),R(46.5935,7.9085,130),R(46.5650,7.9050,150),R(46.5480,7.9070,220),R(46.5720,7.9150,300),R(46.6060,7.9220,220),R(46.6420,7.8960,260),R(46.6720,7.8730,260)]}

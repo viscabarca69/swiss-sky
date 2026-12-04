@@ -70,6 +70,9 @@ export function createEnv(renderer,scene,Q){
     const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(60,60);t.colorSpace=THREE.SRGBColorSpace;return t;})();
   const fogSheet=new THREE.Mesh(new THREE.PlaneGeometry(180000,180000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({map:fogT,color:0xffffff,emissive:0x9a9ea6,transparent:true,opacity:0.96,depthWrite:false,side:THREE.DoubleSide}));
   fogSheet.position.y=980;fogSheet.visible=false;fogSheet.renderOrder=2;scene.add(fogSheet);E.fogSheet=fogSheet;
+  // gegen Flackern (Tiefenpuffer zu ungenau, wo Hügel knapp an die Nebeldecke reichen): Decke minimal zur Kamera hin verschieben
+  fogSheet.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.z-=5e-7*gl_Position.w;');};
+  E.sheetA=0;E.sheetT=0;
   function buildClouds(weather,seed){
     cloudGroup.clear();if(CL.mesh){CL.mesh.geometry.dispose();CL.mesh=null;}const r=mulberry(seed||9);const L=[];
     // Wolkenfeld mit fester Kachelgrösse, das im Shader um die Kamera herum wiederholt wird (grosse Karte: nicht 50'000 Wolken)
@@ -89,11 +92,11 @@ export function createEnv(renderer,scene,Q){
     o.sort((a,b)=>d[b]-d[a]);const A=CL.off.array,B=CL.scl.array,T=CL.tile.array,Lo=CL.lo.array;
     for(let k=0;k<n;k++){const c=L[o[k]];A[k*3]=c[0];A[k*3+1]=c[1];A[k*3+2]=c[2];B[k*2]=c[3];B[k*2+1]=c[4];T[k*2]=c[5];T[k*2+1]=c[6];Lo[k]=c[7];}
     for(const a of [CL.off,CL.scl,CL.tile,CL.lo])a.needsUpdate=true;CL.last.copy(cp);}
-  E.setTime=(hour,weather)=>{
+  E.setTime=(hour,weather,smooth)=>{const prevW=E.weather;
     const el=Math.sin(Math.PI*(hour-6)/14.5)*62,az=(90+180*(hour-6)/14.5)*Math.PI/180,er=el*Math.PI/180;
     const d=new THREE.Vector3(Math.sin(az)*Math.cos(er),Math.sin(er),-Math.cos(az)*Math.cos(er));E.sunDir.copy(d);E.elev=el;
     U.sunPosition.value.copy(d);if(E.onSun)E.onSun(d,el);
-    const st=weather==='storm',sn=weather==='snow',cl=weather==='cloudy'||weather==='rain'||weather==='fog'||st||sn,wet=weather==='rain'||st,fog=weather==='fog',fo=weather==='foehn';E.weather=weather;fogSheet.visible=fog;
+    const st=weather==='storm',sn=weather==='snow',cl=weather==='cloudy'||weather==='rain'||weather==='fog'||st||sn,wet=weather==='rain'||st,fog=weather==='fog',fo=weather==='foehn';E.weather=weather;E.sheetT=fog?1:0;if(!smooth){E.sheetA=E.sheetT;}fogSheet.visible=E.sheetA>0.002;
     U.turbidity.value=wet?12:fog?3:fo?2.2:cl?9:4.5;U.rayleigh.value=el<8?2.2:1.35;
     const night=1-sstep(-7,2,el);E.night=night;fogSheet.material.emissive.setRGB(0.55,0.57,0.6).multiplyScalar(1-night);
     const sunI=3.4*sstep(-2,10,el)*(st?0.14:sn?0.32:wet?0.28:fog?0.55:cl?0.45:1);
@@ -102,8 +105,8 @@ export function createEnv(renderer,scene,Q){
     const tDay=sstep(4,24,el),tDusk=sstep(-7,4,el);
     const fd=new THREE.Color(0.66,0.76,0.88),fs=new THREE.Color(1.0,0.66,0.46),fn=new THREE.Color(0.018,0.026,0.05);
     const fc=fn.clone().lerp(fs,tDusk).lerp(fd,tDay);if(cl)fc.lerp(new THREE.Color(0.62,0.66,0.7),0.6*tDusk);if(wet)fc.lerp(new THREE.Color(0.42,0.46,0.5),0.6*tDusk);if(fog)fc.lerp(new THREE.Color(0.78,0.8,0.82),0.75*tDusk);if(st)fc.lerp(new THREE.Color(0.24,0.27,0.31),0.8*tDusk);if(sn)fc.lerp(new THREE.Color(0.8,0.83,0.87),0.75*tDusk);
-    scene.fog.color.copy(fc);E.fogColor=fc;
-    E.fogBase=st?0.00009:sn?0.00012:wet?0.00007:fog?0.00026:fo?0.000011:(cl?0.00004:weather==='clear'?0.000017:0.000024);scene.fog.density=E.fogBase;glowU.uFogD.value=scene.fog.density;
+    E.fogColor=fc;if(!smooth||!E.fcCur){scene.fog.color.copy(fc);E.fcCur=fc.clone();}
+    E.fogBase=st?0.00009:sn?0.00012:wet?0.00007:fog?0.00026:fo?0.000011:(cl?0.00004:weather==='clear'?0.000017:0.000024);if(!smooth||E.fbCur==null){E.fbCur=E.fogBase;scene.fog.density=E.fogBase;glowU.uFogD.value=scene.fog.density;}
     hemi.color.copy(fc).lerp(new THREE.Color(0.75,0.85,1),0.3);hemi.groundColor.setRGB(0.25,0.27,0.18).multiplyScalar(0.3+0.7*tDusk);
     hemi.intensity=0.12+0.75*tDusk;E.hemiBase=hemi.intensity;
     renderer.toneMappingExposure=0.5+0.22*night+(el<10&&el>-2?0.08:0);
@@ -111,8 +114,8 @@ export function createEnv(renderer,scene,Q){
     E.starU.uI.value=night*1.2;
     const cc=new THREE.Color(1,1,1).lerp(new THREE.Color(1,0.8,0.7),1-sstep(3,22,el)).multiplyScalar(0.12+0.88*tDusk),cu=new THREE.Color(0.52,0.57,0.68).multiplyScalar(0.12+0.88*tDusk);
     if(cl)cc.multiplyScalar(st?0.32:sn?0.9:wet?0.55:0.8);
-    CU.uCC.value.copy(cc);CU.uCU.value.copy(cc).multiplyScalar(0.8).lerp(cu,0.35);cmat.opacity=cl?0.95:0.9;
-    buildClouds(weather,hour|0);
+    CU.uCC.value.copy(cc);CU.uCU.value.copy(cc).multiplyScalar(0.8).lerp(cu,0.35);cmat.opacity=(cl?0.95:0.9)*(E.cf??1);
+    E.cOp=cl?0.95:0.9;if(smooth&&prevW!==weather&&CL.mesh){E.pendC={weather,seed:hour|0};}else{E.pendC=null;E.cf=1;buildClouds(weather,hour|0);}
     if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene,0,1,2000);scene.environment=envRT.texture;
   };
   // Blitz: kurzes Aufhellen des Himmelslichts
@@ -124,8 +127,15 @@ export function createEnv(renderer,scene,Q){
     sun.target.position.copy(target);sun.position.copy(target).addScaledVector(E.sunDir.y>0.02?E.sunDir:new THREE.Vector3(0.3,1,0.2).normalize(),1500);
     if(Q.shadows){const c=sun.shadow.camera;if(c.right!==size){c.left=c.bottom=-size;c.right=c.top=size;c.updateProjectionMatrix();}}
     E.stars.position.copy(camera.position);
-    if(CL.mesh&&CL.last.distanceToSquared(camera.position)>250*250)sortClouds(camera.position);
-    if(E.fogBase){const a=camera.position.y;if(E.weather==='fog'&&E.fogColor){const k=sstep(900,1250,a);scene.fog.color.copy(E.fogColor).lerp(new THREE.Color(0.72,0.8,0.9).multiplyScalar(0.25+0.75*(1-E.night)),k);}scene.fog.density=E.weather==='fog'?E.fogBase*(1-0.88*sstep(850,1350,a)):E.fogBase*(1.35-0.6*sstep(500,4200,a));glowU.uFogD.value=scene.fog.density;}
+    // Wolken öfter nach Abstand sortieren (vorher alle 250 m -> sichtbares Umspringen der Reihenfolge)
+    if(CL.mesh&&CL.last.distanceToSquared(camera.position)>35*35)sortClouds(camera.position);
+    {const now=performance.now(),dt=Math.min(0.25,((now-(E.tU||now))/1000));E.tU=now;const k=1-Math.exp(-dt/2.5);
+      // Wetterwechsel: Nebelfarbe/-dichte und Nebeldecke weich überblenden, Wolken aus- und mit neuem Wetter wieder einblenden
+      if(E.fcCur){E.fcCur.lerp(E.fogColor,k);E.fbCur+=(E.fogBase-E.fbCur)*k;}
+      E.sheetA+=(E.sheetT-E.sheetA)*k;fogSheet.visible=E.sheetA>0.002;fogSheet.material.opacity=0.96*E.sheetA;
+      if(E.pendC){E.cf=Math.max(0,(E.cf??1)-dt/2.5);if(E.cf<=0){buildClouds(E.pendC.weather,E.pendC.seed);E.pendC=null;}}else if((E.cf??1)<1)E.cf=Math.min(1,E.cf+dt/2.5);
+      cmat.opacity=(E.cOp??0.9)*(E.cf??1);}
+    if(E.fogBase){const a=camera.position.y,FB=E.fbCur??E.fogBase;scene.fog.color.copy(E.fcCur||E.fogColor);if(E.weather==='fog'&&E.fogColor){const k=sstep(900,1250,a);scene.fog.color.copy(E.fcCur||E.fogColor).lerp(new THREE.Color(0.72,0.8,0.9).multiplyScalar(0.25+0.75*(1-E.night)),k);}scene.fog.density=E.weather==='fog'?FB*(1-0.88*sstep(850,1350,a)):FB*(1.35-0.6*sstep(500,4200,a));glowU.uFogD.value=scene.fog.density;}
     glowU.uScale.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
     E.starU.uScale.value=0;
   };
