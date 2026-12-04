@@ -11,7 +11,7 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
   if(G.cam===1&&!F.crashed){
     const body=G.model.children[0];const p=G.model.userData.parts.eye.clone().add(body.position).applyQuaternion(F.q).add(F.pos);
     cam.position.copy(p);cam.quaternion.copy(F.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(clamp(G.look.y*-1,-1.2,1.2)*0.8-(AIRLINER[P.id]?0.13:0.06),G.look.x,0,'YXZ')));
-    cam.near=0.05;cam.fov=68;cam.updateProjectionMatrix();applyShake(dt);return;}
+    cam.near=0.12;cam.fov=68;cam.updateProjectionMatrix();applyShake(dt);return;}
   cam.near=1;
   if(G.cam===2){
     const v=F.vel.length();

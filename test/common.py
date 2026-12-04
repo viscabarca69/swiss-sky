@@ -12,6 +12,7 @@ async def launch(p,w=1280,h=720):
   if exe: kw['executable_path']=exe
   b=await p.chromium.launch(**kw);pg=await b.new_page(viewport={'width':w,'height':h});errs=[]
   pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
+  pg.on('console',lambda m: errs.append('console: '+m.text[:300]) if m.type=='error' and 'Failed to load resource' not in m.text and 'net::' not in m.text else None)
   async def serve(route):
     u=route.request.url
     if 'cdn.jsdelivr.net/npm/three@0.160.0/' in u: path=os.path.join(THREE,u.split('three@0.160.0/',1)[1].split('?')[0])

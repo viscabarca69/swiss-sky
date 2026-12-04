@@ -533,3 +533,18 @@ Morgen-Zusammenfassung an Luis gesendet. Offene Grenzen: Flugschule nur ZS; L-32
   Triebwerke fwd 0,75/0,68, r 1,65; Seitenleitwerk Pfeilung 14,1 m, Höhenleitwerk neu; eigenes Heck tailP (Stationen in m), Heckkonus endet 74,2 m.
 - Offen: 747-Nase glätten (Rampe 0,3 m zu hoch bei 4–5 m, Cockpit dadurch ~0,7 m zu weit vorn, Spitze spitz); A340-300/A330: Flügel ~0,75 m nach hinten,
   Fahrwerk Airbus 32,05 m, Triebwerks-Einlauf 22,39/28,96 m; A340-600: Fahrwerk 39,46/40,21 m, Einläufe 27,32/33,95 m (Airbus AC).
+
+## Version 14.6 (04.12.2026) – Grossraum-Jets nach Airbus-AC, neues Fahrwerk, Leitwerksfarbe im Rumpf, Nebel
+- Quellen: Airbus «Aircraft Characteristics» per WebFetch (A340-300: MLG 32,05 / CLG 33,04 / NLG ~6,67, Spur 10,68, Einläufe 22,39/28,96, Triebwerke seitlich 9,37/19,27 (18,74/38,54 Abstand), VT 16,88, N1 1,25 / N2 2,35;
+  A340-600: MLG 39,46 / CLG 40,21 / NLG 6,58, Einläufe 27,32/33,95, VT 17,73; A380: WLG 33,58 / BLG 36,85 / NLG 4,97, Spur 12,46/5,26, Höhe 24,09). airbus.com ist per curl gesperrt, WebFetch geht (A330/A350-Dokumente nicht).
+- FG-Vergleich: /home/claude/mt/mk.py (FG + eigene Silhouetten im gleichen Raster), wplan.py (Flügel-Vorder-/Hinterkante je Spannweite, gleitendes Minimum gegen Kanus), side.py, tplan.py; cmpimg.py + tools/cmp.html (OBJ aus ac2obj.py) für Vergleichsbilder Vorbild | Swiss Sky.
+  FG-Repos: FGMEMBERS/A340-313X (A340-300), A340-600, A330-300-Prestes, A321 (2,5 % zu lang!), 747-8i, A350XWB (-900), A380 (Flügel separat).
+- wing() mit plan: A33W (A330/A340-300), A346W (-600 = -300-Flügel + Wurzeleinsatz 1,575 m, 4,96 m nach hinten), A35KW (A350-1000 = FG -900 + 3,81 m, Hinterkante innen +0,45). Gemessene Hinterkante im Bild liegt 0,4–0,85 m vor der Plan-Sehne (Klappengeometrie) → Sehnen im Plan entsprechend grösser.
+- Heck-Profile tailP: A33T, A346T, A380T. Triebwerke: E.zi = Einlauf ab Nase (m). Stab: free:1 schaltet die alte Verschiebung nach vorn ab (L-321: war 1,7 m zu weit vorn).
+- gearH L-330/340/346 4,7 → 5,2 (Höhe passt zu Airbus). L-380 sy 1,178 (Rumpfhöhe 8,41), Seitenleitwerk h 14,3. L-350: Flügel z0 −10,84, Fahrwerk 37,18 m ab Nase (FG + Plug), cg 5,12.
+- Fahrwerk: gearLeg() (Zylinder, Chromkolben, Drehmomentschere, Strebe mit Knie, Drehgestell, Lenkung), tireGeo/hubGeo (Lathe, Profil-/Bolzen-Textur), wheel() für alle Typen. Airbus-Hauptfahrwerk klappt nach innen (dir −sg), Zentrum/Rumpf nach vorn; Schachtklappen parts.mdoors nur beim Ein-/Ausfahren (gp 0–0,1 / 0,9–1), Bein schwenkt in 0,1–0,9. st.onGround/st.nws aus main.js (Drehgestell kippt 0,19 rad in der Luft, Bugrad lenkt).
+- Lackierung: cfg.finFlow (Leitwerksfarbe bis zum Bauch, Vorderkante = verlängerte Leitwerksvorderkante, roter Zierstreifen 0,32 m), Kennung dort weiss, Höhenleitwerk SMAT in Leitwerksfarbe, Schriftzug endet ≥ 2 m davor. Schalter FINFLOW/setFinFlow.
+- Titlis: Frontscheiben in der Frontansicht (K.glass op.F + fX, cockpitGlass prüft F bei Kit-Flugzeugen). Kleinflugzeuge: Spantfugen ~1 m, Längsnähte, Nietreihen in livery() (L<30).
+- Nebel: setTime(hour,weather,smooth) – Nebelfarbe/-dichte und Nebeldecke weich (Zeitkonstante 2,5 s), Wolken aus- und wieder einblenden; Nebeldecke im Vertex-Shader 5e-7·w zur Kamera (kein Z-Fighting an Hügeln); Wolken alle 35 m statt 250 m sortiert; Echtwetter: Klasse nach gewichteter Mehrheit der 3 nächsten Orte, Wechsel erst nach 7 Prüfungen (~1 min). Cockpit near 0,05 → 0,12.
+- Missionen m2 (Start 600 m statt 520 m, lag über Luzern nur 25 m über Grund) und n5 (Start 46,665/7,868, Kurs 150) – missions.py ohne Auffälligkeiten. test/common.py sammelt jetzt auch console.error.
+- Offen: L-380 Flügel gegen FG-wings.ac prüfen; A330neo-Triebwerk (Trent 7000) Einlauf-Lage ohne Airbus-Wert; Leitwerksfarbe bei Kleinflugzeugen.
