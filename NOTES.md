@@ -525,3 +525,11 @@ Morgen-Zusammenfassung an Luis gesendet. Offene Grenzen: Flugschule nur ZS; L-32
 - Landescheinwerfer aller Flugzeuge auf der Mittelachse (Airliner: im Bug über dem Bugfahrwerk), Kegel 5,5° nach unten.
 - heli.js: Tempo halten beim Loslassen (vHold), Zyklisch bis 30°, Widerstand 2,1 m², Vmax 79 m/s, Aufsetzen bis 9 m/s seitlich.
 - Tests: tools/fsim.mjs (Kurve/Seitenruder/Landung), tools/ld.mjs, tools/hsim.mjs, tools/reg.py (alle Missionen), tools/drop.py, tools/night.py (Bilder im Spiel; __deskPlay() nötig, sonst rendert nichts).
+
+## Version 14.5 (04.12.2026) – Modelle nach vermessenen Vorbildern
+- Kleinflugzeuge aus FG-Modellen vermessen (Silhouetten-Vergleich /tmp/cmpsil.py): Alpina=C172, Säntis=SR22, Titlis=PC-12 NGX, Segler=LS8-18, Feuervogel=CL-415, Rega-Rotor.
+- Föhn = Avro RJ100 statt ATR (4 Triebwerke, Schulterdecker, T-Leitwerk); neuer Titel mit Signet.
+- L-747-8 nach FG-747-8i (Fahrwerk = YASim/Boeing: Bug 7,85 m, Flügel-FW 36,0 m, Rumpf-FW 39,1 m ab Nase): Flügel ~6 m nach vorn (z0 −14,08),
+  Triebwerke fwd 0,75/0,68, r 1,65; Seitenleitwerk Pfeilung 14,1 m, Höhenleitwerk neu; eigenes Heck tailP (Stationen in m), Heckkonus endet 74,2 m.
+- Offen: 747-Nase glätten (Rampe 0,3 m zu hoch bei 4–5 m, Cockpit dadurch ~0,7 m zu weit vorn, Spitze spitz); A340-300/A330: Flügel ~0,75 m nach hinten,
+  Fahrwerk Airbus 32,05 m, Triebwerks-Einlauf 22,39/28,96 m; A340-600: Fahrwerk 39,46/40,21 m, Einläufe 27,32/33,95 m (Airbus AC).
