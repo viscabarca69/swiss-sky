@@ -16,7 +16,7 @@ function buildCockpit(model,P){const {hud,$}=ctx;
   const scrs=[],scrM=tex=>{const m=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});scrs.push(m);return m;};// Bildschirme (beim Kaltstart dunkel bis Avionik EIN)
   const lev=(x,y,z,len,col)=>{const piv=new THREE.Group();piv.position.set(x,y,z);g.add(piv);const r=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,len,8),metal);r.position.y=len/2;piv.add(r);
     const k=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.035,0.04),new THREE.MeshStandardMaterial({color:col,roughness:0.5}));k.position.y=len;piv.add(k);return piv;};
-  const ne=jet&&['l340','l346','l380','l747'].includes(P.id)?4:jet||P.id==='foehn'?2:1;const thr=[];let flapL,gearL=null;const sticks=[];let u_pan=[];
+  const ne=jet&&['l340','l346','l380','l747','foehn'].includes(P.id)?4:jet?2:1;const thr=[];let flapL,gearL=null;const sticks=[];let u_pan=[];
   if(jet&&AL){
     // ---- Airliner-Cockpit nach Airbus-Vorbild (6 Bildschirme, FCU im Blendschutz, Mittelkonsole mit MCDU, Sidesticks, Overhead) – 747: Boeing-Grau und Steuerhörner
     const panC=boe?0x5d6165:0x4d5b69,panHex=boe?'#5d6165':'#4d5b69',bez=new THREE.MeshStandardMaterial({color:0x0d0e10,roughness:0.5});

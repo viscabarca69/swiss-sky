@@ -225,7 +225,7 @@ export function buildAirports(scene,S,addParked,inReal){
     const pick=[],rr=mulberry(A.len|0);cand.sort((a,b)=>b.nn-a.nn);
     for(const c of cand){if(pick.length>=max)break;if(pick.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<45)||(excl&&excl.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<60)))continue;pick.push(c);}
     let k=0;for(const c of pick){const id=bigOK&&c.nn>=40?(rr()<0.5?'l320':'l32n'):c.nn>=20?(rr()<0.5?'foehn':'titlis'):(rr()<0.5?'alpina':'saentis');
-      const Lh=id[0]==='l'?14:id==='foehn'||id==='titlis'?6:3,h=Math.atan2(c.fx,-c.fz)*180/Math.PI;const r=addParked(id,A,0,0,0,0,{x:c.x-c.fx*Lh,z:c.z-c.fz*Lh,h});if(r&&r.m)grpOf(A).add(r.m);k++;}
+      const Lh=id[0]==='l'||id==='foehn'?14:id==='titlis'?6:3,h=Math.atan2(c.fx,-c.fz)*180/Math.PI;const r=addParked(id,A,0,0,0,0,{x:c.x-c.fx*Lh,z:c.z-c.fz*Lh,h});if(r&&r.m)grpOf(A).add(r.m);k++;}
     return k;};
   for(const A of AIRPORTS){
     const rw=new THREE.Mesh(new THREE.PlaneGeometry(A.w,A.len).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:runwayTexture(A),roughness:0.9,polygonOffset:true,polygonOffsetFactor:-3-(A.id==='ZRH14'?1:A.id==='ZRH10'?2:0),polygonOffsetUnits:-3-(A.id==='ZRH14'?1:A.id==='ZRH10'?2:0)}));
