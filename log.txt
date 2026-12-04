@@ -1,0 +1,83 @@
+gva Fehler <urlopen error [Errno 101] Network is unreachable>
+gva Fehler <urlopen error [Errno 101] Network is unreachable>
+gva Fehler <urlopen error [Errno 101] Network is unreachable>
+gva Fehler <urlopen error [Errno 101] Network is unreachable>
+brn Fehler <urlopen error [Errno 101] Network is unreachable>
+brn Fehler <urlopen error [Errno 101] Network is unreachable>
+brn Fehler <urlopen error [Errno 101] Network is unreachable>
+brn Fehler <urlopen error [Errno 101] Network is unreachable>
+lug Fehler <urlopen error [Errno 101] Network is unreachable>
+lug Fehler <urlopen error [Errno 101] Network is unreachable>
+lug Fehler <urlopen error [Errno 101] Network is unreachable>
+lug Fehler <urlopen error [Errno 101] Network is unreachable>
+sio Fehler <urlopen error [Errno 101] Network is unreachable>
+sio Fehler <urlopen error [Errno 101] Network is unreachable>
+sio Fehler <urlopen error [Errno 101] Network is unreachable>
+sio Fehler <urlopen error [Errno 101] Network is unreachable>
+gre Fehler <urlopen error [Errno 101] Network is unreachable>
+gre Fehler <urlopen error [Errno 101] Network is unreachable>
+gre Fehler <urlopen error [Errno 101] Network is unreachable>
+gre Fehler <urlopen error [Errno 101] Network is unreachable>
+emm Fehler <urlopen error [Errno 101] Network is unreachable>
+emm Fehler <urlopen error [Errno 101] Network is unreachable>
+emm Fehler <urlopen error [Errno 101] Network is unreachable>
+emm Fehler <urlopen error [Errno 101] Network is unreachable>
+ach Fehler <urlopen error [Errno 101] Network is unreachable>
+ach Fehler <urlopen error [Errno 101] Network is unreachable>
+ach Fehler <urlopen error [Errno 101] Network is unreachable>
+ach Fehler <urlopen error [Errno 101] Network is unreachable>
+bsl Fehler <urlopen error [Errno 101] Network is unreachable>
+bsl Fehler <urlopen error [Errno 101] Network is unreachable>
+bsl Fehler <urlopen error [Errno 101] Network is unreachable>
+bsl Fehler <urlopen error [Errno 101] Network is unreachable>
+Error parsing command line: unrecognised option '-q'
+Traceback (most recent call last):
+  File "/home/runner/work/swiss-sky/swiss-sky/tools/pipeline/osm_houses.py", line 62, in <module>
+    subprocess.run(['osmium', 'tags-filter', '-O', '-q', src, 'a/building', '-o', b], check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['osmium', 'tags-filter', '-O', '-q', 'out/_osm/switzerland.osm.pbf', 'a/building', '-o', 'out/_osm/switzerland_b.osm.pbf']' returned non-zero exit status 2.
+bsl 2603 1268 IGN 100 % SWISSIMAGE 0 % 329 KB
+bsl 2603 1269 IGN 100 % SWISSIMAGE 0 % 422 KB
+bsl 2603 1270 IGN 100 % SWISSIMAGE 0 % 285 KB
+bsl 2603 1271 IGN 100 % SWISSIMAGE 0 % 347 KB
+bsl 2603 1272 IGN 100 % SWISSIMAGE 0 % 424 KB
+bsl 2603 1273 IGN 100 % SWISSIMAGE 0 % 412 KB
+bsl 2603 1274 IGN 100 % SWISSIMAGE 0 % 466 KB
+bsl 2604 1268 IGN 100 % SWISSIMAGE 0 % 302 KB
+bsl 2604 1269 IGN 100 % SWISSIMAGE 0 % 341 KB
+bsl 2604 1270 IGN 100 % SWISSIMAGE 0 % 317 KB
+bsl 2604 1271 IGN 100 % SWISSIMAGE 0 % 402 KB
+bsl 2604 1272 IGN 100 % SWISSIMAGE 0 % 520 KB
+bsl 2604 1273 IGN 100 % SWISSIMAGE 0 % 315 KB
+bsl 2604 1274 IGN 100 % SWISSIMAGE 0 % 315 KB
+bsl 2605 1268 IGN 100 % SWISSIMAGE 0 % 402 KB
+bsl 2605 1269 IGN 100 % SWISSIMAGE 0 % 508 KB
+bsl 2605 1270 IGN 100 % SWISSIMAGE 0 % 332 KB
+bsl 2605 1271 IGN 99 % SWISSIMAGE 0 % 302 KB
+bsl 2605 1272 IGN 100 % SWISSIMAGE 0 % 375 KB
+bsl 2605 1273 IGN 100 % SWISSIMAGE 0 % 270 KB
+bsl 2605 1274 IGN 99 % SWISSIMAGE 0 % 346 KB
+bsl 2606 1268 IGN 100 % SWISSIMAGE 0 % 444 KB
+bsl 2606 1269 IGN 100 % SWISSIMAGE 0 % 528 KB
+bsl 2606 1270 IGN 100 % SWISSIMAGE 0 % 358 KB
+bsl 2606 1271 IGN 100 % SWISSIMAGE 0 % 223 KB
+bsl 2606 1272 IGN 100 % SWISSIMAGE 0 % 339 KB
+bsl 2606 1273 IGN 99 % SWISSIMAGE 0 % 448 KB
+bsl 2606 1274 IGN 100 % SWISSIMAGE 0 % 438 KB
+bsl 2607 1268 IGN 100 % SWISSIMAGE 0 % 315 KB
+bsl 2607 1269 IGN 100 % SWISSIMAGE 0 % 304 KB
+bsl 2607 1270 IGN 100 % SWISSIMAGE 0 % 307 KB
+bsl 2607 1271 IGN 100 % SWISSIMAGE 0 % 439 KB
+bsl 2607 1272 IGN 100 % SWISSIMAGE 0 % 445 KB
+bsl 2607 1273 IGN 100 % SWISSIMAGE 0 % 534 KB
+bsl 2607 1274 IGN 100 % SWISSIMAGE 0 % 457 KB
+bsl 2608 1268 IGN 100 % SWISSIMAGE 100 % 643 KB
+bsl 2608 1269 IGN 100 % SWISSIMAGE 100 % 714 KB
+bsl 2608 1270 IGN 100 % SWISSIMAGE 0 % 503 KB
+bsl 2608 1271 IGN 100 % SWISSIMAGE 0 % 492 KB
+bsl 2608 1272 IGN 100 % SWISSIMAGE 0 % 333 KB
+bsl 2608 1273 IGN 100 % SWISSIMAGE 0 % 300 KB
+bsl 2608 1274 IGN 100 % SWISSIMAGE 0 % 371 KB
+gva 2495 1123 IGN 100 % SWISSIMAGE 0 % 528 KB
+gva 2496 1123 IGN 100 % SWISSIMAGE 0 % 433 KB
