@@ -1,0 +1,4 @@
+{"name":"c172","path":"/tmp/fg/FGMEMBERS_c172p/Models/c172p.ac","pxm":60,
+ "inc":"fuselage_1|Plane.010_1_1|fuselage_0|wing_1|vstab|rudder|hstab|elevator|Cone.001|Wheel|fairing|glas|leftdoor|rightdoor|Propeller$|aileron|flap",
+ "exc":"int|Fast",
+ "views":{"side":[600,240,20,120],"top":[600,720,20,360],"front":[720,240,360,120]}}

@@ -1,0 +1,3 @@
+[{"name":"alp_S","id":"alpina","view":"orthoS","pxm":60,"w":600,"h":240,"ox":20,"oy":120,"sil":1},
+ {"name":"alp_T","id":"alpina","view":"orthoT","pxm":60,"w":600,"h":720,"ox":20,"oy":360,"sil":1},
+ {"name":"alp_F","id":"alpina","view":"orthoF","pxm":60,"w":720,"h":240,"ox":360,"oy":120,"sil":1}]

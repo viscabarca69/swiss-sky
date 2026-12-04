@@ -1,0 +1,1 @@
+{"name":"b748","path":"/tmp/fg/747-8i/Models/747-8i.ac","all":"^(fuselage_1|nosecone|wing)$","wing":"^(wing|slat)$","zstep":1.0,"parts":"a^"}

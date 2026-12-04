@@ -1,0 +1,3 @@
+{"name":"pc12","path":"/tmp/fg/FGMEMBERS_PC-12/Models/pc12.ac","pxm":40,
+ "inc":"^(fuselage|vitres|vitrebaie|ailes|ailes2|ailes3|aileronG|aileronD|profondeur|direction|ajout|bol|roueA|roueG|roueD|axeA|axeG|axeD|echappe)$",
+ "views":{"side":[640,240,20,130],"top":[640,700,20,350],"front":[700,240,350,130]}}
