@@ -1,0 +1,3 @@
+[{"name":"sr_S","id":"saentis","view":"orthoS","pxm":60,"w":600,"h":240,"ox":20,"oy":120,"sil":1},
+ {"name":"sr_T","id":"saentis","view":"orthoT","pxm":60,"w":600,"h":760,"ox":20,"oy":380,"sil":1},
+ {"name":"sr_F","id":"saentis","view":"orthoF","pxm":60,"w":760,"h":240,"ox":380,"oy":120,"sil":1}]

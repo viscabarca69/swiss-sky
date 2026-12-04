@@ -1,0 +1,3 @@
+[{"name":"pc_S","id":"titlis","view":"orthoS","pxm":40,"w":640,"h":240,"ox":20,"oy":130,"sil":1},
+ {"name":"pc_T","id":"titlis","view":"orthoT","pxm":40,"w":640,"h":700,"ox":20,"oy":350,"sil":1},
+ {"name":"pc_F","id":"titlis","view":"orthoF","pxm":40,"w":700,"h":240,"ox":350,"oy":130,"sil":1}]

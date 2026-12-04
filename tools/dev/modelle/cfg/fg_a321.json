@@ -1,0 +1,2 @@
+{"name":"a321","path":"/tmp/fg/FGMEMBERS_A321/Models/a321.ac","pxm":11,"inc":".","exc":"Light|light|interior|cockpit|seat|cabin",
+ "views":{"side":[540,200,20,110],"top":[540,440,20,220],"front":[440,200,220,110]}}

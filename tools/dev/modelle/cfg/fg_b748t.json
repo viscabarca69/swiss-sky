@@ -1,0 +1,1 @@
+{"name":"b748t","path":"/tmp/fg/747-8i/Models/747-8i.ac","all":"^(fuselage_1|nosecone|wing|vstab|rudder_1|hstab_L|hstab_R|elevator_left|elevator_right)$","stab":"^(hstab_L|hstab_R|elevator_left|elevator_right)$","fin":"^(vstab|rudder_1)$","zstep":1.0,"ystep":1.0,"parts":"a^"}

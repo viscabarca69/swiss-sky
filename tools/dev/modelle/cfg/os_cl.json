@@ -1,0 +1,3 @@
+[{"name":"cl_S","id":"feuer","view":"orthoS","pxm":20,"w":460,"h":240,"ox":20,"oy":120,"sil":1},
+ {"name":"cl_T","id":"feuer","view":"orthoT","pxm":20,"w":460,"h":620,"ox":20,"oy":310,"sil":1},
+ {"name":"cl_F","id":"feuer","view":"orthoF","pxm":20,"w":620,"h":240,"ox":310,"oy":120,"sil":1}]

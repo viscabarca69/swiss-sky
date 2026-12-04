@@ -1,0 +1,2 @@
+{"name":"a330","path":"/tmp/fg/FGMEMBERS_A330-300-Prestes/Models/A330-300.ac","pxm":8,"inc":".","exc":"light|Light|interior|cockpit|seat|cabin|window|_in$",
+ "views":{"side":[560,200,20,110],"top":[560,520,20,260],"front":[520,200,260,110]}}
