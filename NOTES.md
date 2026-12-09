@@ -570,6 +570,18 @@ Morgen-Zusammenfassung an Luis gesendet. Offene Grenzen: Flugschule nur ZS; L-32
 - camera.js: Cockpit-Auge +0,14 m (Airliner) / +0,07 m (klein) über parts.eye, plus Sitz-Offset seat (Bild↑/Bild↓ ±3 cm, −15…+35 cm, localStorage ss_seat). Cockpit-Gruppe bleibt am alten Augenpunkt.
 - Bugfahrwerksschacht: open:false, Länge = eingefahrenes Bein.
 
+## Version 14.9 (09.12.2026) – Räder nach Herstellerangaben, Nacht-Wolke, Masten, Schriftzug
+Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahrwerk, Schriftzug über Fenstern), «sieht scheisse und unkomplett aus» (Einfahren), «etwa 2 fps», «Pushback führt durch Strassenlaternen», «Räder bei allen Flugzeugen 1:1, Originalbaupläne», Lackierungsüberholung nur auf die Liste (Analysebericht 4, Massnahme 11).
+- Räder: TIRES-Tabelle in aircraft.js (Airbus AC / Boeing ACAPS / Bridgestone-Reifentabelle): Durchmesser, Breite, Felgenverhältnis, Radabstand, Drehgestell; tireGeo/hubGeo mit Felgenverhältnis rr. Kleinflugzeuge: C172 6.00-6/5.00-5, SR22 15x6.00-6/5.00-5, PC-12 8.50-10/17.5x6.25-6, RJ100 39x13/24x7.7, LS8 5.00-5 + 200x50. CL-415 unverändert (Reifenmass 15.00-16 noch nicht sicher umgerechnet).
+- Bugrad-Abstand/Spur leicht korrigiert: L-321neo 16,90 m, L-320neo 12,64 m, L-340 25,60 m, L-350 (A350-1000) Spur 10,73 m, Radstand 32,48 m.
+- Fehler: Nachkorrektur «Räder auf Bodenhöhe» verschob ALLE Fahrwerke gemeinsam nach dem tiefsten Rad (Bugrad 40 cm zu lang) → Hauptfahrwerk A320-Familie schwebte. Jetzt je Fahrwerk einzeln.
+- Rumpfunterseite per Strahl (botY) statt Profilformel (lag bis 0,3 m zu hoch); Endlage A320-Hauptfahrwerk per Newton (Schwenkwinkel + Kolben), unteres Rad 4 cm unter der Haut; Schacht als gewölbtes Flächenstück mit Textur (wellTex), bei A320 immer offen.
+- Klappen: bellyDoor (gewölbt, innen grau), Beinklappe 7 cm mit grauer Innenseite + 2 Streben.
+- Nacht-Wolke = unbeleuchtete Gischt-Sprites (Winter + Rollen > 15 m/s). Jetzt: nur Nässe oder Schneefall, > 28 m/s, kleiner; Sprites nachts abgedunkelt (puffTick). Puffs nicht mehr in G.dyn (wuchs unbegrenzt), Aufräumen in cleanup().
+- Flutlichtmasten ZRH: mastBlocked() – kein Mast < 42 m von Rollweg/Rollgasse oder < 50 m von Standplatz.
+- Schriftzug «Heckfarbe» (nm.a): ganz über die Fensterreihe, etwas kleiner.
+- Leistung: Messung 14.6 vs 14.8 in SwiftShader gleich (ZRH ~780 Draw Calls/3,4 Mio. Dreiecke aussen, ~1460/6,9 Mio. Cockpit), keine Shader-Neuübersetzung pro Bild. Kaminrauch max. 220 Quellen in 1,6 km, Punktgrösse max. 260 px; Grafikanpassung +3 Stufen (Schatten 512, Pixelverhältnis 0,6, Sparmodus vormerken).
+
 ## Version 14.8 (09.12.2026) – Fahrwerk wie in echt
 - Hauptfahrwerk seitlich: Drehpunkt yP = min(ideal, yW(Mg.x)) im Flügel, Endlage xs = R·0.5 (gross 0.42) unter dem Bauch, amax = atan2(x−xs, yP−ySt), Längenausgleich tele (Kolben); Schacht/Klappen um xs. Messung: /home/claude/mt/meas2.py.
 - gearTick (main.js): G.wspin (Raddrehung, in der Luft auslaufend, beim Einfahren gebremst), G.brakeT (Bremsarbeit dv·v·0.1, Toast ab 300/500 °C, Glühen über st.brakeGlow → eigene Hub-Materialkopie), Klonk beim Einrasten (audio.clunk), Gischt/Pulverschnee (Puff mit life/op), tireMark() beim Aufsetzen (max. 60).

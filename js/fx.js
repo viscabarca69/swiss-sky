@@ -18,7 +18,7 @@ void main(){
   float a0=aK<0.5?${KIND[0].a.toFixed(2)}:aK<1.5?${KIND[1].a.toFixed(2)}:${KIND[2].a.toFixed(2)};
   vA=a0*smoothstep(0.0,0.08,age)*(1.0-age);vK=aK;vAge=age;
   vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;
-  gl_PointSize=clamp(mix(s0,s1,sqrt(age))*projectionMatrix[1][1]*uH*0.5/max(1.0,-mv.z),1.0,900.0);}`;
+  gl_PointSize=clamp(mix(s0,s1,sqrt(age))*projectionMatrix[1][1]*uH*0.5/max(1.0,-mv.z),1.0,aK>1.5?260.0:900.0);}`;
 const FS=`varying float vA;varying float vK;varying float vAge;
 void main(){vec2 c=gl_PointCoord-0.5;float d=length(c);if(d>0.5)discard;float a=vA*smoothstep(0.5,0.12,d);
   vec3 col=vK<0.5?mix(vec3(0.16,0.15,0.14),vec3(0.42,0.41,0.40),vAge):vK<1.5?mix(vec3(1.0,0.85,0.4),vec3(0.95,0.3,0.05),vAge):vec3(0.86,0.87,0.9);

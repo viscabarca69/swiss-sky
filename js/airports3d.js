@@ -29,6 +29,9 @@ import {AIRPORTS,fromLocal} from './worldgen.js';
 import {mulberry} from './noise.js';
 import {makeGlow} from './env.js';
 import {AIRLINER,PLANES} from './aircraft.js';
+import {taxiNet,nearestEdge} from './taxinet.js';
+// Masten stehen auf den Docks (hinter den Flugzeugnasen, Pushback geht weg davon) – nur nicht direkt auf einer Rollweg-/Rollgassenlinie
+const mastBlocked=(x,z)=>{const net=taxiNet('LSZH');if(!net)return false;return !!nearestEdge(net,x,z,12);};
 function canvasT(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}return t;}
 function facadeMat(rx,ry){
   const draw=(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5d7a92');g.addColorStop(0.5,'#2c4258');g.addColorStop(1,'#3b5368');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -249,8 +252,11 @@ export function buildAirports(scene,S,addParked,inReal){
       for(const [id,E,N,h,F] of ZRH_STANDS){const p=lv95ToXZ(E,N),occ=!LOWMEM||si%2===0;if(addParked&&occ)addParked(id,A,0,0,0,0,{x:p.x,z:p.z,h});
         if(F)jetBridges(grpOf(A),id,p,h,F);if(occ)groundCrew(grpOf(A),id,p,h,F,rq,si);si++;}
       // Vorfeld-Flutlicht an den Docks
-      for(const [e0,e1,n] of [[2683800,2684460,1257470],[2683930,2684470,1257150],[2684270,2684600,1256215],[2684270,2684570,1256525]])
-        for(let e=e0;e<=e1;e+=90){const p=lv95ToXZ(e,n),gy=S.heightAt(p.x,p.z);const ms=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.6,28,8),metal);ms.position.set(p.x,gy+14,p.z);ms.castShadow=true;scene.add(ms);
+      // auf den Docks (Mittellinie zwischen den Standreihen, Dock E und Dock A/B) statt auf dem Vorfeld hinter den Flugzeugen – dort lagen sie in den Pushback-Wegen
+      for(const [e0,e1,n] of [[2683860,2684400,1257322],[2684300,2684530,1256372]])
+        for(let e=e0;e<=e1;e+=90){const p=lv95ToXZ(e,n),gy=S.heightAt(p.x,p.z);
+          // keine Masten in Rollgassen und Pushback-Wegen (sonst schiebt der Schlepper das Flugzeug durch den Mast)
+          if(mastBlocked(p.x,p.z))continue;const ms=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.6,28,8),metal);ms.position.set(p.x,gy+14,p.z);ms.castShadow=true;scene.add(ms);
           for(const o of [-1.4,0,1.4])L({x:p.x+o,z:p.z},gy+28,[1,0.92,0.75],6);}
     }else if(A.id==='ZRH16'){
       const SX=s;const NOSE=740,FACE=792;

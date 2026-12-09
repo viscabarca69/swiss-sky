@@ -307,7 +307,7 @@ const ringMat=(fin)=>new THREE.MeshBasicMaterial({color:0xffffff,map:fin?RING_TE
 const ringHalo=(r,col)=>{const h=new THREE.Mesh(new THREE.TorusGeometry(r,3.0,8,48),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.1,blending:THREE.AdditiveBlending,depthWrite:false,fog:true,toneMapped:false}));h.name='halo';return h;};
 const crateGeo=new THREE.BoxGeometry(1.4,1.4,1.4),crateMat=new THREE.MeshStandardMaterial({color:0x9a6a36,roughness:0.85});
 const chuteGeo=new THREE.SphereGeometry(4,16,8,0,Math.PI*2,0,Math.PI/2),chuteMat=new THREE.MeshStandardMaterial({color:0xff6a1a,roughness:0.7,side:THREE.DoubleSide});
-function cleanup(){FX.clearCrash();try{logCommit();}catch(e){console.warn('Logbuch',e);}{const b=$('tdb');if(b)b.className='';}if(G&&G.cshadow){try{G.cshadow.userData.rt.dispose();}catch(e){}}atc.stop();PARKED.forEach(p=>{if(p.gate||!p.m.visible){p.gate=false;parkVis(p,true);}});wx.set({dir:240},0);audio.setRain&&audio.setRain(0);if(!G)return;for(const o of G.dyn){scene.remove(o);}if(G.rfx)G.rfx.forEach(f=>scene.remove(f.m));G=null;}
+function cleanup(){FX.clearCrash();if(G&&G.puffs){for(const q of G.puffs){scene.remove(q.m);q.m.material.dispose();}G.puffs=[];}try{logCommit();}catch(e){console.warn('Logbuch',e);}{const b=$('tdb');if(b)b.className='';}if(G&&G.cshadow){try{G.cshadow.userData.rt.dispose();}catch(e){}}atc.stop();PARKED.forEach(p=>{if(p.gate||!p.m.visible){p.gate=false;parkVis(p,true);}});wx.set({dir:240},0);audio.setRain&&audio.setRain(0);if(!G)return;for(const o of G.dyn){scene.remove(o);}if(G.rfx)G.rfx.forEach(f=>scene.remove(f.m));G=null;}
 // echter Rollhalt (OSM): auf dem Rollweg kurz vor der Haltelinie, Nase zur Piste
 function holdStart(A,s,P){const net=taxiNet(A.icao),h=net&&holdFor(net,A,s);if(!h||!net.adj[h.n].length)return null;let best=null;
   for(const k of net.adj[h.n]){const e=net.edges[k],m=e.a===h.n?e.b:e.a,d=Math.abs(toLocal(A,net.X[m],net.Z[m]).across);if(!best||d>best.d)best={m,d,len:e.len};}
@@ -486,13 +486,14 @@ function gearTick(F,dt,Vg){const P=F.P,ret=!P.fixedGear&&!P.heli;
   if(ret&&G.gpPrev!=null&&((gp>=0.999&&G.gpPrev<0.999)||(gp<=0.001&&G.gpPrev>0.001)))audio.clunk&&audio.clunk(gp>0.5?1:0.7);
   G.gpPrev=gp;
   // Gischt auf nasser Piste, Pulverschnee im Winter hinter den Hauptfahrwerken
-  const wet=['rain','storm'].includes(env.weather)||(G.live&&G.liveWet),snow=G.season==='winter';
-  if(F.onGround&&Vg>15&&(wet||snow)&&dt>0&&!F.water){G.sprT=(G.sprT||0)+dt;const iv=0.07;
+  // Pisten und Rollwege sind im Winter geräumt: Schnee wirbelt nur bei Schneefall auf, Gischt nur auf nasser Piste – und erst bei Startlauf-/Landetempo
+  const wet=['rain','storm'].includes(env.weather)||(G.live&&G.liveWet),snow=G.season==='winter'&&env.weather==='snow';
+  if(F.onGround&&Vg>28&&(wet||snow)&&dt>0&&!F.water){G.sprT=(G.sprT||0)+dt;const iv=0.09;
     while(G.sprT>iv){G.sprT-=iv;const ws=G.model.userData.parts.wheels||[];if(ws.length&&(G.puffs||[]).length<140){const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(F.q);
       const pos=ws.map(w=>w.getWorldPosition(new THREE.Vector3()));pos.sort((a,b)=>a.y-b.y);const main=pos.filter(q=>q.clone().sub(F.pos).dot(fwd)>-60&&q.clone().sub(F.pos).dot(fwd)<5);
       for(const q of main.slice(0,4)){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.55,color:snow&&!wet?0xffffff:0xdfe5ea,fog:true}));
-        m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.6,0.1,(Math.random()-0.5)*0.6));const sz=clamp(P.wingTip*0.06,0.6,2.2)*(0.6+Vg/60);m.scale.setScalar(sz);scene.add(m);G.dyn.push(m);
-        (G.puffs=G.puffs||[]).push({m,t:0,life:1.1,op:0.5,v:fwd.clone().multiplyScalar(-Vg*0.18).add(new THREE.Vector3((Math.random()-0.5)*2,1.2+Math.random()*1.5,(Math.random()-0.5)*2)),s0:sz});}}}}
+        m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.6,0.1,(Math.random()-0.5)*0.6));const sz=clamp(P.wingTip*0.05,0.5,1.8)*(0.5+Vg/80);m.scale.setScalar(sz);scene.add(m);
+        (G.puffs=G.puffs||[]).push({m,t:0,life:0.9,op:0.35,v:fwd.clone().multiplyScalar(-Vg*0.18).add(new THREE.Vector3((Math.random()-0.5)*2,1.2+Math.random()*1.5,(Math.random()-0.5)*2)),s0:sz});}}}}
   return {spin:G.wspin,glow:clamp((G.brakeT-350)/400,0,1),move};}
 // Gummispuren beim Aufsetzen: dunkle Streifen hinter den Hauptfahrwerken (bleiben für den Flug, höchstens 60)
 function tireMark(q,dir,len){const g=new THREE.PlaneGeometry(0.38,len).rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x0b0b0c,transparent:true,opacity:0.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
@@ -515,9 +516,10 @@ function touchFx(F,ev){const P=F.P,sink=ev.sink,lim=P.ldgSink||2.5;
   const use=(mains.length?mains:main).slice(0,6),n=clamp(Math.round(2+F.vel.length()/25),2,6),sz=clamp(P.wingTip*0.14,1.2,6);
   {const d=F.vel.clone().setY(0);if(d.lengthSq()>1){d.normalize();const ln=clamp(6+sink*5+F.vel.length()*0.12,6,28);for(const q of use)tireMark(q,d,ln);}}
   for(const q of use)for(let i=0;i<n;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.75,color:0xf0f0ee,fog:true}));
-    m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.8,0.2+Math.random()*0.4,(Math.random()-0.5)*0.8));m.scale.setScalar(sz*(0.6+Math.random()*0.5));scene.add(m);G.dyn.push(m);
+    m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.8,0.2+Math.random()*0.4,(Math.random()-0.5)*0.8));m.scale.setScalar(sz*(0.6+Math.random()*0.5));scene.add(m);
     (G.puffs=G.puffs||[]).push({m,t:-i*0.05,v:F.vel.clone().multiplyScalar(0.18+Math.random()*0.12).add(new THREE.Vector3(0,0.6+Math.random(),0)),s0:m.scale.x});}}
 function puffTick(dt){if(!G.puffs||!G.puffs.length)return;for(let i=G.puffs.length-1;i>=0;i--){const p=G.puffs[i];p.t+=dt;if(p.t<0){p.m.visible=false;continue;}p.m.visible=true;
+  {const L=1-0.88*env.night;if(p.L!==L){p.L=L;if(p.c0==null)p.c0=p.m.material.color.getHex();p.m.material.color.setHex(p.c0).multiplyScalar(L);}}
   p.m.position.addScaledVector(p.v,dt);p.v.multiplyScalar(Math.exp(-dt*1.6));const k=p.t/(p.life||2.2);p.m.scale.setScalar(p.s0*(1+p.t*2.6));p.m.material.opacity=Math.max(0,(p.op||0.75)*(1-k));
   if(k>=1){scene.remove(p.m);p.m.material.dispose();G.puffs.splice(i,1);}}}
 function applyShake(dt){const F=G.F;let a=G.shake||0;if(a>0.005){G.shake=a*Math.exp(-dt*5);}else G.shake=0;
@@ -1469,13 +1471,18 @@ function perfTick(raw){if(window.__noPerf)return;// Bild-Tests: volle Grafik
   const fps=perf.n/perf.acc;perf.acc=0;perf.n=0;
   if(fps>=32)return;
   const X=world&&world.extras;let did=false,want=fps<12?3:fps<22?2:1,done=0;
-  while(done<want&&perf.lvl<8){did=false;perf.lvl++;
+  while(done<want&&perf.lvl<10){did=false;perf.lvl++;
     if(perf.lvl===1&&X&&X.disableReflect&&X.reflector&&X.reflector.visible){X.disableReflect();did=true;}
     else if(perf.lvl===2&&composer){composer=null;did=true;}
     else if(perf.lvl>=3&&perf.lvl<=5&&renderer.getPixelRatio()>1){renderer.setPixelRatio(Math.max(1,renderer.getPixelRatio()-0.25));resize();did=true;}
     // Schatten nicht abschalten (alle Shader neu übersetzen = Sekunden-Hänger), sondern Schattenkarte verkleinern
     else if(perf.lvl===6&&renderer.shadowMap.enabled&&env&&env.sun&&env.sun.shadow.mapSize.x>1024){const sh=env.sun.shadow,n=sh.mapSize.x/2;sh.mapSize.set(n,n);if(sh.map){sh.map.dispose();sh.map=null;}did=true;}
     else if(perf.lvl===7&&renderer.getPixelRatio()>0.75&&fps<20){renderer.setPixelRatio(0.75);resize();did=true;}
+    // sehr schwache Geräte: Schattenkarte klein, Auflösung weiter runter
+    else if(perf.lvl===8&&renderer.shadowMap.enabled&&env&&env.sun&&env.sun.shadow.mapSize.x>512){const sh=env.sun.shadow;sh.mapSize.set(512,512);if(sh.map){sh.map.dispose();sh.map=null;}did=true;}
+    else if(perf.lvl===9&&renderer.getPixelRatio()>0.6&&fps<14){renderer.setPixelRatio(0.6);resize();did=true;}
+    // immer noch unter 10 Bildern pro Sekunde: Sparmodus (halbe Texturen, weniger abgestellte Flugzeuge) für den nächsten Start vormerken
+    else if(perf.lvl===10&&fps<10&&!LOWMEM){try{localStorage.setItem('swissSky-lite','1');}catch(e){}toast('Sehr wenige Bilder pro Sekunde – beim nächsten Start läuft der Sparmodus (Einstellungen → Sparmodus). Seite neu laden, um ihn sofort zu nutzen.',7000);did=true;}
     if(did)done++;}
   if(done){perf.hold=1.5;if(!perf.told&&state!=='menu'){perf.told=true;toast('Grafik automatisch angepasst, damit es flüssig läuft',3500);}}
 }
@@ -1544,7 +1551,7 @@ function loop(now){
   world.waterTex.offset.x=T*0.006;world.waterTex.offset.y=T*0.004;
   nightU.value=env.night;litU.value=litFrac(G&&G.hour!=null?G.hour:20);
   FX.update(now/1000,dt,G&&G.F?WF.wind:null,renderer.domElement.height);
-  if((fxChimT-=dt)<0){fxChimT=2.5;FX.chimneys(world&&world.season==='winter'&&world.osmHouses?world.osmHouses.chimneys(cam.position,LOWMEM?200:600):[]);}
+  if((fxChimT-=dt)<0){fxChimT=2.5;FX.chimneys(world&&world.season==='winter'&&world.osmHouses?world.osmHouses.chimneys(cam.position,LOWMEM?80:220,1600):[]);}
   setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T);}
   if(window.__camHold){const h=window.__camHold;cam.position.set(h[0],h[1],h[2]);cam.up.set(0,1,0);cam.lookAt(h[3],h[4],h[5]);cam.fov=h[6]||50;cam.near=1;cam.updateProjectionMatrix();}
   if(window.__dbgCam){const d=window.__dbgCam;cam.position.set(d[0],d[1],d[2]);cam.up.set(0,1,0);cam.lookAt(d[3],d[4],d[5]);cam.fov=d[6]||50;cam.near=0.5;cam.updateProjectionMatrix();}// Testkamera (nur für Bild-Tests)
