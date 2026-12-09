@@ -560,3 +560,8 @@ Morgen-Zusammenfassung an Luis gesendet. Offene Grenzen: Flugschule nur ZS; L-32
 - Flughäfen: Stromleitungen (osmlines drawPower, noPower 350 m um Flugplätze/Pisten) aufgetrennt; parkierte Flugzeuge am eigenen Startpunkt ausgeblendet; Park-Vorlagen ohne Klarlack, Drehkörper gröber (lowLathe, nur unveränderte Lathe) → −12 % Dreiecke in Zürich.
 - G.ltT stand in einem Kommentar (Blitz sofort) – behoben. window.__prof/__PF für Zeitmessung je Bereich.
 - Offen: A330neo-Triebwerkshöhe; Anflug Alpnach/Samedan/Meiringen bleibt bei Jets zu hoch (Täler zu schmal für Kreise); Kleinflugzeuge Antennen/Lichter nur geprüft.
+
+## Version 14.7.1 (09.12.2026) – Lackierungs-Schnellwahl, Fahrwerk sichtbarer
+- menus.js: #fLivQ Schnellwahl Fensterband/Heckfarbe im Freiflug (Rest im Aufklappfeld).
+- Fahrwerk: M.gearPaint 0x9aa1a9 (vorher fast weiss), ra Haupt wr·0.3/0.27, Bug wr·0.3; parts.mwells (dunkle Schächte, A320 immer offen bei ausgefahrenem Fahrwerk, Grossraum nur beim Ein-/Ausfahren, Bug immer).
+- Richtung geprüft (Werte /home/claude/mt/ggx.py im Spiel): alle Hauptfahrwerke schwenken nach innen (A320 Rad 4,2 → 2,0 m von der Mitte, A350 6,1 → 3,5 m, RJ100 2,7 → 1,0 m, PC-12 2,2 → 1,3 m). Achtung: dir:-(sg) ist richtig – +sg wäre nach aussen.

@@ -145,6 +145,10 @@ function renderFree(){const {$,AP,fmtH,liveWeather,persist,save}=ctx;
   $('fPlanes').innerHTML=Object.values(PLANES).map(p=>`<div class="pc ${f.plane===p.id?'sel':''}" data-id="${p.id}">${thumbImg(p.id)}<b>${p.name}</b><span>${p.type}</span><small>${p.desc}</small></div>`).join('');
   $('fPlanes').querySelectorAll('.pc').forEach(el=>el.onclick=()=>{f.plane=el.dataset.id;persist();renderFree();});
   if(PLANES[f.plane]&&!PLANES[f.plane].heli){$('fLiv').innerHTML=livHTML(f.plane);livBind($('fLiv'),f.plane,renderFree);}else $('fLiv').innerHTML='<p class="hint">Dieses Luftfahrzeug hat eine feste Lackierung.</p>';
+  // Schnellwahl direkt sichtbar: die beiden Hauptlackierungen (Rest im Aufklappfeld)
+  {const q=$('fLivQ');if(q){if(PLANES[f.plane]&&!PLANES[f.plane].heli){const L=livSpec(f.plane,ctx.career.C.liv[f.plane]);
+    q.innerHTML=[['band','Fensterband'],['flow','Heckfarbe']].map(([k,n])=>`<button class="chip ${L.tpl===k?'sel':''}" data-k="tpl" data-v="${k}">${n}</button>`).join('')+(['band','flow'].includes(L.tpl)?'':`<button class="chip sel" disabled>${(LIV_TPL.find(t=>t[0]===L.tpl)||[0,L.tpl])[1]}</button>`);
+    livBind(q,f.plane,renderFree);}else q.innerHTML='<p class="hint">Feste Lackierung</p>';}}
   const cur=AP[f.ap];
   $('fAP').innerHTML=ICAOS.map(I=>`<button class="chip ${cur.icao===I.icao?'sel':''}" data-i="${I.icao}">${I.name}<small>${I.icao} · ${Math.max(...I.rwys.map(r=>r.len))} m</small></button>`).join('');
   $('fAP').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{f.ap=ICAOS.find(I=>I.icao===el.dataset.i).rwys[0].id;f.rev=false;persist();renderFree();});

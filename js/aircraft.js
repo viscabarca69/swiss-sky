@@ -462,7 +462,8 @@ function gearMats(){if(M.chrome)return;
   M.tire=new THREE.MeshStandardMaterial({map:TIRET,roughness:0.88,metalness:0,side:THREE.DoubleSide});
   M.hub=new THREE.MeshStandardMaterial({map:HUBT,roughness:0.38,metalness:0.65,side:THREE.DoubleSide});
   M.chrome=new THREE.MeshStandardMaterial({color:0xeef1f4,roughness:0.1,metalness:1,envMapIntensity:1.6});
-  M.gearPaint=new THREE.MeshStandardMaterial({color:0xd3d6da,roughness:0.45,metalness:0.35});
+  M.gearPaint=new THREE.MeshStandardMaterial({color:0x9aa1a9,roughness:0.42,metalness:0.55});
+  M.wellDark=new THREE.MeshStandardMaterial({color:0x2a2d31,roughness:0.85,metalness:0.2,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   M.gearDark=new THREE.MeshStandardMaterial({color:0x6b7076,roughness:0.5,metalness:0.6});
   M.well=new THREE.MeshStandardMaterial({color:0xc8ccd0,roughness:0.6,metalness:0.2,side:THREE.DoubleSide});}
 function tireGeo(r,w){const k=r.toFixed(3)+'_'+w.toFixed(3);if(TIREG[k])return TIREG[k];const ri=r*0.64,h=w/2;
@@ -1009,24 +1010,27 @@ function buildAirliner(C,body,parts,root,P){
   parts.mdoors=[];
   for(const Mg of C.main){const wr=R*0.24,ww=wr*(R>2.5?0.78:0.66),len=P.gearH+gearTop-wr,fwd=!!Mg.center||Mg.x<R*0.8,big=R>2.5;
     for(const sg of (Mg.center?[0]:[1,-1])){const g=new THREE.Group();g.position.set(sg*Mg.x,gearTop,Mg.z);body.add(g);
-      const tw=big?wr*1.02:wr*0.74,ra=wr*(big?0.24:0.22);
+      const tw=big?wr*1.02:wr*0.74,ra=wr*(big?0.3:0.27);
       const lg=gearLeg(g,{len,ra,wr,ww,ax:Mg.ax,tw,sp:wr*(Mg.ax===3?2.45:2.85),tl:-1,cyl:0.55,brace:fwd?[0,0.15,len*0.5]:[-sg*Math.min(len*0.55,Mg.x*0.8),0.2,0]},parts);
       // Beinklappe aussen am Bein (Airbus), beim Einfahren schliesst sie den Schacht unten
       if(sg&&!fwd){const dh=len*0.6,dw=Math.min(wr*2.9,(Mg.ax>1?wr*2.85*(Mg.ax-1)+wr*1.6:wr*2.6)),d=new THREE.Mesh(new THREE.BoxGeometry(0.05,dh,dw),M.white);d.position.set(sg*(ra*2.4),-dh/2-ra*0.2,0);d.castShadow=true;g.add(d);}
-      parts.gear.push({g,axis:fwd?'x':'z',dir:fwd?1:-(sg||1),lo:lg.lo,bg:lg.bg,amax:Math.PI/2*(fwd?1.0:1.0)});
+      parts.gear.push({g,axis:fwd?'x':'z',dir:fwd?1:-(sg||1),lo:lg.lo,bg:lg.bg,amax:Math.PI/2});// +: Bein schwenkt nach innen zum Rumpf
       // Schachtklappen am Bauch
       const zL=Mg.ax>1?wr*2.85*(Mg.ax-1)+wr*2.4:wr*2.6;
       if(fwd){const half=tw+ww/2+0.12;for(const sd of [1,-1]){const x0=sg*Mg.x+sd*half,hg=new THREE.Group();hg.position.set(x0,botY(Mg.z-len*0.5,x0)+0.02,Mg.z-len*0.5);body.add(hg);
           const pl=new THREE.Mesh(new THREE.BoxGeometry(half,0.04,len+zL*0.6),M.white);pl.position.set(-sd*half/2,0,0);hg.add(pl);hg.visible=false;parts.mdoors.push({g:hg,ax:'z',a:sd*1.5});}}
       else{const xr=Mg.x-len,w0=tw+ww/2+0.15,xi=Math.max(0.15,xr-w0),xo=xr+w0,hg=new THREE.Group();hg.position.set(sg*xi,botY(Mg.z,(xi+xo)/2)+0.03,Mg.z);body.add(hg);
-        const pl=new THREE.Mesh(new THREE.BoxGeometry(xo-xi,0.04,zL),M.white);pl.position.set(sg*(xo-xi)/2,0,0);hg.add(pl);hg.visible=false;parts.mdoors.push({g:hg,ax:'z',a:-sg*1.45});}}}
+        const pl=new THREE.Mesh(new THREE.BoxGeometry(xo-xi,0.04,zL),M.white);pl.position.set(sg*(xo-xi)/2,0,0);hg.add(pl);hg.visible=false;parts.mdoors.push({g:hg,ax:'z',a:-sg*1.45});
+        // dunkler Fahrwerksschacht im Bauch (A320: Radschacht ohne Klappe, immer offen bei ausgefahrenem Fahrwerk)
+        const wl=new THREE.Mesh(new THREE.PlaneGeometry(xo-xi,zL*0.96).rotateX(Math.PI/2),M.wellDark);wl.position.set(sg*(xi+xo)/2,botY(Mg.z,(xi+xo)/2)-0.025,Mg.z);wl.visible=false;body.add(wl);(parts.mwells||(parts.mwells=[])).push({m:wl,open:!big});}}}
   // Bugfahrwerk: zwei Räder, lenkbar, klappt nach vorn; vordere Klappen nur beim Ein-/Ausfahren offen, hintere Klappen hängen am Bein
-  {const wr=R*0.17,len=P.gearH+gearTop+0.2-wr,ww=wr*0.72,ra=wr*0.24;const g=new THREE.Group();g.position.set(0,gearTop-0.2,C.ng);body.add(g);
+  {const wr=R*0.17,len=P.gearH+gearTop+0.2-wr,ww=wr*0.72,ra=wr*0.3;const g=new THREE.Group();g.position.set(0,gearTop-0.2,C.ng);body.add(g);
     const lg=gearLeg(g,{len,ra,wr,ww,ax:1,tw:wr*0.62,tl:1,cyl:0.5,steer:1,brace:[0,0.1,-len*0.55]},parts);
     parts.gear.push({g,axis:'x',dir:1,lo:lg.lo,steer:lg.st});
     for(const sd of [1,-1]){const d=new THREE.Mesh(new THREE.BoxGeometry(0.035,len*0.36,wr*1.9),M.white);d.position.set(sd*wr*1.05,-len*0.2,wr*0.6);d.castShadow=true;g.add(d);}
     parts.ndoors=[];for(const sd of [1,-1]){const hg=new THREE.Group();hg.position.set(sd*wr*1.25,botY(C.ng-wr*1.6,wr*1.25)+0.02,C.ng-wr*1.6);body.add(hg);
       const pl=new THREE.Mesh(new THREE.BoxGeometry(wr*1.2,0.03,wr*3.2),M.white);pl.position.set(-sd*wr*0.6,0,0);hg.add(pl);hg.visible=false;parts.ndoors.push({g:hg,sd});}
+    {const wl=new THREE.Mesh(new THREE.PlaneGeometry(wr*2.4,wr*3.4).rotateX(Math.PI/2),M.wellDark);wl.position.set(0,botY(C.ng-wr*1.4,0)-0.02,C.ng-wr*1.4);wl.visible=false;body.add(wl);(parts.mwells||(parts.mwells=[])).push({m:wl,open:true});}
     const lt=new THREE.Mesh(new THREE.CylinderGeometry(wr*0.22,wr*0.18,wr*0.3,10).rotateX(Math.PI/2),M.metal);lt.position.set(0,-len*0.55,-wr*0.5);g.add(lt);}
   {const ws=[];for(const s of [0.84,0.92,0.99]){const x=W.x0+s*W.span;for(const sg of [1,-1])ws.push([sg*x,yW(x),zLE(x)+cW(x)]);}
    const sx=ST,sy2=sx.y+sx.span*Math.tan(sx.dih*Math.PI/180);for(const sg of [1,-1])ws.push([sg*(sx.x0+sx.span*0.97),sy2,sx.z+sx.sweep+sx.tip]);wicks(body,ws);}
@@ -1580,6 +1584,7 @@ export function animateModel(root,st,t,dt){
     if(g.lift!=null){g.g.position.y+=(1-gE)*g.lift;if(g.liftX){if(g.xL==null)g.xL=g.g.position.x;g.g.position.x=g.xL+(1-gE)*g.liftX;}}
     const a=(1-(g.lift!=null?gE:gp))*(g.amax||Math.PI/2);if(g.axis==='x')g.g.rotation.x=a*g.dir;else g.g.rotation.z=a*g.dir;}
   for(const d of p.mdoors||[]){d.g.visible=dO>0.01;d.g.rotation.z=d.a*dO;}
+  for(const w of p.mwells||[])w.m.visible=gp>0.02&&(w.open||dO>0.01);
   const rpm=st.rpm||0;
   if(p.rotor){const r=st.rpm||0;p.rotor.g.rotation.y+=(r*38)*dt;const fast=r>0.45;p.rotor.bl.visible=!fast||Math.random()<0.15;p.rotor.disc.visible=fast;}
   for(const pr of p.props){pr.g.rotation.z+=(rpm*95+2)*dt*(rpm>0.01?1:0);const fast=rpm>0.18;pr.bl.visible=!fast;pr.disc.visible=fast;}
