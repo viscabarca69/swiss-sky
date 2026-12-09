@@ -18,6 +18,10 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
     cam.position.copy(p);cam.quaternion.copy(F.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(clamp(G.look.y*-1,-1.2,1.2)*0.8-(AIRLINER[P.id]?0.13:0.06),G.look.x,0,'YXZ')));
     cam.near=0.12;cam.fov=68;cam.updateProjectionMatrix();applyShake(dt);return;}
   cam.near=1;
+  // Fahrwerkskamera (wie Airbus TACS): fest am Rumpfbauch, Blick nach vorn unten aufs Bugrad
+  if(G.cam===4&&G.model.userData.parts.gcam&&!F.crashed){const gc=G.model.userData.parts.gcam,body=G.model.children[0];
+    const p=gc.p.clone().add(body.position).applyQuaternion(F.q).add(F.pos),t=gc.t.clone().add(body.position).applyQuaternion(F.q).add(F.pos);
+    cam.position.copy(p);cam.up.set(0,1,0).applyQuaternion(F.q);cam.lookAt(t);cam.fov=72;cam.near=0.2;cam.updateProjectionMatrix();applyShake(dt);return;}
   if(G.cam===2){
     const v=F.vel.length();
     if(!G.flyby||G.flyby.distanceTo(F.pos)>Math.max(700,v*9)||G.camSnap){

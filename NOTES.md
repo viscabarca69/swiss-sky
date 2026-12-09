@@ -569,3 +569,9 @@ Morgen-Zusammenfassung an Luis gesendet. Offene Grenzen: Flugschule nur ZS; L-32
 ## Version 14.7.2 (09.12.2026) – Sitzhöhe, Bugschacht
 - camera.js: Cockpit-Auge +0,14 m (Airliner) / +0,07 m (klein) über parts.eye, plus Sitz-Offset seat (Bild↑/Bild↓ ±3 cm, −15…+35 cm, localStorage ss_seat). Cockpit-Gruppe bleibt am alten Augenpunkt.
 - Bugfahrwerksschacht: open:false, Länge = eingefahrenes Bein.
+
+## Version 14.8 (09.12.2026) – Fahrwerk wie in echt
+- Hauptfahrwerk seitlich: Drehpunkt yP = min(ideal, yW(Mg.x)) im Flügel, Endlage xs = R·0.5 (gross 0.42) unter dem Bauch, amax = atan2(x−xs, yP−ySt), Längenausgleich tele (Kolben); Schacht/Klappen um xs. Messung: /home/claude/mt/meas2.py.
+- gearTick (main.js): G.wspin (Raddrehung, in der Luft auslaufend, beim Einfahren gebremst), G.brakeT (Bremsarbeit dv·v·0.1, Toast ab 300/500 °C, Glühen über st.brakeGlow → eigene Hub-Materialkopie), Klonk beim Einrasten (audio.clunk), Gischt/Pulverschnee (Puff mit life/op), tireMark() beim Aufsetzen (max. 60).
+- animateModel: Federbein ausgefedert in der Luft (g.ext·g.oleo), Rollscheinwerfer parts.taxi (st.taxiLight). Audio: A.hyd (Hydraulik, gearMove), A.rum (Rumpeln, gearDrag·v²).
+- Cockpit: gLights neben dem Fahrwerkshebel. Kamera 4 = Fahrwerkskamera (parts.gcam, nur Airliner).

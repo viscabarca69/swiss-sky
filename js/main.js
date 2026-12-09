@@ -273,7 +273,7 @@ function keyAction(code){
       if(F.P.fixedGear)toast('Festes Fahrwerk – immer ausgefahren');else if(F.onGround)toast('Am Boden bleibt das Fahrwerk unten');else{F.gear=!F.gear;audio.gear();toast(F.gear?'Fahrwerk wird ausgefahren':'Fahrwerk wird eingefahren');}break;
     case'KeyF':if(F.flaps<3){F.flaps++;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
     case'KeyV':if(F.flaps>0){F.flaps--;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
-    case'KeyC':G.cam=(G.cam+1)%4;G.camSnap=true;G.look.set(0,0);toast(['Verfolgerkamera','Cockpit','Vorbeiflug-Kamera','Weitwinkel-Kamera'][G.cam]);break;
+    case'KeyC':G.cam=(G.cam+1)%5;if(G.cam===4&&!G.model.userData.parts.gcam)G.cam=0;G.camSnap=true;G.look.set(0,0);toast(['Verfolgerkamera','Cockpit','Vorbeiflug-Kamera','Weitwinkel-Kamera','Fahrwerkskamera (Bauch, Blick aufs Bugrad)'][G.cam]);break;
     case'KeyM':toggleMap();break;
     case'KeyP':case'Escape':case'Tab':togglePause();break;
     case'Space':dropCrate();break;
@@ -469,6 +469,35 @@ function vaporTick(dt){const V=G.vap;if(!V||dt<=0)return;const F=G.F,body=G.mode
       const a=i<h.length?q.k*0.32*Math.pow(1-i/VAP_N,1.5)*Math.min(1,i/2):0;al[i*2]=al[i*2+1]=a;if(a>0.01)any=true;}
     m.visible=any;if(any){m.geometry.attributes.position.needsUpdate=true;m.geometry.attributes.al.needsUpdate=true;}}}
 
+// ---------- Fahrwerk: Raddrehung, Bremstemperatur, Hydraulik/Einrasten, Gischt und Schnee ----------
+// Räder drehen am Boden mit der Rollgeschwindigkeit, laufen in der Luft langsam aus und werden beim Einfahren abgebremst (wie bei Airbus).
+// Bremstemperatur steigt mit der Bremsarbeit (Geschwindigkeitsabbau × Geschwindigkeit), kühlt langsam (am Boden) bzw. schneller (Fahrwerk draussen im Flug).
+function gearTick(F,dt,Vg){const P=F.P,ret=!P.fixedGear&&!P.heli;
+  if(F.onGround)G.wspin=Vg;else G.wspin=(G.wspin||0)*Math.exp(-dt*(F.gearPos<0.97?2.5:0.12));
+  const amb=G.season==='winter'?0:15;if(G.brakeT==null)G.brakeT=amb;
+  if(F.onGround&&dt>0&&G.vgPrev!=null){const dv=G.vgPrev-Vg;if(dv>0&&(F.brake||F.abAct))G.brakeT+=dv*Vg*(F.reversing?0.05:0.1)*(P.cls==='small'?0.6:1);}
+  G.vgPrev=F.onGround?Vg:null;
+  G.brakeT-=(G.brakeT-amb)*dt*(F.onGround?0.004:F.gearPos>0.5?0.02:0.008);
+  if(G.brakeT>300&&!G.bkWarn){G.bkWarn=1;toast(`Bremsen heiss (${Math.round(G.brakeT)} °C) – vor dem nächsten Start abkühlen lassen`,3500);}
+  if(G.brakeT>500&&G.bkWarn<2){G.bkWarn=2;toast(`BREMSEN SEHR HEISS (${Math.round(G.brakeT)} °C)`,3500);audio.alarm&&audio.alarm();}
+  if(G.brakeT<250)G.bkWarn=0;
+  // Ein-/Ausfahren hörbar, Einrasten mit «Klonk»
+  const gp=F.gearPos,move=ret&&G.gpPrev!=null&&Math.abs(gp-G.gpPrev)>1e-4?1:0;
+  if(ret&&G.gpPrev!=null&&((gp>=0.999&&G.gpPrev<0.999)||(gp<=0.001&&G.gpPrev>0.001)))audio.clunk&&audio.clunk(gp>0.5?1:0.7);
+  G.gpPrev=gp;
+  // Gischt auf nasser Piste, Pulverschnee im Winter hinter den Hauptfahrwerken
+  const wet=['rain','storm'].includes(env.weather)||(G.live&&G.liveWet),snow=G.season==='winter';
+  if(F.onGround&&Vg>15&&(wet||snow)&&dt>0&&!F.water){G.sprT=(G.sprT||0)+dt;const iv=0.07;
+    while(G.sprT>iv){G.sprT-=iv;const ws=G.model.userData.parts.wheels||[];if(ws.length&&(G.puffs||[]).length<140){const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(F.q);
+      const pos=ws.map(w=>w.getWorldPosition(new THREE.Vector3()));pos.sort((a,b)=>a.y-b.y);const main=pos.filter(q=>q.clone().sub(F.pos).dot(fwd)>-60&&q.clone().sub(F.pos).dot(fwd)<5);
+      for(const q of main.slice(0,4)){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.55,color:snow&&!wet?0xffffff:0xdfe5ea,fog:true}));
+        m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.6,0.1,(Math.random()-0.5)*0.6));const sz=clamp(P.wingTip*0.06,0.6,2.2)*(0.6+Vg/60);m.scale.setScalar(sz);scene.add(m);G.dyn.push(m);
+        (G.puffs=G.puffs||[]).push({m,t:0,life:1.1,op:0.5,v:fwd.clone().multiplyScalar(-Vg*0.18).add(new THREE.Vector3((Math.random()-0.5)*2,1.2+Math.random()*1.5,(Math.random()-0.5)*2)),s0:sz});}}}}
+  return {spin:G.wspin,glow:clamp((G.brakeT-350)/400,0,1),move};}
+// Gummispuren beim Aufsetzen: dunkle Streifen hinter den Hauptfahrwerken (bleiben für den Flug, höchstens 60)
+function tireMark(q,dir,len){const g=new THREE.PlaneGeometry(0.38,len).rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x0b0b0c,transparent:true,opacity:0.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+  m.position.set(q.x+dir.x*len*0.5,S.groundAt(q.x,q.z)+0.04,q.z+dir.z*len*0.5);m.rotation.y=Math.atan2(dir.x,dir.z);m.renderOrder=1;scene.add(m);G.dyn.push(m);
+  (G.marks=G.marks||[]).push(m);if(G.marks.length>60){const o=G.marks.shift();scene.remove(o);o.geometry.dispose();o.material.dispose();}}
 // ---------- Aufsetzen: Bewertung, Reifenqualm, Kamerastoss ----------
 let PUFF_T=null;const puffTex=()=>PUFF_T||(PUFF_T=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(255,255,255,0.9)');g.addColorStop(0.5,'rgba(235,235,235,0.45)');g.addColorStop(1,'rgba(220,220,220,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})());
 function touchFx(F,ev){const P=F.P,sink=ev.sink,lim=P.ldgSink||2.5;
@@ -484,11 +513,12 @@ function touchFx(F,ev){const P=F.P,sink=ev.sink,lim=P.ldgSink||2.5;
   const v=new THREE.Vector3(),pos=ws.map(w=>w.getWorldPosition(new THREE.Vector3())).sort((a,b)=>a.y-b.y);const lowY=pos[0].y,main=pos.filter(q=>q.y<lowY+0.6);
   const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(F.q),mains=main.filter(q=>q.clone().sub(F.pos).dot(fwd)>-60&&q.clone().sub(F.pos).dot(fwd)<P.wingTip*0.5+3);
   const use=(mains.length?mains:main).slice(0,6),n=clamp(Math.round(2+F.vel.length()/25),2,6),sz=clamp(P.wingTip*0.14,1.2,6);
+  {const d=F.vel.clone().setY(0);if(d.lengthSq()>1){d.normalize();const ln=clamp(6+sink*5+F.vel.length()*0.12,6,28);for(const q of use)tireMark(q,d,ln);}}
   for(const q of use)for(let i=0;i<n;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.75,color:0xf0f0ee,fog:true}));
     m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.8,0.2+Math.random()*0.4,(Math.random()-0.5)*0.8));m.scale.setScalar(sz*(0.6+Math.random()*0.5));scene.add(m);G.dyn.push(m);
     (G.puffs=G.puffs||[]).push({m,t:-i*0.05,v:F.vel.clone().multiplyScalar(0.18+Math.random()*0.12).add(new THREE.Vector3(0,0.6+Math.random(),0)),s0:m.scale.x});}}
 function puffTick(dt){if(!G.puffs||!G.puffs.length)return;for(let i=G.puffs.length-1;i>=0;i--){const p=G.puffs[i];p.t+=dt;if(p.t<0){p.m.visible=false;continue;}p.m.visible=true;
-  p.m.position.addScaledVector(p.v,dt);p.v.multiplyScalar(Math.exp(-dt*1.6));const k=p.t/2.2;p.m.scale.setScalar(p.s0*(1+p.t*2.6));p.m.material.opacity=Math.max(0,0.75*(1-k));
+  p.m.position.addScaledVector(p.v,dt);p.v.multiplyScalar(Math.exp(-dt*1.6));const k=p.t/(p.life||2.2);p.m.scale.setScalar(p.s0*(1+p.t*2.6));p.m.material.opacity=Math.max(0,(p.op||0.75)*(1-k));
   if(k>=1){scene.remove(p.m);p.m.material.dispose();G.puffs.splice(i,1);}}}
 function applyShake(dt){const F=G.F;let a=G.shake||0;if(a>0.005){G.shake=a*Math.exp(-dt*5);}else G.shake=0;
   const roll=F.onGround&&!F.crashed?clamp(F.vel.length()/90,0,1)*0.03:0;a=a+roll;if(a<0.003)return;const t=performance.now()*0.001,k=G.cam===1?0.35:1;
@@ -1205,7 +1235,7 @@ function liveAt(x,z){const L=LIVE.pts.map(p=>({p,d:Math.hypot(p.x-x,p.z-z)})).so
   const cls=Object.keys(vote).sort((a,b)=>vote[b]-vote[a])[0];return{n:n.n,cls,T:T/sw,spd,dir:(Math.atan2(vx,vz)/DEG+360)%360,gust:Math.max(0,wg/sw-spd)};}
 function liveText(lw){return`${lw.n}: ${Math.round(lw.T)} °C · ${WXN[lw.cls]} · Wind ${Math.round(lw.dir/10)*10}° ${Math.round(lw.spd*3.6)} km/h`;}
 function applyLive(first){const F=G.F,lw=liveAt(F.pos.x,F.pos.z),wet=lw.cls==='rain'||lw.cls==='storm'||lw.cls==='snow';
-  wx.set({spd:lw.spd,gust:lw.gust*0.7,turb:Math.min(0.9,0.08+lw.gust/14),dir:lw.dir},wet?1:0,lw.cls==='snow'||(wet&&(lw.T<1.5||G.season==='winter')));G.windDir=lw.dir;
+  wx.set({spd:lw.spd,gust:lw.gust*0.7,turb:Math.min(0.9,0.08+lw.gust/14),dir:lw.dir},wet?1:0,lw.cls==='snow'||(wet&&(lw.T<1.5||G.season==='winter')));G.liveWet=!!wet;G.windDir=lw.dir;
   // Wetterwechsel erst, wenn die neue Lage ~1 min lang gilt (kein Hin- und Herspringen an Grenzen zwischen Messorten); Übergang weich
   if(lw.cls!==env.weather){if(!first){if(G.liveC!==lw.cls){G.liveC=lw.cls;G.liveN=0;}if(++G.liveN<7)return;}
     env.setTime(G.hour,lw.cls,!first);audio.setRain&&audio.setRain(lw.cls==='rain'||lw.cls==='storm'?1:0);if(!first)toast('Echtwetter · '+liveText(lw),4200);}
@@ -1490,8 +1520,8 @@ function loop(now){
     if(state==='fly'||state==='map'){if(G.warp>1){const F=G.F,agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(F.onGround||F.crashed||agl<300||F.stalled||G.lesson){setWarp(1,agl<300&&!F.crashed?'Zeitraffer aus – unter 300 m über Grund':'Zeitraffer aus');}}
       pf('Physik',()=>step(dt*(G.warp||1)));if(env.weather==='storm')lightning(dt);}
     G.model.position.copy(F.pos);G.model.quaternion.copy(F.q);
-    const Vg=F.onGround?F.vel.length():0;
-    animateModel(G.model,{onGround:!!F.onGround,nws:F.onGround?Math.max(-1,Math.min(1,(F.rud||0)+(F.ail||0)*0.4))/(1+Vg/12):0,susp:F.susp?F.susp.y:0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:Vg,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night,spoiler:!!F.spoiler,airbrake:!!F.airbrake&&!F.onGround,rev:!!F.reversing,thr:F.crashed?0:F.eng},T,state==='fly'||state==='map'?dt:0);
+    const Vg=F.onGround?F.vel.length():0;const GT=gearTick(F,state==='fly'||state==='map'?dt:0,Vg);
+    animateModel(G.model,{onGround:!!F.onGround,nws:F.onGround?Math.max(-1,Math.min(1,(F.rud||0)+(F.ail||0)*0.4))/(1+Vg/12):0,susp:F.susp?F.susp.y:0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:GT.spin,brakeGlow:GT.glow,taxiLight:(env.night>0.2||!!F.onGround)&&F.gearPos>0.9,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night,spoiler:!!F.spoiler,airbrake:!!F.airbrake&&!F.onGround,rev:!!F.reversing,thr:F.crashed?0:F.eng},T,state==='fly'||state==='map'?dt:0);
     if(G.deadProp!=null){const pr=G.model.userData.parts.props[G.deadProp];if(pr){pr.bl.visible=true;pr.disc.visible=false;pr.g.rotation.z+=(state==='fly'?dt:0)*(F.onGround?0:1.2);}}
     const pl=G.model.userData.parts.lights;if(pl){pl.u.uScale.value=glowU.uScale.value;pl.u.uFogD.value=glowU.uFogD.value;pl.u.uI.value=0.6+1.6*env.night;}
     puffTick(state==='fly'||state==='map'?dt:0);vaporTick(state==='fly'||state==='map'?dt:0);
@@ -1503,7 +1533,7 @@ function loop(now){
     if(F.stalled&&!F.onGround&&state==='fly'&&(T%0.6)<dt)pad.rumble(0.15,0.35,120);
     if(state!=='result')pf('HUD',()=>updateHUD(dt));{const n=Math.round(env.night*10)/10;if(G.hudN!==n){G.hudN=n;$('hud').style.filter=n>0.05?`brightness(${(1-0.22*n).toFixed(2)})`:'';}}
     pf('Umgebung',()=>env.update(F.pos,cam,P_shadow(G.P)));flareTick();
-    audio.update({silent:state!=='fly'&&state!=='map'||F.crashed,kind:G.P.heli?'heli':G.P.glider||(F.cold&&!F.cold.ok&&F.eng<0.004)?'none':G.P.prop?(G.P.id==='alpina'?'piston':'turboprop'):'jet',rpm:G.P.heli?F.rotor*(0.6+0.4*F.eng):F.cold&&!F.cold.ok?F.eng*4:0.25+0.75*F.eng,speed:F.vel.length(),inside:G.cam===1,stall:F.stalled&&!F.onGround});
+    audio.update({silent:state!=='fly'&&state!=='map'||F.crashed,kind:G.P.heli?'heli':G.P.glider||(F.cold&&!F.cold.ok&&F.eng<0.004)?'none':G.P.prop?(G.P.id==='alpina'?'piston':'turboprop'):'jet',rpm:G.P.heli?F.rotor*(0.6+0.4*F.eng):F.cold&&!F.cold.ok?F.eng*4:0.25+0.75*F.eng,speed:F.vel.length(),inside:G.cam===1,stall:F.stalled&&!F.onGround,gearMove:GT.move,gearDrag:F.P.fixedGear?0:F.gearPos});
   }else if(state==='menu'){if(FLARE)FLARE.visible=false;menuCam(T);env.update(cam.position.clone().add(new THREE.Vector3(0,-60,0)),cam,120);audio.update({silent:true});}
   if(traffic&&state!=='load')safe('Verkehr',()=>traffic.update(state==='pause'?0:dt,G&&state!=='menu'?G.F:null,T,env.night,{s:glowU.uScale.value,f:glowU.uFogD.value},cam.position));
   if(attr&&state!=='load')safe('Attraktionen',()=>attr.update(state==='pause'?0:dt,T,cam,env.night,glowU.uScale.value,wx.wind));

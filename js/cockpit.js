@@ -153,11 +153,14 @@ function buildCockpit(model,P){const {hud,$}=ctx;
     g.userData.gg=gg;
   }
 
-  g.visible=false;g.userData={scr:scrs,gg:g.userData.gg||[],tex:pfd,nd,E,SD,FCU,MC,thr,flapL,gearL,sticks,jet:jet&&!!AL,boe,small,pan:u_pan};return g;
+  // Fahrwerksanzeige neben dem Hebel: drei Lämpchen (grün = unten verriegelt, rot = unterwegs, aus = eingefahren)
+  const gLights=[];if(gearL&&!P.fixedGear){const gp=gearL.position;for(let i=0;i<3;i++){const m=new THREE.MeshBasicMaterial({color:0x111111,toneMapped:false});
+    const b=new THREE.Mesh(new THREE.BoxGeometry(0.018,0.012,0.006),m);b.position.set(gp.x+(small?-0.05:-0.075)+(i===0?0:(i===1?-0.012:0.012)),gp.y+(i===0?0.05:0.032),gp.z+0.002);g.add(b);gLights.push(m);}}
+  g.visible=false;g.userData={gLights,scr:scrs,gg:g.userData.gg||[],tex:pfd,nd,E,SD,FCU,MC,thr,flapL,gearL,sticks,jet:jet&&!!AL,boe,small,pan:u_pan};return g;
 }
 function updateCockpit(F){const {G,DEG,env}=ctx;const u=G.cockpit.userData;{const on=!F.cold||F.cold.av;if(u.scrOn!==on){u.scrOn=on;for(const m of u.scr)m.color.setHex(on?0xffffff:0x040506);}}u.tex.needsUpdate=true;u.nd.needsUpdate=true;
   if(u.pan&&u.pan.length){const n=env?env.night||0:0;for(const m of u.pan)m.emissiveIntensity=0.06+0.32*n;}
-  for(const l of u.thr)l.rotation.x=-0.5+F.thr*1.0;if(u.flapL)u.flapL.rotation.x=0.2-F.flaps*0.25;if(u.gearL)u.gearL.rotation.x=F.gear?0.5:-0.5;
+  for(const l of u.thr)l.rotation.x=-0.5+F.thr*1.0;if(u.flapL)u.flapL.rotation.x=0.2-F.flaps*0.25;if(u.gearL)u.gearL.rotation.x=F.gear?0.5:-0.5;if(u.gLights&&u.gLights.length){const c=F.gearPos>0.98?0x22ff55:F.gearPos<0.02?0x111111:0xff3322;if(u.gCol!==c){u.gCol=c;for(const m of u.gLights)m.color.setHex(c);}}
   for(const s of u.sticks){if((u.jet&&!u.boe)||s.userData.tilt)s.rotation.set(-F.elev*0.25,0,-F.ail*0.3);else{s.rotation.set(0,0,-F.ail*0.35);s.position.z=(s.userData.z0??(u.jet?-0.62:-0.72))+F.elev*0.06;}}
   if(u.gg.length&&(G.t*20|0)!==u.lastG){u.lastG=G.t*20|0;for(const q of u.gg)drawGauge(q,F,DEG);}
   if((G.t*6|0)===u.lastE)return;u.lastE=G.t*6|0;

@@ -26,7 +26,7 @@ export function createAudio(){
   A.toggleMute=()=>{A.muted=!A.muted;if(master)master.gain.value=A.muted?0:A.vol;return A.muted;};
   A.update=s=>{
     if(!A.on)return;const t=ctx.currentTime,k=0.08;
-    if(s.silent){eng.g.gain.setTargetAtTime(0,t,k);eng.ng.gain.setTargetAtTime(0,t,k);eng.whg.gain.setTargetAtTime(0,t,k);A.wg.gain.setTargetAtTime(0,t,k);stallG.gain.setTargetAtTime(0,t,0.02);return;}
+    if(s.silent){if(A.hyd){A.hyd.gain.setTargetAtTime(0,t,k);A.rum.gain.setTargetAtTime(0,t,k);}eng.g.gain.setTargetAtTime(0,t,k);eng.ng.gain.setTargetAtTime(0,t,k);eng.whg.gain.setTargetAtTime(0,t,k);A.wg.gain.setTargetAtTime(0,t,k);stallG.gain.setTargetAtTime(0,t,0.02);return;}
     const r=s.rpm,cam=s.inside?0.55:1;
     if(s.kind==='piston'){eng.o1.frequency.setTargetAtTime(28+r*62,t,k);eng.o2.frequency.setTargetAtTime(56+r*124,t,k);eng.f.frequency.setTargetAtTime(380+r*900,t,k);
       eng.g.gain.setTargetAtTime((0.05+r*0.13)*cam,t,k);eng.ng.gain.setTargetAtTime(0.02+r*0.03,t,k);eng.nf.frequency.setTargetAtTime(300+r*500,t,k);eng.whg.gain.setTargetAtTime(0,t,k);}
@@ -38,6 +38,12 @@ export function createAudio(){
     else{eng.g.gain.setTargetAtTime(0,t,k);eng.nf.frequency.setTargetAtTime(300+r*900,t,k);eng.ng.gain.setTargetAtTime((0.05+r*0.2)*cam,t,0.3);eng.wh.frequency.setTargetAtTime(2200+r*3200,t,0.4);eng.whg.gain.setTargetAtTime((0.006+r*0.016)*cam,t,0.3);}
     const sp=Math.min(1,s.speed/120);A.wg.gain.setTargetAtTime(sp*sp*0.22*(s.inside?0.6:1),t,0.2);windF.frequency.setTargetAtTime(250+sp*1600,t,0.2);
     stallG.gain.setTargetAtTime(s.stall&&(t%0.5<0.3)?0.05:0,t,0.01);
+    // Fahrwerk: Hydraulik-Surren beim Ein-/Ausfahren, tiefes Rumpeln im Fahrtwind solange es draussen ist
+    if(!A.hyd){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=380;const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=7;lg.gain.value=14;lfo.connect(lg);lg.connect(o.frequency);
+      const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=650;f.Q.value=2.5;A.hyd=ctx.createGain();A.hyd.gain.value=0;o.connect(f);f.connect(A.hyd);A.hyd.connect(master);o.start();lfo.start();
+      const r=ctx.createBufferSource();r.buffer=noiseBuf;r.loop=true;const rf=ctx.createBiquadFilter();rf.type='lowpass';rf.frequency.value=160;A.rum=ctx.createGain();A.rum.gain.value=0;r.connect(rf);rf.connect(A.rum);A.rum.connect(master);r.start();}
+    A.hyd.gain.setTargetAtTime((s.gearMove?0.035:0)*(s.inside?1:0.6),t,0.15);
+    A.rum.gain.setTargetAtTime((s.gearDrag||0)*sp*sp*0.35*(s.inside?1:0.5),t,0.3);
   };
   function blip(f0,f1,dur,type,vol){if(!A.on)return;const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
     g.gain.setValueAtTime(vol||0.15,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.05);}
@@ -56,6 +62,7 @@ export function createAudio(){
   A.thunder=d=>{const k=Math.max(0.15,1-d/9000);setTimeout(()=>{burst(2.6,180+300*k,0.5*k);burst(0.6,900,0.25*k);},Math.min(8000,d/343*1000));};
   A.dingdong=()=>{blip(784,784,0.9,'sine',0.11);setTimeout(()=>blip(622,622,1.2,'sine',0.1),420);};
   A.splash=v=>{burst(0.9,1100,Math.min(0.45,0.12+v*0.05));};
-  A.gear=()=>{burst(0.8,300,0.15);setTimeout(()=>burst(0.15,900,0.2),700);};
+  A.gear=()=>{burst(0.35,300,0.1);};
+  A.clunk=v=>{burst(0.22,240,0.45*(v||1));blip(95,55,0.22,'sine',0.3*(v||1));setTimeout(()=>burst(0.08,1200,0.12),60);};
   return A;
 }

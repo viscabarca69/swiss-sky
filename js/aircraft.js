@@ -1008,25 +1008,38 @@ function buildAirliner(C,body,parts,root,P){
   // Hauptfahrwerk: Federbein mit Zylinder + Chromkolben, Seitenstrebe, Drehgestell (2/3 Achsen) oder Einzelachse; Airbus-Hauptfahrwerk klappt nach innen in den Rumpf,
   // Zentrum-/Rumpffahrwerk (A340, 747, A380) nach vorn. Schachtklappen öffnen nur während des Ein-/Ausfahrens.
   parts.mdoors=[];
-  for(const Mg of C.main){const wr=R*0.24,ww=wr*(R>2.5?0.78:0.66),len=P.gearH+gearTop-wr,fwd=!!Mg.center||Mg.x<R*0.8,big=R>2.5;
-    for(const sg of (Mg.center?[0]:[1,-1])){const g=new THREE.Group();g.position.set(sg*Mg.x,gearTop,Mg.z);body.add(g);
-      const tw=big?wr*1.02:wr*0.74,ra=wr*(big?0.3:0.27);
+  for(const Mg of C.main){const wr=R*0.24,ww=wr*(R>2.5?0.78:0.66),fwd=!!Mg.center||Mg.x<R*0.8,big=R>2.5,tw=big?wr*1.02:wr*0.74;
+    // Seitlich einfahrendes Hauptfahrwerk (Airbus/Boeing): Drehpunkt so bestimmen, dass das Rad ausgefahren auf dem Boden steht und eingefahren
+    // flach im Radschacht im Rumpfbauch liegt (nicht im Flügel). Geometrie: |Drehpunkt−Achse| gleich in beiden Lagen.
+    let yP=gearTop,len=P.gearH+gearTop-wr,amx=Math.PI/2,xs=Mg.x-len,tele=0;
+    if(!fwd){const yG0=-P.gearH+wr,xsT=Math.max(tw+ww*0.7,R*(big?0.42:0.5)),dx=Mg.x-xsT,ySt=botY(Mg.z,xsT)+tw*0.95+ww*0.5;
+      // Drehpunkt im Flügel (Mittelebene), nicht darüber; Länge folgt aus der Bodenhöhe, Endlage aus der Länge
+      const yIdeal=(yG0*yG0-ySt*ySt-dx*dx)/(2*(yG0-ySt));yP=Math.max(gearTop-R*0.1,Math.min(yIdeal,yW(Mg.x)));len=yP-yG0;
+      // Endlage fest unter dem Rumpfbauch (nicht am Flügelansatz); fehlende/überschüssige Länge gleicht der Kolben beim Einfahren aus
+      const dv=yP-ySt;xs=xsT;const Ls=Math.hypot(Mg.x-xs,dv);tele=Ls-len;amx=Math.atan2(Mg.x-xs,dv);}
+    for(const sg of (Mg.center?[0]:[1,-1])){const g=new THREE.Group();g.position.set(sg*Mg.x,yP,Mg.z);body.add(g);
+      const ra=wr*(big?0.3:0.27);
       const lg=gearLeg(g,{len,ra,wr,ww,ax:Mg.ax,tw,sp:wr*(Mg.ax===3?2.45:2.85),tl:-1,cyl:0.55,brace:fwd?[0,0.15,len*0.5]:[-sg*Math.min(len*0.55,Mg.x*0.8),0.2,0]},parts);
       // Beinklappe aussen am Bein (Airbus), beim Einfahren schliesst sie den Schacht unten
       if(sg&&!fwd){const dh=len*0.6,dw=Math.min(wr*2.9,(Mg.ax>1?wr*2.85*(Mg.ax-1)+wr*1.6:wr*2.6)),d=new THREE.Mesh(new THREE.BoxGeometry(0.05,dh,dw),M.white);d.position.set(sg*(ra*2.4),-dh/2-ra*0.2,0);d.castShadow=true;g.add(d);}
-      parts.gear.push({g,axis:fwd?'x':'z',dir:fwd?1:-(sg||1),lo:lg.lo,bg:lg.bg,amax:Math.PI/2});// +: Bein schwenkt nach innen zum Rumpf
+      parts.gear.push({g,axis:fwd?'x':'z',dir:fwd?1:-(sg||1),lo:lg.lo,bg:lg.bg,amax:fwd?Math.PI/2:amx,tele,oleo:wr*0.45});// +: Bein schwenkt nach innen zum Rumpf
       // Schachtklappen am Bauch
       const zL=Mg.ax>1?wr*2.85*(Mg.ax-1)+wr*2.4:wr*2.6;
       if(fwd){const half=tw+ww/2+0.12;for(const sd of [1,-1]){const x0=sg*Mg.x+sd*half,hg=new THREE.Group();hg.position.set(x0,botY(Mg.z-len*0.5,x0)+0.02,Mg.z-len*0.5);body.add(hg);
           const pl=new THREE.Mesh(new THREE.BoxGeometry(half,0.04,len+zL*0.6),M.white);pl.position.set(-sd*half/2,0,0);hg.add(pl);hg.visible=false;parts.mdoors.push({g:hg,ax:'z',a:sd*1.5});}}
-      else{const xr=Mg.x-len,w0=tw+ww/2+0.15,xi=Math.max(0.15,xr-w0),xo=xr+w0,hg=new THREE.Group();hg.position.set(sg*xi,botY(Mg.z,(xi+xo)/2)+0.03,Mg.z);body.add(hg);
+      else{const w0=wr+0.12,xi=Math.max(0.12,xs-w0),xo=xs+w0,hg=new THREE.Group();hg.position.set(sg*xi,botY(Mg.z,(xi+xo)/2)+0.03,Mg.z);body.add(hg);
         const pl=new THREE.Mesh(new THREE.BoxGeometry(xo-xi,0.04,zL),M.white);pl.position.set(sg*(xo-xi)/2,0,0);hg.add(pl);hg.visible=false;parts.mdoors.push({g:hg,ax:'z',a:-sg*1.45});
         // dunkler Fahrwerksschacht im Bauch (A320: Radschacht ohne Klappe, immer offen bei ausgefahrenem Fahrwerk)
-        const wl=new THREE.Mesh(new THREE.PlaneGeometry(xo-xi,zL*0.96).rotateX(Math.PI/2),M.wellDark);wl.position.set(sg*(xi+xo)/2,botY(Mg.z,(xi+xo)/2)-0.025,Mg.z);wl.visible=false;body.add(wl);(parts.mwells||(parts.mwells=[])).push({m:wl,open:!big});}}}
+        const wl=new THREE.Mesh(new THREE.PlaneGeometry(xo-xi,zL*0.96).rotateX(Math.PI/2),M.wellDark);wl.position.set(sg*(xi+xo)/2,botY(Mg.z,(xi+xo)/2)-0.03,Mg.z);wl.visible=false;body.add(wl);(parts.mwells||(parts.mwells=[])).push({m:wl,open:!big});}}}
   // Bugfahrwerk: zwei Räder, lenkbar, klappt nach vorn; vordere Klappen nur beim Ein-/Ausfahren offen, hintere Klappen hängen am Bein
   {const wr=R*0.17,len=P.gearH+gearTop+0.2-wr,ww=wr*0.72,ra=wr*0.3;const g=new THREE.Group();g.position.set(0,gearTop-0.2,C.ng);body.add(g);
     const lg=gearLeg(g,{len,ra,wr,ww,ax:1,tw:wr*0.62,tl:1,cyl:0.5,steer:1,brace:[0,0.1,-len*0.55]},parts);
-    parts.gear.push({g,axis:'x',dir:1,lo:lg.lo,steer:lg.st});
+    parts.gear.push({g,axis:'x',dir:1,lo:lg.lo,steer:lg.st,oleo:wr*0.5});
+    // Rollscheinwerfer vorn am Bugfahrwerk (leuchtet nur bei ausgefahrenem Fahrwerk)
+    {const lm=new THREE.MeshStandardMaterial({color:0xf4f6f8,emissive:0xfff4dd,emissiveIntensity:0,roughness:0.2,metalness:0.3});(parts.taxi||(parts.taxi=[])).push({material:lm});
+     for(const x of [-ra*1.6,ra*1.6]){const lp=new THREE.Mesh(new THREE.CylinderGeometry(ra*0.55,ra*0.65,ra*0.6,12).rotateX(Math.PI/2),lm);lp.position.set(x,-len*0.42,-ra*1.5);g.add(lp);}}
+    // Fahrwerkskamera am Rumpfbauch hinter dem Bugfahrwerk, Blick nach vorn unten aufs Bugrad (wie Airbus TACS)
+    {const zc=C.ng+R*1.9;parts.gcam={p:new THREE.Vector3(0,botY(zc,0)-0.12,zc),t:new THREE.Vector3(0,-P.gearH*0.85,C.ng-R*1.2)};}
     for(const sd of [1,-1]){const d=new THREE.Mesh(new THREE.BoxGeometry(0.035,len*0.36,wr*1.9),M.white);d.position.set(sd*wr*1.05,-len*0.2,wr*0.6);d.castShadow=true;g.add(d);}
     parts.ndoors=[];for(const sd of [1,-1]){const hg=new THREE.Group();hg.position.set(sd*wr*1.25,botY(C.ng-wr*1.6,wr*1.25)+0.02,C.ng-wr*1.6);body.add(hg);
       const pl=new THREE.Mesh(new THREE.BoxGeometry(wr*1.2,0.03,wr*3.2),M.white);pl.position.set(-sd*wr*0.6,0,0);hg.add(pl);hg.visible=false;parts.ndoors.push({g:hg,sd});}
@@ -1578,7 +1591,9 @@ export function animateModel(root,st,t,dt){
   // Drehgestell: in der Luft vorne hoch (~11°), am Boden flach
   p.bogT=(p.bogT??0)+(((st.onGround===false&&gp>0.5)?0.19:0)-(p.bogT??0))*Math.min(1,(dt||0.016)*3);
   for(const g of p.gear){if(g.fixed)continue;g.g.visible=gp>0.02;
-    if(g.lo){g.lo.position.y=-(st.susp||0);const a=(1-gE)*(g.amax||Math.PI/2);if(g.axis==='x')g.g.rotation.x=a*g.dir;else g.g.rotation.z=a*g.dir;
+    // Federbein: in der Luft entlastet und ausgefedert (länger), beim Aufsetzen drückt es sich zusammen
+    if(g.lo){g.ext=(g.ext||0)+((st.onGround===false?1:0)-(g.ext||0))*Math.min(1,dt*(st.onGround===false?1.5:12));
+      g.lo.position.y=-(st.susp||0)-(g.tele||0)*(1-gE)-(g.ext||0)*(g.oleo||0);const a=(1-gE)*(g.amax||Math.PI/2);if(g.axis==='x')g.g.rotation.x=a*g.dir;else g.g.rotation.z=a*g.dir;
       if(g.bg)g.bg.rotation.x=p.bogT+(1-gE)*0.12;if(g.steer)g.steer.rotation.y=(st.nws||0)*0.9*gE;continue;}
     if(g.lift!=null&&g.yL==null)g.yL=g.g.position.y;
     if(g.g.userData.y0!=null)g.g.position.y=g.g.userData.y0-(st.susp||0);else if(g.lift!=null)g.g.position.y=g.yL;
@@ -1596,6 +1611,10 @@ export function animateModel(root,st,t,dt){
   if(p.lights){const c=p.lights.P.geometry.attributes.gcol;p.lights.pts.forEach((q,k)=>{if(q.beacon){const on=(t%1.3)<0.12;c.setXYZ(k,on?1:0.05,on?0.12:0,on?0.05:0);}
       else if(q.strobe){const ph=t%1.2,on=ph<0.05||(ph>0.14&&ph<0.18);c.setXYZ(k,on?1.6:0,on?1.6:0,on?1.7:0);}});c.needsUpdate=true;}
   if(p.spot)p.spot.intensity=st.landingLight?600:0;
+  // Bremsen glühen nach harter Bremsung (eigene Materialkopie nur für dieses Flugzeug)
+  if(st.brakeGlow!=null&&p.wheels){if(!p.hubM&&st.brakeGlow>0.01){p.hubM=M.hub.clone();p.hubM.emissive=new THREE.Color(0xff4a10);for(const w of p.wheels)w.traverse(o=>{if(o.isMesh&&o.material===M.hub)o.material=p.hubM;});}
+    if(p.hubM)p.hubM.emissiveIntensity=st.brakeGlow*2.2;}
+  if(p.taxi)for(const m of p.taxi)m.material.emissiveIntensity=st.taxiLight?3:0;
   if(p.spoilers){const tgt=st.spoiler?(st.airbrake?0.42:0.78):0;p.spPos=(p.spPos||0)+(tgt-(p.spPos||0))*Math.min(1,dt*4);
     for(const q of p.spoilers)q.m.quaternion.setFromAxisAngle(q.ax,-q.sg*p.spPos);}
   if(p.revs){const tgt=st.rev?1:0;p.rvPos=(p.rvPos||0)+(tgt-(p.rvPos||0))*Math.min(1,dt*2.5);const v=p.rvPos>0.02;for(const c of p.revs){c.visible=v;const k=0.96+0.08*p.rvPos;c.scale.set(k,k,1);}}
