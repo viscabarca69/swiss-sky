@@ -1030,7 +1030,8 @@ function buildAirliner(C,body,parts,root,P){
     for(const sd of [1,-1]){const d=new THREE.Mesh(new THREE.BoxGeometry(0.035,len*0.36,wr*1.9),M.white);d.position.set(sd*wr*1.05,-len*0.2,wr*0.6);d.castShadow=true;g.add(d);}
     parts.ndoors=[];for(const sd of [1,-1]){const hg=new THREE.Group();hg.position.set(sd*wr*1.25,botY(C.ng-wr*1.6,wr*1.25)+0.02,C.ng-wr*1.6);body.add(hg);
       const pl=new THREE.Mesh(new THREE.BoxGeometry(wr*1.2,0.03,wr*3.2),M.white);pl.position.set(-sd*wr*0.6,0,0);hg.add(pl);hg.visible=false;parts.ndoors.push({g:hg,sd});}
-    {const wl=new THREE.Mesh(new THREE.PlaneGeometry(wr*2.4,wr*3.4).rotateX(Math.PI/2),M.wellDark);wl.position.set(0,botY(C.ng-wr*1.4,0)-0.02,C.ng-wr*1.4);wl.visible=false;body.add(wl);(parts.mwells||(parts.mwells=[])).push({m:wl,open:true});}
+    // Bugfahrwerksschacht: nur beim Ein-/Ausfahren offen (vordere Klappen schliessen danach wie bei Airbus), so lang wie das eingefahrene Bein
+    {const zc=C.ng-len*0.5,wl=new THREE.Mesh(new THREE.PlaneGeometry(wr*2.3,len*0.95).rotateX(Math.PI/2),M.wellDark);wl.position.set(0,botY(zc,0)-0.02,zc);wl.visible=false;body.add(wl);(parts.mwells||(parts.mwells=[])).push({m:wl,open:false});}
     const lt=new THREE.Mesh(new THREE.CylinderGeometry(wr*0.22,wr*0.18,wr*0.3,10).rotateX(Math.PI/2),M.metal);lt.position.set(0,-len*0.55,-wr*0.5);g.add(lt);}
   {const ws=[];for(const s of [0.84,0.92,0.99]){const x=W.x0+s*W.span;for(const sg of [1,-1])ws.push([sg*x,yW(x),zLE(x)+cW(x)]);}
    const sx=ST,sy2=sx.y+sx.span*Math.tan(sx.dih*Math.PI/180);for(const sg of [1,-1])ws.push([sg*(sx.x0+sx.span*0.97),sy2,sx.z+sx.sweep+sx.tip]);wicks(body,ws);}

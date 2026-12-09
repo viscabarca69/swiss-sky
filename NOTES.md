@@ -565,3 +565,7 @@ Morgen-Zusammenfassung an Luis gesendet. Offene Grenzen: Flugschule nur ZS; L-32
 - menus.js: #fLivQ Schnellwahl Fensterband/Heckfarbe im Freiflug (Rest im Aufklappfeld).
 - Fahrwerk: M.gearPaint 0x9aa1a9 (vorher fast weiss), ra Haupt wr·0.3/0.27, Bug wr·0.3; parts.mwells (dunkle Schächte, A320 immer offen bei ausgefahrenem Fahrwerk, Grossraum nur beim Ein-/Ausfahren, Bug immer).
 - Richtung geprüft (Werte /home/claude/mt/ggx.py im Spiel): alle Hauptfahrwerke schwenken nach innen (A320 Rad 4,2 → 2,0 m von der Mitte, A350 6,1 → 3,5 m, RJ100 2,7 → 1,0 m, PC-12 2,2 → 1,3 m). Achtung: dir:-(sg) ist richtig – +sg wäre nach aussen.
+
+## Version 14.7.2 (09.12.2026) – Sitzhöhe, Bugschacht
+- camera.js: Cockpit-Auge +0,14 m (Airliner) / +0,07 m (klein) über parts.eye, plus Sitz-Offset seat (Bild↑/Bild↓ ±3 cm, −15…+35 cm, localStorage ss_seat). Cockpit-Gruppe bleibt am alten Augenpunkt.
+- Bugfahrwerksschacht: open:false, Länge = eingefahrenes Bein.

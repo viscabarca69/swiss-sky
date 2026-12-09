@@ -4,12 +4,17 @@ import * as THREE from 'three';
 import {AIRLINER} from './aircraft.js';
 import {LAKES,MAIN_AP,PEAKS,fromLocal,oldXZ} from './worldgen.js';
 export function createCamera(ctx){
+let seat=0;try{seat=+(localStorage.getItem('ss_seat')||0)||0;}catch(e){seat=0;}
+addEventListener('keydown',e=>{if(e.code!=='PageUp'&&e.code!=='PageDown')return;const G=ctx.G;if(!G||G.cam!==1)return;e.preventDefault();
+  seat=Math.max(-0.15,Math.min(0.35,Math.round((seat+(e.code==='PageUp'?0.03:-0.03))*100)/100));try{localStorage.setItem('ss_seat',String(seat));}catch(e2){/* ohne Speicher */}
+  ctx.toast(`Sitzhöhe ${seat>=0?'+':''}${Math.round(seat*100)} cm (Bild↑/Bild↓)`);});
 function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,clamp}=ctx;
   const F=G.F,P=G.P,e=new THREE.Euler().setFromQuaternion(F.q,'YXZ');
   if(performance.now()-lastDrag>2500&&!drag&&G.cam!==1){G.look.x*=Math.exp(-dt*1.2);G.look.y*=Math.exp(-dt*1.2);}
   G.cockpit.visible=G.cam===1&&!F.crashed;{const ck=G.cam===1&&!F.crashed;if(ck!==G.ckHud){G.ckHud=ck;$('hud').classList.toggle('ck',ck);}}
   if(G.cam===1&&!F.crashed){
-    const body=G.model.children[0];const p=G.model.userData.parts.eye.clone().add(body.position).applyQuaternion(F.q).add(F.pos);
+    // Sitzhöhe: Grundwert höher als der gemessene Augenpunkt (bessere Sicht über den Blendschutz), mit Bild↑/Bild↓ verstellbar
+    const body=G.model.children[0];const p=G.model.userData.parts.eye.clone().add(body.position);p.y+=(AIRLINER[P.id]?0.14:0.07)+seat;p.applyQuaternion(F.q).add(F.pos);
     cam.position.copy(p);cam.quaternion.copy(F.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(clamp(G.look.y*-1,-1.2,1.2)*0.8-(AIRLINER[P.id]?0.13:0.06),G.look.x,0,'YXZ')));
     cam.near=0.12;cam.fov=68;cam.updateProjectionMatrix();applyShake(dt);return;}
   cam.near=1;
