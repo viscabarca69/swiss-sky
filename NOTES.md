@@ -548,3 +548,15 @@ Morgen-Zusammenfassung an Luis gesendet. Offene Grenzen: Flugschule nur ZS; L-32
 - Nebel: setTime(hour,weather,smooth) – Nebelfarbe/-dichte und Nebeldecke weich (Zeitkonstante 2,5 s), Wolken aus- und wieder einblenden; Nebeldecke im Vertex-Shader 5e-7·w zur Kamera (kein Z-Fighting an Hügeln); Wolken alle 35 m statt 250 m sortiert; Echtwetter: Klasse nach gewichteter Mehrheit der 3 nächsten Orte, Wechsel erst nach 7 Prüfungen (~1 min). Cockpit near 0,05 → 0,12.
 - Missionen m2 (Start 600 m statt 520 m, lag über Luzern nur 25 m über Grund) und n5 (Start 46,665/7,868, Kurs 150) – missions.py ohne Auffälligkeiten. test/common.py sammelt jetzt auch console.error.
 - Offen: L-380 Flügel gegen FG-wings.ac prüfen; A330neo-Triebwerk (Trent 7000) Einlauf-Lage ohne Airbus-Wert; Leitwerksfarbe bei Kleinflugzeugen.
+
+## Version 14.7 (09.12.2026) – Lackierungen wählbar, A320-Nase, Anflugschlaufe, Tiefenpuffer, Winter
+- Lackierung: Vorlagen 'band' (Fensterband, Titel sia-Stil, Anpassung je Typ über C.livB / K.fus bandAdj {over,below,x,cap,dy,th}) und 'flow' (Leitwerksfarbe im Rumpf, cfg.flowOn) getrennt; career.js migriert alte Standard-Lackierung auf 'band' (livV147).
+  Kennung: im Band → darunter; Kleinflugzeuge mit Heckfarbe → vor die Farbkante (sonst weiss).
+- NOSE.a320 + C.panes (F Frontansicht, S Seitenansicht, fX) aus FG-A320 CockpitWindows; L-380 Flügel A380W/Triebwerke (FG wings.ac, ±0,3 m); L-330neo E.zi 21,05 (abgeleitet, Bodenfreiheit unsicher); RJ100 Flap-Track-Kanus, stumpferes Heck.
+- Fahrwerk: parts.gear {lift, liftX, amax} (CL-415 Hauptbein fährt hoch in die Seitenverkleidung). Bildfolgen aller Typen: /home/claude/mt/gear.json + pv.py.
+- Tiefenpuffer: Cockpitsicht in zwei Durchgängen (Welt cam.near 1 m, Ebene 1 = eigenes Flugzeug + Cockpit mit cam2 near 5 cm, Tiefe gelöscht, Schattenkarte nicht neu); Aussenkameras nearFit() bis 12 m. Ursache für Seen-/Pisten-Flimmern war near 0,12 m bei far 160 km.
+- Anflugplaner: fo-Schlaufe (atJ = am Eindrehpunkt, sonst bei Abstand d auf der Achse), Radien Vref·1,35/25°, 1,2/30°, 1,12/35°, Kreis mit wenig Gelände zuerst; Abbaukreise ab vex 60; Neuberechnen im Flug mit halber Zeit (TB). Test /home/claude/mt/appr2.py: vex>40 73→48 Fälle.
+- Winter: Regen/Gewitter → Schnee bei Winter; simTemp() für ATIS ohne Live-Wetter; Live: Dez–Feb ohne Kälte = Herbst-Boden; Schnee auf Dächern (osmhouses: Schnee nach color_fragment, winterRoofs() für ferne Klötze und erfundene Häuser); Schneegrenze Winter 120 m, Siedlungen kaum weniger Schnee, Luftbild im Winter 86–100 % Schnee.
+- Flughäfen: Stromleitungen (osmlines drawPower, noPower 350 m um Flugplätze/Pisten) aufgetrennt; parkierte Flugzeuge am eigenen Startpunkt ausgeblendet; Park-Vorlagen ohne Klarlack, Drehkörper gröber (lowLathe, nur unveränderte Lathe) → −12 % Dreiecke in Zürich.
+- G.ltT stand in einem Kommentar (Blitz sofort) – behoben. window.__prof/__PF für Zeitmessung je Bereich.
+- Offen: A330neo-Triebwerkshöhe; Anflug Alpnach/Samedan/Meiringen bleibt bei Jets zu hoch (Täler zu schmal für Kreise); Kleinflugzeuge Antennen/Lichter nur geprüft.

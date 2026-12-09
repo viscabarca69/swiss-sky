@@ -106,7 +106,16 @@ const _lv=new THREE.Vector3();
 function landLight(){const sp=G&&G.model&&G.model.userData.parts&&G.model.userData.parts.spot;
   if(!sp||!sp.at||!G.model.visible){LAND.intensity=0;return;}
   sp.at.getWorldPosition(LAND.position);sp.to.getWorldPosition(_lv);LAND.target.position.copy(_lv);LAND.target.updateMatrixWorld();LAND.intensity=sp.intensity||0;}
-let composer=null,bloom=null,aoPass=null;
+let composer=null,bloom=null,aoPass=null,ckPass=null;
+// Cockpitsicht: Welt und eigenes Flugzeug getrennt rendern (Ebene 1 = eigenes Flugzeug + Cockpit, zweite Kamera mit Nahebene 5 cm)
+const cam2=new THREE.PerspectiveCamera(60,1,0.05,3000);cam2.layers.set(1);let ckOn=false,ckModel=null;
+function ckSync(){const on=!!(G&&G.cam===1&&G.cockpit&&G.cockpit.visible&&G.model&&G.model.visible&&!window.__camHold&&!window.__dbgCam);
+  if(on&&(!ckOn||ckModel!==G.model)){if(ckModel&&ckModel!==G.model)ckModel.traverse(o=>o.layers.disable(1));
+    scene.traverse(o=>{if(o.isLight)o.layers.enable(1);});G.model.traverse(o=>o.layers.enable(1));G.cockpit.traverse(o=>o.layers.set(1));ckModel=G.model;}
+  else if(!on&&ckOn&&ckModel){ckModel.traverse(o=>o.layers.disable(1));if(G&&G.cockpit)G.cockpit.traverse(o=>o.layers.set(1));ckModel=null;}
+  ckOn=on;if(ckPass)ckPass.enabled=on;
+  if(on){cam.near=1;cam.updateProjectionMatrix();cam2.position.copy(cam.position);cam2.quaternion.copy(cam.quaternion);cam2.fov=cam.fov;cam2.aspect=cam.aspect;cam2.updateProjectionMatrix();cam2.updateMatrixWorld();}
+  return on;}
 // Umgebungsverdeckung (GTAO): nur feste Flächen in der Nähe der Kamera, Wolken/Wasser/Partikel bleiben aussen vor
 class AOPass extends GTAOPass{constructor(sc,cm,w,h,res){super(sc,cm,Math.round(w*res),Math.round(h*res));this.res=res;}
   setSize(w,h){super.setSize(Math.max(1,Math.round(w*(this.res||1))),Math.max(1,Math.round(h*(this.res||1))));}
@@ -118,8 +127,12 @@ function aoWanted(){const v=save.settings.ao||'auto',mob=MOBILE||LOWMEM,q=LOWMEM
   if(v==='off')return 0;if(v==='on')return mob||q==='low'||q==='medium'?0.5:1;return mob||IGPU?0:q==='ultra'?1:0;}// Auto: nur Ultra mit eigener Grafikkarte (AO rendert die Szene ein zweites Mal)
 function buildComposer(){composer=null;bloom=null;aoPass=null;const ao=aoWanted();if(!Q.bloom&&!ao)return;
   const rt=new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4});composer=new EffectComposer(renderer,rt);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);
-  composer.addPass(new RenderPass(scene,cam));
+  composer.addPass(new RenderPass(scene,cam));ckPass=null;
   if(ao){aoPass=new AOPass(scene,cam,innerWidth,innerHeight,ao);aoPass.normalMaterial.flatShading=true;aoPass.normalMaterial.side=THREE.DoubleSide;aoPass.normalMaterial.needsUpdate=true;aoPass.updateGtaoMaterial({radius:3.5,distanceExponent:1.3,thickness:3,scale:1.5,samples:16,distanceFallOff:1});aoPass.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:12,rings:2,samples:16});aoPass.blendIntensity=1;composer.addPass(aoPass);}
+  // Cockpit in eigenem Durchgang (Tiefe gelöscht, Nahebene 5 cm) – Welt mit Nahebene 1 m, sonst flimmern Seeufer und Pisten
+  ckPass=new RenderPass(scene,cam2);ckPass.clear=false;ckPass.clearDepth=true;ckPass.enabled=false;
+  {const r0=ckPass.render.bind(ckPass);ckPass.render=(...a)=>{const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;r0(...a);renderer.shadowMap.autoUpdate=au;};}
+  composer.addPass(ckPass);
   if(Q.bloom){bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.3,0.5,2.2);composer.addPass(bloom);}
   composer.addPass(new OutputPass());}
 const cam=new THREE.PerspectiveCamera(60,1,1,160000);
@@ -175,9 +188,27 @@ async function boot(){
 // Abgestellte Flugzeuge: je Typ ein Vorbild, gezeichnet als InstancedMesh je Flugplatzgruppe (finalizeParked).
 // addParked liefert einen leeren Platzhalter (Position, Drehung) – sichtbar wird er erst durch die Instanzen.
 const PTPL=new Map();
-function parkTemplate(id){let t=PTPL.get(id);if(t)return t;const m=bakeModel(buildModel(id)),pr=m.userData.parts;if(pr&&pr.lights)pr.lights.P.visible=false;m.updateMatrixWorld(true);
+// Drehkörper (Triebwerke, Reifen, Spinner) für abgestellte Flugzeuge gröber: jeder zweite Profilpunkt, höchstens 24 Segmente.
+// Nur wenn die Geometrie nachweislich ein unveränderter Drehkörper ist (gleiche Punkte bei voller Auflösung, Drehung wiedergefunden) –
+// der Rumpf ist zwar auch ein Drehkörper, wird danach aber verformt und bleibt deshalb unangetastet.
+function lowLathe(root){const C=new Map();let n0=0,n1=0;const ROT=[null,'x','z','-x','-z'],rot=(n,r)=>{if(r==='x')n.rotateX(Math.PI/2);else if(r==='z')n.rotateZ(Math.PI/2);else if(r==='-x')n.rotateX(-Math.PI/2);else if(r==='-z')n.rotateZ(-Math.PI/2);return n;};
+  root.traverse(o=>{if(!o.isMesh||!o.geometry||o.geometry.type!=='LatheGeometry')return;const g=o.geometry,pa=g.parameters;if(!pa||!pa.points)return;
+    if(!C.has(g)){let best=null;const P=pa.points,A=g.attributes.position.array;
+      if(P.length>=12||pa.segments>24)for(const r of ROT){const f=rot(new THREE.LatheGeometry(P,pa.segments,pa.phiStart,pa.phiLength),r),B=f.attributes.position.array;let same=B.length===A.length;
+        for(let i=0;same&&i<A.length;i+=7)if(Math.abs(A[i]-B[i])>1e-4)same=false;f.dispose();
+        if(same){best=rot(new THREE.LatheGeometry(P.filter((q,i)=>i%2===0||i===P.length-1),Math.min(pa.segments,24),pa.phiStart,pa.phiLength),r);break;}}
+      C.set(g,best);}
+    const n=C.get(g);n0+=g.index?g.index.count:0;if(n)o.geometry=n;n1+=o.geometry.index?o.geometry.index.count:0;});
+  window.__lowLathe=(window.__lowLathe||0)+(n0-n1)/3;return root;}
+function parkTemplate(id){let t=PTPL.get(id);if(t)return t;const m=bakeModel(lowLathe(buildModel(id))),pr=m.userData.parts;if(pr&&pr.lights)pr.lights.P.visible=false;m.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(m),parts=[];
-  m.traverse(o=>{if(!o.isMesh)return;for(let q=o;q;q=q.parent)if(!q.visible)return;parts.push(o);});
+  // abgestellte Flugzeuge sparsamer: Lack ohne Klarlack-Schicht (MeshStandard statt Physical), Kleinteile (< 10 cm) weg,
+  // Schatten nur von grossen Teilen – spart an grossen Flughäfen viel Grafikleistung
+  const SM=new Map(),std=mt=>{if(!mt||!mt.isMeshPhysicalMaterial)return mt;if(SM.has(mt))return SM.get(mt);const n=new THREE.MeshStandardMaterial();
+    for(const k of ['color','map','roughness','metalness','envMapIntensity','normalMap','normalScale','roughnessMap','metalnessMap','emissive','emissiveMap','emissiveIntensity','transparent','opacity','alphaTest','side','vertexColors','polygonOffset','polygonOffsetFactor','polygonOffsetUnits'])if(mt[k]!==undefined)n[k]=mt[k]&&mt[k].clone&&!mt[k].isTexture?mt[k].clone():mt[k];
+    SM.set(mt,n);return n;};
+  m.traverse(o=>{if(!o.isMesh)return;for(let q=o;q;q=q.parent)if(!q.visible)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const sc=o.matrixWorld.getMaxScaleOnAxis(),r=g.boundingSphere.radius*sc;
+    if(r<0.1)return;o.material=Array.isArray(o.material)?o.material.map(std):std(o.material);if(r<1.5)o.castShadow=false;parts.push(o);});
   t={m,parts,box};PTPL.set(id,t);return t;}
 function addParked(id,A,along,across,rot,nose,abs){const T=parkTemplate(id),m=new THREE.Object3D();m.userData.parkId=id;let info=null;
   // echte Standplätze (Weltkoordinaten + Kurs in Grad)
@@ -287,7 +318,10 @@ function startFlight(cfg){
   const mission=cfg.dyn||(cfg.mission?MISSIONS.find(m=>m.id===cfg.mission):null);
   const lesson=cfg.lesson?LESSONS.find(l=>l.id===cfg.lesson):null;
   const planeId=mission?mission.plane:lesson?lesson.plane:cfg.plane,P=PLANES[planeId];
-  const hour=mission?mission.hour:lesson?lesson.hour:cfg.hour,weather=mission?mission.weather:lesson?lesson.weather:cfg.weather;
+  const hour=mission?mission.hour:lesson?lesson.hour:cfg.hour,season0=lesson?null:(mission&&mission.season)||cfg.season||(save.free&&save.free.season);
+  // im Winter fällt Niederschlag als Schnee (kein Regen auf verschneitem Boden)
+  let weather=mission?mission.weather:lesson?lesson.weather:cfg.weather;if(season0==='winter'&&(weather==='rain'||weather==='storm'))weather='snow';
+  const seasonF=weather==='snow'?'winter':season0||'summer';
   env.setTime(hour,weather);
   let pos,yaw,air=!mission&&(lesson?lesson.air:cfg.air||P.glider);
   if(mission&&mission.air){const p=toXZ(mission.air.lat,mission.air.lon);pos=new THREE.Vector3(p.x,mission.air.alt,p.z);yaw=-mission.air.hdg*DEG;air=true;}
@@ -308,6 +342,8 @@ function startFlight(cfg){
       for(const s of pool.slice(0,12)){const x=s.x-s.fx*back,z=s.z-s.fz*back;let pb=null;
         if(jet&&h){try{pb=planPushback(net,x,z,[s.fx,s.fz],AIRLINER[planeId]?AIRLINER[planeId].L:30,h.n,{jet:true});}catch(e){pb=null;}if(!pb)continue;}
         standS=s;standPB=pb&&{pb,h};pos=new THREE.Vector3(x,S.heightAt(x,z)+P.gearH,z);yaw=Math.atan2(-s.fx,-s.fz);air=false;break;}}}
+  // abgestellte Flugzeuge, die am Startplatz im Weg stehen, ausblenden (vorher konnte der eigene Jet in einem geparkten stecken)
+  if(!air){const own=(AIRLINER[planeId]?AIRLINER[planeId].L:14)/2;for(const q of PARKED){if(!q.m.visible)continue;const ql=(AIRLINER[q.id]?AIRLINER[q.id].L:14)/2;if(Math.hypot(q.m.position.x-pos.x,q.m.position.z-pos.z)<(own+ql)*0.8+4){parkVis(q,false);q.gate=true;}}}
   let startAP=null,startRev=false;if(!(mission&&mission.air)){const st=mission?mission.start:lesson?[lesson.ap,lesson.rev]:[cfg.ap,cfg.rev];startAP=AP[st[0]];startRev=!!st[1];}
   if(P.heli&&!air&&!(mission&&mission.air)){const st=mission?mission.start:[cfg.ap,cfg.rev];const A=AP[st[0]],s=st[1]?-1:1,p=fromLocal(A,-s*(A.len/2-120),A.side*Math.min(75,(A.flatW||100)-30));pos=new THREE.Vector3(p.x,S.heightAt(p.x,p.z)+P.gearH,p.z);}
   const F=P.heli?createHeli(P,pos,yaw,{air,assist:save.settings.assist,speed:25}):createFlight(P,pos,yaw,{air,assist:save.settings.assist,level:LEVEL[save.settings.level]??0.35,speed:P.Vref*1.3});
@@ -320,7 +356,7 @@ function startFlight(cfg){
      crates:mission?(/\bDL?\(/.test(mission.obj.toString())?P.crates:0):lesson?0:P.crates,lesson,tut:lesson?{k:0,alt00:pos.y}:null,boxes:[],fx:[],trail:[],lastTouch:null,done:false,liftMsg:false,comfort:100,rec:[],recT:0,startAP,startRev,flyby:null,camPos:new THREE.Vector3(),lastWarn:'',gh:[],ghN:0};
   if(mission&&!mission.dyn&&career.C.ghost!==false){const gd=career.ghostGet(mission.id);if(gd&&gd.d&&gd.d.length>70){G.ghost={d:gd.d,t:gd.t,m:makeGhost(planeId)};scene.add(G.ghost.m);G.dyn.push(G.ghost.m);}}
   // Cockpit-Innenraum
-  G.cockpit=buildCockpit(model,P);
+  G.cockpit=buildCockpit(model,P);G.cockpit.traverse(o=>o.layers.set(1));
   try{G.cshadow=makeContactShadow(model);scene.add(G.cshadow);G.dyn.push(G.cshadow);}catch(e){console.warn('Kontaktschatten',e);G.cshadow=null;}
   G.vap=null;try{vaporSetup();}catch(e){console.warn('Kondensfahnen',e);}
   setupStage3(mission,P);G.atGate=!!gateP;if(gateP&&!mission)G.obj=buildObjectives({obj:({TX})=>[TX()]},S);if(gateP)setupGate();
@@ -353,8 +389,9 @@ function startFlight(cfg){
   let wk=mission?(mission.wind||'light'):lesson?'calm':(cfg.wind||'light');if(weather==='storm'&&(wk==='light'||wk==='calm'))wk='storm';const wp=typeof wk==='string'?WIND_PRESETS[wk]||WIND_PRESETS.light:wk;
   const wdir=(typeof wk==='object'&&wk.dir!=null)?wk.dir:wk==='foehn'?195:(mission&&mission.windDir)||(cfg.windDir??(240+Math.round((Math.random()-0.5)*60)));
   const wet=weather==='rain'||weather==='storm'||weather==='snow';wx.set({...wp,dir:wdir},wet?1:0,weather==='snow');audio.setRain&&audio.setRain(weather==='rain'||weather==='storm'?1:0);G.windDir=wdir;
-  {const se=lesson?null:(mission&&mission.season)||cfg.season||(save.free&&save.free.season);world.setSeason(weather==='snow'?'winter':se||'summer');}// Jahreszeit aus dem Freiflug-Menü gilt auch für Aufträge/Missionen ohne eigeneG.ltT=4+Math.random()*6;
-  G.hour=hour;if(!mission&&!lesson&&cfg.liveCH&&LIVE){G.live=true;try{applyLive(true);}catch(e){}}
+  world.setSeason(seasonF);// Jahreszeit aus dem Freiflug-Menü gilt auch für Aufträge/Missionen ohne eigene
+  G.ltT=4+Math.random()*6;
+  G.hour=hour;G.season=seasonF;G.wxName=weather;if(!mission&&!lesson&&cfg.liveCH&&LIVE){G.live=true;try{applyLive(true);}catch(e){}}
   const dest=G.obj.find(o=>o.type==='land')?.ap||null;
   atc.start({enabled:!lesson&&!(mission&&mission.race)&&!P.heli&&!P.glider&&save.settings.atc!==false,onGround:!air,startAP,dest,callsign:CALLSIGN[planeId]||'HB-XYZ'});
   if(traffic){traffic.on=save.settings.traffic!==false;traffic.reset();}
@@ -774,7 +811,7 @@ function apprAuto(x,z){if(!G||G.lesson)return false;const A=runwayAt(x,z,Math.ma
 function setAppr(o){if(!G)return;G.apprOpt=o;G.appr=planApproach(G.F,G.P,o,S);G.apprT=G.t;G.wp=null;buildApprRibbon();if(G.ap)G.ap.nav=true;audio.click();
   const pl=G.appr,tod=pl.iTOD>=0?` · Sinkflug in ${(pl.pts[pl.iTOD].s/1000).toFixed(1)} km`:'';
   if(pl.unsafe){const alt=approachOptions(o.A.icao).find(q=>q!==o&&q.safe);toast(pl.cdef>40?`Achtung: Von hier aus steigt kein Flugzeug schnell genug über das Gelände vor Piste ${pl.rwy} – zuerst Höhe gewinnen (in einem Tal kreisen) und den Anflug dann neu wählen.`:`Achtung: Aus dieser Richtung gibt es keinen sicheren Anflug auf Piste ${pl.rwy} – das Gelände ist im Weg.${alt?' Besser Piste '+alt.rwy+' wählen.':''}`,6500);audio.warn&&audio.warn();return;}
-  const orb=pl.orbits?` · ${pl.orbits} ${pl.climbOrb?'Steigkreise':'Abbaukreise'}`:'',hi=pl.vex>120?` · Achtung: ${Math.round(pl.vex)} m zu hoch am Gleitpfad – stark sinken`:pl.gE>0.062?' · steiler Sinkflug, Luftbremse (B)':'';
+  const orb=pl.loop?` · grosse Abbauschlaufe im Tal (${pl.orbits}×)`:pl.orbits?` · ${pl.orbits} ${pl.climbOrb?'Steigkreise':'Abbaukreise'}`:'',hi=pl.vex>120?` · Achtung: ${Math.round(pl.vex)} m zu hoch am Gleitpfad – stark sinken`:pl.gE>0.062?' · steiler Sinkflug, Luftbremse (B)':'';
   toast(`Anflug Piste ${pl.rwy} ${pl.name}: ${(pl.L/1000).toFixed(1)} km${tod}${orb}${hi}${pl.ang?' · Zwischenanflug schräg durchs Tal':''} – folge der violetten Bahn`,4500);}
 function clearAppr(){if(!G||!G.appr)return;G.appr=null;G.apprG=null;if(G.apprRib){scene.remove(G.apprRib);G.apprRib.geometry.dispose();G.apprRib=null;}}
 // goldenes Band mit Pfeilen entlang der Flugbahn durch die Ringe; bereits durchflogene Abschnitte verschwinden (uOi)
@@ -816,7 +853,7 @@ function buildApprRibbon(){if(G.apprRib){scene.remove(G.apprRib);G.apprRib.geome
   scene.add(m);G.apprRib=m;G.dyn.push(m);}
 function apprTick(F){if(!G.appr)return;G.apprG=approachGuide(G.appr,F,G.P);const g=G.apprG;
   // weit weg von der Bahn: neu berechnen (höchstens alle 12 s)
-  if(g.phase!=='final'&&Math.hypot(g.p.x-F.pos.x,g.p.z-F.pos.z)>1800&&G.t-G.apprT>12){G.appr=planApproach(F,G.P,G.apprOpt,S);G.apprT=G.t;buildApprRibbon();toast('Anflug neu berechnet',2000);G.apprG=approachGuide(G.appr,F,G.P);}
+  if(g.phase!=='final'&&Math.hypot(g.p.x-F.pos.x,g.p.z-F.pos.z)>1800&&G.t-G.apprT>12){G.appr=planApproach(F,G.P,G.apprOpt,S,true);G.apprT=G.t;buildApprRibbon();toast('Anflug neu berechnet',2000);G.apprG=approachGuide(G.appr,F,G.P);}
   if(F.onGround&&g.phase==='final'){clearAppr();toast('Gelandet – Anflug beendet',2200);}}
 // Geschwindigkeitsgrenzen: Höchstgeschwindigkeit, Klappen, Tempolimit im Flugplatz-Nahbereich – mit Erklärung beim ersten Überschreiten
 const VMO={alpina:94,saentis:136,segler:69,titlis:158,foehn:212,feuer:125,rega:89,l320:247,l330:239,l340:240,l346:267,l350:247,l380:233,l32n:247,l747:260};
@@ -1168,7 +1205,7 @@ function liveAt(x,z){const L=LIVE.pts.map(p=>({p,d:Math.hypot(p.x-x,p.z-z)})).so
   const cls=Object.keys(vote).sort((a,b)=>vote[b]-vote[a])[0];return{n:n.n,cls,T:T/sw,spd,dir:(Math.atan2(vx,vz)/DEG+360)%360,gust:Math.max(0,wg/sw-spd)};}
 function liveText(lw){return`${lw.n}: ${Math.round(lw.T)} °C · ${WXN[lw.cls]} · Wind ${Math.round(lw.dir/10)*10}° ${Math.round(lw.spd*3.6)} km/h`;}
 function applyLive(first){const F=G.F,lw=liveAt(F.pos.x,F.pos.z),wet=lw.cls==='rain'||lw.cls==='storm'||lw.cls==='snow';
-  wx.set({spd:lw.spd,gust:lw.gust*0.7,turb:Math.min(0.9,0.08+lw.gust/14),dir:lw.dir},wet?1:0,lw.cls==='snow');G.windDir=lw.dir;
+  wx.set({spd:lw.spd,gust:lw.gust*0.7,turb:Math.min(0.9,0.08+lw.gust/14),dir:lw.dir},wet?1:0,lw.cls==='snow'||(wet&&(lw.T<1.5||G.season==='winter')));G.windDir=lw.dir;
   // Wetterwechsel erst, wenn die neue Lage ~1 min lang gilt (kein Hin- und Herspringen an Grenzen zwischen Messorten); Übergang weich
   if(lw.cls!==env.weather){if(!first){if(G.liveC!==lw.cls){G.liveC=lw.cls;G.liveN=0;}if(++G.liveN<7)return;}
     env.setTime(G.hour,lw.cls,!first);audio.setRain&&audio.setRain(lw.cls==='rain'||lw.cls==='storm'?1:0);if(!first)toast('Echtwetter · '+liveText(lw),4200);}
@@ -1180,7 +1217,7 @@ async function liveWeather(){const f=save.free;toast('Echtwetter der ganzen Schw
   try{await fetchLiveCH(true);const tt=new Date(LIVE.time),hour=tt.getHours()+tt.getMinutes()/60;
     const A=AP[f.ap],lw=A?liveAt(A.x,A.z):liveAt(LIVE.pts[21].x,LIVE.pts[21].z);
     f.liveCH=true;f.weather=lw.cls;f.hour=hour;f.wind={spd:lw.spd,gust:lw.gust*0.7,turb:Math.min(0.9,0.08+lw.gust/14),dir:lw.dir};
-    {const mo=tt.getMonth()+1;f.season=(lw.cls==='snow'||(lw.T<2&&[11,12,1,2,3].includes(mo)))?'winter':mo>=3&&mo<=5?'spring':mo>=9&&mo<=11?'autumn':mo===12||mo<=2?'winter':'summer';}
+    {const mo=tt.getMonth()+1;f.season=(lw.cls==='snow'||(lw.T<3&&[11,12,1,2,3].includes(mo)))?'winter':mo>=3&&mo<=5?'spring':mo>=9||mo<=2?'autumn':'summer';/* milder Winter: Regen auf kahlem Boden statt auf Schnee */}
     f.live=`${fmtH(hour)} · ${liveText(lw)} · unterwegs gilt das Wetter der jeweiligen Gegend`;persist();renderFree();toast('Echtwetter Schweiz aktiv · '+liveText(lw),4000);}
   catch(e){toast('Wetterdienst nicht erreichbar. Im claude.ai-Fenster sperrt der Browser Internet-Abfragen – Echtwetter funktioniert in der Desktop-Datei «Swiss Sky.html» und auf viscabarca69.github.io/swiss-sky.',7000);}}
 // ---------- Rega ----------
@@ -1330,7 +1367,12 @@ function checkBadges(r){
     if(G.P.id==='l380'&&lt)award('gross');if(r.m.id==='m18')award('loesch');if(['m25','m26','m27'].every(id=>save.stars[id]))award('rega');if(r.m.id==='m21')award('segel');if(['m15','m16','m17'].every(id=>save.stars[id]))award('notfall');if(r.m.contest&&G.spots&&G.spots.length&&G.spots.reduce((a,b)=>a+b,0)/G.spots.length<10)award('ziel');const j=r.m.contract;if(j&&j.daily)award('tages');if(j&&!j.daily&&career.C.done>=10)award('auftrag');}
   if(totalStars()>=30)award('kapitaen');if(career.C.earned>=1e6)award('unter');if(ORDER.every(id=>career.owns(id)))award('flotte');}
 const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
-function atcCtx(){const F=G.F,A=G.startAP,tx=G.obj&&G.obj.find(o=>o.type==='taxi');return{F,taxiVia:G.taxiRoute?G.taxiRoute.names:null,taxiHold:(tx&&tx.ref)||(G.taxiHold&&G.taxiHold.ref)||'',metric:save.settings.units==='metric',wind:{...wx.cur,gustTxt:wx.cfg.gust>3},traffic,startRwy:A?(G.startRev?A.rwyB:A.rwyA):'',startRwyObj:A,pad:pad.connected,agl:F.pos.y-S.groundAt(F.pos.x,F.pos.z)-F.P.gearH,onRwy:!!WF.runwayAt(F.pos.x,F.pos.z),temp:G.live&&LIVE&&LIVE.T!=null?LIVE.T:null,vis:env&&env.fogVis?env.fogVis():null};}
+// Temperatur ohne Live-Wetter: Jahreszeit, Tageszeit, Wetter und Höhe (−6,5 °C/km) – Winter mit Schnee bleibt unter null
+function simTemp(elev){const se=G.season||'summer',h=G.hour!=null?G.hour:12,w=G.wxName||'clear';
+  const base={winter:1,spring:12,summer:23,autumn:11}[se]??15,amp=({winter:3,summer:6}[se]??5)*(w==='fog'||w==='cloudy'||w==='snow'||w==='rain'?0.4:1);
+  let T=base+amp*Math.cos((h-15)/24*2*Math.PI)-0.0065*(Math.max(0,elev||420)-420)+(w==='rain'||w==='storm'?-3:w==='fog'?-2:w==='cloudy'?-1:w==='foehn'?5:0);
+  if(w==='snow')T=Math.min(T,-1);return T;}
+function atcCtx(){const F=G.F,A=G.startAP,tx=G.obj&&G.obj.find(o=>o.type==='taxi');return{F,taxiVia:G.taxiRoute?G.taxiRoute.names:null,taxiHold:(tx&&tx.ref)||(G.taxiHold&&G.taxiHold.ref)||'',metric:save.settings.units==='metric',wind:{...wx.cur,gustTxt:wx.cfg.gust>3},traffic,startRwy:A?(G.startRev?A.rwyB:A.rwyA):'',startRwyObj:A,pad:pad.connected,agl:F.pos.y-S.groundAt(F.pos.x,F.pos.z)-F.P.gearH,onRwy:!!WF.runwayAt(F.pos.x,F.pos.z),temp:G.live&&LIVE&&LIVE.T!=null?LIVE.T:simTemp(A?A.elev:S.groundAt(F.pos.x,F.pos.z)),vis:env&&env.fogVis?env.fogVis():null};}
 // ---------- Wiederholung ----------
 const RP={t:0,mode:0,camT:0,next:false,anchor:new THREE.Vector3(),speed:1,lock:false};
 const RPS=[0.25,0.5,1,2,4,8];
@@ -1433,7 +1475,9 @@ function padTick(dt){pad.poll(dt);if(!pad.connected)return;if(state==='photo'){P
 let last=performance.now(),T=0,fpsA=0;
 // Sicherung: wirft ein Teilsystem einen Fehler, läuft das Bild weiter (Fehler einmal melden statt einfrieren)
 const OOPS=new Set();
-function safe(tag,fn){try{fn();}catch(e){if(!OOPS.has(tag)){OOPS.add(tag);console.error('Fehler in '+tag,e);try{toast('Interner Fehler ('+tag+') – Spiel läuft weiter. Bitte Screenshot an Claude: '+String(e&&e.message||e).slice(0,80),7000);}catch(_){}}}}
+// Zeitmessung je Bereich (nur mit window.__prof, für Tests): window.__PF = {Bereich:{n,s,m}}
+const PF=window.__PF={};function pf(t,f){if(!window.__prof)return f();const a=performance.now(),r=f(),d=performance.now()-a,e=PF[t]||(PF[t]={n:0,s:0,m:0});e.n++;e.s+=d;if(d>e.m)e.m=d;return r;}
+function safe(tag,fn){try{pf(tag,fn);}catch(e){if(!OOPS.has(tag)){OOPS.add(tag);console.error('Fehler in '+tag,e);try{toast('Interner Fehler ('+tag+') – Spiel läuft weiter. Bitte Screenshot an Claude: '+String(e&&e.message||e).slice(0,80),7000);}catch(_){}}}}
 function loop(now){
   requestAnimationFrame(loop);const raw=(now-last)/1000;const dt=Math.min(0.05,raw);last=now;T+=dt;
   if(!env)return;
@@ -1444,7 +1488,7 @@ function loop(now){
   else if(G&&(state==='fly'||state==='map'||state==='result'||state==='pause'||state==='jobs')){
     const F=G.F;
     if(state==='fly'||state==='map'){if(G.warp>1){const F=G.F,agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(F.onGround||F.crashed||agl<300||F.stalled||G.lesson){setWarp(1,agl<300&&!F.crashed?'Zeitraffer aus – unter 300 m über Grund':'Zeitraffer aus');}}
-      step(dt*(G.warp||1));if(env.weather==='storm')lightning(dt);}
+      pf('Physik',()=>step(dt*(G.warp||1)));if(env.weather==='storm')lightning(dt);}
     G.model.position.copy(F.pos);G.model.quaternion.copy(F.q);
     const Vg=F.onGround?F.vel.length():0;
     animateModel(G.model,{onGround:!!F.onGround,nws:F.onGround?Math.max(-1,Math.min(1,(F.rud||0)+(F.ail||0)*0.4))/(1+Vg/12):0,susp:F.susp?F.susp.y:0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:Vg,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night,spoiler:!!F.spoiler,airbrake:!!F.airbrake&&!F.onGround,rev:!!F.reversing,thr:F.crashed?0:F.eng},T,state==='fly'||state==='map'?dt:0);
@@ -1457,8 +1501,8 @@ function loop(now){
     G.obj.forEach((x,i)=>{if(x.type==='ring'&&x.mesh&&i===G.oi)x.mesh.rotation.z+=dt*0.5;});ringFx(state==='fly'?dt:0);
     updateCam(dt);wx.updateRain(dt,cam);
     if(F.stalled&&!F.onGround&&state==='fly'&&(T%0.6)<dt)pad.rumble(0.15,0.35,120);
-    if(state!=='result')updateHUD(dt);{const n=Math.round(env.night*10)/10;if(G.hudN!==n){G.hudN=n;$('hud').style.filter=n>0.05?`brightness(${(1-0.22*n).toFixed(2)})`:'';}}
-    env.update(F.pos,cam,P_shadow(G.P));flareTick();
+    if(state!=='result')pf('HUD',()=>updateHUD(dt));{const n=Math.round(env.night*10)/10;if(G.hudN!==n){G.hudN=n;$('hud').style.filter=n>0.05?`brightness(${(1-0.22*n).toFixed(2)})`:'';}}
+    pf('Umgebung',()=>env.update(F.pos,cam,P_shadow(G.P)));flareTick();
     audio.update({silent:state!=='fly'&&state!=='map'||F.crashed,kind:G.P.heli?'heli':G.P.glider||(F.cold&&!F.cold.ok&&F.eng<0.004)?'none':G.P.prop?(G.P.id==='alpina'?'piston':'turboprop'):'jet',rpm:G.P.heli?F.rotor*(0.6+0.4*F.eng):F.cold&&!F.cold.ok?F.eng*4:0.25+0.75*F.eng,speed:F.vel.length(),inside:G.cam===1,stall:F.stalled&&!F.onGround});
   }else if(state==='menu'){if(FLARE)FLARE.visible=false;menuCam(T);env.update(cam.position.clone().add(new THREE.Vector3(0,-60,0)),cam,120);audio.update({silent:true});}
   if(traffic&&state!=='load')safe('Verkehr',()=>traffic.update(state==='pause'?0:dt,G&&state!=='menu'?G.F:null,T,env.night,{s:glowU.uScale.value,f:glowU.uFogD.value},cam.position));
@@ -1474,8 +1518,8 @@ function loop(now){
   setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T);}
   if(window.__camHold){const h=window.__camHold;cam.position.set(h[0],h[1],h[2]);cam.up.set(0,1,0);cam.lookAt(h[3],h[4],h[5]);cam.fov=h[6]||50;cam.near=1;cam.updateProjectionMatrix();}
   if(window.__dbgCam){const d=window.__dbgCam;cam.position.set(d[0],d[1],d[2]);cam.up.set(0,1,0);cam.lookAt(d[3],d[4],d[5]);cam.fov=d[6]||50;cam.near=0.5;cam.updateProjectionMatrix();}// Testkamera (nur für Bild-Tests)
-  safe('Scheinwerfer',landLight);
-  if(composer&&!window.__noComp){if(bloom)bloom.strength=0.22+0.5*env.night;if(aoPass){const p=cam.position;aoBox.min.set(p.x-700,p.y-700,p.z-700);aoBox.max.set(p.x+700,p.y+700,p.z+700);aoPass.setSceneClipBox(aoBox);}composer.render();}else renderer.render(scene,cam);
+  safe('Scheinwerfer',landLight);safe('Cockpit-Ebene',ckSync);
+  if(composer&&!window.__noComp){if(bloom)bloom.strength=0.22+0.5*env.night;if(aoPass){const p=cam.position;aoBox.min.set(p.x-700,p.y-700,p.z-700);aoBox.max.set(p.x+700,p.y+700,p.z+700);aoPass.setSceneClipBox(aoBox);}pf('Rendern',()=>composer.render());}else pf('Rendern',()=>{renderer.render(scene,cam);if(ckOn){const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,cam2);renderer.autoClear=true;renderer.shadowMap.autoUpdate=au;}});
 }
 const P_shadow=P=>P.shadow;
 boot().then(()=>requestAnimationFrame(loop)).catch(e=>{console.error(e);$('lstep').textContent='Fehler: '+e.message;});

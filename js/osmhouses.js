@@ -77,6 +77,11 @@ function wallMaterial(){
         `else if(vTop>0.5){vec3 c=pow(vRoof,vec3(2.2));vec4 o4=orthoAt(vWPh.xz);c=mix(c,o4.rgb*0.82,o4.a*0.8);c=mix(c,vec3(0.80,0.83,0.87),orSea.x*0.6);diffuseColor.rgb=c;}`);
   };
   m.customProgramCacheKey=()=>'osmWall';return m;}
+// Winter: Dachflächen (nach oben zeigend) verschneit – Weltnormale aus der Blicknormale
+export function winterRoofs(m,key){const o=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{if(o)o(sh,r);sh.uniforms.orSea=ORU.orSea;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 orSea;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+{vec3 nWw=inverseTransformDirection(normal,viewMatrix);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.8,0.83,0.87),orSea.x*smoothstep(0.1,0.42,abs(nWw.y))*0.9);}`);};
+  m.customProgramCacheKey=()=>key||'winterRoof';return m;}
 function roofMaterial(){
   const m=new THREE.MeshStandardMaterial({roughness:0.85,flatShading:true});
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,ORU);
@@ -84,10 +89,10 @@ function roofMaterial(){
       .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.z*=mix(1.0,iRid,aRid);')
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPr=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPr;\n'+ORTHO_GLSL_HEAD)
-      .replace('#include <map_fragment>',`#include <map_fragment>
+      .replace('#include <color_fragment>',`#include <color_fragment>
 {vec3 nW=normalize(cross(dFdx(vWPr),dFdy(vWPr)));if(nW.y<0.0)nW=-nW;
  if(nW.y>0.3){vec4 o4=orthoAt(vWPr.xz);diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.8,o4.a*0.75);}
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.85,0.88),orSea.x*smoothstep(0.3,0.7,nW.y)*0.85);}`);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.85,0.88),orSea.x*smoothstep(0.1,0.42,nW.y)*0.9);}`);
   };
   m.customProgramCacheKey=()=>'osmRoof';return m;}
 
@@ -161,7 +166,7 @@ export function createHouses(scene,D,opt){
   function drop(id){const L=live.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);m.geometry.dispose();m.dispose();}count-=L.n;live.delete(id);}
   // Ferne Häuser (R … RF): einfache Klötze in Dachfarbe, damit beim Näherkommen nichts aus dem Nichts auftaucht
   const RF=LOWMEM?0:Math.min(R*1.9,R+8000),far=new Map(),FG=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0);
-  const farMat=new THREE.MeshLambertMaterial({color:0xffffff});
+  const farMat=new THREE.MeshLambertMaterial({color:0xffffff});winterRoofs(farMat,'osmFar');
   function buildFar(id){const B=blocks.get(id);if(!B)return null;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
     const n=B.n,fm=new Float32Array(n*16),fc=new Float32Array(n*3);let nf=0,zq=0,e=B.e;
     for(let k=0;k<n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);

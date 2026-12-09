@@ -117,7 +117,7 @@ export function createLines(scene,D,opt){
         const gap=CARGAP[kn];if(gap&&Ls>60){const cnt=Math.floor(Ls/gap+((j*0.618)%1));const ow=fl&2;
           for(let k=0;k<cnt;k++){const dir=ow?1:(k%2?-1:1),lane=ow?((k%2)-0.5)*hw*0.9:dir*hw*0.42;cars.push({d:dens,ys,cum,len:Ls,s:(k+0.5)/cnt*Ls,dir,lane,sp:(SPD[kn]||14)*(0.85+0.3*((k*0.37+j*0.11)%1)),h:0});}}
         continue;}
-      if(kn==='power'){const vc=fl>>4,Ht=vc===4?52:vc===3?42:vc===2?30:16,arm=vc>=3?9:vc===2?6:2.2;
+      if(kn==='power'){const drawPower=(p,n)=>{const vc=fl>>4,Ht=vc===4?52:vc===3?42:vc===2?30:16,arm=vc>=3?9:vc===2?6:2.2;
         const tops=[];for(let i=0;i<n;i++){const x=p[i*2],z=p[i*2+1],a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=p[b*2]-p[a*2],dz=p[b*2+1]-p[a*2+1],L=Math.hypot(dx,dz)||1,g=S.heightAt(x,z);
           towers.push(x,g-0.5,z,Math.atan2(dx,dz),Ht,vc>=2?Ht*0.42:Ht*0.25);tops.push([x,g,z,-dz/L,dx/L]);}
         // Leiterseile: je Seite zwei auf Traversenhöhe, Erdseil oben
@@ -126,6 +126,8 @@ export function createLines(scene,D,opt){
           for(const [lo,hf] of att){const ax=A[0]+A[3]*lo,az=A[2]+A[4]*lo,ay=A[1]+Ht*hf,bx=Bt[0]+Bt[3]*lo,bz=Bt[2]+Bt[4]*lo,by=Bt[1]+Ht*hf;let px=ax,py=ay,pz=az;
             for(let k=1;k<=8;k++){const u=k/8,x=ax+(bx-ax)*u,z=az+(bz-az)*u,y=ay+(by-ay)*u-4*sag*u*(1-u);wires.push(px,py,pz,x,y,z);px=x;py=y;pz=z;}
             SI.add(ax,ay,az,(ax+bx)/2,(ay+by)/2-sag,(az+bz)/2);SI.add((ax+bx)/2,(ay+by)/2-sag,(az+bz)/2,bx,by,bz);}}
+};
+        if(opt.noPower){let a=0;const keep=[];for(let i=0;i<=n;i++){const bad=i<n&&opt.noPower(p[i*2],p[i*2+1]);if(i===n||bad){if(i-a>=2)keep.push([a,i]);a=i+1;}}for(const [a0,b0] of keep)drawPower(p.slice(a0*2,b0*2),b0-a0);}else drawPower(p,n);
         continue;}
       if(kn==='aerial'){const ty=fl>>4,Ht=ty===1?28:ty===3?11:16,sup=[];
         for(let i=0;i<n;i++){const x=p[i*2],z=p[i*2+1],g=S.heightAt(x,z),key=Math.round(x)+','+Math.round(z),end=(i===0||i===n-1)&&aerEnds.get(key)===1;

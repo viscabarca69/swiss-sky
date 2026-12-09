@@ -20,7 +20,7 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
       G.flyby=F.pos.clone().addScaledVector(dir,Math.max(150,v*5)).addScaledVector(side,P.wingTip*3+15).add(new THREE.Vector3(0,P.wingTip*0.6+4,0));
       const gh=S.groundAt(G.flyby.x,G.flyby.z)+3;if(G.flyby.y<gh)G.flyby.y=gh;
       if(!rpClear(G.flyby,F.pos)){G.flyby.addScaledVector(side,-2*(P.wingTip*3+15));G.flyby.y=Math.max(G.flyby.y,S.groundAt(G.flyby.x,G.flyby.z)+3);if(!rpClear(G.flyby,F.pos))G.flyby.y+=25;}G.camSnap=false;}
-    cam.position.copy(G.flyby);cam.up.set(0,1,0);cam.lookAt(F.pos);const d=cam.position.distanceTo(F.pos);cam.fov=clamp(2*Math.atan(P.wingTip*3.2/d)/DEG,8,60);cam.updateProjectionMatrix();return;}
+    cam.position.copy(G.flyby);cam.up.set(0,1,0);cam.lookAt(F.pos);const d=cam.position.distanceTo(F.pos);cam.fov=clamp(2*Math.atan(P.wingTip*3.2/d)/DEG,8,60);nearFit(d);cam.updateProjectionMatrix();return;}
   const far=G.cam===3;const dist=P.camDist*(far?2.6:1)*G.zoom;
   // weich nachgeführte Kamera: Gier- und Nickwinkel mit leichter Verzögerung
   const k=1-Math.exp(-dt*(F.onGround?6:3.2));if(G.camSnap||G.cYaw===undefined){G.cYaw=e.y;G.cPit=e.x;}
@@ -30,8 +30,11 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
   const d=new THREE.Vector3(Math.sin(yaw)*Math.cos(pc),Math.sin(pc),Math.cos(yaw)*Math.cos(pc)).multiplyScalar(dist);
   const want=target.clone().add(d);const gh=S.groundAt(want.x,want.z)+2;if(want.y<gh)want.y=gh;
   if(G.camSnap){G.camPos.copy(want);G.camSnap=false;}else G.camPos.lerp(want,1-Math.exp(-dt*9));
-  cam.position.copy(G.camPos);cam.up.set(0,1,0);cam.lookAt(target);const fv=(far?50:60)+clamp((F.vel.length()-40)/120,0,1)*6;cam.fov+=(fv-cam.fov)*Math.min(1,dt*2);cam.updateProjectionMatrix();applyShake(dt);
+  cam.position.copy(G.camPos);cam.up.set(0,1,0);cam.lookAt(target);const fv=(far?50:60)+clamp((F.vel.length()-40)/120,0,1)*6;cam.fov+=(fv-cam.fov)*Math.min(1,dt*2);nearFit(cam.position.distanceTo(F.pos));cam.updateProjectionMatrix();applyShake(dt);
 }
+// Nahebene so weit hinaus wie möglich (Tiefenauflösung in der Ferne ~ 1/near): halber Abstand zum Flugzeugrand bzw. zum Boden, 1–12 m
+function nearFit(d){const {G,S,cam,clamp}=ctx,P=G.P,r=Math.max(P.wingTip||8,AIRLINER[P.id]?AIRLINER[P.id].L/2:8)*1.15,agl=cam.position.y-Math.max(S.groundAt(cam.position.x,cam.position.z),0);
+  cam.near=clamp(Math.min(d-r,agl)*0.5,1,12);}
 // Kino-Hintergrund im Menü: langsame Kamerafahrten über Postkarten-Ansichten mit Überblendung
 const MSH={i:-1,t0:0,list:null};
 function menuShots(){const {S,wx}=ctx;const pk=n=>PEAKS.find(p=>p.name===n),lk=n=>LAKES.find(l=>l.name===n),L=[];

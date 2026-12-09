@@ -8,7 +8,7 @@ import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
 import {WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineForest,rwObstacle} from './worldgen.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
 import {inOsmHall} from './airports3d.js';
-import {loadHouses,housesCover,createHouses} from './osmhouses.js';
+import {loadHouses,housesCover,createHouses,winterRoofs} from './osmhouses.js';
 import {loadLines,createLines,eachLine} from './osmlines.js';
 
 const tick=()=>new Promise(r=>setTimeout(r,0));
@@ -224,10 +224,10 @@ float dCam=length(vWP-cameraPosition);float near=1.0-smoothstep(500.0,7000.0,dCa
  {float scree=smoothstep(0.1,0.16,slope)*(1.0-smoothstep(0.24,0.32,slope))*smoothstep(1500.0,1900.0,vWP.y)*smoothstep(0.45,0.6,vn(vWP.xz*0.003));
   vec3 sc=pow(vec3(0.58,0.56,0.52),vec3(2.2))*(0.75+0.5*h21(floor(vWP.xz*0.7)))*(0.9+0.2*n);base=mix(base,sc,scree*0.7*(1.0-0.5*smoothstep(3.0,12.0,mpp)));}
  // Nordhänge halten den Schnee länger: Schneegrenze dort bis 300 m tiefer, Südhänge etwas höher
- float asp=clamp(-vWN.z/max(0.05,length(vWN.xz))*smoothstep(0.08,0.25,slope),-1.0,1.0);float sl0=mix(2750.0-900.0*orSea.z-150.0*orSea.y,330.0,uWin)-(1.0-uWin)*(asp>0.0?300.0*asp:120.0*asp);float snow=smoothstep(sl0,sl0+(uWin>0.5?120.0:300.0),vWP.y+(n-0.5)*260.0)*(1.0-smoothstep(0.22+0.3*uWin,0.37+0.42*uWin,slope+(n2-0.5)*0.08));
+ float asp=clamp(-vWN.z/max(0.05,length(vWN.xz))*smoothstep(0.08,0.25,slope),-1.0,1.0);float sl0=mix(2750.0-900.0*orSea.z-150.0*orSea.y,120.0,uWin)-(1.0-uWin)*(asp>0.0?300.0*asp:120.0*asp);float snow=smoothstep(sl0,sl0+(uWin>0.5?120.0:300.0),vWP.y+(n-0.5)*260.0)*(1.0-smoothstep(0.22+0.3*uWin,0.37+0.42*uWin,slope+(n2-0.5)*0.08));
  snow*=1.0-(1.0-uWin)*0.55*smoothstep(0.62,0.8,n)*smoothstep(0.16,0.3,slope);
- snow*=1.0-0.45*uWin*cl.b;
- if(uWin>0.5)snow*=mix(0.62+0.3*n,1.0,smoothstep(700.0,1100.0,vWP.y))*(1.0-0.35*cl.g);
+ snow*=1.0-0.12*uWin*cl.b;
+ if(uWin>0.5)snow*=mix(0.88+0.1*n,1.0,smoothstep(700.0,1100.0,vWP.y))*(1.0-0.35*cl.g);
  base=mix(base,vec3(0.82,0.86,0.92)*(0.9+0.12*n2)*(1.0-0.16*smoothstep(0.08,0.38,slope))*(1.0-0.14*uWin*(1.0-smoothstep(600.0,1200.0,vWP.y))),snow);
  // Gletscher: flache Firn-/Eisflächen hoch oben leicht bläulich, mit Spaltenmustern
  {float gl=snow*smoothstep(2500.0,2900.0,vWP.y)*(1.0-smoothstep(0.12,0.22,slope))*(1.0-uWin*0.6);
@@ -365,7 +365,7 @@ ${ORTHO_GLSL_BODY}`)
   // Häuser in Kartenzellen (je eine Instanz-Gruppe), damit weit entfernte Zellen gar nicht erst gezeichnet werden
   const HC=Math.max(1,Math.round(WORLD/21000)),hcOf=(x,z)=>Math.min(HC-1,Math.max(0,Math.floor((z+HALF)/WORLD*HC)))*HC+Math.min(HC-1,Math.max(0,Math.floor((x+HALF)/WORLD*HC)));
   const cellH=Array.from({length:HC*HC},()=>({h:[],t:[]}));houses.forEach((hs,i)=>cellH[hcOf(hs.x,hs.z)].h.push(i));towers.forEach((t,k)=>cellH[hcOf(t.x,t.z)].t.push(k));
-  const wallMat=windowShader(new THREE.MeshStandardMaterial({roughness:0.9})),roofMat=new THREE.MeshStandardMaterial({roughness:0.8,side:THREE.DoubleSide});
+  const wallMat=windowShader(new THREE.MeshStandardMaterial({roughness:0.9})),roofMat=winterRoofs(new THREE.MeshStandardMaterial({roughness:0.8,side:THREE.DoubleSide}),'genRoof');
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),p=new THREE.Vector3(),col=new THREE.Color(),UP=new THREE.Vector3(0,1,0);
   const WALLS=[0xe9e2d4,0xf2ece0,0xd9cdb6,0xe6dccb,0xcfc6b8,0xf4f1ea,0xefe1b8,0xead2c4,0xdfe5e0,0xf6f4ee],ROOFS=[0x8c3b2a,0x7a3426,0x5a4a44,0x9a4a32,0x4b4b50,0x6e3a2c,0x8a4b35];
   const CHW=[0x9a6a42,0x8a5c38,0xa8784c,0x7e5634],CHR=[0x6b6660,0x5d5853,0x76706a,0x7a3c2c];
@@ -399,7 +399,9 @@ ${ORTHO_GLSL_BODY}`)
       obstacle:(x0,z0,x1,z1,top)=>!!rwObstacle(x0,z0,x1,z1,top,true)});
     osm.lights(lightsPos,LOWMEM?40:20,(x,z)=>inReal(x,z)||!!airportNear(x,z,0));W.osmHouses=osm;}catch(e){console.warn('Gebäude (OSM):',e);}}
   W.hitBuilding=(x,z,y,r)=>(osm&&osm.hit(x,z,y,r))||(real&&real.hit&&real.hit(x,z,y,r))||null;
-  let lines=null;if(LD){try{lines=createLines(scene,LD,{S,radius:Math.max(4000,Math.min(9000,(Q.houseR||6000)*1.1)),photo:(x,z)=>inOrtho(x,z,-150)&&!airportNear(x,z,0),skip:(x,z)=>S.isLake(x,z)||!!airportNear(x,z,0)});W.osmLines=lines;}catch(e){console.warn('Linien (OSM):',e);}}
+  let lines=null;if(LD){try{lines=createLines(scene,LD,{S,radius:Math.max(4000,Math.min(9000,(Q.houseR||6000)*1.1)),photo:(x,z)=>inOrtho(x,z,-150)&&!airportNear(x,z,0),skip:(x,z)=>S.isLake(x,z)||!!airportNear(x,z,0),
+    // Stromleitungen am Flugplatz (Piste, Vorfeld, An- und Abflugbereich) weglassen – sie standen den Flugzeugen im Weg
+    noPower:(x,z)=>{const A=airportNear(x,z,350);if(A)return true;for(const B of FLATS){const l=toLocal(B,x,z);if(Math.abs(l.across)<B.flatW+250&&Math.abs(l.along)<B.flatL+1500)return true;}return false;}});W.osmLines=lines;}catch(e){console.warn('Linien (OSM):',e);}}
   W.hitWire=(px,py,pz,qx,qy,qz,r)=>!!(lines&&lines.hit(px,py,pz,qx,qy,qz,r));W.lineT=0;W.lineNight=0;
   {const uh=W.updateHouses;W.updateHouses=(cp,force)=>{uh(cp);if(real)real.update(cp);if(osm){try{osm.update(cp,force);}catch(e){console.warn('Gebäude (OSM) abgeschaltet:',e);osm=null;}}
     if(lines){try{lines.update(cp,force,W.lineT,W.lineNight);}catch(e){console.warn('Linien (OSM) abgeschaltet:',e);lines=null;}}};}

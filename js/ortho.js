@@ -98,8 +98,8 @@ vec3 seasonPhoto(vec3 c,vec3 wp,vec4 sea){
   float laub=smoothstep(0.2,0.8,lb+(n2-0.5)*0.4);c=mix(c,au*(0.32+l*3.0),veg*dark*sea.y*laub*0.85);
   c=mix(c,c*vec3(1.18,1.0,0.55)+vec3(0.02,0.012,0.0),veg*(1.0-dark)*sea.y*0.75);}
  if(sea.z>0.0){c=mix(c,c*vec3(0.92,1.15,0.82),veg*sea.z*0.7);float fl=step(0.993,seaH(wp.xz/3.0))*(1.0-dark)*veg;c=mix(c,vec3(0.62,0.55,0.10),fl*sea.z*0.45);}
- if(sea.x>0.0){float hs=0.55+0.45*smoothstep(380.0,800.0,wp.y);float s=sea.x*hs*((1.0-dark)*0.93+dark*0.32);
-  float ground=0.9;vec3 sn=vec3(0.78,0.81,0.86)*(0.88+0.25*seaH(wp.xz/5.0));c=mix(c,sn,clamp(s*ground,0.0,1.0));}
+ if(sea.x>0.0){float hs=0.86+0.14*smoothstep(380.0,800.0,wp.y);float s=sea.x*hs*((1.0-dark)*0.97+dark*0.36);
+  float ground=0.97;vec3 sn=vec3(0.78,0.81,0.86)*(0.88+0.25*seaH(wp.xz/5.0));c=mix(c,sn,clamp(s*ground,0.0,1.0));}
  return c;}
 uniform sampler2D orA,orB,orH0,orH1,orH2,orH3;uniform vec3 orAE,orAN,orBE,orBN;uniform vec4 orABox,orBBox;uniform vec2 orOn;uniform vec4 orHT[4];uniform float orGain;
 ${STREAM_GLSL}

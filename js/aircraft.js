@@ -374,6 +374,8 @@ function paint(G,S){const {c1,c2}=S,base=S.base||'#f8f8f7',am=m=>m/(2*Math.PI*G.
   if(cfg.title&&S.tpl==='band'){const B=G.bandAdj||{},cap=G.R*(G.R>1.5?0.5:0.4)*(B.cap||1),size=cap/0.727;const gp=Math.max(0.06,G.R*0.07),aT=B.over!=null?B.over-am((B.wh||0.4)/2+gp*1.5+cap/2):B.below?cfg.bandBot+am(gp*1.4+cap/2):cfg.bandTop-am(gp+cap/2);
     Object.assign(cfg.title,{sia:1,big:0,size,a:aT,max:G.nm.max||0.4,colMain:c1,colSub:c2,...(B.x?{x:B.x}:{})});}
   cfg.text=[{str:G.reg.str,a:G.reg.a,x:G.reg.x,size:G.reg.size,col:regC}];cfg.lines=G.lines;
+  // Fensterband: Kennung nicht im Band, sondern knapp darunter
+  if(S.tpl==='band'&&cfg.bandTop!=null){const t=cfg.text[0],hh=am(t.size*0.6);if(t.a+hh>cfg.bandTop&&t.a-hh<cfg.bandBot)t.a=cfg.bandBot+am(t.size*0.75);}
   return{cfg,fin:[fin,c1,c2,'',base]};// Version 13: kein Buchstabe mehr auf dem Seitenleitwerk
 }
 function mixC(a,b,t){const A=new THREE.Color(a),B=new THREE.Color(b);return '#'+A.lerp(B,t).getHexString();}
@@ -743,6 +745,8 @@ const A346T=[[55.7,2.76,-2.76,2.82],[57.7,2.76,-2.6,2.72],[59.7,2.76,-2.24,2.58]
 const A35KW=[[0,0,14.36],[0.1762,3.5,10.87],[0.3262,6.33,8.23],[0.6627,12.83,5.34],[1,19.4,2.4]];
 // A380-Heck nach FG-Rumpf (Oberkante bleibt hoch bis zum Seitenleitwerk), Kegel bis 72,7 m
 const A380T=[[44,4.2,-4.2,3.57],[50,4.0,-3.5,3.35],[54,3.9,-2.9,3.09],[58,3.6,-2.1,2.69],[62,3.2,-1.2,2.2],[64,3.0,-0.7,1.85],[66,2.8,-0.2,1.5],[68,2.5,0.4,1.05],[70,2.2,0.95,0.72],[71.5,1.9,1.3,0.45],[72.5,1.65,1.4,0.25]];
+// A380-Flügel nach FG wings.ac (Draufsicht vermessen, über das Flügelfahrwerk 33,58 m ausgerichtet); Triebwerke seitlich 14,59/25,97 m, Einläufe 22,23/29,94 m (Airbus AC)
+const A380W=[[0,0,19.0],[0.1909,5.3,15.25],[0.3644,10.4,12.55],[0.538,15.1,10.45],[0.7115,19.6,8.65],[0.885,24.2,6.6],[1,27.3,4.45]];
 const A33W=[[0,0,10.75],[0.2046,3.35,7.59],[0.3591,5.77,6.41],[0.668,10.69,4.5],[1,16.07,2.54]];
 export const AIRLINER={
   // A321neo: A320 + 4,27 m vor und 2,67 m hinter dem Flügel (44,51 m), LEAP-1A, Sharklets, vier Türpaare
@@ -757,7 +761,7 @@ export const AIRLINER={
   // A330-900neo: Rumpf wie A330-300, Trent 7000 (Fan 2,84 m), neue Flügelspitze mit Sharklet (64 m), schwarze Cockpitmaske
   l330:{L:63.66,R:2.82,sy:0.98,nose:0.1304,tail:0.72,up:1,tailP:A33T,reg:'HB-LBA',mask:1,ws:'a330',noseK:'a330',
     wing:{x0:2.7,span:27.4,root:10.35,tip:1.69,sweep:16.07,dih:5.5,y0:-1.75,z0:-8.39,tr:0.13,tt:0.1,kink:0.36,plan:A33W},winglet:'neo330',
-    eng:[{x:9.4,len:5.6,r:1.65,k:0.8,fwd:0.84,neo:1,t7k:1}],fin:{z:22.0,root:10,tip:4,h:9.4,sweep:8,y:2.4},stab:{x0:1.1,span:8.6,root:4.88,tip:1.98,sweep:5.7,dih:6,y:1.6,z:25.5},
+    eng:[{x:9.37,len:5.6,r:1.65,k:0.8,zi:21.05,neo:1,t7k:1}],fin:{z:22.0,root:10,tip:4,h:9.4,sweep:8,y:2.4},stab:{x0:1.1,span:8.6,root:4.88,tip:1.98,sweep:5.7,dih:6,y:1.6,z:25.5},
     main:[{x:5.34,z:0.2,ax:2}],ng:-25.18,eye:[-0.55,0.95,-29.1],cg:5.0,winX:[0.1,0.87],doors:[0.1,0.3,0.6,0.85],skip:[]},
   // Version 13: Flügel + Hauptfahrwerk der Airbus-Typen 2–3 m nach vorn (Radstand wie im Airbus-Datenblatt: A340-300 25,6 m, A321 16,9 m …), Schwerpunkt mitverschoben
   l340:{L:63.7,R:2.82,sy:0.98,nose:0.1304,tail:0.72,up:1,tailP:A33T,reg:'HB-LCA',ws:'a330',noseK:'a330',
@@ -782,8 +786,8 @@ export const AIRLINER={
     main:[{x:5.5,z:-2.2,ax:2},{x:1.92,z:0.85,ax:2}],ng:-30.3,eye:[-0.55,2.8,-32.15],cg:2.35,winX:[0.1,0.9],doors:[],skip:[],
     hump:{top:0.25,tb:0.1835,tc:0.3498,td:0.4701,pts:[[0.0000,0],[0.0066,0.149],[0.0131,0.2265],[0.0197,0.288],[0.0262,0.3462],[0.0328,0.4041],[0.0393,0.4637],[0.0459,0.5259],[0.0524,0.5881],[0.0590,0.6593],[0.0655,0.7477],[0.0721,0.8221],[0.0786,0.883],[0.0852,0.9138],[0.0917,0.9275],[0.1048,0.9482],[0.1180,0.9651],[0.1311,0.9801],[0.1573,0.9925],[0.1835,1]]}},
   l380:{livB:{over:0.14,wh:0.5,cap:0.9},L:72.7,R:3.57,sy:1.178,nose:0.16,tail:0.72,up:0.8,tailP:A380T,reg:'HB-LEA',deck2:1,
-    wing:{x0:3.4,span:36.4,root:17.5,tip:4.0,sweep:24.5,dih:5.6,y0:-2.6,z0:-17.0,tr:0.14,tt:0.1,kink:0.31},winglet:'split',
-    eng:[{x:14.8,len:5.7,r:1.8,fwd:0.67,t9:1},{x:25.7,len:5.6,r:1.78,fwd:0.66,t9:1}],fin:{z:21.5,root:14,tip:5.5,h:14.3,sweep:10.5,y:3.6},stab:{x0:1.8,span:13.2,root:9,tip:3,sweep:8.5,dih:5,y:1.3,z:25.2},
+    wing:{x0:3.4,span:36.4,root:19.0,tip:4.45,sweep:27.3,dih:5.6,y0:-2.6,z0:-18.65,tr:0.14,tt:0.1,kink:0.31,plan:A380W},winglet:'split',
+    eng:[{x:14.59,len:5.7,r:1.8,zi:22.23,t9:1},{x:25.97,len:5.6,r:1.78,zi:29.94,t9:1}],fin:{z:21.5,root:14,tip:5.5,h:14.3,sweep:10.5,y:3.6},stab:{x0:1.8,span:13.2,root:9,tip:3,sweep:8.5,dih:5,y:1.3,z:25.2},
     main:[{x:6.23,z:-2.77,ax:2},{x:2.63,z:0.5,ax:3}],ng:-31.38,eye:[-0.6,0.78,-33.05],cg:8.97,winX:[0.1,0.88],doors:[0.1,0.3,0.55,0.8],skip:[[0.09,0.115],[0.29,0.315],[0.54,0.565],[0.79,0.815]]}
 };
 // Türen, Fenster und Frachttore nach den Planungsunterlagen der Hersteller (Abstand ab Nasenspitze in Metern).
@@ -1067,7 +1071,10 @@ function kit(o){const {X0,X1,zo,yo}=o,ZX=X=>X-zo,YY=Y=>Y+yo,L=X1-X0,zc=ZX((X0+X1
       // Leitwerksfarbe in den Rumpf (wie bei den Jets): Vorderkante = verlängerte Flossen-Vorderkante ab der Rumpfoberkante
       if(FINFLOW&&K._fus&&K._fus.PT.cfg.flowOn&&spec&&spec[0]!=='cross'){const top=X=>{const t=tX(X);return yOff(PR,t)+lerpProf(PR,t,'r')*lerpProf(PR,t,'syT')-yo;},S2=[...secs].sort((a,b)=>a[0]-b[0]),tp=S2[S2.length-1],hT=tp[0]-top(tp[1]),rt=S2.find(q=>q[0]>=top(q[1])+0.2*hT)||S2[0];
         if(tp[0]>rt[0]){const sl=Math.min(1.0,Math.max(0.3,(tp[1]-rt[1])/(tp[0]-rt[0]))),X0f=rt[1]-sl*Math.max(0,rt[0]-top(rt[1])),tq=tX(X0f),F=K._fus,cfg=F.PT.cfg;cfg.finFlow={zLE:tq*L-L/2,slope:sl,rv:lerpProf(PR,tq,'r')*lerpProf(PR,tq,'syT')*1.6,phMax:Math.PI,acc:Math.max(0.06,L*0.008),c1:spec[1],c2:spec[2]};
-          for(const tx of cfg.text||[])if(tx.x>tq-0.05)tx.col=onCol('#ffffff',spec[1]);F.m.material.map=livery(L,F.R,cfg);F.m.material.needsUpdate=true;}}
+          // Kennung vor die Farbkante schieben (Kante auf Höhe der Schrift), sonst weiss auf Farbe
+          for(const tx of cfg.text||[]){const FF=cfg.finFlow,ze=(FF.zLE-FF.slope*FF.rv*(1-Math.cos(2*Math.PI*tx.a))+L/2)/L,hw=(tx.str||'').length*tx.size*0.33/L;
+            if(tx.x+hw>ze-0.015){const nx=ze-0.02-hw;if(nx>0.45)tx.x=nx;else tx.col=onCol('#ffffff',spec[1]);}}
+          F.m.material.map=livery(L,F.R,cfg);F.m.material.needsUpdate=true;}}
       const g=loft(secs.map(([Y,le,th])=>{const c=hX(Y)-le;return{x:YY(Y),y:0,z:ZX(le),c,t:th/c,cf:1};}),AFS);g.rotateZ(Math.PI/2);finUV(g);const m=new THREE.Mesh(g,finMats(spec));m.castShadow=true;body.add(m);return m;},
     // Seitenruder: Drehachse A->B ([Y,X]), Form aus waagrechten Schnitten [Y, vorne, Hinterkante]
     rudder(body,mat,A,B,rs,th){const r=surface(V(0,A[1],A[0]),V(0,B[1],B[0]),0.5,0.5,0.07,mat,body),h=r.parent;h.updateMatrix();
@@ -1153,7 +1160,7 @@ export function buildModel(id,opts={}){
       [15.0,-0.269,-3.404,1.535,1],[16.0,-0.269,-3.384,1.525,1],[16.5,-0.274,-3.359,1.51,1],[17.0,-0.279,-3.329,1.495,1],[17.5,-0.284,-3.284,1.47,1],[18.0,-0.299,-3.204,1.425,1],[18.5,-0.314,-3.119,1.375,1],
       [19.0,-0.334,-3.009,1.31,1],[19.5,-0.349,-2.899,1.24,1],[20.0,-0.369,-2.789,1.17,1],[20.5,-0.389,-2.669,1.095,1],[21.0,-0.409,-2.554,1.015,1],[21.5,-0.429,-2.434,0.935,1],[22.0,-0.454,-2.304,0.84,1],
       [22.5,-0.474,-2.179,0.745,1],[23.0,-0.494,-2.044,0.64,1],[23.5,-0.519,-1.904,0.53,1],[23.85,-0.534,-1.83,0.47,1],[24.15,-0.56,-1.78,0.42,0.95],[24.6,-0.57,-1.66,0.33,0.95],[25.0,-0.585,-1.554,0.26,0.95],
-      [25.4,-0.6,-1.473,0.215,0.95],[25.52,-0.72,-1.36,0.16,0.95],[25.58,-0.95,-1.12,0.03,1]].map(sc);
+      [25.4,-0.6,-1.473,0.215,0.95],[25.53,-0.66,-1.41,0.185,0.95],[25.58,-0.78,-1.29,0.11,1],[25.6,-0.96,-1.11,0.02,1]].map(sc);// Heck stumpf (geschlossene Luftbremse)
     const K=kit({X0:0,X1:25.58*S,zo:13.2,yo:2.083,rows:RW}),{ZX,YY}=K,F=(x,X,Y)=>K.V(x*S,X*S,Y*S),fl=P=>P.map(([X,Y])=>[X*S,Y*S]);
     // Fugen: vordere und hintere Türen (beidseits), Notausstiege, Heckkonus mit Luftbremse
     const dr=(x0,x1,y0,y1,o)=>K.ln(fl([[x0+0.08,y0],[x1-0.08,y0],[x1,y0+0.08],[x1,y1-0.08],[x1-0.08,y1],[x0+0.08,y1],[x0,y1-0.08],[x0,y0+0.08]]),o);
@@ -1173,6 +1180,10 @@ export function buildModel(id,opts={}){
     {const sp=13.17,kz=sp/(11.85*S),P=[[0,9.41,13.435],[11.6,13.33,14.95],[11.75,13.5,14.94],[11.85,13.85,14.88]].map(([z,le,te])=>[z*S*kz/sp,(le-9.41)*S,(te-le)*S]);
       wing({x0:0,span:sp,root:1,tip:1,plan:P,sweep:0,dih:-3.9*Math.PI/180,y0:YY(-0.33*S),z0:ZX(9.41*S),tr:0.15,tt:0.13,inc:1.5*Math.PI/180,incT:0.5*Math.PI/180,split:0.72,
         surfaces:[[0.08,0.78,'flap'],[0.78,0.96,'ail']]},wm,wm,body,parts);}
+    // Klappenschienen-Verkleidungen (drei je Seite, wie auf den Fotos von unten): spitz vorne unter dem Flügel, ragen hinter die Hinterkante
+    {const an=Math.tan(3.9*Math.PI/180),cg=new THREE.LatheGeometry([[0,0.002],[0.12,0.07],[0.45,0.14],[1.05,0.16],[1.6,0.13],[2.0,0.06],[2.15,0.004]].map(([d,r])=>new THREE.Vector2(r*S,d*S)),12).rotateX(Math.PI/2);
+      for(const sd of [1,-1])for(const lat of [2.55,5.0,7.55]){const f=lat/11.6,le=9.41+(13.33-9.41)*f,te=13.435+(14.95-13.435)*f,c=te-le,X0=le+c*0.52,Yw=-0.33-lat*an-0.075*c;
+        const m=new THREE.Mesh(cg,wm);m.position.copy(F(sd*lat,X0,Yw));m.scale.set(1,1,(c*0.48+0.55)/2.15);m.castShadow=true;body.add(m);}}
     // Flügel-Rumpf-Verkleidung auf dem Rumpfrücken, Fahrwerksbeulen unten seitlich
     {const fa=new THREE.Mesh(K.pant([[8.3,-0.28,-0.6,0.003],[8.8,-0.17,-0.9,0.6],[9.6,-0.06,-1.0,1.0],[10.5,0.0,-1.0,1.15],[12.5,0.0,-1.0,1.15],[13.6,-0.08,-1.0,1.05],[14.6,-0.2,-0.9,0.7],[15.7,-0.27,-0.6,0.003]].map(sc),0),wm);fa.castShadow=true;body.add(fa);
       const kf=new THREE.Mesh(K.pant([[10.6,-3.2,-3.36,0.003],[11.2,-2.4,-3.48,0.95],[11.7,-2.17,-3.495,1.09],[13.2,-2.17,-3.495,1.09],[14.2,-2.4,-3.44,0.96],[14.7,-3.0,-3.3,0.003]].map(sc),0),M.white);kf.castShadow=true;body.add(kf);}
@@ -1378,7 +1389,7 @@ export function buildModel(id,opts={}){
       parts.rud=K.rudder(body,solidMat(PT.fin[1],0.3),[-0.7,17.77],[4.33,18.97],[[-0.72,17.77,19.27],[-0.04,17.93,19.35],[0.96,18.16,19.455],[1.96,18.4,19.565],[2.96,18.64,19.67],[3.96,18.88,19.78],[4.33,18.97,19.6]],0.16);}
     // Fahrwerk: Hauptbeine schräg nach aussen (fahren in den Rumpf), Bugrad doppelt; Wasserschaufeln hinter der Stufe
     for(const sd of [1,-1]){const g=new THREE.Group();g.position.copy(V(sd*1.05,8.79,-1.65));body.add(g);strut(g,new THREE.Vector3(0,0,0),new THREE.Vector3(sd*1.33,-2.35,0),0.09);
-      parts.wheels.push(wheel(0.462,0.31,g,sd*1.334,-2.348,0));parts.gear.push({g,axis:'z',dir:sd});
+      parts.wheels.push(wheel(0.462,0.31,g,sd*1.334,-2.348,0));parts.gear.push({g,axis:'z',dir:-sd,amax:21*Math.PI/180,lift:1.7,liftX:-sd*0.4});// CL-415: Bein fährt senkrecht nach oben in die Rumpfseite (Rad in der Verkleidung)
       const sp2=new THREE.Mesh(K.pant([[8.35,-2.75,-2.9,0.003],[8.5,-2.67,-3.55,0.35],[9.15,-2.67,-3.6,0.35],[9.25,-2.8,-3.3,0.003]],sd*1.5),wm);body.add(sp2);
       const sc=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.38,0.14),M.dark);sc.position.copy(V(sd*0.24,8.52,-3.8));body.add(sc);}
     {const g=new THREE.Group();g.position.copy(V(0,1.645,-3.1));body.add(g);strut(g,new THREE.Vector3(0,0,0),new THREE.Vector3(0,-1.12,0),0.07);
@@ -1564,7 +1575,10 @@ export function animateModel(root,st,t,dt){
   for(const g of p.gear){if(g.fixed)continue;g.g.visible=gp>0.02;
     if(g.lo){g.lo.position.y=-(st.susp||0);const a=(1-gE)*(g.amax||Math.PI/2);if(g.axis==='x')g.g.rotation.x=a*g.dir;else g.g.rotation.z=a*g.dir;
       if(g.bg)g.bg.rotation.x=p.bogT+(1-gE)*0.12;if(g.steer)g.steer.rotation.y=(st.nws||0)*0.9*gE;continue;}
-    if(g.g.userData.y0!=null)g.g.position.y=g.g.userData.y0-(st.susp||0);const a=(1-gp)*Math.PI/2;if(g.axis==='x')g.g.rotation.x=a*g.dir;else g.g.rotation.z=a*g.dir;}
+    if(g.lift!=null&&g.yL==null)g.yL=g.g.position.y;
+    if(g.g.userData.y0!=null)g.g.position.y=g.g.userData.y0-(st.susp||0);else if(g.lift!=null)g.g.position.y=g.yL;
+    if(g.lift!=null){g.g.position.y+=(1-gE)*g.lift;if(g.liftX){if(g.xL==null)g.xL=g.g.position.x;g.g.position.x=g.xL+(1-gE)*g.liftX;}}
+    const a=(1-(g.lift!=null?gE:gp))*(g.amax||Math.PI/2);if(g.axis==='x')g.g.rotation.x=a*g.dir;else g.g.rotation.z=a*g.dir;}
   for(const d of p.mdoors||[]){d.g.visible=dO>0.01;d.g.rotation.z=d.a*dO;}
   const rpm=st.rpm||0;
   if(p.rotor){const r=st.rpm||0;p.rotor.g.rotation.y+=(r*38)*dt;const fast=r>0.45;p.rotor.bl.visible=!fast||Math.random()<0.15;p.rotor.disc.visible=fast;}
