@@ -292,6 +292,8 @@ export function createCareer(save,persist){
   const JK=BO?'jobsBO':'jobs';if(!Array.isArray(C[JK]))C[JK]=[];
   // Version 13: L-380 wieder in der normalen LUIS-Lackierung (der alte Farbbauch-Standard war evtl. schon gespeichert)
   {const q=C.liv&&C.liv.l380;if(!C.livV13&&q&&q.tpl==='bauch'&&q.c1==='#0b2545'&&q.c2==='#d7263d')q.tpl='clean';C.livV13=1;}
+  // 14.7: Standard-Lackierung neu mit Fensterband – unveränderte Standardfarben übernehmen sie
+  if(!C.livV147&&C.liv){for(const k in C.liv){const q=C.liv[k];if(q&&q.tpl==='clean'&&q.c1==='#0b2545'&&q.c2==='#d7263d')q.tpl='band';}C.livV147=1;}
   // Aufträge enthalten Koordinaten: nach dem Kartenwechsel neu erzeugen
   if(CH&&C.jobsW!=='ch1'){C.jobs=[];delete C.jobsBO;C.jobsW='ch1';}
   const K={C,jobs:()=>C[JK],
