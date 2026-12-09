@@ -281,7 +281,6 @@ function keyAction(code){
     case'KeyL':if(G.jobIcao)jobsOpen();else if(!G.mission&&!G.lesson)toast('Aufträge gibt es, wenn du an einem Flughafen stehst');break;
     case'KeyN':toast(audio.toggleMute()?'Ton aus':'Ton an');break;
     case'KeyU':if(F.P.heli){toast('Der Helikopter hält mit der Flughilfe die Höhe von selbst');break;}if(G.ap){apOff('Autopilot AUS');}else if(F.onGround)toast('Autopilot erst in der Luft');else apAskOpen();break;
-    case'KeyR':startFlight(G.cfg);break;
     case'KeyO':if(F.P.heli||F.P.cls==='small'){toast('Autobrake gibt es nur bei Jets und Turboprops');break;}F.autobrake=((F.autobrake|0)+1)%4;audio.click();toast('Autobrake '+['AUS','LO','MED','MAX'][F.autobrake]+(F.autobrake?' – bremst nach dem Aufsetzen von selbst':''));break;
     case'KeyI':save.settings.units=save.settings.units==='metric'?'aviation':'metric';persist();audio.click();toast(save.settings.units==='metric'?'Einheiten: km/h und Meter':'Einheiten: Knoten und Fuss (wie im Cockpit)');break;
     case'KeyT':{// am Boden abseits der Piste: Rollweg über das echte Netz planen, dann nennt der Funk die Rollwege

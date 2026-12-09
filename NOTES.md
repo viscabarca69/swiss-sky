@@ -570,6 +570,22 @@ Morgen-Zusammenfassung an Luis gesendet. Offene Grenzen: Flugschule nur ZS; L-32
 - camera.js: Cockpit-Auge +0,14 m (Airliner) / +0,07 m (klein) über parts.eye, plus Sitz-Offset seat (Bild↑/Bild↓ ±3 cm, −15…+35 cm, localStorage ss_seat). Cockpit-Gruppe bleibt am alten Augenpunkt.
 - Bugfahrwerksschacht: open:false, Länge = eingefahrenes Bein.
 
+## Version 14.9.1 (09.12.2026) – Räder halb im Boden, schludrige Radschächte, Taste R
+- Luis (Nacht-Screenshots A320 am Boden/in der Luft): «weshalb sind die räder halb im boden?», «die fahrwerk-löcher sehen sehr schludrig aus», «entferne, dass R einen direkt zurücksetzt».
+- Ursache Räder: Beläge (Piste +0,06 m, Rollweg +0,12, Vorfeld +0,10) mit polygonOffset (Faktor −1…−3, Units bis −34). Der Faktor-Anteil zieht flach
+  angeschaute Flächen um ~Faktor × Tiefenänderung pro Pixel nach vorn (bei 2 m Augenhöhe und 30–60 m Abstand 1–5 m!) → der Belag gewann den Tiefentest
+  gegen die unteren 10–30 cm der Reifen. Messung (/home/claude/tools/gear.mjs): Radunterkante genau auf heightAt, sichtbarer Belag 6–22 cm höher.
+- Lösung: Gelände renderOrder −10 (world3d getMesh), Beläge danach ohne Tiefe schreiben (taxirender.js pave(mat,order): depthWrite=false, renderOrder
+  Bankett −6, asph2 −5, Vorfeld −4,5, OSM-Rollweg −4, Piste −3 (ZRH14 −2,9, ZRH10 −2,8), gelbe Linien −2). Belag wird so nur gegen das Gelände
+  versetzt; alles danach testet gegen die Geländetiefe (6–12 cm tiefer). bake.js übernimmt renderOrder beim Zusammenfassen (Schlüssel + mm.renderOrder).
+- A320-Radschacht: statt Rechteck-Patch (lief bis in die Flügelwurzel, ausgefranst) runde Scheibe wellDisc() um die Endlage des unteren Rads (x=xs, z=Mg.z,
+  r=wr+0,08) mit grauem Dichtungsring; ausgefahren dunkler Schacht (wellTex), eingefahren Textur «flach liegendes Rad» (wheelFaceTex: Flanke + Felge
+  mit Bolzen, rr aus TIRES). stowVis entfernt: eingefahrenes Bein/Beinklappe sind ganz ausgeblendet (vorher hing die schräg liegende Radhälfte/Klappe
+  sichtbar aus dem Bauch). Grossraumjets unverändert (Rechteck nur beim Ein-/Ausfahren).
+- Taste R (sofortiger Neustart) entfernt, Tastenhilfe angepasst; Neustart weiter über Pausenmenü / Ergebnisfenster.
+- Analysebericht 4: Massnahme 12 «Cockpit überholen» ergänzt (schwarzes Instrumentenbrett nachts, Instrumente nur als Streifen, runde Kamera mit
+  schwebendem Balken, Tempo-Warnung 480 kt statt 350 kt) – nicht umgesetzt, wartet auf Startsignal.
+
 ## Version 14.9 (09.12.2026) – Räder nach Herstellerangaben, Nacht-Wolke, Masten, Schriftzug
 Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahrwerk, Schriftzug über Fenstern), «sieht scheisse und unkomplett aus» (Einfahren), «etwa 2 fps», «Pushback führt durch Strassenlaternen», «Räder bei allen Flugzeugen 1:1, Originalbaupläne», Lackierungsüberholung nur auf die Liste (Analysebericht 4, Massnahme 11).
 - Räder: TIRES-Tabelle in aircraft.js (Airbus AC / Boeing ACAPS / Bridgestone-Reifentabelle): Durchmesser, Breite, Felgenverhältnis, Radabstand, Drehgestell; tireGeo/hubGeo mit Felgenverhältnis rr. Kleinflugzeuge: C172 6.00-6/5.00-5, SR22 15x6.00-6/5.00-5, PC-12 8.50-10/17.5x6.25-6, RJ100 39x13/24x7.7, LS8 5.00-5 + 200x50. CL-415 unverändert (Reifenmass 15.00-16 noch nicht sicher umgerechnet).

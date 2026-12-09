@@ -7,6 +7,9 @@ import {TAXIWAYS} from './taxiways.js';
 import {toLocal} from './worldgen.js';
 import {inOrtho} from './ortho.js';
 import {LOWMEM} from './device.js';
+// Belag (Piste, Rollweg, Vorfeld): wird nach dem Gelände gezeichnet und schreibt keine Tiefe. So schneidet der nach vorn gezogene Belag
+// (polygonOffset gegen Flimmern) nicht mehr die unteren Teile der Räder ab – vorher steckten die Räder scheinbar halb im Boden.
+export function pave(m,order){m.depthWrite=false;m.userData.pave=order;return m;}
 const BIG=new Set(['LSZH','LSGG','LFSB']);
 function canvasT(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}t.anisotropy=4;return t;}
@@ -25,9 +28,9 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
     for(let i=0;i<2;i++)for(let j=0;j<2;j++){const v=150+(r()-0.5)*18|0;x.fillStyle=`rgb(${v},${v},${v-4})`;x.fillRect(i*64+1,j*64+1,62,62);}
     for(let i=0;i<1500;i++){const v=120+r()*60|0;x.fillStyle=`rgba(${v},${v},${v},0.25)`;x.fillRect(r()*w,r()*h,1,1);}
     for(let i=0;i<8;i++){x.fillStyle=`rgba(40,35,30,${0.04+r()*0.07})`;x.beginPath();x.arc(r()*w,r()*h,3+r()*10,0,7);x.fill();}},true);
-  const mAsph=new THREE.MeshStandardMaterial({map:asphT,color:0x8a8c8e,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-26});
-  const mApron=new THREE.MeshStandardMaterial({map:concT,color:0xd8d6d0,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-22});
-  const mYel=new THREE.MeshStandardMaterial({color:0xe3b21c,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-34});
+  const mAsph=pave(new THREE.MeshStandardMaterial({map:asphT,color:0x8a8c8e,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-26}),-4);
+  const mApron=pave(new THREE.MeshStandardMaterial({map:concT,color:0xd8d6d0,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-22}),-4.5);
+  const mYel=pave(new THREE.MeshStandardMaterial({color:0xe3b21c,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-34}),-2);
   const mDark=new THREE.MeshStandardMaterial({color:0x1d1f22,roughness:0.7,side:THREE.DoubleSide});
   // Schilder: Atlas mit allen Texten (rot «16-34» + schwarz/gelb «E11»)
   const signs=[];// {A,x,z,dx,dz,red,loc}
@@ -55,7 +58,7 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
             if(d<5&&Math.max(L1,L2,L3)>30){const m=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];const ab=m(a,b),bc=m(b,c),ca=m(c,a);sub(a,ab,ca,d+1);sub(ab,b,bc,d+1);sub(ca,bc,c,d+1);sub(ab,bc,ca,d+1);return;}
             const v=p=>Ap.v(p[0],Y(p[0],p[1],0.1),p[1],10);Ap.tri(v(a),v(c),v(b));};
           for(const [i,j,k] of tri)sub(P[i],P[j],P[k],0);}
-        const m1=B.mesh(mAsph),m2=Ap.mesh(mApron);if(m1)g.add(m1);if(m2)g.add(m2);
+        const m1=B.mesh(mAsph),m2=Ap.mesh(mApron);if(m1){m1.renderOrder=-4;g.add(m1);}if(m2){m2.renderOrder=-4.5;g.add(m2);}
         // gelbe Mittellinien (nicht auf der Piste)
         const C=Buf();for(const e of edges){if(e.rwy)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,nx=-dz*0.18,nz=dx*0.18,n=Math.max(1,Math.ceil(e.len/8));
           for(let k=0;k<n;k++){const s0=e.len*k/n,s1=e.len*(k+1)/n,x0=ax+dx*s0,z0=az+dz*s0,x1=ax+dx*s1,z1=az+dz*s1;if(onRwy((x0+x1)/2,(z0+z1)/2,3))continue;
@@ -67,7 +70,7 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
           const hw=wOf(e)/2,nx=-tz,nz=tx;
           [[0,1],[0.6,1],[1.2,0],[1.8,0]].forEach(([o,solid])=>{const cx=X[n]+tx*o,cz=Z[n]+tz*o;const st=solid?[[-hw,hw]]:Array.from({length:Math.floor(hw)},(_,i)=>[-hw+i*2,-hw+i*2+1]);
             for(const [a,b] of st){const p=(s,q)=>C.v(cx+nx*s+tx*q,Y(cx+nx*s,cz+nz*s,0.18),cz+nz*s+tz*q);C.quad(p(a,-0.15),p(b,-0.15),p(b,0.15),p(a,0.15));}});}
-        const m3=C.mesh(mYel);if(m3)g.add(m3);out.drawn[ic]=true;}
+        const m3=C.mesh(mYel);if(m3){m3.renderOrder=-2;g.add(m3);}out.drawn[ic]=true;}
       // --- Befeuerung
       const green=ic==='LSZH'||ic==='LSGG',blue=!green;let lit=0;const cap=LOWMEM?1500:6000;
       for(const e of edges){if(e.rwy||lit>cap)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len;

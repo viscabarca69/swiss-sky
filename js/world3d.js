@@ -282,7 +282,7 @@ ${ORTHO_GLSL_BODY}`)
     if(GC.size>220){const used=new Set();for(const c of CK)for(const l of c.leaves)used.add(l.mesh.geometry);for(const [k2,g2] of GC){if(GC.size<=170)break;if(!used.has(g2)){GC.delete(k2);g2.dispose();}}}
     return g;}
   // Mesh-Vorrat (Blätter werden zwischen Kacheln weitergegeben)
-  const POOL=[];const getMesh=()=>{const m=POOL.pop()||new THREE.Mesh(undefined,tmat);m.receiveShadow=true;m.matrixAutoUpdate=false;m.visible=true;terrain.add(m);return m;};
+  const POOL=[];const getMesh=()=>{const m=POOL.pop()||new THREE.Mesh(undefined,tmat);m.receiveShadow=true;m.renderOrder=-10;m.matrixAutoUpdate=false;m.visible=true;terrain.add(m);return m;};
   const putMesh=m=>{terrain.remove(m);POOL.push(m);};
   const CK=[];
   for(let cj=0;cj<NCB;cj++)for(let ci=0;ci<NCB;ci++){const fi0=ci*BIG,fj0=cj*BIG;

@@ -23,7 +23,7 @@ export function inOsmHall(x,z,m){m=m||0;
   return false;}
 import {bakeStatic} from './bake.js';
 import {LOWMEM,TEXS} from './device.js';
-import {buildOsmTaxi} from './taxirender.js';
+import {buildOsmTaxi,pave} from './taxirender.js';
 import {toLocal,toXZ,RIVERS} from './worldgen.js';
 import {AIRPORTS,fromLocal} from './worldgen.js';
 import {mulberry} from './noise.js';
@@ -52,7 +52,7 @@ function apronMat(A){
       x.fillStyle='#e6b800';x.fillRect(X(s*745)-3,Y(al)-7,6,14);
       x.strokeStyle='#d33';x.lineWidth=1.4;x.strokeRect(Math.min(X(s*650),X(s*780)),Y(al+30),Math.abs(X(s*780)-X(s*650)),Y(al-30)-Y(al+30));x.strokeStyle='#e6b800';x.lineWidth=2.2;
       x.save();x.translate(X(s*700),Y(al+22));x.fillStyle='#fff';x.font='bold 13px Arial';x.textAlign='center';x.fillText('E'+(stands.indexOf(al)+12),0,0);x.restore();}});
-  return new THREE.MeshStandardMaterial({map:t,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  return pave(new THREE.MeshStandardMaterial({map:t,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),-4.5);
 }
 
 
@@ -63,7 +63,7 @@ function regApron(A){const t=canvasT(256,768,(x,W,H)=>{x.fillStyle='#8a8b88';x.f
     x.strokeStyle='#e6b800';x.lineWidth=3;x.beginPath();x.moveTo(W*0.25,0);x.lineTo(W*0.25,H);x.stroke();
     for(let k=0;k<6;k++){const y=H*(0.1+k*0.15);x.beginPath();x.moveTo(W*0.25,y+30);x.quadraticCurveTo(W*0.25,y,W*0.4,y);x.lineTo(W*0.92,y);x.stroke();x.fillStyle='#e6b800';x.fillRect(W*0.9-3,y-8,6,16);
       x.save();x.translate(W*0.7,y-14);x.fillStyle='#fff';x.font='bold 18px Arial';x.textAlign='center';x.fillText(String(k+1),0,0);x.restore();}});
-  return new THREE.MeshStandardMaterial({map:t,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});}
+  return pave(new THREE.MeshStandardMaterial({map:t,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),-4.5);}
 function runwayTexture(A){
   const Wp=256*TEXS,ppA=Wp/A.w,Hp=(A.len>2000?8192:4096)*TEXS,ppL=Hp/A.len;
   const c=document.createElement('canvas');c.width=Wp;c.height=Hp;const x=c.getContext('2d'),r=mulberry(A.len);
@@ -93,8 +93,8 @@ function runwayTexture(A){
 // inReal(x,z): echte swisstopo-Gebäude decken die Stelle ab – dann keine erfundenen Terminals, Hallen, Tower
 export function buildAirports(scene,S,addParked,inReal){
   const out={papi:[],flashers:[],windsocks:[]};
-  const asph=new THREE.MeshStandardMaterial({color:0x4b4d50,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-  const asph2=new THREE.MeshStandardMaterial({color:0x5c5e60,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  const asph=pave(new THREE.MeshStandardMaterial({color:0x4b4d50,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),-6);
+  const asph2=pave(new THREE.MeshStandardMaterial({color:0x5c5e60,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),-5);
   const white=new THREE.MeshStandardMaterial({color:0xe8e8e6,roughness:0.6}),concrete=new THREE.MeshStandardMaterial({color:0xb9b6ae,roughness:0.85});
   const glass=new THREE.MeshStandardMaterial({color:0x3a5266,roughness:0.08,metalness:0.7,envMapIntensity:1.4});
   const metal=new THREE.MeshStandardMaterial({color:0x9aa3ab,roughness:0.45,metalness:0.6});
@@ -102,7 +102,7 @@ export function buildAirports(scene,S,addParked,inReal){
   // Gebäude und Kleinteile je Flugplatz in einer Gruppe: weit entfernte Flugplätze werden ausgeblendet (Pisten bleiben sichtbar)
   const AG={},grpOf=A=>{let g=AG[A.icao];if(!g){g=AG[A.icao]=new THREE.Group();g.userData.c={x:A.x,z:A.z};g.matrixAutoUpdate=false;scene.add(g);}return g;};
   const place=(A,obj,along,across,y,rot)=>{const p=fromLocal(A,along,across);obj.position.set(p.x,(y??A.elev),p.z);obj.rotation.y=-A.a+(rot||0);grpOf(A).add(obj);return obj;};
-  const flat=(A,al,ac,w,l,mat,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l).rotateX(-Math.PI/2),mat);m.receiveShadow=true;place(A,m,al,ac,A.elev+(y||0.04));return m;};
+  const flat=(A,al,ac,w,l,mat,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l).rotateX(-Math.PI/2),mat);m.receiveShadow=true;m.renderOrder=mat.userData.pave||0;place(A,m,al,ac,A.elev+(y||0.04));return m;};
   const hangar=(A,al,ac,w,d,h,roofMat)=>{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),white);b.position.y=h/2;g.add(b);
     if(roofMat){const rf=new THREE.Mesh(new THREE.BoxGeometry(w+2,1,d+2),roofMat);rf.position.y=h+0.5;g.add(rf);}
     else{const R=w*0.6,rf=new THREE.Mesh(new THREE.CylinderGeometry(R,R,d,20,1,false,-Math.asin(w/2/R),2*Math.asin(w/2/R)),metal);rf.rotation.x=Math.PI/2;rf.position.y=h-R*Math.cos(Math.asin(w/2/R))+0.3;g.add(rf);}
@@ -231,9 +231,9 @@ export function buildAirports(scene,S,addParked,inReal){
       const Lh=id[0]==='l'||id==='foehn'?14:id==='titlis'?6:3,h=Math.atan2(c.fx,-c.fz)*180/Math.PI;const r=addParked(id,A,0,0,0,0,{x:c.x-c.fx*Lh,z:c.z-c.fz*Lh,h});if(r&&r.m)grpOf(A).add(r.m);k++;}
     return k;};
   for(const A of AIRPORTS){
-    const rw=new THREE.Mesh(new THREE.PlaneGeometry(A.w,A.len).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:runwayTexture(A),roughness:0.9,polygonOffset:true,polygonOffsetFactor:-3-(A.id==='ZRH14'?1:A.id==='ZRH10'?2:0),polygonOffsetUnits:-3-(A.id==='ZRH14'?1:A.id==='ZRH10'?2:0)}));
-    rw.receiveShadow=true;place(A,rw,0,0,A.elev+0.06);scene.add(rw);
-    const sh=new THREE.Mesh(new THREE.PlaneGeometry(A.w+(A.small?6:16),A.len+(A.small?20:80)).rotateX(-Math.PI/2),asph);sh.receiveShadow=true;place(A,sh,0,0,A.elev+0.03);scene.add(sh);
+    const rw=new THREE.Mesh(new THREE.PlaneGeometry(A.w,A.len).rotateX(-Math.PI/2),pave(new THREE.MeshStandardMaterial({map:runwayTexture(A),roughness:0.9,polygonOffset:true,polygonOffsetFactor:-3-(A.id==='ZRH14'?1:A.id==='ZRH10'?2:0),polygonOffsetUnits:-3-(A.id==='ZRH14'?1:A.id==='ZRH10'?2:0)}),-3+(A.id==='ZRH14'?0.1:A.id==='ZRH10'?0.2:0)));
+    rw.receiveShadow=true;rw.renderOrder=rw.material.userData.pave;place(A,rw,0,0,A.elev+0.06);scene.add(rw);
+    const sh=new THREE.Mesh(new THREE.PlaneGeometry(A.w+(A.small?6:16),A.len+(A.small?20:80)).rotateX(-Math.PI/2),asph);sh.receiveShadow=true;sh.renderOrder=-6;place(A,sh,0,0,A.elev+0.03);scene.add(sh);
     const s=A.side;const zrh=A.icao==='LSZH';
     const zO=zrh&&inOrtho(A.x,A.z);const realB=!zrh&&!!(inReal&&inReal(A.x,A.z));// Zürich mit Luftbild: Rollwege, Vorfeld und Gebäude sind echt (Luftbild + swisstopo-Gebäude)
     const osmD=!!OSM.drawn[A.icao];// echte Rollwege vorhanden: keine erfundenen Parallel-Rollwege
