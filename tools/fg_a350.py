@@ -36,6 +36,7 @@ for kind,names in K.items():
                 if max(vs)-min(vs)>0.5:
                     for q in uv:
                         if q[1]<0.5:q[1]+=1.0
+            elif o['tex']=='wings.png':uv=[[min(1,max(0,r[1])),min(1,max(0,r[2]))] for r in tri[:3]]
             else:uv=[[0,0]]*3
             for p,q in zip(pts,uv):
                 key=(round(p[0],4),round(p[1],4),round(p[2],4),round(q[0],5),round(q[1],5))
@@ -45,8 +46,13 @@ for kind,names in K.items():
         q=[(c-a)/((b-a) or 1)*65535 for p in P for c,a,b in zip(p,mn,mx)]
         rec={'n':nm,'k':kind,'b':[round(c,4) for c in mn+mx],'p':base64.b64encode(struct.pack('<%dH'%len(q),*[int(round(c)) for c in q])).decode(),
              'i':base64.b64encode(struct.pack('<%dH'%len(I),*I)).decode(),'cr':o['crease']}
+        if o['tex']=='wings.png' and kind!='skin':rec['tu']=base64.b64encode(struct.pack('<%dH'%(2*len(U)),*[int(round(c*65535)) for uv in U for c in uv])).decode()
         if kind=='skin':rec['u']=base64.b64encode(struct.pack('<%dH'%(2*len(U)),*[int(round(min(1.5,max(0,c))/1.5*65535)) for uv in U for c in uv])).decode()
         out['parts'].append(rec)
+from PIL import Image;import io
+src=os.path.join(os.path.dirname(sys.argv[1] if len(sys.argv)>1 else '/tmp/fga/A350XWB/Models/x'),'wings.png')
+im=Image.open(src).convert('RGBA');bg=Image.new('RGBA',im.size,(205,210,216,255));bg.alpha_composite(im);bio=io.BytesIO();bg.convert('RGB').save(bio,'JPEG',quality=80,optimize=True)
+out['wingTex']='data:image/jpeg;base64,'+base64.b64encode(bio.getvalue()).decode()  # Flügel-Blechfelder (ohne Marken)
 s=json.dumps(out,separators=(',',':'))
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','js','a350fg.js'),'w').write('// L-350: Aussenhaut des A350-900 aus dem FlightGear-Modell A350XWB (github.com/FGMEMBERS/A350XWB, Autor «vezza»),\n// Lizenz GNU GPL v2 – siehe LICENSE-A350FG.txt. Umgerechnet mit tools/fg_a350.py (Spielkoordinaten, Positionen 16 Bit je Teil).\nexport const A350FG='+s+';\n')
 print('Teile',len(out['parts']),'kB',len(s)//1000)

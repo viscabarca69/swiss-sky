@@ -639,3 +639,8 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Spec l350 = A350-900: L 67,02, R 3,04, sy 1, nose 0,1641 (NOSE.a350 in m), tailP aus dem Modell, Türen 6,71/18,76/37,91/52,51 m, Fenster 8,61–50,91 m, winA 0,218, Haupt-FW x 5,395 z −0,14 (4-Rad, Achsabstand 2,07), Bugrad −28,95, Auge [−0,55,0,85,−30,3], cg 5,54, eigene Kabinenfenster aus (FG-Fenster mit Kabinenlicht).
 - Alle Flugzeuge: senkrechte Blechstösse, Nietreihen und Naht in der Lackierung entfernt (Luis).
 - Offen: einzelne helle Kanten unter der Flügelwurzel (nur direkt von unten sichtbar).
+
+## Version 15.2 (10.12.2026) – «realistischer Look» (Wunsch Luis, Vorbild GeoFS – nur als Anregung, nichts übernommen)
+- tools/fg_ao.mjs: AO je Eckpunkt mit three-mesh-bvh (64 Strahlen, 7 m, Glas/Fenster verdecken nicht), Graustufe «ao» in js/a350fg.js → color-Attribut, alle FG-Materialien vertexColors (Lackierungs-/Leitwerkmaterial als Klon: fgVC). ~6 s.
+- tools/fg_a350.py: wings.png (ohne Marken) als JPEG q80 eingebettet (wingTex, ~110 kB), «tu» = FG-UV der Flügelteile; Teile ohne UV bekommen Null-UV (gleiche Attribute fürs Zusammenfassen). a350xwb.png (Airbus/RR-Logos) bleibt draussen.
+- receiveShadow auf allen FG-Teilen (Schattenkarte ±80 m, normalBias 0,4). engine_chrome poliert, Spinner eigenes Material, Glas envMapIntensity 2,6.
