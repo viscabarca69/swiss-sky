@@ -657,3 +657,8 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 
 ## Version 15.2.3 (10.12.2026)
 - Luis-Screenshot (unter der Nase, 23 FPS/Stufe 10): offener FG-Bugfahrwerksschacht. lgdoor.*.front (vorne, bleiben zu) und lgdoor.*.front.2 (hinten, parts.fgNdoor: sichtbar nur bei gp ≤ 0,02) als Haut exportiert; hinter den hinteren Klappen eine dunkle Kopie 0,35 m innen als Schacht.
+
+## Version 15.2.4 (10.12.2026)
+- Luis: Triebwerke wie echt (Fotos ref/l350, Masse aus dem Netz). Trent XWB: Fan 3,00 m / 22 Schaufeln, Länge 5,812 m (Wikipedia/TCDS); Airbus AC-Figur «Engine and Nacelle» nennt u. a. 6,40 m / 1,40 m (vermutlich Gondellänge / Einlauf). Frontfoto vorbild_vorn.png (36,9 px/m): Gondel 3,65 m Ø, Mitte 2,75 m unter Rumpfmitte, Bodenabstand ~1,06 m, Rumpfmitte 5,6 m über Boden.
+- l350 eng: r 1,48 → 1,75 (Fan-Spitze r·0,868 = 1,52 → 3,04 m), len 6,4, neues E.cy = −2,75 (Formel sonst aus Flügelhöhe), gearH 5,95 → 5,6, bellyH 2,6.
+- M.bladeRR 0x8a9098 (vorher fast schwarz), M.inlet 0x6c7178 metal 0,3 (alle Jets), FG-Glas 0x0b0d11 metal 0,6.

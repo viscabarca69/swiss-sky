@@ -56,7 +56,7 @@ export const PLANES={
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:8,camDist:98,camH:18,shadow:120,ldgSink:2.6,engines:4,crates:0,wingTip:31.8},
   l350:{id:'l350',name:'LUIS L-350',type:'Moderne Langstrecke · 350 Plätze',cls:'jet',desc:'Der neueste Langstrecken-Jet der Flotte: leise, effizient, 67 m lang.',
     mass:250000,S:465,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.45,0.8,1.15],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.019,K:0.038,gearCD:0.02,
-    Tmax:860000,prop:false,spool:0.4,Vr:80,Vref:74,gearH:5.95,bellyH:2.9,steer:0.22,rotRate:0.04,tailStrike:10.5,rollRate:0.27,yawAuth:0.4,kAlpha:3.6,dampP:2.4,qRef:9500,
+    Tmax:860000,prop:false,spool:0.4,Vr:80,Vref:74,gearH:5.6,bellyH:2.6,steer:0.22,rotRate:0.04,tailStrike:10.5,rollRate:0.27,yawAuth:0.4,kAlpha:3.6,dampP:2.4,qRef:9500,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:9,camDist:96,camH:19,shadow:120,ldgSink:2.6,engines:2,crates:0,wingTip:32.4},
   l747:{id:'l747',name:'LUIS L-747-8',type:'Jumbo · 4 Triebwerke · 465 Plätze',cls:'jet',desc:'Die neueste Königin der Lüfte: 76 m lang, längeres Oberdeck, GEnx-Triebwerke mit Zackendüsen und schräge Flügelspitzen.',
     mass:360000,S:554,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.42,0.8,1.12],flapCD:0.062,flapNames:['0','1','2','FULL'],CD0:0.0205,K:0.039,gearCD:0.02,
@@ -424,7 +424,7 @@ function mats(){if(M.ok)return M;M.ok=1;
   M.metal=new THREE.MeshStandardMaterial({color:0xc9ced4,roughness:0.25,metalness:0.85});
   M.glass=new THREE.MeshStandardMaterial({color:0x22384c,roughness:0.04,metalness:0.92,envMapIntensity:2.4});
   M.disc=new THREE.MeshBasicMaterial({map:canvasTex(256,256,(x,w,h)=>{const g=x.createRadialGradient(128,128,10,128,128,128);g.addColorStop(0,'rgba(30,30,30,0.45)');g.addColorStop(0.85,'rgba(40,40,40,0.25)');g.addColorStop(0.97,'rgba(240,240,240,0.35)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,w,h);}),transparent:true,depthWrite:false,side:THREE.DoubleSide});
-  M.inlet=new THREE.MeshStandardMaterial({color:0x3a3e44,roughness:0.5,metalness:0.5,side:THREE.BackSide});
+  M.inlet=new THREE.MeshStandardMaterial({color:0x6c7178,roughness:0.55,metalness:0.3,side:THREE.BackSide});
   // Fan-Kanal von hinten: dunkle Innenwand und Rückseite des Fans (sonst sieht man durch die Gondel hindurch)
   M.duct=new THREE.MeshStandardMaterial({color:0x2b2e33,roughness:0.6,metalness:0.4,side:THREE.BackSide});
   M.fanBack=new THREE.MeshStandardMaterial({color:0x1d1f23,roughness:0.55,metalness:0.5});
@@ -434,7 +434,7 @@ function mats(){if(M.ok)return M;M.ok=1;
   M.spin=new THREE.MeshStandardMaterial({map:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#e9ebee';x.fillRect(0,0,w,h);x.fillStyle='#24272b';for(let yy=0;yy<h;yy++){const u=(1-yy/h)*0.85;x.fillRect(u*w,yy,w*0.08,1);x.fillRect(((u+0.5)%1)*w,yy,w*0.08,1);}}),roughness:0.3,metalness:0.3});
   // PW1100G (A320neo) nach Fotos: dunkle breite Fan-Schaufeln, schwarzer Spinner mit weissem Wirbel, Kernverkleidung metallisch, Abgaskegel bronze angelaufen
   M.bladeDk=new THREE.MeshStandardMaterial({color:0x3c4148,roughness:0.26,metalness:0.8,side:THREE.DoubleSide});
-  M.bladeRR=new THREE.MeshStandardMaterial({color:0x2c3035,roughness:0.34,metalness:0.62,side:THREE.DoubleSide});
+  M.bladeRR=new THREE.MeshStandardMaterial({color:0x8a9098,roughness:0.3,metalness:0.7,side:THREE.DoubleSide});/* Titan-Fan wie auf Fotos: mittelgrau, sichtbar */
   M.spinDk=new THREE.MeshStandardMaterial({map:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#16181b';x.fillRect(0,0,w,h);x.fillStyle='#eef0f2';for(let yy=Math.round(h*0.18);yy<h*0.8;yy++){const u=(1-yy/h)*0.55+0.1,bw=w*0.05*(1-Math.abs(yy/h-0.5)*1.4);x.fillRect(u*w,yy,Math.max(1,bw),1);}}),roughness:0.35,metalness:0.12});
   M.inletGrey=new THREE.MeshStandardMaterial({map:canvasTex(256,64,(x,w,h)=>{x.fillStyle='#62676d';x.fillRect(0,0,w,h);x.fillStyle='rgba(30,34,38,0.35)';for(let i=0;i<w;i+=4)for(let j=(i/4%2)*2;j<h;j+=4)x.fillRect(i,j,2,2);}),roughness:0.7,metalness:0.3,side:THREE.BackSide});
   M.plugBlue=new THREE.MeshStandardMaterial({map:canvasTex(16,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5a6470');g.addColorStop(0.3,'#3c4a62');g.addColorStop(0.65,'#2a3550');g.addColorStop(1,'#15181f');x.fillStyle=g;x.fillRect(0,0,w,h);}),roughness:0.3,metalness:0.9,side:THREE.DoubleSide});
@@ -869,7 +869,7 @@ function fgA350(body,parts,skinMat,FS,base){const P={};for(const r of A350FG.par
     FGM={wing:new THREE.MeshStandardMaterial({map:wt,color:0xf2f4f6,roughness:0.4,metalness:0.22,vertexColors:true}),grey:new THREE.MeshStandardMaterial({color:0xb7bcc2,roughness:0.5,metalness:0.3,vertexColors:true}),
     chrome:new THREE.MeshStandardMaterial({color:0xdfe4ea,roughness:0.16,metalness:1,vertexColors:true}),
     spin:new THREE.MeshStandardMaterial({color:0x2c3036,roughness:0.3,metalness:0.7,vertexColors:true}),
-    mask:new THREE.MeshStandardMaterial({color:0x0d0f12,roughness:0.3,metalness:0.2,vertexColors:true}),glass:new THREE.MeshStandardMaterial({color:0x1b2533,roughness:0.03,metalness:0.95,envMapIntensity:2.6,vertexColors:true}),
+    mask:new THREE.MeshStandardMaterial({color:0x0d0f12,roughness:0.3,metalness:0.2,vertexColors:true}),glass:new THREE.MeshStandardMaterial({color:0x0b0d11,roughness:0.06,metalness:0.6,envMapIntensity:1.3,vertexColors:true}),
     fan:new THREE.MeshStandardMaterial({color:0x4a5058,roughness:0.28,metalness:0.9,side:THREE.DoubleSide,vertexColors:true}),core:new THREE.MeshStandardMaterial({color:0x8d8a84,roughness:0.42,metalness:0.65,side:THREE.DoubleSide,vertexColors:true})};}
   const dk=new THREE.Color(base||'#ffffff').getHSL({}).l<0.2,WG=dk?(FGM.wingDk||(FGM.wingDk=Object.assign(FGM.wing.clone(),{color:new THREE.Color(0x2a2d33),roughness:0.32}))):FGM.wing;
   const nacM=fgVC(paintMat({color:new THREE.Color(base||'#f8f8f7'),roughness:0.26,metalness:0.08})),add=(n,m,sh=true)=>{const o=new THREE.Mesh(G(n),m);o.castShadow=sh;o.receiveShadow=true;body.add(o);return o;};/* Eigenschatten: Flügel/Triebwerk auf Rumpf */
@@ -962,7 +962,7 @@ export const AIRLINER={
   l350:{L:67.02,R:3.04,sy:1.0,nose:0.1641,tail:0.71,up:1,reg:'HB-LDA',noseK:'a350',ws:'a350',fg:1,winA:0.218,
     tailP:[[46.5,3.04,-3.04,3.04],[47.5,3.03,-2.94,3.03],[48.5,3.01,-2.76,3.03],[51.5,2.93,-2.38,2.85],[54.5,2.81,-1.83,2.49],[57.5,2.47,-0.91,1.65],[59.5,2.31,-0.39,1.2],[60.5,2.21,-0.15,1.08],[62.5,2.06,0.18,1.03],[63.5,1.87,0.47,0.86],[64.5,1.73,0.69,0.65],[65.38,1.58,0.91,0.27]],
     wing:{x0:3.0,span:29.4,root:14.0,tip:2.4,sweep:19.4,dih:6,y0:-1.9,z0:-11.4,tr:0.13,tt:0.1,kink:0.32,plan:A35KW},winglet:'curved',
-    eng:[{x:10.37,len:6.0,r:1.48,k:1.0,zi:22.0,txwb:1}],fin:{z:21.2,root:9.0,tip:3.3,h:9.4,sweep:7.6,y:2.3},stab:{x0:0.6,span:9.0,root:6.2,tip:1.4,sweep:8.0,dih:5,y:1.0,z:24.2,free:1},
+    eng:[{x:10.37,len:6.4,r:1.75,k:1.0,zi:22.0,cy:-2.75,txwb:1}]/* Trent XWB nach Mass: Fan 3,00 m, Gondel ~3,65 m Ø und 6,4 m lang, Mitte 2,75 m unter Rumpfmitte (Frontfoto), Einlauf 21,97 m ab Nase (Airbus) */,fin:{z:21.2,root:9.0,tip:3.3,h:9.4,sweep:7.6,y:2.3},stab:{x0:0.6,span:9.0,root:6.2,tip:1.4,sweep:8.0,dih:5,y:1.0,z:24.2,free:1},
     main:[{x:5.395,z:-0.14,ax:2}],ng:-28.95,eye:[-0.55,0.85,-30.3],cg:5.54,winX:[0.128,0.76],doors:[0.1,0.28,0.566,0.783],skip:[[0.268,0.293],[0.553,0.58]],mask:0},
   // 747-8 Intercontinental: 747-400 + 4,1 m vor und 1,5 m hinter dem Flügel (76,3 m), Oberdeck 4,1 m länger,
   // GEnx-2B mit Zacken an Fan- und Kerndüse, neuer Flügel mit schräger Spitze (68,4 m)
@@ -1134,7 +1134,7 @@ function buildAirliner(C,body,parts,root,P){
   const TPe=C.tailP&&C.tailP[C.tailP.length-1],zT=TPe?TPe[0]-L/2:L/2,yT=TPe?(TPe[1]+TPe[2])/2:R*0.6*C.up;
   const apu=new THREE.Mesh(new THREE.CylinderGeometry(R*0.08,R*0.1,0.6,12),M.dark);apu.rotation.x=Math.PI/2;apu.position.set(0,yT,zT+0.1);body.add(apu);
   const nE0=body.children.length;
-  for(const E of C.eng)for(const sg of [1,-1]){const x=sg*E.x,yw=yW(E.x),zl=zLE(E.x);const cy=Math.max(yw-E.r*(E.k||1.15)-0.35,-P.gearH+E.r*1.06+(E.r>1.4?0.62:0.5)),z1=E.zi!=null?E.zi-L/2:zl-E.len*(E.fwd||0.55),zc=z1+E.len/2;// Gondel mindestens ~0,5 m über dem Boden
+  for(const E of C.eng)for(const sg of [1,-1]){const x=sg*E.x,yw=yW(E.x),zl=zLE(E.x);const cy=E.cy!=null?E.cy:Math.max(yw-E.r*(E.k||1.15)-0.35,-P.gearH+E.r*1.06+(E.r>1.4?0.62:0.5)),z1=E.zi!=null?E.zi-L/2:zl-E.len*(E.fwd||0.55),zc=z1+E.len/2;// Gondel mindestens ~0,5 m über dem Boden
     // nach Fotos: PW1100G (A320neo), Trent 7000 (A330neo), CFM56-5C (A340-300), Trent 500 (A340-600), Trent XWB (A350)
     const PW=E.a20n?{n:20,cd:0.46,sw:0.34,lip:0.085,liner:M.inlet,k:1,pr:0.31,plug:M.plug}:E.t7k?{n:20,cd:0.46,sw:0.4,lip:0.095,liner:M.inletGrey,k:0.62,pr:0.31,plug:M.plug}
       :E.c5c?{n:36,cd:0.25,sw:0.14,lip:0.08,liner:M.inlet,mixed:1,pr:0.36,plug:M.plug}:E.t5?{n:26,cd:0.36,sw:0.3,lip:0.09,liner:M.inletGrey,k:1.12,pr:0.34,plug:M.plug}
