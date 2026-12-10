@@ -1,5 +1,6 @@
 // Flugphysik: Auftrieb, Widerstand, Schub, Anstellwinkel, Bodenkontakt
 import * as THREE from 'three';
+import {burnFuel} from './loadout.js';
 const V3=THREE.Vector3,DEG=Math.PI/180,G=9.81;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const CO_SIGN=1;
@@ -9,12 +10,12 @@ function interp(arr,t){const x=t*(arr.length-1),i=Math.min(arr.length-2,Math.flo
 export function createFlight(P,pos,heading,opt={}){
   const F={P,pos:pos.clone(),vel:new V3(),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(0,heading,0,'YXZ')),w:new V3(),
     thr:0,eng:0,flaps:0,flapPos:0,gear:true,gearPos:1,brake:false,spoiler:false,onGround:true,assist:opt.assist!==false,level:opt.level??0.35,gammaT:0,
-    alpha:0,beta:0,stalled:false,airTime:0,groundTime:0,ail:0,elev:0,rud:0,crashed:false,events:[],CL:0,qbar:0,tailStrike:false};
+    m:P.mass,fuel:P.load?P.load.fuel0:null,alpha:0,beta:0,stalled:false,airTime:0,groundTime:0,ail:0,elev:0,rud:0,crashed:false,events:[],CL:0,qbar:0,tailStrike:false};
   if(opt.air){const sp=opt.speed||P.Vref*1.35;F.onGround=false;F.vel.set(0,0,-sp).applyQuaternion(F.q);F.thr=F.eng=opt.thr??0.55;
     if(!P.fixedGear){F.gear=false;F.gearPos=0;}F.airTime=10;}
   return F;
 }
-export function stallSpeed(F){if(F.P.heli)return 0;const P=F.P,rho=1.225*Math.exp(-F.pos.y/8500);const CLmax=P.CL0+interp(P.flapCL,F.flapPos)+P.CLa*(P.alphaStall-2*F.flapPos)*DEG;return Math.sqrt(2*P.mass*G/(rho*P.S*CLmax));}
+export function stallSpeed(F){if(F.P.heli)return 0;const P=F.P,rho=1.225*Math.exp(-F.pos.y/8500);const CLmax=P.CL0+interp(P.flapCL,F.flapPos)+P.CLa*(P.alphaStall-2*F.flapPos)*DEG;return Math.sqrt(2*F.m*G/(rho*P.S*CLmax));}
 
 function crash(F,reason){F.crashed=true;F.events.push({type:'crash',reason});}
 
@@ -47,8 +48,8 @@ export function stepFlight(F,ctl,dt,W){
   F.CL=CL;
   const CD=P.CD0+P.K*kInd*CL*CL+P.flapCD*F.flapPos+P.gearCD*F.gearPos+(F.spoiler?(F.airbrake?(P.prop?0.045:0.07):0.08):0)+idle+(F.stalled?0.22:0)+Math.abs(beta)*0.6;
   let T=P.prop?TM*P.Tmax*F.eng*Math.max(0.15,1-Vs/P.Vprop*0.75):TM*P.Tmax*F.eng*(1-Vs/650);
-  T*=Math.pow(rho/1.225,0.75)*(F.thrMul??1);F.thrust=T;
-  _F.set(0,-P.mass*G,0);
+  T*=Math.pow(rho/1.225,0.75)*(F.thrMul??1);if(P.load&&!burnFuel(F,dt))T=0;F.thrust=T;
+  _F.set(0,-F.m*G,0);
   if(Vs>0.5){_l.crossVectors(right,vdir).normalize();_F.addScaledVector(_l,qbar*P.S*CL);_F.addScaledVector(vdir,-qbar*P.S*CD);_F.addScaledVector(right,-qbar*P.S*2.4*beta);}
   _F.addScaledVector(fwd,T);
   const lift=qbar*P.S*CL;
@@ -71,17 +72,17 @@ export function stepFlight(F,ctl,dt,W){
     _e.set(pitch,yaw,F.susp?F.susp.r:0,'YXZ');F.q.setFromEuler(_e);F.w.set(0,0,0);
     const ff=_t.set(-Math.sin(yaw),0,-Math.cos(yaw));
     let vl=F.vel.dot(ff);
-    const N=Math.max(0,P.mass*G-Math.max(0,lift*Math.cos(pitch)));
+    const N=Math.max(0,F.m*G-Math.max(0,lift*Math.cos(pitch)));
     const rw=W.runwayAt(F.pos.x,F.pos.z),mu=F.water?0.045+Math.min(0.06,Math.abs(F.vel.length())*0.0016):rw?0.015:0.06;
     const rev=F.brake&&P.reverse&&Math.abs(vl)>12?P.Tmax*P.reverse:0;F.reversing=rev>0;
-    const a=(_F.dot(ff)-Math.sign(vl)*rev)/P.mass;let fr=(mu*N+(F.brake&&!F.water?P.brakeMu*N:0))/P.mass;
+    const a=(_F.dot(ff)-Math.sign(vl)*rev)/F.m;let fr=(mu*N+(F.brake&&!F.water?P.brakeMu*N:0))/F.m;
     // Autobrake nach dem Aufsetzen: bremst auf die gewählte Verzögerung (LO 1,7 / MED 3 / MAX 6 m/s²); aus bei Bremse, Schub oder Rollgeschwindigkeit
-    if(F.abOn){if(F.brake||F.thr>0.3||Math.abs(vl)<7||F.water)F.abOn=false;else{const dec=[0,1.7,3,6][F.autobrake|0],have=mu*N/P.mass+rev/P.mass-a*Math.sign(vl);fr+=clamp(dec-have,0,P.brakeMu*G);F.abAct=true;}}
+    if(F.abOn){if(F.brake||F.thr>0.3||Math.abs(vl)<7||F.water)F.abOn=false;else{const dec=[0,1.7,3,6][F.autobrake|0],have=mu*N/F.m+rev/F.m-a*Math.sign(vl);fr+=clamp(dec-have,0,P.brakeMu*G);F.abAct=true;}}
     if(!F.abOn)F.abAct=false;
     // Rollhilfe: mit Flughilfe abseits der Piste höchstens etwa 30 Knoten
     if(F.assist&&!rw&&!F.water&&Math.abs(vl)>15&&F.thr<0.5)fr+=Math.min(2,(Math.abs(vl)-15)*0.8);
     if(Math.abs(vl)<0.05&&Math.abs(a)<=fr)vl=0;else{vl+=a*dt;const dv=fr*dt;if(Math.abs(vl)<=dv)vl=0;else vl-=Math.sign(vl)*dv;}
-    const ay=_F.y/P.mass;
+    const ay=_F.y/F.m;
     F.vel.copy(ff).multiplyScalar(vl);
     if(ay>0.2&&pitch>1.5*DEG){F.susp=null;F.onGround=false;F.water=false;F.vel.y=ay*dt;F.airTime=0;F.gammaT=Math.max(3*DEG,pitch*0.6);F.events.push({type:'liftoff'});}
     F.pos.addScaledVector(F.vel,dt);
@@ -104,11 +105,11 @@ export function stepFlight(F,ctl,dt,W){
   let aCmd;
   const gamma=Math.asin(clamp(F.vel.y/Math.max(F.vel.length(),1),-1,1));
   const cosPhi=Math.max(0.45,Math.cos(bankL)),qS=Math.max(qbar,40)*P.S;
-  const aLvl=(P.mass*G*Math.cos(gamma)/qS-P.CL0-flapCL)/P.CLa,aReq=(P.mass*G*Math.cos(gamma)/(qS*cosPhi)-P.CL0-flapCL)/P.CLa;
+  const aLvl=(F.m*G*Math.cos(gamma)/qS-P.CL0-flapCL)/P.CLa,aReq=(F.m*G*Math.cos(gamma)/(qS*cosPhi)-P.CL0-flapCL)/P.CLa;
   if(F.assist){
     if(Math.abs(F.elev)>0.06){F.gammaT=gamma;F.prot=false;aCmd=aReq+F.elev*(F.elev>0?9:7)*DEG;}
     else aCmd=aReq+clamp((F.gammaT-gamma)*2.6,-6*DEG,6*DEG)-F.w.x*0.15;
-    const Vst=Math.sqrt(2*P.mass*G/(rho*P.S*(P.CL0+flapCL+P.CLa*as)));F.vst=Vst;
+    const Vst=Math.sqrt(2*F.m*G/(rho*P.S*(P.CL0+flapCL+P.CLa*as)));F.vst=Vst;
     if(Vs<Vst*1.08&&F.elev<0.5){const agl=F.pos.y-W.heightAt(F.pos.x,F.pos.z);const floor=agl<250?0:-12*DEG;if(F.gammaT>floor){if(!F.prot)F.gPre=F.gammaT;F.gammaT=Math.max(floor,F.gammaT-(Vst*1.12-Vs)/Vst*0.8*dt);F.prot=true;}}
     else if(F.prot&&Vs>Vst*1.3){const gt=Math.min(0,F.gPre??0);F.gammaT=Math.min(gt,F.gammaT+0.6*DEG*dt);if(F.gammaT>=gt-0.001||Math.abs(F.elev)>0.06)F.prot=false;}
     F.gammaT=clamp(F.gammaT,-18*DEG,22*DEG);
@@ -135,7 +136,7 @@ export function stepFlight(F,ctl,dt,W){
   const wco=F.assist&&Vs>15?CO_SIGN*G*Math.sin(clamp(bankL,-1.2,1.2))/Vs:0;
   F.w.y+=(-beta*2.2*ceF+(yr+wco-F.w.y)*3.2)*dt;
   const ang=F.w.length()*dt;if(ang>1e-7){_t.copy(F.w).normalize();_q.setFromAxisAngle(_t,ang);F.q.multiply(_q).normalize();}
-  F.vel.addScaledVector(_F,dt/P.mass);
+  F.vel.addScaledVector(_F,dt/F.m);
   // Kein seitliches Rutschen: die Flugbahn folgt der Nase (Seitenleitwerk + Rumpf), mit Seitenruder besonders direkt.
   // Gerechnet gegenüber der Luft – bei Seitenwind bleibt der natürliche Vorhaltewinkel.
   if(Vs>12){const wx=W.wind?W.wind.x:0,wy=W.wind?W.wind.y:0,wz=W.wind?W.wind.z:0;const ax=F.vel.x-wx,ay=F.vel.y-wy,az=F.vel.z-wz,sp=Math.hypot(ax,ay,az);

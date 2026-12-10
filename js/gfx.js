@@ -29,7 +29,9 @@ function roadTex(){
 }
 // Flussläufe einmalig in die Talsohle legen: quer zur Fliessrichtung den tiefsten Punkt suchen
 // (gleicht Ungenauigkeiten der Daten und das grobe Gelände aus – sonst liegen Flüsse am Hang)
-export function snapRivers(S){for(const R of RIVERS){if(R.snapped)continue;R.snapped=true;const pts=smoothPts(R.pts,120);
+export function snapRivers(S){for(const R of RIVERS){if(R.snapped)continue;R.snapped=true;
+  if(R.osm){R.pts=smoothPts(R.pts,60).map(([x,z])=>[Math.round(x),Math.round(z)]);keepOffAirports(R);continue;}/* OSM-Linien liegen schon genau im Tal */
+  const pts=smoothPts(R.pts,120);
   const off=pts.map(([x,z],i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;const nx=-dz/l,nz=dx/l;
     let best=0,bh=S.heightAt(x,z)-4;for(let o=-1400;o<=1400;o+=100){const h=S.heightAt(x+nx*o,z+nz*o)+Math.abs(o)*0.004;if(h<bh){bh=h;best=o;}}return[best,nx,nz];});
   const sm=off.map((_,i)=>{let s2=0,n=0;for(let k=Math.max(0,i-3);k<=Math.min(off.length-1,i+3);k++){s2+=off[k][0];n++;}return s2/n;});
@@ -87,7 +89,7 @@ export function buildExtras(scene,S,Q,W,airportNear){
   const road=new THREE.Mesh(ribbon(ROADS,S,R=>R.w>2?22:12,0.8,(x,z)=>S.isLake(x,z)||!!airportNear(x,z,0)||!!(W.hasLines&&W.inCH&&W.inCH(x,z))),rm);// mit OSM-Linien: in der Schweiz die echten Strassenroad.receiveShadow=true;scene.add(road);
   const rvm=new THREE.MeshStandardMaterial({color:0x1d4148,roughness:0.12,metalness:0.1,envMapIntensity:1.0,normalMap:W.waterTex,normalScale:new THREE.Vector2(0.25,0.25),polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
   hideUnderPhoto(rvm);
-  const river=new THREE.Mesh(ribbon(RIVERS,S,R=>Math.max(18,R.w),0.9,(x,z)=>S.isLake(x,z),true),rvm);scene.add(river);
+  const river=new THREE.Mesh(ribbon(RIVERS,S,R=>R.osm?R.w:Math.max(18,R.w),0.9,(x,z)=>S.isLake(x,z),true),rvm);scene.add(river);
 
   // ---------- Kirchtürme ----------
   const rnd=mulberry(77);const spots=[];

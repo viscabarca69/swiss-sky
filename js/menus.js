@@ -9,6 +9,7 @@ import {runwayAt,approachOptions,planApproach,approachGuide,finalSlope} from './
 import {initOrtho,onOrthoReady,orthoPaved} from './ortho.js';
 import {LOWMEM,LOWMEM_WHY,setLite} from './device.js';
 import {standsFor} from './taxinet.js';
+import {loadP,LOADS} from './loadout.js';
 import {createLogbook,SPECIAL_LIV,logGet} from './logbook.js';
 export function createMenus(ctx){const ZS=ctx.ZS;
 // ---------- Karriere-Menü ----------
@@ -41,7 +42,10 @@ function livHTML(id){const {$,career}=ctx;const C=career.C,L=livSpec(id,C.liv[id
       ${named?`<h4>Schriftzug</h4><input type="text" class="lvN" maxlength="16" value="${esc(L.name)}" placeholder="z. B. LUIS AIRLINES">`:''}
       <h4>Sonderlackierungen</h4><div class="chips">${SPECIAL_LIV.map((q,i)=>{const ok=(C.visited||{})[q.icao];const ap=AIRPORTS.find(a=>a.icao===q.icao);return`<button class="chip ${ok?'':'locked'}" ${ok?`data-pre="${i}"`:'disabled'} title="${ok?'':'Freischalten: in '+(ap?ap.name:q.icao)+' landen'}"><i class="dot" style="background:${q.c1}"></i>${q.n}<small>${ok?'':'🔒 '+(ap?ap.name:q.icao)}</small></button>`;}).join('')}</div>
       <div class="btnrow"><button class="ghost small lvAll">Auf alle Flugzeuge übertragen</button><button class="ghost small lvReset">Standard</button></div>`;}
-function livBind(root,id,rerender,fleet){const {career,persist,toast}=ctx;const C=career.C;const setL=(k,v)=>{C.liv[id]={...livSpec(id,C.liv[id]),[k]:v};persist();rerender();};
+function livBind(root,id,rerender,fleet){const {career,persist,toast}=ctx;const C=career.C;const setL=(k,v)=>{const cur=livSpec(id,C.liv[id]),nx={...cur,[k]:v};
+    // Runde-4-Vorlagen: mit den LUIS-Standardfarben automatisch auf Enzianblau/Champagner/Firnweiss umstellen
+    if(k==='tpl'&&(v==='raster'||v==='hoehen')&&cur.c1==='#0b2545'&&cur.c2==='#d7263d')Object.assign(nx,{c1:'#17307c',c2:'#c9a35a',base:'#f7f6f2'});
+    C.liv[id]=nx;persist();rerender();};
   root.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>setL(el.dataset.k,el.dataset.v));
   root.querySelectorAll('[data-pre]').forEach(el=>el.onclick=()=>{const q=SPECIAL_LIV[+el.dataset.pre];C.liv[id]={...livSpec(id,C.liv[id]),tpl:q.tpl,c1:q.c1,c2:q.c2,base:q.base};persist();rerender();});
   const n=root.querySelector('.lvN');if(n)n.onchange=e=>setL('name',e.target.value.toUpperCase());
@@ -147,7 +151,7 @@ function renderFree(){const {$,AP,fmtH,liveWeather,persist,save}=ctx;
   if(PLANES[f.plane]&&!PLANES[f.plane].heli){$('fLiv').innerHTML=livHTML(f.plane);livBind($('fLiv'),f.plane,renderFree);}else $('fLiv').innerHTML='<p class="hint">Dieses Luftfahrzeug hat eine feste Lackierung.</p>';
   // Schnellwahl direkt sichtbar: die beiden Hauptlackierungen (Rest im Aufklappfeld)
   {const q=$('fLivQ');if(q){if(PLANES[f.plane]&&!PLANES[f.plane].heli){const L=livSpec(f.plane,ctx.career.C.liv[f.plane]);
-    q.innerHTML=[['band','Fensterband'],['flow','Heckfarbe']].map(([k,n])=>`<button class="chip ${L.tpl===k?'sel':''}" data-k="tpl" data-v="${k}">${n}</button>`).join('')+(['band','flow'].includes(L.tpl)?'':`<button class="chip sel" disabled>${(LIV_TPL.find(t=>t[0]===L.tpl)||[0,L.tpl])[1]}</button>`);
+    q.innerHTML=[['band','Fensterband'],['flow','Heckfarbe'],['raster','Raster'],['hoehen','Höhenlinien'],['schwarz','Nachtschwarz']].map(([k,n])=>`<button class="chip ${L.tpl===k?'sel':''}" data-k="tpl" data-v="${k}">${n}</button>`).join('')+(['band','flow','raster','hoehen','schwarz'].includes(L.tpl)?'':`<button class="chip sel" disabled>${(LIV_TPL.find(t=>t[0]===L.tpl)||[0,L.tpl])[1]}</button>`);
     livBind(q,f.plane,renderFree);}else q.innerHTML='<p class="hint">Feste Lackierung</p>';}}
   const cur=AP[f.ap];
   $('fAP').innerHTML=ICAOS.map(I=>`<button class="chip ${cur.icao===I.icao?'sel':''}" data-i="${I.icao}">${I.name}<small>${I.icao} · ${Math.max(...I.rwys.map(r=>r.len))} m</small></button>`).join('');
@@ -170,6 +174,11 @@ function renderFree(){const {$,AP,fmtH,liveWeather,persist,save}=ctx;
   $('fWx').innerHTML=[['clear','Klar'],['fair','Schönwetterwolken'],['cloudy','Bewölkt'],['rain','Regen'],['storm','Gewitter'],['snow','Schneefall'],['fog','Nebelmeer'],['foehn','Föhn (klar)']].map(([k,n])=>`<button class="chip ${f.weather===k?'sel':''}" data-w="${k}">${n}</button>`).join('');
   $('fWx').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{f.weather=el.dataset.w;f.live=null;f.liveCH=false;if(f.weather==='foehn'&&f.wind!=='foehn')f.wind='foehn';persist();renderFree();});
   $('fLive').innerHTML=`<button class="chip ${f.live?'sel':''}" id="fLiveB">☁ Echtwetter Schweiz${f.liveCH&&f.live?' ✓':' laden'}<small>${f.live?esc(f.live):'aktuelles Wetter an 40 Orten – unterwegs immer das Wetter der Gegend'}</small></button>`;$('fLiveB').onclick=liveWeather;
+  {const P0=PLANES[f.plane],lk=save.settings.load||'n',ok=P0&&!P0.heli&&!P0.glider;$('fLoadH').style.display=$('fLoad').style.display=$('fLoadI').style.display=ok?'':'none';
+    if(ok){$('fLoad').innerHTML=Object.entries(LOADS).map(([k,L])=>`<button class="chip ${lk===k?'sel':''}" data-l="${k}">${L.name}</button>`).join('');
+      const Q=loadP(P0,lk),t=v=>v>=1000?(v/1000).toFixed(1).replace('.',',')+' t':Math.round(v)+' kg';
+      $('fLoadI').textContent=`Startmasse ${t(Q.mass)} · Treibstoff ${t(Q.load.fuel0)} · Zuladung ${t(Q.load.pay)} · Vr ${Math.round(Q.Vr*1.944)} kt, Vref ${Math.round(Q.Vref*1.944)} kt`;
+      $('fLoad').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{save.settings.load=el.dataset.l;persist();renderFree();});}}
   f.season=f.season||'summer';$('fSeason').innerHTML=[['spring','Frühling'],['summer','Sommer'],['autumn','Herbst'],['winter','Winter (Schnee)']].map(([k,n])=>`<button class="chip ${f.season===k?'sel':''}" data-s="${k}">${n}</button>`).join('');
   $('fSeason').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{f.season=el.dataset.s;persist();renderFree();if(ctx.world)ctx.world.setSeason(f.season);});// Vorschau im Menü-Hintergrund
   f.wind=f.wind||'light';$('fWind').innerHTML=[['calm','Windstill'],['light','Leicht'],['mid','Mässig'],['strong','Stark, böig'],['foehn','Föhnsturm']].map(([k,n])=>`<button class="chip ${f.wind===k?'sel':''}" data-k="${k}">${n}</button>`).join('');
@@ -193,6 +202,7 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   if(!st.lite)st.lite='auto';opt('sLite',[['auto','Automatisch'],['on','Immer an'],['off','Aus']],'lite');
   $('liteInfo').textContent=LOWMEM?`Sparmodus ist aktiv (${LOWMEM_WHY}): halb so grosse Texturen, Qualität «Niedrig», weniger abgestellte Flugzeuge und Luftbild-Kacheln.`:'Sparmodus ist aus. «Automatisch» schaltet ihn auf Handys, Tablets und nach einem Absturz ein.';
   opt('sAO',[['auto','Auto'],['on','An'],['off','Aus']],'ao');
+  if(!st.hudc)st.hudc='auto';opt('sHud',[['auto','Automatisch (kompakt auf Handys)'],['on','Kompakt'],['off','Voll']],'hudc');if(window.__chudApply)window.__chudApply();
   if(!st.stream)st.stream='on';opt('sStream',[['on','An'],['off','Aus']],'stream');
   $('sVol').value=st.vol;$('sVol').oninput=e=>{st.vol=+e.target.value;audio.setVolume(st.vol);persist();};}
 return {getCSUB:()=>CSUB,esc,THUMB,TH,thumbKey,SHOW,SPOT,airportPlan,ewInfo,getDaily,hdgName,livBind,livHTML,openCareer,renderBadges,renderCareer,renderFree,renderHangar,renderJobs,renderRecords,renderSettings,rwyHdg,setSub,shareObj,showroomOn,showroomSet,thumbFill,thumbImg,thumbTick};}

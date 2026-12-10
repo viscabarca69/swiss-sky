@@ -44,7 +44,7 @@ function buildCockpit(model,P){const {hud,$}=ctx;
     const panM=new THREE.MeshStandardMaterial({color:0xffffff,map:mainT,roughness:0.72,emissive:0x8899aa,emissiveMap:mainT,emissiveIntensity:0}),
       pedM=new THREE.MeshStandardMaterial({color:0xffffff,map:pedT,roughness:0.72,emissive:0x8899aa,emissiveMap:pedT,emissiveIntensity:0}),
       sideM=new THREE.MeshStandardMaterial({color:0xffffff,map:sideT,roughness:0.72,emissive:0x8899aa,emissiveMap:sideT,emissiveIntensity:0}),
-      plainM=new THREE.MeshStandardMaterial({color:panC,roughness:0.78});
+      plainM=new THREE.MeshStandardMaterial({color:panC,roughness:0.78,emissive:panC,emissiveIntensity:0});
     add(new THREE.BoxGeometry(W,0.56,0.06),panM,cx,-0.56,pz,tilt);// Hauptinstrumentenbrett
     // Blendschutz mit runder Vorderkante (Polster) statt Kante
     add(new THREE.CylinderGeometry(0.038,0.038,W,16),dark,cx,-0.245,pz+0.235,0,0,Math.PI/2);
@@ -78,7 +78,7 @@ function buildCockpit(model,P){const {hud,$}=ctx;
     // Boden (Teppich) und Kniebrett: verdecken den Rumpf darunter (sonst nachts vom Landescheinwerfer hell angestrahlt)
     {const carpet=new THREE.MeshStandardMaterial({color:0x1f2226,roughness:1});add(new THREE.BoxGeometry(W+0.3,0.04,1.5),carpet,cx,-1.0,-0.45);
      add(new THREE.BoxGeometry(W,0.2,0.05),plainM,cx,-0.92,pz+0.06);}
-    u_pan=[panM,pedM,sideM];
+    u_pan=[panM,pedM,sideM,plainM];
     if(boe){for(const x of [0,2*cx]){const st=new THREE.Group();st.position.set(x,-0.5,-0.62);g.add(st);const col=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.035,0.45,10),dark);col.position.y=-0.22;st.add(col);
         const yk=new THREE.Mesh(new THREE.TorusGeometry(0.14,0.016,8,28,Math.PI*1.15),dark);yk.rotation.z=Math.PI*0.92;yk.position.y=0.03;st.add(yk);sticks.push(st);}}
     else for(const x of [-0.4,2*cx+0.4]){const st=new THREE.Group();st.position.set(x,-0.6,-0.38);g.add(st);const s1=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.024,0.12,10),dark);s1.position.y=0.06;st.add(s1);
@@ -159,7 +159,7 @@ function buildCockpit(model,P){const {hud,$}=ctx;
   g.visible=false;g.userData={gLights,scr:scrs,gg:g.userData.gg||[],tex:pfd,nd,E,SD,FCU,MC,thr,flapL,gearL,sticks,jet:jet&&!!AL,boe,small,pan:u_pan};return g;
 }
 function updateCockpit(F){const {G,DEG,env}=ctx;const u=G.cockpit.userData;{const on=!F.cold||F.cold.av;if(u.scrOn!==on){u.scrOn=on;for(const m of u.scr)m.color.setHex(on?0xffffff:0x040506);}}u.tex.needsUpdate=true;u.nd.needsUpdate=true;
-  if(u.pan&&u.pan.length){const n=env?env.night||0:0;for(const m of u.pan)m.emissiveIntensity=0.06+0.32*n;}
+  if(u.pan&&u.pan.length){const n=env?env.night||0:0;for(const m of u.pan)m.emissiveIntensity=0.08+0.62*n;}/* nachts Flutlicht/Hinterleuchtung – vorher fast schwarz */
   for(const l of u.thr)l.rotation.x=-0.5+F.thr*1.0;if(u.flapL)u.flapL.rotation.x=0.2-F.flaps*0.25;if(u.gearL)u.gearL.rotation.x=F.gear?0.5:-0.5;if(u.gLights&&u.gLights.length){const c=F.gearPos>0.98?0x22ff55:F.gearPos<0.02?0x111111:0xff3322;if(u.gCol!==c){u.gCol=c;for(const m of u.gLights)m.color.setHex(c);}}
   for(const s of u.sticks){if((u.jet&&!u.boe)||s.userData.tilt)s.rotation.set(-F.elev*0.25,0,-F.ail*0.3);else{s.rotation.set(0,0,-F.ail*0.35);s.position.z=(s.userData.z0??(u.jet?-0.62:-0.72))+F.elev*0.06;}}
   if(u.gg.length&&(G.t*20|0)!==u.lastG){u.lastG=G.t*20|0;for(const q of u.gg)drawGauge(q,F,DEG);}

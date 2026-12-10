@@ -52,7 +52,7 @@ export function finalSlope(A,rev,S,jet){const s=rev?-1:1,yTH=A.elev+15,at=d=>fro
   const D0=jet?6000:1800,Dmin=jet?1500:800;
   for(const g of [0.0524,0.06,0.07,0.085,0.1,0.12])for(let D=D0;D>=Dmin;D-=250)if(ok(D,g))return{deg:Math.atan(g)/Math.PI*180,D};
   return{deg:99,D:Dmin};}
-export function planApproach(F,P,opt,S,fast){const TB=fast?0.45:1;// beim Neuberechnen im Flug halbe Rechenzeit (kein Ruckeln)
+export function planApproach(F,P,opt,S,fast){const TB=(fast?0.45:1)*(globalThis.__apprTB||1);// beim Neuberechnen im Flug halbe Rechenzeit (kein Ruckeln)
   const A=opt.A,s=opt.rev?-1:1,jet=!P.prop,t0=performance.now(),tLeft=()=>performance.now()-t0<450*TB;
   // steilstes Sinken: Jet mit Luftbremse 4,9°, schwere Propellermaschine 5,7°, leichte (Leerlauf, Klappen) 6,8°
   const GDX=jet?0.085:P.mass>8000?0.1:0.12;
@@ -77,7 +77,7 @@ export function planApproach(F,P,opt,S,fast){const TB=fast?0.45:1;// beim Neuber
   // Endanflug muss wirklich über die ganze Länge FAF→Schwelle geflogen werden (sonst kam die Bahn von der falschen Seite und hat IF/FAF übersprungen)
   const judge=pl=>{let pre=1e9,fin=1e9;pl.pts.forEach((q,i)=>{const c=q.y-S.groundAt(q.x,q.z);if(i<pl.iFAF)pre=Math.min(pre,c);else if(pl.L-q.s>600||Math.hypot(q.x-TH.x,q.z-TH.z)>600)fin=Math.min(fin,c);});
     const finLen=pl.L-pl.sFAF;if(finLen<Dfaf*0.8)fin=Math.min(fin,-200-(Dfaf*0.8-finLen));
-    pl.clear=Math.min(pre-marg,fin-20,(0.1-(pl.steep||0))*3000);pl.ok=pl.clear>=0;pl.vok=pl.vex<=40;
+    pl.pre=pre;pl.clear=Math.min(pre-marg,fin-20,(0.1-(pl.steep||0))*3000);pl.ok=pl.clear>=0;pl.vok=pl.vex<=40;
     // zu hoch am Eindrehpunkt kostet: 1 m Überhöhe (über 40 m) wiegt wie 250 m mehr Weg – so gewinnt eine längere Bahn, auf der man herunterkommt
     pl.score=pl.ok?1e7-pl.L-250*Math.max(0,pl.vex-40):pl.clear*1000;return pl;};
   const routes=new Map(),route=T=>{const k=Math.round(T.x)+','+Math.round(T.z);if(routes.has(k))return routes.get(k);let w=[];try{w=wayPath({...P0,y:Math.max(P0.y,S.groundAt(P0.x,P0.z)+200)},{...T},S,jet)||[];}catch(e){}routes.set(k,w);return w;};
@@ -127,8 +127,10 @@ export function planApproach(F,P,opt,S,fast){const TB=fast?0.45:1;// beim Neuber
     for(const W of W2){if(best.vex<=60||performance.now()-t0>650*TB)break;tryC({...c0,W});}
     if(best.score>k0){best.orbits=n;best.orbR=R2;}}
   // Zu tief für das Gelände voraus (Steigleistung reicht nicht): zuerst Steigkreise hier, dann die Bahn
-  if(best&&!best.ok&&best.cdef>40&&tLeft()){const c0=best.c,vO=P.Vref*1.5,R2=clamp(vO*vO/(G*Math.tan(28*DEG)),220,4200),gcA=jet?0.065:0.05,k0=best.score;
-    const n=Math.min(24,Math.ceil(best.cdef/gcA/(2*Math.PI*R2)+0.25)),hx=F.vel.length()>5?F.vel.x/F.vel.length():0,hz=F.vel.length()>5?F.vel.z/F.vel.length():1;
+  /* 15.0: auch wenn die Bahn vor dem FAF zu nah am Gelände liegt (nicht nur bei Steigmangel), und unabhängig vom Zeitbudget (nur 2 Versuche) */
+  const defc=best?Math.max(best.cdef||0,marg-(best.pre??1e9)):0;
+  if(best&&!best.ok&&defc>40){const c0=best.c,vO=P.Vref*1.5,R2=clamp(vO*vO/(G*Math.tan(28*DEG)),220,4200),gcA=jet?0.065:0.05,k0=best.score;
+    const n=Math.min(24,Math.ceil(defc/gcA/(2*Math.PI*R2)+0.25)),hx=F.vel.length()>5?F.vel.x/F.vel.length():0,hz=F.vel.length()>5?F.vel.z/F.vel.length():1;
     for(const side of [1,-1]){const O={x:P0.x+hx*Math.max(300,R2*0.3),z:P0.z+hz*Math.max(300,R2*0.3),y:P0.y,orb:n,dir:side,r:R2};
       tryC({...c0,W:[P0,O,...c0.W.slice(1)]});}
     if(best.score>k0){best.orbits=n;best.orbR=R2;best.climbOrb=true;}}

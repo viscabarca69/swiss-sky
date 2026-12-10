@@ -1,6 +1,5 @@
 // Himmel, Sonne, Nebel, Wolken, Sterne, Leuchtpunkte
 import * as THREE from 'three';
-import {Sky} from 'three/addons/objects/Sky.js';
 import {mulberry,sstep,clamp} from './noise.js';
 
 export const glowU={uI:{value:1},uScale:{value:500},uFogD:{value:0.00003}};
@@ -34,9 +33,29 @@ function cloudTex(seed){
 
 export function createEnv(renderer,scene,Q){
   const E={};
-  const sky=new Sky();sky.scale.setScalar(150000);scene.add(sky);
-  const U=sky.material.uniforms;U.turbidity.value=4.5;U.rayleigh.value=1.35;U.mieCoefficient.value=0.004;U.mieDirectionalG.value=0.82;
-  const envScene=new THREE.Scene(),sky2=new Sky();sky2.material=sky.material;sky2.scale.setScalar(900);envScene.add(sky2);
+  // Himmel (15.0): eigener Verlauf statt Preetham-Modell – Horizont = Nebelfarbe (Gelände geht nahtlos in den Dunst über),
+  // tiefes Blau im Zenit, Sonnenscheibe mit Halo, Dämmerung mit Abendrot und Erdschattenbogen, Nacht dunkelblau statt bräunlich
+  const U={uSun:{value:new THREE.Vector3(0,1,0)},uZen:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uSunC:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},
+    uAnti:{value:new THREE.Color()},uSunI:{value:1},uBand:{value:4},uDisk:{value:1}};
+  const skyMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,fog:false,
+    vertexShader:'varying vec3 vD;void main(){vD=(modelMatrix*vec4(position,0.0)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_Position.z=gl_Position.w*0.99999;}',
+    fragmentShader:`uniform vec3 uSun,uZen,uHor,uSunC,uGlow,uAnti;uniform float uSunI,uBand,uDisk;varying vec3 vD;
+      void main(){vec3 v=normalize(vD);float h=v.y,mu=dot(v,uSun);
+        float t=pow(1.0-clamp(h,0.0,1.0),uBand);vec3 c=mix(uZen,uHor,t);
+        // unter dem Horizont: Dunst leicht abdunkeln
+        if(h<0.0)c=uHor*(1.0-0.25*clamp(-h*4.0,0.0,1.0));
+        // Dämmerungsfarben: warm zur Sonne hin, rosa Gegendämmerung gegenüber, beides nur nahe am Horizont
+        float hz=exp(-max(h,0.0)*7.0),toS=clamp(0.5+0.5*dot(normalize(v.xz+1e-5),normalize(uSun.xz+1e-5)),0.0,1.0);/* clamp: pow() mit leicht negativer Basis ergibt NaN – das schwärzte über die Umgebungskarte alle Objekte (Menü, Dämmerung) */
+        c+=uGlow*hz*pow(toS,5.0)+uAnti*hz*pow(1.0-toS,2.0)*0.6;
+        // Sonne: Halo (Mie) und Scheibe
+        float m=max(mu,0.0);c+=uSunC*uSunI*(0.10*pow(m,12.0)+0.35*pow(m,160.0));
+        c+=uSunC*uDisk*smoothstep(0.99985,0.99993,mu)*18.0;
+        gl_FragColor=vec4(c,1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`});
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(1,48,24),skyMat);sky.scale.setScalar(140000);sky.frustumCulled=false;sky.renderOrder=-20;scene.add(sky);
+  const envScene=new THREE.Scene(),sky2=new THREE.Mesh(sky.geometry,skyMat);sky2.scale.setScalar(900);envScene.add(sky2);
   const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null;
   const sun=new THREE.DirectionalLight(0xffffff,3);scene.add(sun,sun.target);
   if(Q.shadows){sun.castShadow=true;const big=renderer.capabilities.maxTextureSize>=16384&&!/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);const ms=Q.shadowMap||(big?4096:2048);sun.shadow.mapSize.set(ms,ms);// schärfere Schatten auf dem Desktop
@@ -95,9 +114,8 @@ export function createEnv(renderer,scene,Q){
   E.setTime=(hour,weather,smooth)=>{const prevW=E.weather;
     const el=Math.sin(Math.PI*(hour-6)/14.5)*62,az=(90+180*(hour-6)/14.5)*Math.PI/180,er=el*Math.PI/180;
     const d=new THREE.Vector3(Math.sin(az)*Math.cos(er),Math.sin(er),-Math.cos(az)*Math.cos(er));E.sunDir.copy(d);E.elev=el;
-    U.sunPosition.value.copy(d);if(E.onSun)E.onSun(d,el);
+    U.uSun.value.copy(d);if(E.onSun)E.onSun(d,el);
     const st=weather==='storm',sn=weather==='snow',cl=weather==='cloudy'||weather==='rain'||weather==='fog'||st||sn,wet=weather==='rain'||st,fog=weather==='fog',fo=weather==='foehn';E.weather=weather;E.sheetT=fog?1:0;if(!smooth){E.sheetA=E.sheetT;}fogSheet.visible=E.sheetA>0.002;
-    U.turbidity.value=wet?12:fog?3:fo?2.2:cl?9:4.5;U.rayleigh.value=el<8?2.2:1.35;
     const night=1-sstep(-7,2,el);E.night=night;fogSheet.material.emissive.setRGB(0.55,0.57,0.6).multiplyScalar(1-night);
     const sunI=3.4*sstep(-2,10,el)*(st?0.14:sn?0.32:wet?0.28:fog?0.55:cl?0.45:1);
     const warm=sstep(2,30,el);sun.color.setRGB(1,0.55+0.42*warm,0.32+0.6*warm);sun.intensity=sunI;
@@ -107,13 +125,18 @@ export function createEnv(renderer,scene,Q){
     const fc=fn.clone().lerp(fs,tDusk).lerp(fd,tDay);if(cl)fc.lerp(new THREE.Color(0.62,0.66,0.7),0.6*tDusk);if(wet)fc.lerp(new THREE.Color(0.42,0.46,0.5),0.6*tDusk);if(fog)fc.lerp(new THREE.Color(0.78,0.8,0.82),0.75*tDusk);if(st)fc.lerp(new THREE.Color(0.24,0.27,0.31),0.8*tDusk);if(sn)fc.lerp(new THREE.Color(0.8,0.83,0.87),0.75*tDusk);
     E.fogColor=fc;if(!smooth||!E.fcCur){scene.fog.color.copy(fc);E.fcCur=fc.clone();}
     E.fogBase=st?0.00009:sn?0.00012:wet?0.00007:fog?0.00026:fo?0.000011:(cl?0.00004:weather==='clear'?0.000017:0.000024);if(!smooth||E.fbCur==null){E.fbCur=E.fogBase;scene.fog.density=E.fogBase;glowU.uFogD.value=scene.fog.density;}
+    {// Himmelsfarben: Zenit Tag/Dämmerung/Nacht, bei Bewölkung grau; Abendrot nur nahe Sonnenauf-/-untergang
+      const zD=new THREE.Color(0.11,0.3,0.95),zU=new THREE.Color(0.06,0.11,0.34),zN=new THREE.Color(0.006,0.01,0.028);
+      const z=zN.clone().lerp(zU,tDusk).lerp(zD,sstep(1,14,el));const ov=st?0.95:wet||sn?0.85:fog?0.8:cl?0.55:0;z.lerp(fc.clone().multiplyScalar(0.92),ov);U.uZen.value.copy(z);
+      const tw=Math.exp(-Math.pow((el-1)/6.5,2))*(1-0.85*ov);U.uGlow.value.setRGB(1.0,0.48,0.12).multiplyScalar(1.7*tw);U.uAnti.value.setRGB(0.3,0.22,0.36).multiplyScalar(0.35*tw);
+      U.uSunC.value.copy(sun.color);U.uSunI.value=(0.25+0.75*sstep(-4,8,el))*(1-0.8*ov)*(1-night);U.uDisk.value=sstep(-1.5,1,el)*(1-0.92*ov);U.uBand.value=2.6+1.6*tDay;U.uHor.value.copy(fc);}
     hemi.color.copy(fc).lerp(new THREE.Color(0.75,0.85,1),0.3);hemi.groundColor.setRGB(0.25,0.27,0.18).multiplyScalar(0.3+0.7*tDusk);
     hemi.intensity=0.12+0.75*tDusk;E.hemiBase=hemi.intensity;
     renderer.toneMappingExposure=0.5+0.22*night+(el<10&&el>-2?0.08:0);
     glowU.uI.value=0.18+1.5*sstep(15,-3,el);
     E.starU.uI.value=night*1.2;
     const cc=new THREE.Color(1,1,1).lerp(new THREE.Color(1,0.8,0.7),1-sstep(3,22,el)).multiplyScalar(0.12+0.88*tDusk),cu=new THREE.Color(0.52,0.57,0.68).multiplyScalar(0.12+0.88*tDusk);
-    if(cl)cc.multiplyScalar(st?0.32:sn?0.9:wet?0.55:0.8);
+    if(cl)cc.multiplyScalar(st?0.32:sn?0.9:wet?0.55:0.8);cc.lerp(new THREE.Color(0.045,0.055,0.075),night);/* nachts dunkle, leicht bläuliche Wolken statt brauner Flecken */
     CU.uCC.value.copy(cc);CU.uCU.value.copy(cc).multiplyScalar(0.8).lerp(cu,0.35);cmat.opacity=(cl?0.95:0.9)*(E.cf??1);
     E.cOp=cl?0.95:0.9;if(smooth&&prevW!==weather&&CL.mesh){E.pendC={weather,seed:hour|0};}else{E.pendC=null;E.cf=1;buildClouds(weather,hour|0);}
     if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene,0,1,2000);scene.environment=envRT.texture;
@@ -122,7 +145,7 @@ export function createEnv(renderer,scene,Q){
   E.flash=k=>{E.fl=Math.max(E.fl||0,k);};
   E.update=(target,camera,size)=>{
     // Himmel und Nebeldecke wandern mit der Kamera (grosse Karte: sonst fehlt am Rand der Himmel)
-    sky.position.set(camera.position.x,0,camera.position.z);fogSheet.position.x=Math.round(camera.position.x/3000)*3000;fogSheet.position.z=Math.round(camera.position.z/3000)*3000;
+    sky.position.copy(camera.position);U.uHor.value.copy(scene.fog.color);fogSheet.position.x=Math.round(camera.position.x/3000)*3000;fogSheet.position.z=Math.round(camera.position.z/3000)*3000;
     if(E.fl>0.01){hemi.intensity=E.hemiBase+E.fl*3;E.fl*=0.82;if(E.fl<=0.01)hemi.intensity=E.hemiBase;}
     sun.target.position.copy(target);sun.position.copy(target).addScaledVector(E.sunDir.y>0.02?E.sunDir:new THREE.Vector3(0.3,1,0.2).normalize(),1500);
     if(Q.shadows){const c=sun.shadow.camera;if(c.right!==size){c.left=c.bottom=-size;c.right=c.top=size;c.updateProjectionMatrix();}}

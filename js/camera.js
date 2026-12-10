@@ -15,8 +15,8 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
   if(G.cam===1&&!F.crashed){
     // Sitzhöhe: Grundwert höher als der gemessene Augenpunkt (bessere Sicht über den Blendschutz), mit Bild↑/Bild↓ verstellbar
     const body=G.model.children[0];const p=G.model.userData.parts.eye.clone().add(body.position);p.y+=(AIRLINER[P.id]?0.14:0.07)+seat;p.applyQuaternion(F.q).add(F.pos);
-    cam.position.copy(p);cam.quaternion.copy(F.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(clamp(G.look.y*-1,-1.2,1.2)*0.8-(AIRLINER[P.id]?0.13:0.06),G.look.x,0,'YXZ')));
-    cam.near=0.12;cam.fov=68;cam.updateProjectionMatrix();applyShake(dt);return;}
+    cam.position.copy(p);cam.quaternion.copy(F.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(clamp(G.look.y*-1,-1.2,1.2)*0.8-(AIRLINER[P.id]?0.2:0.06),G.look.x,0,'YXZ')));
+    cam.near=0.12;cam.fov=AIRLINER[P.id]?72:68;/* Blick leicht nach unten: Bildschirme im unteren Drittel statt als Streifen am Rand */cam.updateProjectionMatrix();applyShake(dt);return;}
   cam.near=1;
   // Fahrwerkskamera (wie Airbus TACS): fest am Rumpfbauch, Blick nach vorn unten aufs Bugrad
   if(G.cam===4&&G.model.userData.parts.gcam&&!F.crashed){const gc=G.model.userData.parts.gcam,body=G.model.children[0];

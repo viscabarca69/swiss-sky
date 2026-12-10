@@ -7,7 +7,7 @@ document.querySelectorAll('.lsub').forEach(e=>e.textContent='Flugsimulator · '+
 import {buildWorld} from './world3d.js';
 import {createEnv,glowU,makeGlow} from './env.js';
 import {buildAirports} from './airports3d.js';
-import {PLANES,AIRLINER,buildModel,bakeModel,animateModel,LIV_TPL,LIV_COL,LIV_BASE,livSpec} from './aircraft.js';
+import {PLANES,AIRLINER,buildModel,bakeModel,optimizeModel,animateModel,LIV_TPL,LIV_COL,LIV_BASE,livSpec} from './aircraft.js';
 import {createGround} from './ground.js';
 import {createHeli,stepHeli} from './heli.js';
 import {createCareer,PRICE,ORDER,fmtCHF,jobMission,dailyJob,freeJobs,BADGES,encodeShare,decodeShare,todayKey} from './career.js';
@@ -30,13 +30,14 @@ import {createTraffic} from './traffic.js';
 import {createAttractions} from './attractions.js';
 import {buildHelipads} from './helipads.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {Lensflare,LensflareElement} from 'three/addons/objects/Lensflare.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {createGroundOps} from './groundops.js';
 import {createCockpit} from './cockpit.js';
+import {createGearFx} from './gearfx.js';
+import {loadP,trimSpeeds,fuelText,LOADS} from './loadout.js';
 import {createChecklist} from './checklist.js';
 import {VORS,brg as navBrg} from './nav.js';
 import {createLogbook,SPECIAL_LIV,logGet} from './logbook.js';
@@ -51,9 +52,10 @@ import {initStream} from './stream.js';
 const _el={},$=id=>_el[id]&&_el[id].isConnected?_el[id]:(_el[id]=document.getElementById(id)),DEG=Math.PI/180;
 // gemeinsamer Zustand für die ausgelagerten Module (Getter liefern immer den aktuellen Wert, z. B. den laufenden Flug G)
 const CTX={get G(){return G;},get S(){return S;},get AP(){return AP;},get atc(){return atc;},get audio(){return audio;},get scene(){return scene;},get hud(){return hud;},get career(){return career;},get save(){return save;},get attr(){return attr;},get renderer(){return renderer;},get MISSIONS(){return MISSIONS;},buildComposer:(...a)=>buildComposer(...a),checkBadges:(...a)=>checkBadges(...a),ewIds:(...a)=>ewIds(...a),fmtH:(...a)=>fmtH(...a),hourName:(...a)=>hourName(...a),liveWeather:(...a)=>liveWeather(...a),myLivery:(...a)=>myLivery(...a),renderLog:(...a)=>renderLog(...a),showBrief:(...a)=>showBrief(...a),starsHtml:(...a)=>starsHtml(...a),totalStars:(...a)=>totalStars(...a),get cam(){return cam;},get drag(){return drag;},get lastDrag(){return lastDrag;},get SHOW(){return SHOW;},get wx(){return wx;},get clamp(){return clamp;},get state(){return state;},get env(){return env;},get pad(){return pad;},get K(){return K;},get T(){return T;},ZS,applyShake:(...a)=>applyShake(...a),rpClear:(...a)=>rpClear(...a),showroomOn:(...a)=>showroomOn(...a),get world(){return world;},$,DEG,esc:(...a)=>esc(...a),
-  award:(...a)=>award(...a),fmtT:(...a)=>fmtT(...a),nearestAP:(...a)=>nearestAP(...a),persist:(...a)=>persist(...a),toast:(...a)=>toast(...a)};
+  award:(...a)=>award(...a),fmtT:(...a)=>fmtT(...a),nearestAP:(...a)=>nearestAP(...a),persist:(...a)=>persist(...a),toast:(...a)=>toast(...a),setTxt:(...a)=>setTxt(...a)};
 const {setupGate,noseDist,placeTug,startPushback,pushTick,planTaxi,buildTaxiDots,routeToRunway}=createGroundOps(CTX);
 const {buildCockpit,updateCockpit}=createCockpit(CTX);
+const GFX=createGearFx(CTX);const {flareTick,vaporSetup,vaporTick,gearTick,touchFx,puffTick,applyShake,makeContactShadow,contactShadowTick}=GFX;
 const CK=createChecklist({$,get G(){return G;},toast:(...a)=>toast(...a),get audio(){return audio;},groundAt:(x,z)=>S.groundAt(x,z),onRunway:()=>!!(G&&WF.runwayAt(G.F.pos.x,G.F.pos.z)),units:()=>save.settings.units||'metric'});
 const {renderLog,logCommit,markVisit}=createLogbook(CTX);
 const {updateCam,menuShots,menuCam,setMFade,MSH}=createCamera(CTX);
@@ -316,7 +318,7 @@ function startFlight(cfg){
   perf.hold=3;cleanup();audio.init();
   const mission=cfg.dyn||(cfg.mission?MISSIONS.find(m=>m.id===cfg.mission):null);
   const lesson=cfg.lesson?LESSONS.find(l=>l.id===cfg.lesson):null;
-  const planeId=mission?mission.plane:lesson?lesson.plane:cfg.plane,P=PLANES[planeId];
+  const planeId=mission?mission.plane:lesson?lesson.plane:cfg.plane,P=loadP(PLANES[planeId],mission||lesson?'n':save.settings.load||'n');
   const hour=mission?mission.hour:lesson?lesson.hour:cfg.hour,season0=lesson?null:(mission&&mission.season)||cfg.season||(save.free&&save.free.season);
   // im Winter fällt Niederschlag als Schnee (kein Regen auf verschneitem Boden)
   let weather=mission?mission.weather:lesson?lesson.weather:cfg.weather;if(season0==='winter'&&(weather==='rain'||weather==='storm'))weather='snow';
@@ -350,7 +352,7 @@ function startFlight(cfg){
   if(gateP){F.brake=true;}
   CK.reset(cfg,F);{const e=$('warp');if(e)e.classList.add('hidden');}
   if(lesson&&lesson.airAt){F.gammaT=0;F.thr=F.eng=0.62;}if(lesson&&lesson.noAssist)F.assist=false;
-  const model=buildModel(planeId,{landingLight:true,livery:myLivery(planeId)});scene.add(model);if(SHOW.m)SHOW.m.visible=false;cam.clearViewOffset();setMFade(0);
+  const model=optimizeModel(buildModel(planeId,{landingLight:true,livery:myLivery(planeId)}));scene.add(model);if(SHOW.m)SHOW.m.visible=false;cam.clearViewOffset();setMFade(0);
   G={cfg,mission,F,P,model,dyn:[model],obj:mission?buildObjectives(mission,S,{vref:P.heli?0:P.Vref}):[],oi:0,t:0,cam:0,camSnap:true,look:new THREE.Vector2(),zoom:1,
      crates:mission?(/\bDL?\(/.test(mission.obj.toString())?P.crates:0):lesson?0:P.crates,lesson,tut:lesson?{k:0,alt00:pos.y}:null,boxes:[],fx:[],trail:[],lastTouch:null,done:false,liftMsg:false,comfort:100,rec:[],recT:0,startAP,startRev,flyby:null,camPos:new THREE.Vector3(),lastWarn:'',gh:[],ghN:0};
   if(mission&&!mission.dyn&&career.C.ghost!==false){const gd=career.ghostGet(mission.id);if(gd&&gd.d&&gd.d.length>70){G.ghost={d:gd.d,t:gd.t,m:makeGhost(planeId)};scene.add(G.ghost.m);G.dyn.push(G.ghost.m);}}
@@ -432,119 +434,23 @@ function gradeLanding(ev,F){
   const [p0,p1]={small:[2,11],regional:[1.5,8],jet:[1.5,7.5]}[P.cls];const pp=ev.pitch<p0?lin(p0-ev.pitch,0,4):ev.pitch>p1?lin(ev.pitch-p1,0,4):1;
   const s4=lin(ev.bank,2,10)*15+pp*10;const tot=s1+s2+s3+s4;
   const letter=tot>=90?'S':tot>=76?'A':tot>=60?'B':tot>=45?'C':'D';
-  return{ap:A,tot,letter,parts:[['Sinkrate',s1,ev.sink.toFixed(1)+' m/s'],['Mittellinie',s2,Math.abs(l.across).toFixed(1)+' m daneben'],['Aufsetzpunkt',s3,Math.round(td)+' m nach Schwelle'],['Fluglage',s4,`Neigung ${ev.bank.toFixed(0)}°, Nase ${ev.pitch.toFixed(0)}°`]]};
+  const parts=[['Sinkrate',s1,ev.sink.toFixed(1)+' m/s'],['Mittellinie',s2,Math.abs(l.across).toFixed(1)+' m daneben'],['Aufsetzpunkt',s3,Math.round(td)+' m nach Schwelle'],['Fluglage',s4,`Neigung ${ev.bank.toFixed(0)}°, Nase ${ev.pitch.toFixed(0)}°`]];
+  const appr=gradeApproach(A,s,F);if(appr)parts.push(['Anflug',appr.tot/4,appr.txt]);
+  return{ap:A,tot,letter,appr,parts};
 }
+// Anflug-Wertung (15.0): die letzten 3 km vor der Schwelle (ab 300 m) – Gleitpfad, Tempo gegenüber Vref, Mittellinie
+const SLOPE=new Map();
+function apprSample(F,agl,dt){if(F.onGround||agl>700){return;}G.apT=(G.apT||0)+dt;if(G.apT<0.25)return;G.apT=0;const a=G.apS||(G.apS=[]);
+  a.push({x:F.pos.x,z:F.pos.z,y:F.pos.y,v:F.ias??F.vel.length(),t:G.t});while(a.length&&G.t-a[0].t>120)a.shift();}
+function gradeApproach(A,s,F){const S0=G.apS||[],P=F.P;if(P.heli||P.glider)return null;const key=A.id+(s<0?'r':'');
+  if(!SLOPE.has(key)){let d=3;try{const fs=finalSlope(A,s<0,S,!P.prop);if(fs.deg<20)d=Math.max(3,fs.deg);}catch(e){}SLOPE.set(key,Math.tan(d*DEG));}
+  const g=SLOPE.get(key);let n=0,eh=0,ev=0,el=0;
+  for(const q of S0){if(G.t-q.t>90)continue;const l=toLocal(A,q.x,q.z),dB=-(s>0?l.along+A.len/2:A.len/2-l.along);if(dB<300||dB>3000||Math.abs(l.across)>400)continue;
+    const dh=q.y-(A.elev+15+dB*g);n++;eh+=dh*dh;ev+=Math.abs(q.v-P.Vref*1.08);el+=l.across*l.across;}
+  if(n<6)return null;const rh=Math.sqrt(eh/n),mv=ev/n,rl=Math.sqrt(el/n),lin=(v,a,b)=>clamp(1-(v-a)/(b-a),0,1);
+  const tot=lin(rh,8,45)*40+lin(mv,2.5,12)*35+lin(rl,10,80)*25,letter=tot>=90?'S':tot>=76?'A':tot>=60?'B':tot>=45?'C':'D';
+  const kt=UNITS.mode!=='metric';return{tot,letter,txt:`Note ${letter} · Gleitpfad ±${kt?Math.round(rh*3.28)+' ft':Math.round(rh)+' m'} · Tempo ±${kt?Math.round(mv*1.944)+' kt':Math.round(mv*3.6)+' km/h'} · Mittellinie ±${Math.round(rl)} m`};}
 
-// ---------- Sonnen-Linsenreflex (nur bei sichtbarer Sonne) ----------
-let FLARE=null;
-function flareTex(kind){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);
-  if(kind===0){g.addColorStop(0,'rgba(255,255,245,1)');g.addColorStop(0.12,'rgba(255,240,200,0.9)');g.addColorStop(0.4,'rgba(255,200,140,0.18)');g.addColorStop(1,'rgba(255,180,120,0)');}
-  else if(kind===1){g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.72,'rgba(180,220,255,0.0)');g.addColorStop(0.86,'rgba(180,220,255,0.35)');g.addColorStop(1,'rgba(180,220,255,0)');}
-  else{g.addColorStop(0,'rgba(255,230,190,0.5)');g.addColorStop(1,'rgba(255,230,190,0)');}
-  x.fillStyle=g;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
-function flareTick(){if(!FLARE){const f=new Lensflare(),t0=flareTex(0),t1=flareTex(1),t2=flareTex(2);f.addElement(new LensflareElement(t0,520,0,new THREE.Color(1,0.95,0.85)));
-    for(const [sz,d,col] of [[60,0.35,[0.6,0.8,1]],[110,0.55,[1,0.85,0.6]],[40,0.7,[0.7,1,0.8]],[160,0.95,[0.5,0.7,1]]])f.addElement(new LensflareElement(d===0.55||d===0.95?t1:t2,sz,d,new THREE.Color(...col)));
-    FLARE=f;scene.add(f);}
-  const vis=env.elev>-1&&(env.weather==='clear'||env.weather==='fair'||env.weather==='foehn')&&state!=='menu';FLARE.visible=vis;if(vis)FLARE.position.copy(cam.position).addScaledVector(env.sunDir,8000);}
-// ---------- Kondensfahnen an den Flügelspitzen bei hoher Last oder feuchter Luft ----------
-const VAP_N=48;
-function vaporSetup(){const P=G.P;if(P.heli)return;const pl=G.model.userData.parts.lights;if(!pl)return;
-  const tips=pl.pts.filter(q=>!q.beacon&&!q.strobe&&Math.abs(q.p[0])>P.wingTip*0.7).slice(0,2);if(tips.length<2)return;
-  const mk=()=>{const g=new THREE.BufferGeometry(),pos=new Float32Array(VAP_N*2*3),al=new Float32Array(VAP_N*2),idx=[];for(let i=0;i<VAP_N-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
-    g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('al',new THREE.BufferAttribute(al,1));g.setIndex(idx);
-    const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'attribute float al;varying float vA;void main(){vA=al;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying float vA;void main(){gl_FragColor=vec4(0.96,0.97,1.0,vA);}'}));
-    m.frustumCulled=false;scene.add(m);G.dyn.push(m);return m;};
-  G.vap={tips:tips.map(q=>new THREE.Vector3(...q.p)),m:[mk(),mk()],hist:[[],[]],acc:0,n:1,pv:G.F.vel.clone(),w:P.prop?0.12:0.3};}
-const _vv=new THREE.Vector3(),_vu=new THREE.Vector3(),_vc=new THREE.Vector3();
-function vaporTick(dt){const V=G.vap;if(!V||dt<=0)return;const F=G.F,body=G.model.children[0];
-  // Lastvielfaches aus der Beschleunigung (spezifische Kraft entlang der Hochachse)
-  _vv.copy(F.vel).sub(V.pv).divideScalar(Math.max(dt,1e-3));V.pv.copy(F.vel);_vv.y+=9.81;_vu.set(0,1,0).applyQuaternion(F.q);const n=F.onGround?1:_vv.dot(_vu)/9.81;V.n+=(n-V.n)*Math.min(1,dt*6);
-  const wet=['rain','fog','cloudy','storm','snow'].includes(env.weather),thr=wet?1.25:1.75,k=F.onGround||F.crashed?0:clamp((V.n-thr)/0.9,0,1)*(F.vel.length()>45?1:0);
-  V.acc+=dt;if(V.acc>=1/40){V.acc=0;G.model.updateMatrixWorld(true);for(let w=0;w<2;w++){const h=V.hist[w];h.unshift({p:body.localToWorld(V.tips[w].clone()),k,t:0});if(h.length>VAP_N)h.pop();}}
-  for(let w=0;w<2;w++){const h=V.hist[w],m=V.m[w],pos=m.geometry.attributes.position.array,al=m.geometry.attributes.al.array;let any=false;
-    for(let i=0;i<VAP_N;i++){const q=h[Math.min(i,h.length-1)];if(!q){al[i*2]=al[i*2+1]=0;continue;}q.t+=i<h.length?dt:0;const nx=h[Math.min(i+1,h.length-1)],pr=h[Math.min(Math.max(i-1,0),h.length-1)];
-      _vv.copy(pr.p).sub(nx.p);_vc.copy(q.p).sub(cam.position);_vu.crossVectors(_vv,_vc).normalize().multiplyScalar(V.w*(1+i*0.035));
-      pos[i*6]=q.p.x+_vu.x;pos[i*6+1]=q.p.y+_vu.y;pos[i*6+2]=q.p.z+_vu.z;pos[i*6+3]=q.p.x-_vu.x;pos[i*6+4]=q.p.y-_vu.y;pos[i*6+5]=q.p.z-_vu.z;
-      const a=i<h.length?q.k*0.32*Math.pow(1-i/VAP_N,1.5)*Math.min(1,i/2):0;al[i*2]=al[i*2+1]=a;if(a>0.01)any=true;}
-    m.visible=any;if(any){m.geometry.attributes.position.needsUpdate=true;m.geometry.attributes.al.needsUpdate=true;}}}
-
-// ---------- Fahrwerk: Raddrehung, Bremstemperatur, Hydraulik/Einrasten, Gischt und Schnee ----------
-// Räder drehen am Boden mit der Rollgeschwindigkeit, laufen in der Luft langsam aus und werden beim Einfahren abgebremst (wie bei Airbus).
-// Bremstemperatur steigt mit der Bremsarbeit (Geschwindigkeitsabbau × Geschwindigkeit), kühlt langsam (am Boden) bzw. schneller (Fahrwerk draussen im Flug).
-function gearTick(F,dt,Vg){const P=F.P,ret=!P.fixedGear&&!P.heli;
-  if(F.onGround)G.wspin=Vg;else G.wspin=(G.wspin||0)*Math.exp(-dt*(F.gearPos<0.97?2.5:0.12));
-  const amb=G.season==='winter'?0:15;if(G.brakeT==null)G.brakeT=amb;
-  if(F.onGround&&dt>0&&G.vgPrev!=null){const dv=G.vgPrev-Vg;if(dv>0&&(F.brake||F.abAct))G.brakeT+=dv*Vg*(F.reversing?0.05:0.1)*(P.cls==='small'?0.6:1);}
-  G.vgPrev=F.onGround?Vg:null;
-  G.brakeT-=(G.brakeT-amb)*dt*(F.onGround?0.004:F.gearPos>0.5?0.02:0.008);
-  if(G.brakeT>300&&!G.bkWarn){G.bkWarn=1;toast(`Bremsen heiss (${Math.round(G.brakeT)} °C) – vor dem nächsten Start abkühlen lassen`,3500);}
-  if(G.brakeT>500&&G.bkWarn<2){G.bkWarn=2;toast(`BREMSEN SEHR HEISS (${Math.round(G.brakeT)} °C)`,3500);audio.alarm&&audio.alarm();}
-  if(G.brakeT<250)G.bkWarn=0;
-  // Ein-/Ausfahren hörbar, Einrasten mit «Klonk»
-  const gp=F.gearPos,move=ret&&G.gpPrev!=null&&Math.abs(gp-G.gpPrev)>1e-4?1:0;
-  if(ret&&G.gpPrev!=null&&((gp>=0.999&&G.gpPrev<0.999)||(gp<=0.001&&G.gpPrev>0.001)))audio.clunk&&audio.clunk(gp>0.5?1:0.7);
-  G.gpPrev=gp;
-  // Gischt auf nasser Piste, Pulverschnee im Winter hinter den Hauptfahrwerken
-  // Pisten und Rollwege sind im Winter geräumt: Schnee wirbelt nur bei Schneefall auf, Gischt nur auf nasser Piste – und erst bei Startlauf-/Landetempo
-  const wet=['rain','storm'].includes(env.weather)||(G.live&&G.liveWet),snow=G.season==='winter'&&env.weather==='snow';
-  if(F.onGround&&Vg>28&&(wet||snow)&&dt>0&&!F.water){G.sprT=(G.sprT||0)+dt;const iv=0.09;
-    while(G.sprT>iv){G.sprT-=iv;const ws=G.model.userData.parts.wheels||[];if(ws.length&&(G.puffs||[]).length<140){const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(F.q);
-      const pos=ws.map(w=>w.getWorldPosition(new THREE.Vector3()));pos.sort((a,b)=>a.y-b.y);const main=pos.filter(q=>q.clone().sub(F.pos).dot(fwd)>-60&&q.clone().sub(F.pos).dot(fwd)<5);
-      for(const q of main.slice(0,4)){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.55,color:snow&&!wet?0xffffff:0xdfe5ea,fog:true}));
-        m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.6,0.1,(Math.random()-0.5)*0.6));const sz=clamp(P.wingTip*0.05,0.5,1.8)*(0.5+Vg/80);m.scale.setScalar(sz);scene.add(m);
-        (G.puffs=G.puffs||[]).push({m,t:0,life:0.9,op:0.35,v:fwd.clone().multiplyScalar(-Vg*0.18).add(new THREE.Vector3((Math.random()-0.5)*2,1.2+Math.random()*1.5,(Math.random()-0.5)*2)),s0:sz});}}}}
-  return {spin:G.wspin,glow:clamp((G.brakeT-350)/400,0,1),move};}
-// Gummispuren beim Aufsetzen: dunkle Streifen hinter den Hauptfahrwerken (bleiben für den Flug, höchstens 60)
-function tireMark(q,dir,len){const g=new THREE.PlaneGeometry(0.38,len).rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x0b0b0c,transparent:true,opacity:0.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
-  m.position.set(q.x+dir.x*len*0.5,S.groundAt(q.x,q.z)+0.04,q.z+dir.z*len*0.5);m.rotation.y=Math.atan2(dir.x,dir.z);m.renderOrder=1;scene.add(m);G.dyn.push(m);
-  (G.marks=G.marks||[]).push(m);if(G.marks.length>60){const o=G.marks.shift();scene.remove(o);o.geometry.dispose();o.material.dispose();}}
-// ---------- Aufsetzen: Bewertung, Reifenqualm, Kamerastoss ----------
-let PUFF_T=null;const puffTex=()=>PUFF_T||(PUFF_T=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(255,255,255,0.9)');g.addColorStop(0.5,'rgba(235,235,235,0.45)');g.addColorStop(1,'rgba(220,220,220,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})());
-function touchFx(F,ev){const P=F.P,sink=ev.sink,lim=P.ldgSink||2.5;
-  // Federbeine schlucken sanfte Landungen: kaum Wackeln unter 1 m/s, erst harte Landungen rütteln richtig
-  G.shake=Math.max(G.shake||0,sink<1?0.03+sink*0.05:clamp(0.08+(sink-1)/lim*0.7,0.08,1.4));
-  // Bewertung als grosser Schriftzug
-  const [t,c]=sink<0.7?['BUTTERWEICH','g1']:sink<1.4?['SANFT','g1']:sink<lim*0.9?['SAUBER','g2']:sink<lim*1.3?['HART','g3']:['SEHR HART','g4'];
-  const el=$('tdb');if(el){el.className='';void el.offsetWidth;el.classList.add('on',c);setTxt('tdbT',ev.heli?t.replace('BUTTERWEICH','SAMTWEICH'):t);
-    setTxt('tdbS',`Sinkrate ${sink.toFixed(1)} m/s${G.tdLetter&&!ev.heli?' · Note '+G.tdLetter:''}${ev.grass?' · Gras':''}`);G.tdbUntil=G.t+3;}
-  G.tdLetter=null;
-  // Reifenqualm an den Hauptfahrwerksrädern (nicht auf Gras/Wasser, nicht beim Heli)
-  if(ev.grass||ev.heli)return;const ws=G.model.userData.parts.wheels||[];if(!ws.length)return;
-  const v=new THREE.Vector3(),pos=ws.map(w=>w.getWorldPosition(new THREE.Vector3())).sort((a,b)=>a.y-b.y);const lowY=pos[0].y,main=pos.filter(q=>q.y<lowY+0.6);
-  const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(F.q),mains=main.filter(q=>q.clone().sub(F.pos).dot(fwd)>-60&&q.clone().sub(F.pos).dot(fwd)<P.wingTip*0.5+3);
-  const use=(mains.length?mains:main).slice(0,6),n=clamp(Math.round(2+F.vel.length()/25),2,6),sz=clamp(P.wingTip*0.14,1.2,6);
-  {const d=F.vel.clone().setY(0);if(d.lengthSq()>1){d.normalize();const ln=clamp(6+sink*5+F.vel.length()*0.12,6,28);for(const q of use)tireMark(q,d,ln);}}
-  for(const q of use)for(let i=0;i<n;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.75,color:0xf0f0ee,fog:true}));
-    m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.8,0.2+Math.random()*0.4,(Math.random()-0.5)*0.8));m.scale.setScalar(sz*(0.6+Math.random()*0.5));scene.add(m);
-    (G.puffs=G.puffs||[]).push({m,t:-i*0.05,v:F.vel.clone().multiplyScalar(0.18+Math.random()*0.12).add(new THREE.Vector3(0,0.6+Math.random(),0)),s0:m.scale.x});}}
-function puffTick(dt){if(!G.puffs||!G.puffs.length)return;for(let i=G.puffs.length-1;i>=0;i--){const p=G.puffs[i];p.t+=dt;if(p.t<0){p.m.visible=false;continue;}p.m.visible=true;
-  {const L=1-0.88*env.night;if(p.L!==L){p.L=L;if(p.c0==null)p.c0=p.m.material.color.getHex();p.m.material.color.setHex(p.c0).multiplyScalar(L);}}
-  p.m.position.addScaledVector(p.v,dt);p.v.multiplyScalar(Math.exp(-dt*1.6));const k=p.t/(p.life||2.2);p.m.scale.setScalar(p.s0*(1+p.t*2.6));p.m.material.opacity=Math.max(0,(p.op||0.75)*(1-k));
-  if(k>=1){scene.remove(p.m);p.m.material.dispose();G.puffs.splice(i,1);}}}
-function applyShake(dt){const F=G.F;let a=G.shake||0;if(a>0.005){G.shake=a*Math.exp(-dt*5);}else G.shake=0;
-  const roll=F.onGround&&!F.crashed?clamp(F.vel.length()/90,0,1)*0.03:0;a=a+roll;if(a<0.003)return;const t=performance.now()*0.001,k=G.cam===1?0.35:1;
-  cam.position.y+=Math.sin(t*61)*a*0.35*k;cam.position.x+=Math.sin(t*47+1)*a*0.18*k;cam.rotateZ(Math.sin(t*53)*a*0.012);cam.rotateX(Math.sin(t*67)*a*0.01);}
-
-// ---------- Kontaktschatten: Silhouette des Flugzeugs senkrecht auf den Boden, scharf und dunkel kurz vor dem Aufsetzen ----------
-function makeContactShadow(model){
-  const rt=new THREE.WebGLRenderTarget(256,256,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter});
-  const sp=model.position.clone(),sq=model.quaternion.clone(),par=model.parent;model.position.set(0,0,0);model.quaternion.identity();model.updateMatrixWorld(true);
-  const box=new THREE.Box3().setFromObject(model),hw=Math.max(Math.abs(box.min.x),Math.abs(box.max.x),1)*1.1,hl=Math.max(Math.abs(box.min.z),Math.abs(box.max.z),1)*1.1;
-  const sc=new THREE.Scene();sc.add(model);sc.overrideMaterial=new THREE.MeshBasicMaterial({color:0x000000});
-  const oc=new THREE.OrthographicCamera(-hw,hw,hl,-hl,0.1,2000);oc.position.set(0,box.max.y+50,0);oc.up.set(0,0,-1);oc.lookAt(0,0,0);
-  const prev=renderer.getRenderTarget(),cc=new THREE.Color();renderer.getClearColor(cc);const ca=renderer.getClearAlpha();
-  renderer.setRenderTarget(rt);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(sc,oc);renderer.setRenderTarget(prev);renderer.setClearColor(cc,ca);
-  sc.remove(model);if(par)par.add(model);model.position.copy(sp);model.quaternion.copy(sq);
-  const mat=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},uA:{value:0},uB:{value:0}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,
-    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    fragmentShader:'uniform sampler2D map;uniform float uA,uB;varying vec2 vUv;void main(){float s=texture2D(map,vUv,uB).a;vec2 d=(vUv-0.5)*2.0;float blob=(1.0-smoothstep(0.2,1.0,length(d)))*0.6;gl_FragColor=vec4(0.0,0.0,0.0,mix(s,blob,clamp(uB/6.0,0.0,0.8))*uA);}'});
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(hw*2,hl*2).rotateX(-Math.PI/2),mat);m.renderOrder=1;m.frustumCulled=false;m.userData={rt,span:hw*2};return m;}
-const _ce=new THREE.Euler();
-function contactShadowTick(F,P){const m=G.cshadow;if(!m)return;const gy=S.groundAt(F.pos.x,F.pos.z),agl=F.pos.y-gy-P.gearH*(F.onGround?1:0);
-  const span=m.userData.span,k=clamp(1-agl/(span*1.4+20),0,1),day=1-env.night;
-  m.visible=k>0.01&&!F.crashed&&G.model.visible;if(!m.visible)return;
-  _ce.setFromQuaternion(F.q,'YXZ');m.position.set(F.pos.x,gy+0.22,F.pos.z);m.rotation.set(0,_ce.y,0);
-  m.material.uniforms.uA.value=Math.pow(k,1.3)*(0.42+0.18*env.night)*(P.heli?0.9:1);m.material.uniforms.uB.value=clamp(agl/span*7,0,6);}
 
 // ---------- Bodennähe beim Landen: Balken, Trend, Zeit bis zum Aufsetzen, Abfang-Hinweis ----------
 function groundCue(F,P,agl,dt){const el=$('gnd');if(!el)return;if(G.tdbUntil!=null&&G.t>G.tdbUntil){G.tdbUntil=null;$('tdb').classList.remove('on');}const range=P.heli?25:P.cls==='small'?30:50,vs=F.vel.y,down=P.fixedGear||P.heli||F.gearPos>0.5;
@@ -616,7 +522,7 @@ function step(dt){
     if(ev.type==='liftoff'&&!G.liftMsg){G.liftMsg=true;toast(F.P.fixedGear?'Abgehoben! Klappen einfahren mit V':'Abgehoben! Fahrwerk einfahren mit G');}
     if(ev.type==='liftoff')atc.event('liftoff');
     if(ev.type==='touchdown'&&ev.rw&&!ev.water&&F.airTime>20&&!G.mission){G.arrAP=ev.rw;G.arrDone=false;G.arrTry=0;G.parked=false;}
-    if(ev.type==='touchdown'){pad.rumble(Math.min(1,0.25+ev.sink*0.18),0.5,180+ev.sink*60);if(!G.lesson){const ap0=ev.rw||WF.airportZone(F.pos.x,F.pos.z);if(ap0)markVisit(ap0);}atc.event('touchdown',{ap:ev.rw||WF.airportZone(F.pos.x,F.pos.z)});if(G.mission&&G.mission.comfort&&ev.sink>2.2)G.comfort-=Math.min(30,(ev.sink-2.2)*15);audio.touch(ev.sink);if(ev.heli){const gr=heliGrade(ev);G.lastTouch=gr;toast(`Landung ${gr.letter} · Sinkrate ${ev.sink.toFixed(1)} m/s`,2600);}else if(ev.rw){const gr=gradeLanding(ev,F);G.lastTouch=gr;G.tdLetter=gr.letter;}}
+    if(ev.type==='touchdown'){pad.rumble(Math.min(1,0.25+ev.sink*0.18),0.5,180+ev.sink*60);if(!G.lesson){const ap0=ev.rw||WF.airportZone(F.pos.x,F.pos.z);if(ap0)markVisit(ap0);}atc.event('touchdown',{ap:ev.rw||WF.airportZone(F.pos.x,F.pos.z)});if(G.mission&&G.mission.comfort&&ev.sink>2.2)G.comfort-=Math.min(30,(ev.sink-2.2)*15);audio.touch(ev.sink);if(ev.heli){const gr=heliGrade(ev);G.lastTouch=gr;toast(`Landung ${gr.letter} · Sinkrate ${ev.sink.toFixed(1)} m/s`,2600);}else if(ev.rw){const gr=gradeLanding(ev,F);G.lastTouch=gr;G.tdLetter=gr.letter;G.tdAppr=gr.appr?gr.appr.letter:null;if(gr.appr&&!G.mission&&!G.lesson)toast('Anflug: '+gr.appr.txt,5000);}}
     if(ev.type==='touchdown'&&!ev.water){touchFx(F,ev);if(ev.pitch<-2.5)toast('Bugrad zuerst aufgesetzt – harte Landung. Kurz vor dem Aufsetzen die Nase leicht anheben (↓).',4500);}
     if(ev.type==='touchdown'&&ev.water){audio.splash(1.5);G.waterTouch=ev.sink;}
     if(ev.type==='touchdown'){const so=G.obj[G.oi];if(so&&so.type==='spot'&&(ev.rw===so.ap)){const al=toLocal(so.ap,ev.x,ev.z).along,d=Math.abs(al-(-so.ap.len/2+so.tgt));(G.spots=G.spots||[]).push(d);G.oi++;audio.chime();toast(`Ziellandung ${so.k}/${so.n}: ${d.toFixed(1)} m neben der Linie${so.k<so.n?' – Vollgas und durchstarten!':''}`,3200);}}
@@ -681,11 +587,20 @@ function updateHUD(dt){
   const ils=F.onGround?null:ilsDev(F);
   hud.drawPFD({ils,ground0:F.onGround,units,pitch:e.x,bank:e.z,speed:V,vs0:stallSpeed(F),vr:P.Vr,alt:F.pos.y-P.gearH*(F.onGround?1:0),ground,agl:F.onGround?0:agl,vspeed:F.vel.y,heading:hdg,track:trk,
     gamma:V>3?Math.asin(clamp(F.vel.y/V,-1,1)):e.x,drift:drift*DEG,assist:F.assist,prot:F.prot,stall:F.stalled||(V>5&&!F.onGround&&V<stallSpeed(F)*1.03),wpBrg:G.wp?wpBrg(F):null,trend:G.trend,overspeed:spdW&&spdW.k!=='zone',spdLbl:spdW?spdW.lbl:'',spdAmber:spdW&&spdW.k==='zone'});
-  groundCue(F,P,agl,dt);contactShadowTick(F,P);
+  groundCue(F,P,agl,dt);contactShadowTick(F,P);apprSample(F,agl,dt);
   if(G.cam===1)updateCockpit(F);
   // Systeme
   const eng=F.eng;
   setTxt('thrLbl',P.prop?(P.id==='alpina'?'DREHZAHL':'DREHMOMENT'):'N1');
+  if(P.load){G.fuelT=(G.fuelT||0)+dt;if(G.fuelT>0.5){G.fuelT=0;trimSpeeds(P,F);const fr=$('fuelRow');if(fr.style.display==='none'){fr.style.display='';$('fuelBarW').style.display='';}
+    setTxt('fuelVal',fuelText(F));const fb=$('fuelBar'),pc=F.fuel/P.load.fuelMax;fb.style.width=(pc*100).toFixed(1)+'%';fb.style.background=pc<0.06?'#ff5a4a':pc<0.15?'#ffb340':'';
+    if(F.fuel<=0&&!G.fuelOut){G.fuelOut=true;toast('Treibstoff leer – Triebwerke aus. Im Gleitflug landen!',6000);audio.chime&&audio.chime();}
+    else if(pc<0.06&&!G.fuelLow&&!F.onGround){G.fuelLow=true;toast('Treibstoff knapp – nächsten Flugplatz anfliegen.',4500);}}}
+  else if(G.fuelT==null){G.fuelT=0;const fr=$('fuelRow');if(fr){fr.style.display='none';$('fuelBarW').style.display='none';}}
+  if(document.body.classList.contains('chud')){G.chT=(G.chT||0)+dt;if(G.chT>0.12){G.chT=0;const met=units.metric,vs=F.vel.y;
+    setTxt('cSpd',Math.round(met?V*3.6:V*1.944));setTxt('cSpdU',met?'km/h':'kt');setTxt('cAlt',(met?Math.round(F.pos.y/10)*10:Math.round(F.pos.y*3.2808/10)*10).toLocaleString('de-CH'));setTxt('cAltU',met?'m':'ft');
+    setTxt('cVs',(vs>0.25?'+':'')+(met?vs.toFixed(1):String(Math.round(vs*196.85/50)*50)));setTxt('cVsU',met?'m/s':'ft/min');setTxt('cHdg',String(Math.round(hdg)%360).padStart(3,'0'));setTxt('cThr',Math.round((F.thr||0)*100));
+    const cs=$('cSpd');cs.className=spdW&&spdW.k!=='zone'?'bad':(V>5&&!F.onGround&&V<stallSpeed(F)*1.1)?'warn':'';$('cVs').className=!F.onGround&&agl<300&&vs<-5?'bad':'';}}
   setTxt('thrVal',P.id==='alpina'?Math.round(700+eng*1950)+' U/min':Math.round(P.prop?eng*100:22+eng*76)+' %');
   setSty('thrBar','width',(F.thr*100)+'%');setSty('thrBar2','width',(eng*100)+'%');
   setTxt('flapVal',P.flapNames[F.flaps]);setSty('flapBar','width',(F.flapPos*100)+'%');
@@ -802,6 +717,10 @@ $('fGo').onclick=async()=>{audio.init();const f=save.free;
   if(f.liveCH){try{await fetchLiveCH();const tt=new Date(LIVE.time);f.hour=tt.getHours()+tt.getMinutes()/60;}catch(e){f.liveCH=false;f.live=null;toast('Echtwetter nicht erreichbar – es gilt das eingestellte Wetter.',3500);}}
   startFlight({...f});};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('sel',x===b));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('hidden',t.id!==b.dataset.t));audio.init();});
+function chudApply(){const m=save.settings.hudc||'auto',auto=MOBILE||(innerWidth<760||innerHeight<500);document.body.classList.toggle('chud',m==='on'||(m==='auto'&&auto));}
+addEventListener('resize',chudApply);chudApply();window.__chudApply=chudApply;
+$('chud').onclick=()=>document.body.classList.toggle('chudfull');
+$('mQuick').onclick=()=>{audio.init();const f=save.free||{};startFlight({...f,ap:'ZRH10',rev:true,gate:false,hold:false,air:false,liveCH:false,live:null,plane:PLANES[f.plane]?f.plane:'l32n'});};
 $('qReload').onclick=()=>{try{location.reload();}catch(e){}};
 function togglePause(){if(state==='fly'){state='pause';renderPause();$('pause').classList.remove('hidden');nav.clear();try{speechSynthesis.pause();}catch(e){}}else if(state==='pause'){state='fly';$('pause').classList.add('hidden');$('hud').classList.remove('hidden');nav.clear();try{speechSynthesis.resume();}catch(e){}}}
 function toggleMap(){if(state==='fly'){state='map';$('mapov').classList.remove('hidden');MV.cur=null;if(!G.mapSeen){G.mapSeen=true;mapFit();}else if(MV.z>1)mapCenter();mapHint();}else if(state==='map'){state='fly';$('mapov').classList.add('hidden');MV.drag=null;}}
@@ -887,7 +806,11 @@ function apprTick(F){if(!G.appr)return;G.apprG=approachGuide(G.appr,F,G.P);const
   if(g.phase!=='final'&&Math.hypot(g.p.x-F.pos.x,g.p.z-F.pos.z)>1800&&G.t-G.apprT>12){G.appr=planApproach(F,G.P,G.apprOpt,S,true);G.apprT=G.t;buildApprRibbon();toast('Anflug neu berechnet',2000);G.apprG=approachGuide(G.appr,F,G.P);}
   if(F.onGround&&g.phase==='final'){clearAppr();toast('Gelandet – Anflug beendet',2200);}}
 // Geschwindigkeitsgrenzen: Höchstgeschwindigkeit, Klappen, Tempolimit im Flugplatz-Nahbereich – mit Erklärung beim ersten Überschreiten
-const VMO={alpina:94,saentis:136,segler:69,titlis:158,foehn:212,feuer:125,rega:89,l320:247,l330:239,l340:240,l346:267,l350:247,l380:233,l32n:247,l747:260};
+const VMO={alpina:94,saentis:136,segler:69,titlis:158,foehn:212,feuer:125,rega:89};
+// Verkehrsjets: echte VMO (angezeigte Fahrt, kt) und MMO nach Herstellerangaben – vorher stand hier die wahre Fahrt (L-321neo 480 kt statt 350 kt)
+const VMO_JET={l320:[350,0.82],l32n:[350,0.82],l330:[330,0.86],l340:[330,0.86],l346:[330,0.86],l350:[340,0.89],l380:[340,0.89],l747:[365,0.9]};
+function vmoAt(P,h){const j=VMO_JET[P.id];if(!j)return{tas:VMO[P.id]||P.Vr*3};const sig=Math.pow(Math.max(0.2,1-2.2558e-5*h),4.2559),a=340.3*Math.sqrt(Math.max(216.65,288.15-0.0065*h)/288.15);
+  return{tas:Math.min(j[0]/1.944/Math.sqrt(sig),j[1]*a),kt:j[0],mmo:j[1]};}
 // ---------- Autopilot ----------
 // Folgt der Route wie ein Flugmanagement-System: Ringbahn der Mission/des Auftrags, Anflugplan oder eigenes Ziel.
 // Querführung: «Pure Pursuit» auf einen Punkt voraus (ergibt von selbst Kurvenvorhalt), Querlage gedämpft geregelt.
@@ -977,8 +900,8 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
   const er=vT-v;if(A.ti==null)A.ti=F.thr;A.ti=clamp(A.ti+er*0.012*dt,0,1);F.thr=pull&&er>-15?1:clamp(A.ti+er*0.045+Math.sin(F.gammaT)*2.2,0,1);
   if(er<-4&&F.thr<0.04&&!F.onGround&&agl>250){F.spoiler=true;A.spl=true;}else if(A.spl&&(er>-1.5||agl<250)){F.spoiler=false;A.spl=false;}}
 function speedWarn(F,P,V){if(F.onGround||!G||G.lesson&&G.lesson.noWarn)return null;const u=save.settings.units==='metric',f=v=>u?`${Math.round(v*3.6/10)*10} km/h`:`${Math.round(v*1.944/5)*5} kt`;
-  const vmo=VMO[P.id]||P.Vr*3,n=(P.flapNames||[]).length,k=F.flaps|0,vfe=k>0&&n>1?P.Vref*(1.75-0.45*k/(n-1)):Infinity,z=atc.zone;let w=null;
-  if(V>vmo)w={k:'vmo',lbl:'MAX '+f(vmo).replace(' km/h','').replace(' kt',''),msg:`Tempo rot = zu schnell! Die Höchstgeschwindigkeit der ${P.name} ist ${f(vmo)}. Schub reduzieren (S), Nase etwas hoch oder Luftbremse (B).`};
+  const VM=vmoAt(P,F.pos.y),vmo=VM.tas,n=(P.flapNames||[]).length,k=F.flaps|0,vfe=k>0&&n>1?P.Vref*(1.75-0.45*k/(n-1)):Infinity,z=atc.zone;let w=null;
+  if(V>vmo)w={k:'vmo',lbl:'MAX '+f(vmo).replace(' km/h','').replace(' kt',''),msg:`Tempo rot = zu schnell! Die Höchstgeschwindigkeit der ${P.name} ist ${VM.kt?`${VM.kt} kt angezeigte Fahrt bzw. Mach ${VM.mmo.toFixed(2).replace('.',',')} – in dieser Höhe ${f(vmo)}`:f(vmo)}. Schub reduzieren (S), Nase etwas hoch oder Luftbremse (B).`};
   else if(V>vfe&&!P.heli)w={k:'vfe',lbl:'KLAPPEN',msg:`Tempo rot = zu schnell für Klappen ${P.flapNames[k]}: höchstens ${f(vfe)}. Klappen einfahren (F) oder langsamer werden.`};
   else if(z&&V>z.limit)w={k:'zone',lbl:'LIMIT '+f(z.limit).replace(' km/h','').replace(' kt',''),msg:''};
   if(w&&w.msg){G.spdMsg=G.spdMsg||{};const t=G.t;if(!(G.spdMsg[w.k]>t-25)){G.spdMsg[w.k]=t;toast(w.msg,6000);}}
@@ -988,7 +911,7 @@ function apAskOpen(){const F=G.F,u=save.settings.units==='metric',f=v=>u?`${Math
   $('apAsk').innerHTML=`<b>Autopilot</b><button data-m="0"><kbd>1</kbd> Tempo halten <small>${f(F.vel.length())}</small></button><button data-m="1"><kbd>2</kbd> Höchstgeschwindigkeit <small>${f(apMaxSpd(F,G.P))}</small></button><span>Esc: abbrechen · Controller: ◀ Tempo halten, ▶ Höchstgeschwindigkeit</span>`;
   $('apAsk').classList.remove('hidden');$('apAsk').querySelectorAll('button').forEach(b=>b.onclick=()=>apEngage(b.dataset.m==='1'));audio.click();}
 function apAskClose(){G.apAsk=false;$('apAsk').classList.add('hidden');}
-function apMaxSpd(F,P){const vmo=VMO[P.id]||P.Vr*3,z=atc.zone;let v=vmo*0.92;if(z&&z.limit)v=Math.min(v,z.limit*0.97);return Math.max(v,P.Vref*1.4);}
+function apMaxSpd(F,P){const vmo=vmoAt(P,F.pos.y).tas,z=atc.zone;let v=vmo*0.92;if(z&&z.limit)v=Math.min(v,z.limit*0.97);return Math.max(v,P.Vref*1.4);}
 function apEngage(max){apAskClose();const F=G.F;if(G.ap||F.onGround)return;const e=new THREE.Euler().setFromQuaternion(F.q,'YXZ');
   G.ap={hdg:((-e.y/DEG)%360+360)%360,alt:Math.max(F.pos.y,S.groundAt(F.pos.x,F.pos.z)+150),spd:max?apMaxSpd(F,G.P):F.vel.length(),max,nav:true};if(G.wp)G.ap.alt=Math.max(G.ap.alt,routeSafeAlt(F.pos,G.wp));F.assist=true;
   const sp=max?' · beschleunigt auf Höchstgeschwindigkeit':' · hält das Tempo';
@@ -1464,6 +1387,24 @@ function showLessonBrief(id){const L=LESSONS.find(x=>x.id===id),P=PLANES[L.plane
 
 // ---------- Automatische Grafikanpassung ----------
 const perf={acc:0,n:0,lvl:0,hold:3,told:false};
+// 15.0: FPS-Anzeige und Messflug (echte Leistung auf dem eigenen Gerät statt nur Software-Grafik im Test)
+const FPSM={on:false,el:null,t:0,n:0,rec:null};
+function gpuName(){try{const gl=renderer.getContext(),d=gl.getExtension('WEBGL_debug_renderer_info');return d?gl.getParameter(d.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);}catch(e){return 'unbekannt';}}
+function fpsTick(raw){if(FPSM.rec)FPSM.rec.push(raw);if(!FPSM.on)return;FPSM.t+=raw;FPSM.n++;if(FPSM.t<0.5)return;
+  if(!FPSM.el){FPSM.el=document.createElement('div');FPSM.el.style.cssText='position:fixed;left:8px;top:8px;z-index:99;padding:4px 8px;border-radius:6px;background:rgba(10,14,22,.72);color:#9fe6a8;font:600 12px/1.3 ui-monospace,Menlo,monospace;pointer-events:none';document.body.appendChild(FPSM.el);}
+  const f=FPSM.n/FPSM.t,I=renderer.info.render;FPSM.el.textContent=`${f.toFixed(0)} FPS · ${I.calls} Draw Calls · ${(I.triangles/1e6).toFixed(2)} Mio △ · Stufe ${perf.lvl}`;FPSM.t=0;FPSM.n=0;}
+function fpsToggle(v){FPSM.on=v==null?!FPSM.on:!!v;save.settings.fps=FPSM.on;persist();if(FPSM.el)FPSM.el.style.display=FPSM.on?'':'none';const b=$('sFps');if(b)b.classList.toggle('sel',FPSM.on);}
+function messflug(){if(FPSM.rec)return;const st=()=>{FPSM.rec=[];const lv0=perf.lvl;window.__noPerf=true;const t0=performance.now();toast('Messflug läuft – 45 Sekunden nichts drücken …',4000);
+  setTimeout(()=>{const r=FPSM.rec.filter(x=>x>0&&x<1);FPSM.rec=null;window.__noPerf=false;if(!r.length)return;const fps=r.map(x=>1/x).sort((a,b)=>a-b),avg=r.length/r.reduce((a,b)=>a+b,0),low=fps[Math.floor(fps.length*0.01)],I=renderer.info.render;
+    const txt=[`Swiss Sky Messflug ${new Date().toLocaleString('de-CH')}`,`Gerät: ${navigator.userAgent.replace(/^Mozilla\/5\.0 /,'')}`,`Grafik: ${gpuName()}`,`Fenster: ${innerWidth}×${innerHeight} · Pixelverhältnis ${renderer.getPixelRatio().toFixed(2)} (Gerät ${(devicePixelRatio||1).toFixed(2)})`,
+      `Qualität: ${save.settings.quality||'auto'} · Sparmodus ${LOWMEM?'an':'aus'} · Stufe vorher ${lv0}`,`Bilder/s: Mittel ${avg.toFixed(1)} · 1 % tief ${low.toFixed(1)} · Minimum ${fps[0].toFixed(1)} · ${r.length} Bilder in ${((performance.now()-t0)/1000).toFixed(0)} s`,`Draw Calls ${I.calls} · Dreiecke ${(I.triangles/1e6).toFixed(2)} Mio`].join('\n');
+    const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.6)';
+    d.innerHTML=`<div style="background:#101826;color:#e8edf5;border-radius:14px;padding:20px 22px;max-width:640px;width:92%;font:14px/1.45 Inter,system-ui,sans-serif"><b style="font-size:18px">Messflug fertig</b><textarea readonly style="width:100%;height:170px;margin:12px 0;background:#0a0f18;color:#cfe;border:1px solid #2a3446;border-radius:8px;padding:8px;font:12px ui-monospace,monospace">${txt}</textarea><div style="display:flex;gap:8px"><button class="primary" id="mfCopy">Kopieren</button><button class="ghost" id="mfClose">Schliessen</button></div></div>`;
+    document.body.appendChild(d);const ta=d.querySelector('textarea');d.querySelector('#mfCopy').onclick=()=>{ta.select();try{navigator.clipboard.writeText(txt).catch(()=>document.execCommand('copy'));}catch(e){document.execCommand('copy');}toast('Kopiert – einfach an Claude schicken',2500);};d.querySelector('#mfClose').onclick=()=>d.remove();},45000);};
+  if(state!=='fly'){startFlight({plane:'l32n',ap:'ZRH16',air:true,rev:false,hour:13,weather:'clear'});setTimeout(st,5000);}else st();}
+window.__messflug=messflug;
+{const a=$('sFps'),b=$('sMess');if(a){a.onclick=()=>fpsToggle();a.classList.toggle('sel',!!save.settings.fps);}if(b)b.onclick=()=>{document.querySelectorAll('.overlay.show,.panel.show').forEach(e=>e.classList.remove('show'));messflug();};
+ if(save.settings.fps||/[?&]fps\b/.test(location.search))setTimeout(()=>fpsToggle(true),500);}
 function perfTick(raw){if(window.__noPerf)return;// Bild-Tests: volle Grafik
   if(perf.hold>0){perf.hold-=Math.min(raw,0.5);perf.acc=0;perf.n=0;return;}
   perf.acc+=raw;perf.n++;if(perf.acc<2.5)return;
@@ -1518,7 +1459,7 @@ function loop(now){
   requestAnimationFrame(loop);const raw=(now-last)/1000;const dt=Math.min(0.05,raw);last=now;T+=dt;
   if(!env)return;
   if(deskOn){perf.hold=2;return;}
-  perfTick(raw);padTick(dt);thumbTick();if((T*4|0)!==TOUCH.tk){TOUCH.tk=T*4|0;touchSync();}if(TOUCH.on&&G&&G.F){const f=$('tThrFill');if(f)f.style.height=(G.F.thr*100)+'%';}if(groundT&&state!=='pause'&&state!=='photo')groundT.update(dt,cam.position,env.night>0.35);
+  perfTick(raw);fpsTick(raw);padTick(dt);thumbTick();if((T*4|0)!==TOUCH.tk){TOUCH.tk=T*4|0;touchSync();}if(TOUCH.on&&G&&G.F){const f=$('tThrFill');if(f)f.style.height=(G.F.thr*100)+'%';}if(groundT&&state!=='pause'&&state!=='photo')groundT.update(dt,cam.position,env.night>0.35);
   if(G&&state==='photo'){photoTick(dt);env.update(G.model.position,cam,P_shadow(G.P));audio.update({silent:true});}
   else if(G&&state==='replay'){replayTick(dt);wx.updateRain(dt,cam);env.update(G.model.position,cam,P_shadow(G.P));audio.update({silent:true});}
   else if(G&&(state==='fly'||state==='map'||state==='result'||state==='pause'||state==='jobs')){
@@ -1540,7 +1481,7 @@ function loop(now){
     if(state!=='result')pf('HUD',()=>updateHUD(dt));{const n=Math.round(env.night*10)/10;if(G.hudN!==n){G.hudN=n;$('hud').style.filter=n>0.05?`brightness(${(1-0.22*n).toFixed(2)})`:'';}}
     pf('Umgebung',()=>env.update(F.pos,cam,P_shadow(G.P)));flareTick();
     audio.update({silent:state!=='fly'&&state!=='map'||F.crashed,kind:G.P.heli?'heli':G.P.glider||(F.cold&&!F.cold.ok&&F.eng<0.004)?'none':G.P.prop?(G.P.id==='alpina'?'piston':'turboprop'):'jet',rpm:G.P.heli?F.rotor*(0.6+0.4*F.eng):F.cold&&!F.cold.ok?F.eng*4:0.25+0.75*F.eng,speed:F.vel.length(),inside:G.cam===1,stall:F.stalled&&!F.onGround,gearMove:GT.move,gearDrag:F.P.fixedGear?0:F.gearPos});
-  }else if(state==='menu'){if(FLARE)FLARE.visible=false;menuCam(T);env.update(cam.position.clone().add(new THREE.Vector3(0,-60,0)),cam,120);audio.update({silent:true});}
+  }else if(state==='menu'){GFX.hideFlare();menuCam(T);env.update(cam.position.clone().add(new THREE.Vector3(0,-60,0)),cam,120);audio.update({silent:true});}
   if(traffic&&state!=='load')safe('Verkehr',()=>traffic.update(state==='pause'?0:dt,G&&state!=='menu'?G.F:null,T,env.night,{s:glowU.uScale.value,f:glowU.uFogD.value},cam.position));
   if(attr&&state!=='load')safe('Attraktionen',()=>attr.update(state==='pause'?0:dt,T,cam,env.night,glowU.uScale.value,wx.wind));
 
@@ -1559,7 +1500,7 @@ function loop(now){
 }
 const P_shadow=P=>P.shadow;
 boot().then(()=>requestAnimationFrame(loop)).catch(e=>{console.error(e);$('lstep').textContent='Fehler: '+e.message;});
-window.__af={__airportPlan:(i,f)=>airportPlan(i,f),__setWp:(x,z,plan)=>{MV.plan=!!plan;setWp(x,z);MV.plan=false;},__VORS:VORS,setStream:v=>{if(streamUp)streamUp.setEnabled(v);},get stream(){return streamUp&&streamUp.state;},pushTick:(dt)=>{if(G.push)pushTick(G.F,dt);return !!G.push;},setAO:v=>{save.settings.ao=v;buildComposer();return !!aoPass;},get helipads(){return helipads;},get taxiDbg(){return planTaxi.dbg;},apEngage,get taxiPath(){return G.taxiPath;},get taxiMs(){return G.taxiMs;},startPushback,animateModel,AIRLINER,get attr(){return attr;},buildObjectives,AIRPORTS,fromLocal,get airports(){return airports;},apprTest:(icao,i)=>{setAppr(approachOptions(icao)[i]);return G.appr;},apprMenu,mapXf,get groundT(){return groundT;},MSH,THUMB,TH,thumbTick,setWp,clearWp,MV,mapZoom,mapCenter,__jm:jobMission,career,showMenu,setSub,renderCareer,openCareer,getDaily,showBrief,finish,award,toXZ,get S(){return S;},MISSIONS,get traffic(){return traffic;},atc,keyAction,startReplay,get env(){return env;},renderer,get world(){return world;},get composer(){return composer;},set noComp(v){window.__noComp=v;},buildModel,PLANES,THREE,get G(){return G;},startFlight,K,get state(){return state;},cam,scene,simAP:(sec)=>{for(let t=0;t<sec;t+=1/30){const F=G.F;K.clear();const A=G.obj.find(o=>o.type==='land')?.ap||(G.lesson&&AP[G.lesson.ap]);if(!A)break;const l=toLocal(A,F.pos.x,F.pos.z);const sgn0=(F.vel.x*A.sin-F.vel.z*A.cos)>=0?1:-1;const d=(-sgn0*A.len/2-l.along)*sgn0;const ideal=A.elev+F.P.gearH+Math.max(0,d+150)*0.0524;const agl=F.pos.y-F.P.gearH-S.heightAt(F.pos.x,F.pos.z);
+window.__af={__gradeAppr:(A,s)=>gradeApproach(A,s,G.F),__airportPlan:(i,f)=>airportPlan(i,f),__setWp:(x,z,plan)=>{MV.plan=!!plan;setWp(x,z);MV.plan=false;},__VORS:VORS,setStream:v=>{if(streamUp)streamUp.setEnabled(v);},get stream(){return streamUp&&streamUp.state;},pushTick:(dt)=>{if(G.push)pushTick(G.F,dt);return !!G.push;},setAO:v=>{save.settings.ao=v;buildComposer();return !!aoPass;},get helipads(){return helipads;},get taxiDbg(){return planTaxi.dbg;},apEngage,get taxiPath(){return G.taxiPath;},get taxiMs(){return G.taxiMs;},startPushback,animateModel,AIRLINER,get attr(){return attr;},buildObjectives,AIRPORTS,fromLocal,get airports(){return airports;},apprTest:(icao,i)=>{setAppr(approachOptions(icao)[i]);return G.appr;},apprMenu,mapXf,get groundT(){return groundT;},MSH,THUMB,TH,thumbTick,setWp,clearWp,MV,mapZoom,mapCenter,__jm:jobMission,career,showMenu,setSub,renderCareer,openCareer,getDaily,showBrief,finish,award,toXZ,get S(){return S;},MISSIONS,get traffic(){return traffic;},atc,keyAction,startReplay,get env(){return env;},renderer,get world(){return world;},get composer(){return composer;},set noComp(v){window.__noComp=v;},buildModel,PLANES,THREE,get G(){return G;},startFlight,K,get state(){return state;},cam,scene,simAP:(sec)=>{for(let t=0;t<sec;t+=1/30){const F=G.F;K.clear();const A=G.obj.find(o=>o.type==='land')?.ap||(G.lesson&&AP[G.lesson.ap]);if(!A)break;const l=toLocal(A,F.pos.x,F.pos.z);const sgn0=(F.vel.x*A.sin-F.vel.z*A.cos)>=0?1:-1;const d=(-sgn0*A.len/2-l.along)*sgn0;const ideal=A.elev+F.P.gearH+Math.max(0,d+150)*0.0524;const agl=F.pos.y-F.P.gearH-S.heightAt(F.pos.x,F.pos.z);
   const wantVs=F.onGround?0:agl>6?clamp((ideal-F.pos.y)*0.15-0.0524*F.vel.length(),-6,2):-0.5;const vs=F.vel.y;if(!F.onGround){if(vs<wantVs-0.3)K.add('ArrowDown');else if(vs>wantVs+0.3)K.add('ArrowUp');}
   {const sgn=(F.vel.x*A.sin-F.vel.z*A.cos)>=0?1:-1;const ac=l.across*sgn;const vlat=(F.vel.x*A.cos+F.vel.z*A.sin)*sgn;const want=clamp(-ac*0.05,-25,25);const err=want-vlat;const bk=(F.bank||0)/DEG;const wb=clamp(-err*3,-20,20);if(F.onGround){if(ac>2)K.add('KeyA');else if(ac<-2)K.add('KeyD');}else if(bk<wb-3)K.add('KeyA');else if(bk>wb+3)K.add('KeyD');}const V=F.vel.length();if(!F.onGround){if(V<F.P.Vref*1.05)K.add('KeyW');else if(V>F.P.Vref*1.15)K.add('KeyS');}else{K.add('KeyS');K.add('KeyB');}
   step(1/30);if(G.done||F.crashed)break;}K.clear();const F=G.F;return{v:F.vel.length(),y:F.pos.y,gnd:F.onGround,done:G.done,crashed:F.crashed,lt:G.lastTouch&&G.lastTouch.letter,oi:G.oi,n:G.obj.length};},

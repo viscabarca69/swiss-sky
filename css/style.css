@@ -91,7 +91,7 @@ h2{font-size:30px;font-weight:900;margin:6px 0 10px}
 .srow{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.1em;color:var(--mut);font-weight:700;margin-top:6px}.srow b{color:#fff;letter-spacing:0;font-size:13px}
 .sbar{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin:6px 0 8px;overflow:hidden}
 .sbar div{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
-#thrBar{background:transparent;border-right:3px solid #fff}#thrBar2{background:linear-gradient(90deg,#3dff8a,var(--acc))}#flapBar{background:var(--cy)}
+#thrBar{background:transparent;border-right:3px solid #fff}#thrBar2{background:linear-gradient(90deg,#3dff8a,var(--acc))}#flapBar{background:var(--cy)}#fuelBar{height:100%;background:#d9c27a;transition:width .4s}
 .gear{display:flex;gap:8px;margin:6px 0 10px}.gear i{width:20px;height:20px;border-radius:5px;background:#2a2f37;display:block}
 .gear.down i,.gear.fixed i{background:#2bd56a;box-shadow:0 0 8px #2bd56a}.gear.transit i{background:#ff4b3a;box-shadow:0 0 8px #ff4b3a}
 .inds{display:flex;flex-wrap:wrap;gap:5px}.inds span{font-size:10px;font-weight:800;letter-spacing:.08em;padding:4px 7px;border-radius:5px;background:rgba(255,255,255,.06);color:#5d6673}
@@ -336,7 +336,7 @@ body.touchui #keys{display:none}
 .deskbtn{position:absolute;right:0;top:2px;display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:12px;font-weight:600;color:var(--mut);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px}
 .deskbtn:hover{color:#fff;background:rgba(255,255,255,.12)}
 .pdesk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;color:var(--mut)}
-@media (max-width:520px){.deskbtn span{display:none}}
+@media (max-width:520px){.deskbtn:not(.qsbtn) span{display:none}}
 
 /* Anflug-Menü auf der Karte */
 .mappop{position:absolute;z-index:5;width:236px;padding:10px;border-radius:12px;background:rgba(12,16,22,.94);border:1px solid rgba(214,92,255,.55);box-shadow:0 12px 34px rgba(0,0,0,.55);text-align:left;backdrop-filter:blur(8px)}
@@ -417,3 +417,19 @@ body.touchui #ctxBtn kbd{display:none}
 .mapbar #mapPlan.on{background:#22c8ef;color:#04202a}
 
 .warp{position:absolute;top:118px;left:50%;transform:translateX(-50%);padding:5px 14px;border-radius:999px;background:rgba(255,190,40,.92);color:#2a1a00;font-weight:800;font-size:13px;letter-spacing:.02em}
+
+.deskbtn.qsbtn{right:auto;left:auto;position:relative;top:0;margin:10px 0 0;background:linear-gradient(135deg,#ffd84a,#ff9a3c);color:#1a1405;font-weight:700;border-color:transparent;font-size:13px;padding:8px 14px}
+.deskbtn.qsbtn:hover{filter:brightness(1.08)}
+
+/* Kompakte Anzeige (15.0): fünf grosse Werte oben, PFD und Systemfeld ausgeblendet – für Handys */
+#chud{display:none;position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);gap:4px;padding:6px 8px;border-radius:14px;background:rgba(8,12,18,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);z-index:6;cursor:pointer;user-select:none}
+#chud div{display:flex;flex-direction:column;align-items:center;min-width:64px;padding:2px 6px}
+#chud small{font-size:9px;letter-spacing:.08em;color:var(--mut);font-weight:600}
+#chud b{font-size:22px;line-height:1.05;font-variant-numeric:tabular-nums;color:#fff}
+#chud i{font-style:normal;font-size:10px;color:var(--mut)}
+#chud .warn{color:#ffb340}#chud .bad{color:#ff5a4a}
+body.chud #chud{display:flex}
+body.chud:not(.chudfull) #pfd,body.chud:not(.chudfull) #sys,body.chud:not(.chudfull) #keys{display:none}
+body.chud #objbox{top:calc(70px + env(safe-area-inset-top));min-width:0;max-width:min(520px,70vw)}
+body.chud #tr{top:calc(76px + env(safe-area-inset-top))}
+@media (max-width:420px){#chud div{min-width:52px;padding:2px 3px}#chud b{font-size:18px}}
