@@ -1,0 +1,4 @@
+[    33s] Auszug https://download.openstreetmap.fr/extracts/europe/switzerland-latest.osm.pbf 687.0 MB
+[    44s] Fluss-Auszug 1940.0 kB
+[    44s] Wege 2722
+[    45s] Flüsse 394 Punkte 19227 km 5028 Datei 176 kB
