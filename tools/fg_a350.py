@@ -5,7 +5,7 @@ O,_=parse(sys.argv[1] if len(sys.argv)>1 else '/tmp/fga/A350XWB/Models/A350XWB-9
 D={o['name']:o for o in O}  # Aufruf: python3 tools/fg_a350.py <A350XWB-900.ac>
 ZOFF=0.0913+33.51;YC=1.5355;L=67.02
 def gx(v):x,y,z=v;return(-z,y-YC,x-ZOFF)
-K={'skin':['Fuselage','Fuselage.003','Cube.005','Cube.006','Cube.011','doors','left.main.door.3','right.main.door.3'],'win':['cabin.windows'],'mask':['Fuselage.000'],'glass':['Windshield'],
+K={'skin':['Fuselage','Fuselage.003','Cube.005','Cube.006','Cube.011','doors','left.main.door.3','right.main.door.3'],'win':['cabin.windows'],'inner':['Cube.007'],'mask':['Fuselage.000'],'glass':['Windshield'],
    'grey':['Cube.009','Cube.013','sensors','sensors.001','sensors.002','Cube.008','Cube.010','Cube.012'],
    'wing':['wing.left.1','wing.left.2','wing.left.3','wing.right.1','wing.right.2','wing.right.3','winglet.left','winglet.right','slat1','slat1.part2','slat2','slat3','slat4','slat4.part2'],
    'stab':['hstab','hstab.003','left.main.door.2','right.main.door.2','right.main.door.001','right.main.door.004'],'fin':['rudderfront'],'rud':['rudder'],'elev':['elevator.1','elevator.2'],'ail':['aileron1','aileron2'],
@@ -39,7 +39,7 @@ for kind,names in K.items():
             elif o['tex']=='wings.png':uv=[[min(1,max(0,r[1])),min(1,max(0,r[2]))] for r in tri[:3]]
             else:uv=[[0,0]]*3
             for p,q in zip(pts,uv):
-                key=(round(p[0],4),round(p[1],4),round(p[2],4),round(q[0],5),round(q[1],5))
+                key=(round(p[0],3),round(p[1],3),round(p[2],3)) if kind=='skin' else (round(p[0],4),round(p[1],4),round(p[2],4),round(q[0],5),round(q[1],5))  # Haut: gleiche Lage = ein Punkt (glatte Normalen über Segmentnähte, sonst senkrechte Schattierungslinien)
                 if key not in vmap:vmap[key]=len(P);P.append(p);U.append(q)
                 I.append(vmap[key])
         mn=[min(p[k] for p in P) for k in range(3)];mx=[max(p[k] for p in P) for k in range(3)]

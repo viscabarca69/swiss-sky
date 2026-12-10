@@ -644,3 +644,8 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - tools/fg_ao.mjs: AO je Eckpunkt mit three-mesh-bvh (64 Strahlen, 7 m, Glas/Fenster verdecken nicht), Graustufe «ao» in js/a350fg.js → color-Attribut, alle FG-Materialien vertexColors (Lackierungs-/Leitwerkmaterial als Klon: fgVC). ~6 s.
 - tools/fg_a350.py: wings.png (ohne Marken) als JPEG q80 eingebettet (wingTex, ~110 kB), «tu» = FG-UV der Flügelteile; Teile ohne UV bekommen Null-UV (gleiche Attribute fürs Zusammenfassen). a350xwb.png (Airbus/RR-Logos) bleibt draussen.
 - receiveShadow auf allen FG-Teilen (Schattenkarte ±80 m, normalBias 0,4). engine_chrome poliert, Spinner eigenes Material, Glas envMapIntensity 2,6.
+
+## Version 15.2.1 (10.12.2026)
+- Luis-Screenshot: senkrechte gestrichelte Linien auf der L-350 = Schattierungskanten an den Segmentnähten des FG-Rumpfs (doppelte Punkte je UV). tools/fg_a350.py schweisst die Haut jetzt nur nach Lage (1 mm) → glatte Normalen.
+- «Nachtschwarz»: Flügelmaterial dunkel, wenn die Grundfarbe dunkel ist (Eigenbau: wingMat 0x1c1e22; FG: FGM.wingDk).
+- Türbeschriftung (EMERGENCY EXIT/PULL TO OPEN) ausgeschaltet. FG «Cube.007» (Kabinenhülle) als dunkle Innenfläche → Türbullaugen nicht mehr durchsichtig.
