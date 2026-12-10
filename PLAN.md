@@ -16,6 +16,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 8. [ ] «Facetten»-Lackierung (freigegeben)
 9. [ ] Ausführung aller Lackierungen verbessern – nicht die Entwürfe, sondern die Umsetzung auf dem Rumpf (Kanten, Übergänge, Proportionen, Schärfe)
 9b. [ ] Nachtschwarz-Lackierung: Triebwerksverkleidungen ebenfalls schwarz (jetzt weiss)
+9c. [ ] L-350 von unten (Luis-Screenshot, Nachtschwarz): Fahrwerksklappen weiss statt Lackierfarbe, Bugfahrwerk/-klappen wirken kaputt, ausgefranste Kanten an Rumpf und Flügel – sieht «cracked» aus
 
 ## C. Welt
 10. [ ] Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
