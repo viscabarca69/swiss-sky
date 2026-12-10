@@ -37,7 +37,7 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {createGroundOps} from './groundops.js';
 import {createCockpit} from './cockpit.js';
 import {createGearFx} from './gearfx.js';
-import {loadP,trimSpeeds,fuelText,LOADS} from './loadout.js';
+import {loadP,trimSpeeds,fuelText,LOADS,FUELCFG} from './loadout.js';
 import {createChecklist} from './checklist.js';
 import {VORS,brg as navBrg} from './nav.js';
 import {createLogbook,SPECIAL_LIV,logGet} from './logbook.js';
@@ -318,6 +318,7 @@ function startFlight(cfg){
   perf.hold=3;cleanup();audio.init();
   const mission=cfg.dyn||(cfg.mission?MISSIONS.find(m=>m.id===cfg.mission):null);
   const lesson=cfg.lesson?LESSONS.find(l=>l.id===cfg.lesson):null;
+  FUELCFG.on=!!(mission||lesson)||save.settings.fuel!=='off';
   const planeId=mission?mission.plane:lesson?lesson.plane:cfg.plane,P=loadP(PLANES[planeId],mission||lesson?'n':save.settings.load||'n');
   const hour=mission?mission.hour:lesson?lesson.hour:cfg.hour,season0=lesson?null:(mission&&mission.season)||cfg.season||(save.free&&save.free.season);
   // im Winter fällt Niederschlag als Schnee (kein Regen auf verschneitem Boden)
@@ -592,7 +593,7 @@ function updateHUD(dt){
   // Systeme
   const eng=F.eng;
   setTxt('thrLbl',P.prop?(P.id==='alpina'?'DREHZAHL':'DREHMOMENT'):'N1');
-  if(P.load){G.fuelT=(G.fuelT||0)+dt;if(G.fuelT>0.5){G.fuelT=0;trimSpeeds(P,F);const fr=$('fuelRow');if(fr.style.display==='none'){fr.style.display='';$('fuelBarW').style.display='';}
+  if(P.load&&FUELCFG.on){G.fuelT=(G.fuelT||0)+dt;if(G.fuelT>0.5){G.fuelT=0;trimSpeeds(P,F);const fr=$('fuelRow');if(fr.style.display==='none'){fr.style.display='';$('fuelBarW').style.display='';}
     setTxt('fuelVal',fuelText(F));const fb=$('fuelBar'),pc=F.fuel/P.load.fuelMax;fb.style.width=(pc*100).toFixed(1)+'%';fb.style.background=pc<0.06?'#ff5a4a':pc<0.15?'#ffb340':'';
     if(F.fuel<=0&&!G.fuelOut){G.fuelOut=true;toast('Treibstoff leer – Triebwerke aus. Im Gleitflug landen!',6000);audio.chime&&audio.chime();}
     else if(pc<0.06&&!G.fuelLow&&!F.onGround){G.fuelLow=true;toast('Treibstoff knapp – nächsten Flugplatz anfliegen.',4500);}}}

@@ -382,8 +382,8 @@ function paint(G,S){const {c1,c2}=S,base=S.base||'#f8f8f7',am=m=>m/(2*Math.PI*G.
     case 'clean':stripes=[];break;// ganz weiss, nur Schriftzug und Leitwerk
     // Runde 4 (15.0): «Raster» – ein angeschnittenes L im Heck (Stamm im Leitwerk, Fuss bis zum Heckkonus), Champagner-Quadrat in der Innenecke
     case 'raster':stripes=[];cfg.raster={c1,c2};fin='raster';belly=null;break;
-    // «Höhenlinien» – Höhenlinien des Matterhorns auf Leitwerk und hinterem Rumpf, schmale Bodenlinie
-    case 'hoehen':stripes=[];cfg.contour={c1,c2};fin='contour';belly={col:c1,w:0.028,x0:0.03,sw:0.08};break;
+    // «Höhenlinien» – Höhenlinien des Matterhorns auf Leitwerk und hinterem Rumpf
+    case 'hoehen':stripes=[];cfg.contour={c1,c2};fin='contour';belly=null;break;/* 15.0.1: die dunkle Bodenlinie wirkte von unten wie ein schwarzer Balken (Rückmeldung Luis) – entfernt */
     // «Nachtschwarz» (Inspiration Air New Zealand «All Black»): ganz schwarz, silberne Linie, Schrift und Edelweiss
     case 'schwarz':cfg.base='#141518';belly=null;stripes=[S1(st.a,st.t2*0.7,'#b9bec5')];nameC='#eef0f2';subC='#b9bec5';regC='#9aa0a8';fin='black';break;
     // «Band» (Vorbild Singapore A350): dunkles Fensterband von hinter dem Cockpit bis zum Heck, darunter feine rote und dunkle Zierlinie,
@@ -620,8 +620,9 @@ const NOSE={std:[[0,-0.35,-0.35,0],[0.004,-0.29,-0.41,0.055],[0.012,-0.25,-0.45,
   // A330/A340 nach Fotos: länger und spitzer als beim A320, Spitze tief, Oberkante zieht lang zur Cockpitscheibe hoch
   a330:[[0.0,-0.12,-0.12,0],[0.0084,-0.065,-0.2,0.075],[0.0157,-0.025,-0.23,0.1],[0.0241,0.0,-0.255,0.13],[0.0325,0.02,-0.275,0.15],[0.0482,0.055,-0.305,0.18],[0.0639,0.09,-0.34,0.215],[0.0807,0.125,-0.375,0.25],[0.1048,0.165,-0.42,0.295],[0.1289,0.205,-0.465,0.345],[0.1602,0.26,-0.515,0.4],[0.2012,0.375,-0.565,0.46],[0.241,0.485,-0.612,0.515],[0.2807,0.565,-0.655,0.57],[0.3217,0.635,-0.69,0.625],[0.3614,0.69,-0.73,0.675],[0.4012,0.735,-0.76,0.72],[0.4819,0.808,-0.83,0.79],[0.5627,0.86,-0.878,0.85],[0.6422,0.905,-0.91,0.9],[0.7229,0.945,-0.935,0.935],[0.8036,0.973,-0.958,0.965],[0.8831,0.99,-0.978,0.985],[1.0,1,-1,1]],
   // A350 nach Singapore-Seitenfoto ausgemessen (45 px/m, Spitze 1,26 m unter der Achse): Ober-/Unterkontur in H, Breite ~ halbe Höhe
+  // L-350 (10.12., 2. Runde) Seitenkontur Punkt für Punkt an der Airbus-Seitenzeichnung (13,6 px/m) gemessen, stumpfe Radomspitze; Breite an der Draufsicht (5,96 m)
   // L-350 (10.12.) an der Airbus-Draufsicht nachgemessen: vordere Nase deutlich schmaler (vorher bis 0,13 R zu breit – wirkte von vorn knollig), Unterkante etwas flacher
-  a350:[[0,-0.41,-0.41,0],[0.0036,-0.32,-0.52,0.06],[0.0136,-0.29,-0.57,0.11],[0.0273,-0.25,-0.64,0.15],[0.0455,-0.19,-0.68,0.19],[0.0682,-0.11,-0.71,0.25],[0.0955,-0.025,-0.745,0.31],[0.1273,0.07,-0.785,0.37],[0.1636,0.19,-0.83,0.43],[0.2091,0.34,-0.87,0.49],[0.2545,0.48,-0.895,0.53],[0.3091,0.59,-0.93,0.62],[0.3636,0.7,-0.95,0.68],[0.4273,0.8,-0.955,0.73],[0.5,0.86,-0.97,0.79],[0.5818,0.9,-0.985,0.86],[0.6727,0.935,-0.991,0.92],[0.7727,0.96,-0.994,0.96],[0.8818,0.985,-0.997,0.99],[1,1,-1,1]]};
+  a350:[[0,-0.47,-0.47,0],[0.0036,-0.4,-0.55,0.07],[0.0134,-0.333,-0.619,0.115],[0.0267,-0.286,-0.667,0.15],[0.0401,-0.238,-0.69,0.18],[0.0534,-0.19,-0.714,0.205],[0.0668,-0.167,-0.738,0.235],[0.0801,-0.119,-0.762,0.27],[0.1001,-0.048,-0.786,0.33],[0.1202,0.0,-0.81,0.38],[0.1469,0.095,-0.833,0.44],[0.1736,0.19,-0.857,0.5],[0.2003,0.262,-0.881,0.55],[0.2336,0.381,-0.905,0.6],[0.267,0.476,-0.929,0.645],[0.3071,0.548,-0.952,0.695],[0.3471,0.643,-0.958,0.74],[0.4005,0.714,-0.976,0.8],[0.4539,0.786,-0.99,0.835],[0.5073,0.81,-1,0.86],[0.5674,0.857,-1,0.89],[0.6342,0.881,-1,0.915],[0.7009,0.905,-1,0.935],[0.7677,0.929,-1,0.95],[0.8345,0.945,-1,0.965],[0.9012,0.965,-1,0.98],[1,1,-1,1]]};
 // monotone kubische Interpolation (kein Überschwingen)
 function mono(xs,ys){const n=xs.length,d=[],m=new Array(n);for(let i=0;i<n-1;i++)d.push((ys[i+1]-ys[i])/(xs[i+1]-xs[i]));
   m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:(3*(xs[i+1]-xs[i-1]))/((2*xs[i+1]-xs[i]-xs[i-1])/d[i-1]+(xs[i+1]+xs[i]-2*xs[i-1])/d[i]);
@@ -633,7 +634,7 @@ function prof(R,nose,tailT,up,sy,kind,tp){sy=sy||1;const [fT,fB,fW]=noseFn(kind)
   for(let k=0;k<=36;k++){const s=Math.pow(k/36,1.7),q=s<s1?Math.sqrt(s/s1):0,cc=c0+(c1-c0)*s/s1,top=s<s1?cc+h1*q:fT(s),bot=s<s1?cc-h1*q:fB(s),hh=Math.max(0.004,(top-bot)/2)*R*sy,r=Math.max(R*0.006,(s<s1?w1*q:fW(s))*R);
     const e={t:nose*s,r,y:(top+bot)/2*R*sy,sy:hh/r};
     // A330/A340: Cockpit-Kabine oben schmaler mit steilen Seitenwänden (von vorn sieht man die Seitenscheiben fast von der Kante)
-    if(kind==='a330'||kind==='a350'){const pk=kind==='a350'?0.21:0.36,q=Math.max(0,1-Math.abs(s-pk)/(s<pk?pk:0.5));e.sxC=1-(kind==='a350'?0.12:0.15)*Math.pow(q,0.9);}
+    if(kind==='a330'||kind==='a350'){const pk=kind==='a350'?0.21:0.36,q=Math.max(0,1-Math.abs(s-pk)/(s<pk?pk:0.5));e.sxC=1-(kind==='a350'?0.05:0.15)*Math.pow(q,0.9);}
     st.push(e);}
   // eigenes Heck (Stationen in Metern ab Nase: [X, Oberkante, Unterkante, halbe Breite]); endet stumpf mit dem APU-Auslass
   if(tp){const L=tp.L,e=tp.pts.map(([X,top,bot,hw])=>({t:X/L,r:hw,y:(top+bot)/2,sy:(top-bot)/2/hw})),z=e[e.length-1];return[...st,...e,{t:z.t+0.0006,r:0.001,y:z.y,sy:1},{t:1,r:0.001,y:z.y,sy:1}];}

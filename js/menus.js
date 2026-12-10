@@ -178,7 +178,9 @@ function renderFree(){const {$,AP,fmtH,liveWeather,persist,save}=ctx;
     if(ok){$('fLoad').innerHTML=Object.entries(LOADS).map(([k,L])=>`<button class="chip ${lk===k?'sel':''}" data-l="${k}">${L.name}</button>`).join('');
       const Q=loadP(P0,lk),t=v=>v>=1000?(v/1000).toFixed(1).replace('.',',')+' t':Math.round(v)+' kg';
       $('fLoadI').textContent=`Startmasse ${t(Q.mass)} · Treibstoff ${t(Q.load.fuel0)} · Zuladung ${t(Q.load.pay)} · Vr ${Math.round(Q.Vr*1.944)} kt, Vref ${Math.round(Q.Vref*1.944)} kt`;
-      $('fLoad').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{save.settings.load=el.dataset.l;persist();renderFree();});}}
+      $('fLoad').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{save.settings.load=el.dataset.l;persist();renderFree();});}
+    $('fFuelW').style.display=ok?'':'none';const fo=save.settings.fuel!=='off';$('fFuel').checked=fo;$('fFuelS').textContent=fo?'An – Tank leert sich, leer = Triebwerke aus':'Aus – Tank bleibt voll';
+    $('fFuel').onchange=e=>{save.settings.fuel=e.target.checked?'on':'off';persist();renderFree();};}
   f.season=f.season||'summer';$('fSeason').innerHTML=[['spring','Frühling'],['summer','Sommer'],['autumn','Herbst'],['winter','Winter (Schnee)']].map(([k,n])=>`<button class="chip ${f.season===k?'sel':''}" data-s="${k}">${n}</button>`).join('');
   $('fSeason').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{f.season=el.dataset.s;persist();renderFree();if(ctx.world)ctx.world.setSeason(f.season);});// Vorschau im Menü-Hintergrund
   f.wind=f.wind||'light';$('fWind').innerHTML=[['calm','Windstill'],['light','Leicht'],['mid','Mässig'],['strong','Stark, böig'],['foehn','Föhnsturm']].map(([k,n])=>`<button class="chip ${f.wind===k?'sel':''}" data-k="${k}">${n}</button>`).join('');

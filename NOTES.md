@@ -619,3 +619,8 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 12 Cockpit: cockpitShell vorn ab ta=0,0015 geschlossen, Rückwand mit Tür (ckDoor), Panel nachts beleuchtet (plainM emissive), Blick −0,2 rad/FOV 72; VMO_JET (IAS/Mach) statt fester Höchstgeschwindigkeit.
 - 13 L-350: NOSE.a350 nach Airbus-Draufsicht, Maske 0,075, Pinch 0,12. 14 Bugrad passt in Schacht. 19 Flügelwurzel-Stummel rootIn. 21 L-321neo Bauchflecken entfernt.
 - 20 Himmel: eigener ShaderMaterial-Himmel (env.js: uZen/uHor/uGlow/uAnti/Sonnenhalo/Scheibe), auch für die Umgebungskarte (PMREM). FEHLER gefunden und behoben: pow() mit minimal negativer Basis (toS) → NaN in der Umgebungskarte → im Menü bei Dämmerung alle Objekte schwarz; toS jetzt geclampt.
+
+## Version 15.0.1 (10.12.2026)
+- L-350: NOSE.a350 neu aus der Seitenzeichnung ref/l350/vorbild_seite.png (Spitze x=60, Rumpf 326–410 px, 13,6 px/m, Nasenlänge 0,149·73,8 m) – Ober-/Unterkante je s gemessen, stumpfe Radomspitze (Mitte −0,47); Breite aus der Draufsicht (0,39 R bei 1,36 m, 0,62 R bei 2,7 m, 0,8 R bei 4,4 m). Kabinen-Einzug sxC 0,12 → 0,05 (war die «Kante»).
+- Schalter Treibstoffverbrauch: settings.fuel on/off, FUELCFG.on (loadout.js); aus → kein Verbrauch, keine Anzeige. Missionen/Flugschule immer an.
+- «Höhenlinien»: Bauchlinie entfernt (Screenshot Luis: schwarzer Balken von unten).
