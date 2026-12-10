@@ -624,3 +624,6 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - L-350: NOSE.a350 neu aus der Seitenzeichnung ref/l350/vorbild_seite.png (Spitze x=60, Rumpf 326–410 px, 13,6 px/m, Nasenlänge 0,149·73,8 m) – Ober-/Unterkante je s gemessen, stumpfe Radomspitze (Mitte −0,47); Breite aus der Draufsicht (0,39 R bei 1,36 m, 0,62 R bei 2,7 m, 0,8 R bei 4,4 m). Kabinen-Einzug sxC 0,12 → 0,05 (war die «Kante»).
 - Schalter Treibstoffverbrauch: settings.fuel on/off, FUELCFG.on (loadout.js); aus → kein Verbrauch, keine Anzeige. Missionen/Flugschule immer an.
 - «Höhenlinien»: Bauchlinie entfernt (Screenshot Luis: schwarzer Balken von unten).
+
+## Version 15.0.2 (10.12.2026)
+- L-350-Nase: Rückmeldung Luis «zu lang und zu spitzig». Quelle jetzt das FlightGear-Modell FGMEMBERS/A350XWB (Models/A350XWB-900.ac, Objekte Fuselage + Fuselage.003 = Radom + Windshield): Stationen mit vollen Ringen ausgemessen (Mitte 1,5355, H 3,0425). Radom 0,8 m, Spitze −0,487 H, volle Höhe bei 9,0 m (vorher 11 m), Breite schmaler als nach der Draufsicht-Messung. Tabelle in Metern/10,996 (Nasenlänge bleibt, damit Fenster/Türen fest bleiben); Frontscheibe FG 1,8–3,6 m ab Spitze = wie im Spiel.
