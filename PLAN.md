@@ -1,24 +1,32 @@
 # Swiss Sky – Arbeitsliste (Stand 11.12.2026)
 
-Vorlagen: `ref/<typ>/` (Fotos, Quellen in `ref/QUELLEN.md`), Masse aus den Hersteller-PDFs (Airbus AC, Boeing ACAP, POH/Flughandbücher; nicht im Repo, zu gross).
+Vorlagen: `ref/<typ>/` (Fotos, Quellen in `ref/QUELLEN.md`), Masse aus den Hersteller-PDFs (nicht im Repo, zu gross).
+Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 
-## Flugzeuge überarbeiten (Weg A: FlightGear-Modell übernehmen, wie L-350)
-
-Pro Modell: Lizenz prüfen (GPL), importieren, mit PDF-Massen und Fotos abgleichen, Lackierung neu aufziehen.
-
-1. [ ] L-340 (A340-300) und L-340 Stretch (A340-600)
+## A. Flugzeuge (FlightGear-Modell übernehmen wie L-350, Lizenz GPL prüfen, mit PDF-Massen + Fotos abgleichen)
+1. [ ] L-340 (A340-300) + L-340 Stretch (A340-600)
 2. [ ] L-747-8
 3. [ ] L-380
 4. [ ] L-330neo
-5. [ ] L-320neo und L-321neo
+5. [ ] L-320neo + L-321neo
 6. [ ] Föhn RJ-100
-7. [ ] Kleinflugzeuge: Titlis T-12 NGX, Säntis S-22, Alpina S-72, Feuervogel FV-515, Segler LS-18, Rega H145
+7. [ ] Kleinflugzeuge: T-12 NGX, S-22, S-72, FV-515, Segler LS-18, Rega H145
 
-## Lackierungen (in dieselben Runden einbauen)
+## B. Lackierungen (in die Flugzeug-Runden einbauen)
+8. [ ] «Facetten»-Lackierung (freigegeben)
+9. [ ] Ausführung aller Lackierungen verbessern – nicht die Entwürfe, sondern die Umsetzung auf dem Rumpf (Kanten, Übergänge, Proportionen, Schärfe)
 
-- [ ] «Facetten»-Lackierung (Dreiecke in Gletscher/Nachtblau + Alpenglühen-Rot auf Steinweiss, vom Heck nach vorne ausfransend; grössere Dreiecke bei kurzen Rümpfen) – freigegeben
-- [ ] Galerie aller Lackierungen prüfen, hässliche überarbeiten
+## C. Welt
+10. [ ] Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
+11. [ ] 20 Stadtzentren halbe Auflösung: Basel, Bern, Genf, Lausanne, Luzern, St. Gallen, Winterthur, Lugano, Biel, Thun, Aarau, Olten, Baden, Zug, Schaffhausen, Chur, Freiburg, Neuenburg, Sitten, Solothurn
+12. [ ] Seen «spinnen» manchmal (Wasserfläche flackert/springt) – Ursache suchen
+13. [ ] Häuser stehen teils im Wasser – Gebäude an Seeufern/Flüssen aussortieren
+14. [ ] Fotografierte Flugzeuge im Luftbild ausserhalb Zürich entfernen
 
-## Separates Projekt (nicht mit den Flugzeugen mischen)
+## D. Technik
+15. [ ] Anflugplaner: Alpnach, Interlaken, Meiringen, Lugano, Samedan – Jets zu hoch (Ziel < 20/144, jetzt 42)
+16. [ ] Leistung: Zeichenaufrufe Zürich ~1400 → < 600
+17. [ ] Offline-Datei bei jeder Runde neu bauen (15.2.4 fehlt noch)
 
-- [ ] Zürich-Behandlung für die Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D) und ~20 Stadtzentren (halbe Auflösung); echte Gebäude nur in der Nähe. Gespielt wird nur offline/über GitHub.
+## Später / offen
+- Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)
