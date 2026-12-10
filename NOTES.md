@@ -631,3 +631,11 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 15.0.3 (10.12.2026)
 - Rückmeldung Luis: «die Löcher, aus denen das Fahrwerk rauskommt, müssen verschwinden, wenn es zu ist». A320-Familie zeigte eingefahren absichtlich die Radscheiben (wellDisc.face, wie beim echten A320 ohne Radklappen) + grauen Ring. Jetzt: face nie, Schacht und Ring nur bei gp > 0,02.
 - Höhenlinien: Konturen auf eigenem Canvas, Fensterband (wh/2 + 0,14 m) und Türen (1,5 × 2,3 m) per clearRect frei, dann aufs Livery-Canvas. Türbeschriftung: Türen < 2,6 m Abstand nur einmal (Überflügel-Notausgänge überlappten).
+
+## Version 15.1 (10.12.2026) – L-350 aus dem FlightGear-Modell
+- Luis: «der 350er sieht immer noch scheisse aus» → Entscheid Luis: FlightGear-Modell übernehmen (Lizenz GPL v2: LICENSE-A350FG.txt, Quelle im Info-Fenster).
+- tools/fg_ac.py (AC3D-Parser, loc kumuliert, Flächen trianguliert) + tools/fg_a350.py (Auswahl der Aussenteile, Spielkoordinaten x=−z_fg, y=y_fg−1,5355, z=x_fg−0,0913−33,51; Positionen 16 Bit je Teil, Index 16 Bit) → js/a350fg.js (~570 kB). Massstab 1:1 (Spannweite 64,75 m, Länge 67,02 m).
+- aircraft.js: fgA350() ersetzt nach dem Aufbau alle eigenen Rumpf/Flügel/Leitwerk/Triebwerk-Meshes (Cockpitwände bleiben, parts.fgKeep); Lackierung per Pixel-Abwicklung (fgSkinMat: Länge aus UV, Winkel atan(x, y−yc(z)), textureGrad gegen die Naht oben; yc-Tabelle aus Nase/Heck gemessen – Fenster-/Türausschnitte hatten die Rumpfmitte verfälscht → Zickzack). Ruder/Klappen/Querruder/Höhenruder über fgPivot (Scharnier = Vorderkante beider Enden), Spoiler mit Achse, Fans+Spinner drehen. Fahrwerksschachttüren (main.door.3 usw.) fest geschlossen.
+- Spec l350 = A350-900: L 67,02, R 3,04, sy 1, nose 0,1641 (NOSE.a350 in m), tailP aus dem Modell, Türen 6,71/18,76/37,91/52,51 m, Fenster 8,61–50,91 m, winA 0,218, Haupt-FW x 5,395 z −0,14 (4-Rad, Achsabstand 2,07), Bugrad −28,95, Auge [−0,55,0,85,−30,3], cg 5,54, eigene Kabinenfenster aus (FG-Fenster mit Kabinenlicht).
+- Alle Flugzeuge: senkrechte Blechstösse, Nietreihen und Naht in der Lackierung entfernt (Luis).
+- Offen: einzelne helle Kanten unter der Flügelwurzel (nur direkt von unten sichtbar).
