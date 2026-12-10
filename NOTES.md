@@ -627,3 +627,7 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 
 ## Version 15.0.2 (10.12.2026)
 - L-350-Nase: Rückmeldung Luis «zu lang und zu spitzig». Quelle jetzt das FlightGear-Modell FGMEMBERS/A350XWB (Models/A350XWB-900.ac, Objekte Fuselage + Fuselage.003 = Radom + Windshield): Stationen mit vollen Ringen ausgemessen (Mitte 1,5355, H 3,0425). Radom 0,8 m, Spitze −0,487 H, volle Höhe bei 9,0 m (vorher 11 m), Breite schmaler als nach der Draufsicht-Messung. Tabelle in Metern/10,996 (Nasenlänge bleibt, damit Fenster/Türen fest bleiben); Frontscheibe FG 1,8–3,6 m ab Spitze = wie im Spiel.
+
+## Version 15.0.3 (10.12.2026)
+- Rückmeldung Luis: «die Löcher, aus denen das Fahrwerk rauskommt, müssen verschwinden, wenn es zu ist». A320-Familie zeigte eingefahren absichtlich die Radscheiben (wellDisc.face, wie beim echten A320 ohne Radklappen) + grauen Ring. Jetzt: face nie, Schacht und Ring nur bei gp > 0,02.
+- Höhenlinien: Konturen auf eigenem Canvas, Fensterband (wh/2 + 0,14 m) und Türen (1,5 × 2,3 m) per clearRect frei, dann aufs Livery-Canvas. Türbeschriftung: Türen < 2,6 m Abstand nur einmal (Überflügel-Notausgänge überlappten).
