@@ -15,6 +15,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 ## B. Lackierungen (in die Flugzeug-Runden einbauen)
 8. [ ] «Facetten»-Lackierung (freigegeben)
 9. [ ] Ausführung aller Lackierungen verbessern – nicht die Entwürfe, sondern die Umsetzung auf dem Rumpf (Kanten, Übergänge, Proportionen, Schärfe)
+9b. [ ] Nachtschwarz-Lackierung: Triebwerksverkleidungen ebenfalls schwarz (jetzt weiss)
 
 ## C. Welt
 10. [ ] Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
