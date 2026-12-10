@@ -9,9 +9,7 @@ K={'skin':['Fuselage','Fuselage.003','Cube.005','Cube.006','Cube.011','doors','l
    'grey':['Cube.009','Cube.013','sensors','sensors.001','sensors.002','Cube.008','Cube.010','Cube.012'],
    'wing':['wing.left.1','wing.left.2','wing.left.3','wing.right.1','wing.right.2','wing.right.3','winglet.left','winglet.right','slat1','slat1.part2','slat2','slat3','slat4','slat4.part2'],
    'stab':['hstab','hstab.003','left.main.door.2','right.main.door.2','right.main.door.001','right.main.door.004'],'fin':['rudderfront'],'rud':['rudder'],'elev':['elevator.1','elevator.2'],'ail':['aileron1','aileron2'],
-   'flap':['flap%d'%i for i in range(1,11)],'spoil':['sb%d'%i for i in range(1,15)],
-   'nac':['Nacelle','Engine.000','Engine.001'],'fan':['fan_eng1','fan_eng2','fan2_eng1','fan2_eng2','cone_eng1','cone_eng2'],
-   'core':['Cube.030','engine_chrome','eng.reverser','Cube.004']}
+   'flap':['flap%d'%i for i in range(1,11)],'spoil':['sb%d'%i for i in range(1,15)]}  # Triebwerke + Pylone: eigene (Trent XWB) – Luis fand sie besser
 # Rumpfmitte je Station (für die Lackierungs-Abwicklung)
 # Rumpfmitte (Abstand ab Spitze in m -> Höhe der Mitte): Nase aus vollen Ringen des Modells gemessen, Mitte 0, Heck aus den Heckzeilen
 YCP=[(0,-1.48),(1.0,-1.26),(1.8,-0.99),(2.5,-0.69),(3.1,-0.44),(3.8,-0.35),(4.6,-0.28),(5.2,-0.23),(5.8,-0.17),(6.7,-0.09),(7.6,-0.04),(9.0,0),

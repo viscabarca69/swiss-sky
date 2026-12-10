@@ -1415,13 +1415,13 @@ function perfTick(raw){if(window.__noPerf)return;// Bild-Tests: volle Grafik
   while(done<want&&perf.lvl<10){did=false;perf.lvl++;
     if(perf.lvl===1&&X&&X.disableReflect&&X.reflector&&X.reflector.visible){X.disableReflect();did=true;}
     else if(perf.lvl===2&&composer){composer=null;did=true;}
-    else if(perf.lvl>=3&&perf.lvl<=5&&renderer.getPixelRatio()>1){renderer.setPixelRatio(Math.max(1,renderer.getPixelRatio()-0.25));resize();did=true;}
+    else if(perf.lvl>=3&&perf.lvl<=5&&renderer.getPixelRatio()>(save.settings.sharp==='off'?1:Math.min(1.5,window.devicePixelRatio||1))){renderer.setPixelRatio(Math.max(1,renderer.getPixelRatio()-0.25));resize();did=true;}
     // Schatten nicht abschalten (alle Shader neu übersetzen = Sekunden-Hänger), sondern Schattenkarte verkleinern
     else if(perf.lvl===6&&renderer.shadowMap.enabled&&env&&env.sun&&env.sun.shadow.mapSize.x>1024){const sh=env.sun.shadow,n=sh.mapSize.x/2;sh.mapSize.set(n,n);if(sh.map){sh.map.dispose();sh.map=null;}did=true;}
-    else if(perf.lvl===7&&renderer.getPixelRatio()>0.75&&fps<20){renderer.setPixelRatio(0.75);resize();did=true;}
+    else if(perf.lvl===7&&save.settings.sharp==='off'&&renderer.getPixelRatio()>0.75&&fps<20){renderer.setPixelRatio(0.75);resize();did=true;}
     // sehr schwache Geräte: Schattenkarte klein, Auflösung weiter runter
     else if(perf.lvl===8&&renderer.shadowMap.enabled&&env&&env.sun&&env.sun.shadow.mapSize.x>512){const sh=env.sun.shadow;sh.mapSize.set(512,512);if(sh.map){sh.map.dispose();sh.map=null;}did=true;}
-    else if(perf.lvl===9&&renderer.getPixelRatio()>0.6&&fps<14){renderer.setPixelRatio(0.6);resize();did=true;}
+    else if(perf.lvl===9&&save.settings.sharp==='off'&&renderer.getPixelRatio()>0.6&&fps<14){renderer.setPixelRatio(0.6);resize();did=true;}
     // immer noch unter 10 Bildern pro Sekunde: Sparmodus (halbe Texturen, weniger abgestellte Flugzeuge) für den nächsten Start vormerken
     else if(perf.lvl===10&&fps<10&&!LOWMEM){try{localStorage.setItem('swissSky-lite','1');}catch(e){}toast('Sehr wenige Bilder pro Sekunde – beim nächsten Start läuft der Sparmodus (Einstellungen → Sparmodus). Seite neu laden, um ihn sofort zu nutzen.',7000);did=true;}
     if(did)done++;}

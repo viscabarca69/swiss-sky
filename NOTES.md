@@ -649,3 +649,8 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Luis-Screenshot: senkrechte gestrichelte Linien auf der L-350 = Schattierungskanten an den Segmentnähten des FG-Rumpfs (doppelte Punkte je UV). tools/fg_a350.py schweisst die Haut jetzt nur nach Lage (1 mm) → glatte Normalen.
 - «Nachtschwarz»: Flügelmaterial dunkel, wenn die Grundfarbe dunkel ist (Eigenbau: wingMat 0x1c1e22; FG: FGM.wingDk).
 - Türbeschriftung (EMERGENCY EXIT/PULL TO OPEN) ausgeschaltet. FG «Cube.007» (Kabinenhülle) als dunkle Innenfläche → Türbullaugen nicht mehr durchsichtig.
+
+## Version 15.2.2 (10.12.2026)
+- Luis: Triebwerke vorher besser → FG-Gondeln/Pylone/Fans nicht mehr exportiert (fg_a350.py), eigene Triebwerksschleife bleibt (parts.fgEng in keep), AO neu gebacken (18 937 Punkte).
+- Luis: «sie sind am Boden» → L-350 gearH 5,1 → 5,95 (Bauch 2,9 m = bellyH, Triebwerk ~1,45 m über Boden).
+- Luis: «Auflösung horror» → settings.sharp (Standard 'on'): Auto-Qualität senkt die Pixeldichte nicht unter min(1,5, devicePixelRatio) und lässt Stufen 7/9 (0,75/0,6) weg. Optionen → Bildschärfe.

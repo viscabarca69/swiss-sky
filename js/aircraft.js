@@ -56,7 +56,7 @@ export const PLANES={
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:8,camDist:98,camH:18,shadow:120,ldgSink:2.6,engines:4,crates:0,wingTip:31.8},
   l350:{id:'l350',name:'LUIS L-350',type:'Moderne Langstrecke · 350 Plätze',cls:'jet',desc:'Der neueste Langstrecken-Jet der Flotte: leise, effizient, 67 m lang.',
     mass:250000,S:465,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.45,0.8,1.15],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.019,K:0.038,gearCD:0.02,
-    Tmax:860000,prop:false,spool:0.4,Vr:80,Vref:74,gearH:5.1,bellyH:2.9,steer:0.22,rotRate:0.04,tailStrike:10.5,rollRate:0.27,yawAuth:0.4,kAlpha:3.6,dampP:2.4,qRef:9500,
+    Tmax:860000,prop:false,spool:0.4,Vr:80,Vref:74,gearH:5.95,bellyH:2.9,steer:0.22,rotRate:0.04,tailStrike:10.5,rollRate:0.27,yawAuth:0.4,kAlpha:3.6,dampP:2.4,qRef:9500,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:9,camDist:96,camH:19,shadow:120,ldgSink:2.6,engines:2,crates:0,wingTip:32.4},
   l747:{id:'l747',name:'LUIS L-747-8',type:'Jumbo · 4 Triebwerke · 465 Plätze',cls:'jet',desc:'Die neueste Königin der Lüfte: 76 m lang, längeres Oberdeck, GEnx-Triebwerke mit Zackendüsen und schräge Flügelspitzen.',
     mass:360000,S:554,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.42,0.8,1.12],flapCD:0.062,flapNames:['0','1','2','FULL'],CD0:0.0205,K:0.039,gearCD:0.02,
@@ -875,7 +875,7 @@ function fgA350(body,parts,skinMat,FS,base){const P={};for(const r of A350FG.par
   const nacM=fgVC(paintMat({color:new THREE.Color(base||'#f8f8f7'),roughness:0.26,metalness:0.08})),add=(n,m,sh=true)=>{const o=new THREE.Mesh(G(n),m);o.castShadow=sh;o.receiveShadow=true;body.add(o);return o;};/* Eigenschatten: Flügel/Triebwerk auf Rumpf */
   for(const r of A350FG.parts){const k=r.k;
     if(k==='skin')add(r.n,fgSkinMat(skinMat));else if(k==='mask')add(r.n,FGM.mask);else if(k==='glass')add(r.n,FGM.glass,false);else if(k==='grey')add(r.n,FGM.grey,false);else if(k==='win'){const wm=new THREE.MeshStandardMaterial({color:0x1d2633,roughness:0.06,metalness:0.85,envMapIntensity:2,emissive:new THREE.Color(1,0.78,0.5),emissiveIntensity:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});add(r.n,wm,false);(parts.cabin=parts.cabin||[]).push(wm);}
-    else if(k==='wing'||k==='stab')add(r.n,WG);else if(k==='inner')add(r.n,FGM.inner||(FGM.inner=new THREE.MeshBasicMaterial({color:0x14161a,side:THREE.DoubleSide})),false);/* Kabinenhülle innen: Türfenster nicht durchsichtig */else if(k==='nac')add(r.n,nacM);else if(k==='core')add(r.n,r.n==='engine_chrome'?FGM.chrome:FGM.core);}
+    else if(k==='wing'||k==='stab')add(r.n,WG);else if(k==='inner')add(r.n,FGM.inner||(FGM.inner=new THREE.MeshBasicMaterial({color:0x14161a,side:THREE.DoubleSide})),false);/* Kabinenhülle innen: Türfenster nicht durchsichtig */}/* FG-Gondeln, Pylone, Fans: nicht mehr – eigene Triebwerke (Trent XWB) bleiben */
   // Seitenleitwerk + Ruder mit der Leitwerks-Lackierung (gemeinsame Abwicklung)
   const fr=P.rudderfront.b,rr=P.rudder.b,bb=[Math.min(fr[2],rr[2]),Math.max(fr[5],rr[5]),Math.min(fr[1],rr[1]),Math.max(fr[4],rr[4])],fm=fgVC(finMats(FS));
   {const o=new THREE.Mesh(fgFinUV(G('rudderfront'),bb),fm);o.castShadow=o.receiveShadow=true;body.add(o);}
@@ -887,10 +887,8 @@ function fgA350(body,parts,skinMat,FS,base){const P={};for(const r of A350FG.par
     const R=fgPivot(G(r),WG,body,false,ch*0.18),Lm=fgPivot(G(l),WG,body,false,ch*0.18);R.userData.maxRot=Lm.userData.maxRot=0.42;parts.flaps.push({s0:0,s1:1,R,L:Lm});}
   parts.spoilers=[];for(let i=1;i<=14;i++){const g0=G('sb'+i),[A,B]=fgHinge(g0,false),key=g0.uuid+'|sp';let g=FGG[key];if(!g){g=g0.clone();g.translate(-A.x,-A.y,-A.z);FGG[key]=g;}
     const m=new THREE.Mesh(g,WG);m.position.copy(A);m.receiveShadow=true;body.add(m);parts.spoilers.push({m,ax:B.clone().sub(A).normalize(),sg:Math.sign(A.x+B.x)||1});}
-  // Fans + Spinner drehen um die Triebwerksachse
-  parts.fans=[];for(const e of ['1','2']){const gs=['fan_eng'+e,'fan2_eng'+e,'cone_eng'+e].map(G),b=P['fan_eng'+e].b,c=new THREE.Vector3((b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2),grp=new THREE.Group();grp.position.copy(c);
-    gs.forEach((g,i)=>{const key=g.uuid+'|fan';let h=FGG[key];if(!h){h=g.clone();h.translate(-c.x,-c.y,-c.z);FGG[key]=h;}grp.add(new THREE.Mesh(h,i===2?FGM.spin:FGM.fan));});body.add(grp);parts.fans.push(grp);}
-  parts.revs=null;parts.heat=null;parts.surfX=null;parts.flapR=parts.flaps[0].R;parts.flapL=parts.flaps[0].L;}
+  /* Fans/Umkehrer/Hitzeflimmern kommen von den eigenen Triebwerken */
+  parts.surfX=null;parts.flapR=parts.flaps[0].R;parts.flapL=parts.flaps[0].L;}
 function finMats(spec){const [style,c1,c2,letter,base]=spec||['stripe','#0b2545','#d7263d','','#f8f8f7'],key=spec?spec.join('|'):'d';if(FINM[key])return FINM[key];
   const lc=style==='swoosh'?onCol('#ffffff',c1):onCol('#ffffff',c1);
   const draw=flip=>(x,w,h)=>{x.save();if(flip){x.translate(w,0);x.scale(-1,1);}
@@ -1134,6 +1132,7 @@ function buildAirliner(C,body,parts,root,P){
   const S=ST;wing({x0:S.x0,span:S.span,root:S.root,tip:S.tip,sweep:S.sweep,dih:S.dih*Math.PI/180,y0:S.y,z0:S.z,tr:0.1,tt:0.1,split:0.68,surfaces:[[0,1,'elev']]},SMAT,SMAT,body,parts);
   const TPe=C.tailP&&C.tailP[C.tailP.length-1],zT=TPe?TPe[0]-L/2:L/2,yT=TPe?(TPe[1]+TPe[2])/2:R*0.6*C.up;
   const apu=new THREE.Mesh(new THREE.CylinderGeometry(R*0.08,R*0.1,0.6,12),M.dark);apu.rotation.x=Math.PI/2;apu.position.set(0,yT,zT+0.1);body.add(apu);
+  const nE0=body.children.length;
   for(const E of C.eng)for(const sg of [1,-1]){const x=sg*E.x,yw=yW(E.x),zl=zLE(E.x);const cy=Math.max(yw-E.r*(E.k||1.15)-0.35,-P.gearH+E.r*1.06+(E.r>1.4?0.62:0.5)),z1=E.zi!=null?E.zi-L/2:zl-E.len*(E.fwd||0.55),zc=z1+E.len/2;// Gondel mindestens ~0,5 m über dem Boden
     // nach Fotos: PW1100G (A320neo), Trent 7000 (A330neo), CFM56-5C (A340-300), Trent 500 (A340-600), Trent XWB (A350)
     const PW=E.a20n?{n:20,cd:0.46,sw:0.34,lip:0.085,liner:M.inlet,k:1,pr:0.31,plug:M.plug}:E.t7k?{n:20,cd:0.46,sw:0.4,lip:0.095,liner:M.inletGrey,k:0.62,pr:0.31,plug:M.plug}
@@ -1206,8 +1205,9 @@ function buildAirliner(C,body,parts,root,P){
     const pyG=new THREE.ExtrudeGeometry(sh,{depth:wd,bevelEnabled:true,bevelThickness:wd*0.35,bevelSize:wd*0.35,bevelSegments:2,curveSegments:4});pyG.translate(0,0,-wd/2);pyG.rotateY(Math.PI/2);pyG.computeVertexNormals();
     const py=new THREE.Mesh(pyG,surfMat(wm));py.position.set(x,yb0,zc+E.len*0.12);py.castShadow=true;body.add(py);
     if(PW){const hs=new THREE.Mesh(new THREE.BoxGeometry(wd*1.5,Hp*0.22,Lp*0.34),M.metal);hs.position.set(x,yb0+Hp*0.12,zc+E.len*0.12+Lp*0.33);body.add(hs);}}
+  if(C.fg)parts.fgEng=body.children.slice(nE0);/* L-350: eigene Triebwerke behalten (Luis: sahen besser aus) */
   // L-350: alles Bisherige (eigener Rumpf, Flügel, Leitwerk, Triebwerke) durch die FlightGear-Aussenhaut ersetzen – Cockpitwände und Kabinenfenster bleiben
-  if(C.fg&&A350FG){const keep=new Set(parts.fgKeep||[]);for(const c of [...body.children])if(!keep.has(c))body.remove(c);delete parts.fgKeep;fgA350(body,parts,fus.material,FS,PT.cfg.base);}
+  if(C.fg&&A350FG){const keep=new Set([...(parts.fgKeep||[]),...(parts.fgEng||[])]);delete parts.fgEng;for(const c of [...body.children])if(!keep.has(c))body.remove(c);delete parts.fgKeep;fgA350(body,parts,fus.material,FS,PT.cfg.base);}
   const gearTop=-R*sy*0.72,botY0=(z,x)=>{const t=(z+L/2)/L,r=lerpProf(PRF,t,'r'),yc=yOff(PRF,t),h=r*lerpProf(PRF,t,'sy');return yc-h*Math.sqrt(Math.max(0.05,1-Math.pow(Math.min(0.98,Math.abs(x||0)/r),2)));};
   // echte Rumpfunterseite (inkl. Bauchverkleidung) per Strahl von unten – die Profilformel liegt dort bis 0,3 m zu hoch
   const skinM=[];body.updateMatrixWorld(true);body.traverse(o=>{if(o.isMesh&&o.geometry&&!o.isInstancedMesh)skinM.push(o);});const RC=new THREE.Raycaster(),_o=new THREE.Vector3(),_d=new THREE.Vector3(),BYC=new Map();

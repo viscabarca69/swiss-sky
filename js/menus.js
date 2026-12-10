@@ -204,6 +204,7 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   if(!st.lite)st.lite='auto';opt('sLite',[['auto','Automatisch'],['on','Immer an'],['off','Aus']],'lite');
   $('liteInfo').textContent=LOWMEM?`Sparmodus ist aktiv (${LOWMEM_WHY}): halb so grosse Texturen, Qualität «Niedrig», weniger abgestellte Flugzeuge und Luftbild-Kacheln.`:'Sparmodus ist aus. «Automatisch» schaltet ihn auf Handys, Tablets und nach einem Absturz ein.';
   opt('sAO',[['auto','Auto'],['on','An'],['off','Aus']],'ao');
+  if(!st.sharp)st.sharp='on';opt('sSharp',[['on','Immer scharf (Auflösung bleibt)'],['off','Automatisch (bei Ruckeln unschärfer)']],'sharp');
   if(!st.hudc)st.hudc='auto';opt('sHud',[['auto','Automatisch (kompakt auf Handys)'],['on','Kompakt'],['off','Voll']],'hudc');if(window.__chudApply)window.__chudApply();
   if(!st.stream)st.stream='on';opt('sStream',[['on','An'],['off','Aus']],'stream');
   $('sVol').value=st.vol;$('sVol').oninput=e=>{st.vol=+e.target.value;audio.setVolume(st.vol);persist();};}
