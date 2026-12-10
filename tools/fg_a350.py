@@ -5,7 +5,7 @@ O,_=parse(sys.argv[1] if len(sys.argv)>1 else '/tmp/fga/A350XWB/Models/A350XWB-9
 D={o['name']:o for o in O}  # Aufruf: python3 tools/fg_a350.py <A350XWB-900.ac>
 ZOFF=0.0913+33.51;YC=1.5355;L=67.02
 def gx(v):x,y,z=v;return(-z,y-YC,x-ZOFF)
-K={'skin':['Fuselage','Fuselage.003','Cube.005','Cube.006','Cube.011','doors','left.main.door.3','right.main.door.3'],'win':['cabin.windows'],'inner':['Cube.007'],'mask':['Fuselage.000'],'glass':['Windshield'],
+K={'skin':['Fuselage','Fuselage.003','Cube.005','Cube.006','Cube.011','doors','left.main.door.3','right.main.door.3','lgdoor.left.front','lgdoor.left.front.2','lgdoor.right.front','lgdoor.right.front.2'],'win':['cabin.windows'],'inner':['Cube.007'],'mask':['Fuselage.000'],'glass':['Windshield'],
    'grey':['Cube.009','Cube.013','sensors','sensors.001','sensors.002','Cube.008','Cube.010','Cube.012'],
    'wing':['wing.left.1','wing.left.2','wing.left.3','wing.right.1','wing.right.2','wing.right.3','winglet.left','winglet.right','slat1','slat1.part2','slat2','slat3','slat4','slat4.part2'],
    'stab':['hstab','hstab.003','left.main.door.2','right.main.door.2','right.main.door.001','right.main.door.004'],'fin':['rudderfront'],'rud':['rudder'],'elev':['elevator.1','elevator.2'],'ail':['aileron1','aileron2'],

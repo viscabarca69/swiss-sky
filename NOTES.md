@@ -654,3 +654,6 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Luis: Triebwerke vorher besser → FG-Gondeln/Pylone/Fans nicht mehr exportiert (fg_a350.py), eigene Triebwerksschleife bleibt (parts.fgEng in keep), AO neu gebacken (18 937 Punkte).
 - Luis: «sie sind am Boden» → L-350 gearH 5,1 → 5,95 (Bauch 2,9 m = bellyH, Triebwerk ~1,45 m über Boden).
 - Luis: «Auflösung horror» → settings.sharp (Standard 'on'): Auto-Qualität senkt die Pixeldichte nicht unter min(1,5, devicePixelRatio) und lässt Stufen 7/9 (0,75/0,6) weg. Optionen → Bildschärfe.
+
+## Version 15.2.3 (10.12.2026)
+- Luis-Screenshot (unter der Nase, 23 FPS/Stufe 10): offener FG-Bugfahrwerksschacht. lgdoor.*.front (vorne, bleiben zu) und lgdoor.*.front.2 (hinten, parts.fgNdoor: sichtbar nur bei gp ≤ 0,02) als Haut exportiert; hinter den hinteren Klappen eine dunkle Kopie 0,35 m innen als Schacht.
