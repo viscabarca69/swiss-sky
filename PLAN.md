@@ -17,7 +17,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 5. [ ] L-320neo + L-321neo
 6. [ ] Föhn RJ-100
 7. [ ] Kleinflugzeuge: T-12 NGX, S-22, S-72, FV-515, Segler LS-18, Rega H145
-7b. [ ] **FL 18** (neu, Luis 14.12.): Kampfjet nach F/A-18D Hornet (Doppelsitzer, Schweizer Luftwaffe)
+7b. [ ] **F/L-18D** (neu, Luis 14.12.; Name genau so): Kampfjet nach F/A-18D Hornet (Doppelsitzer, Schweizer Luftwaffe)
     - Modell: FlightGear F/A-18 (Lizenz prüfen), Masse öffentlich; Fotos sucht Claude selbst (Wikimedia, Schweizer Maschinen J-52xx)
     - Lackierungen: Luftwaffengrau + im Stil der Patrouille Suisse (rot/weiss mit Schweizer Kreuz)
     - Flugphysik: Nachbrenner, Überschall bis ~Mach 1,8, enge Kurven, kurze Startstrecke – fliegen ohne Grenzen (kein Blackout)
