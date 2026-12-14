@@ -3,6 +3,11 @@
 Vorlagen: `ref/<typ>/` (Fotos, Quellen in `ref/QUELLEN.md`), Masse aus den Hersteller-PDFs (nicht im Repo, zu gross).
 Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 
+## 0. DRINGEND (Luis 14.12.) – vor allem anderen
+26. [ ] Autopilot überarbeiten
+27. [ ] Flugrouten und Landeplanung: kommt der Anflug zu hoch an, einen grösseren Bogen fliegen (Abstiegskreis/Warteschleife, längerer Gegenanflug) statt zu steil oder zu hoch anzukommen – ersetzt Punkt 15
+28. [ ] Höchstgeschwindigkeit: die angegebene Höchstgeschwindigkeit muss auch erreichbar sein. Heute begrenzt der Autopilot auf 92 % der Grenze (apMaxSpd, main.js) und zusätzlich auf Zonen-Limits, die Grenze sinkt mit der Höhe (vmoAt) – einheitlich machen und im HUD anzeigen, warum gerade begrenzt wird (z. B. 250 kt unter 10 000 ft)
+
 ## A. Flugzeuge (FlightGear-Modell übernehmen wie L-350, Lizenz GPL prüfen, mit PDF-Massen + Fotos abgleichen)
 1. [ ] L-340 (A340-300) + L-340 Stretch (A340-600)
 2. [ ] L-747-8
@@ -26,7 +31,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 14. [ ] Fotografierte Flugzeuge im Luftbild ausserhalb Zürich entfernen
 
 ## D. Technik
-15. [ ] Anflugplaner: Alpnach, Interlaken, Meiringen, Lugano, Samedan – Jets zu hoch (Ziel < 20/144, jetzt 42)
+15. [ ] (in 27 enthalten) Anflugplaner: Alpnach, Interlaken, Meiringen, Lugano, Samedan – Jets zu hoch (Ziel < 20/144, jetzt 42)
 16. [ ] Leistung: Zeichenaufrufe Zürich ~1400 → < 600
 17. [ ] Offline-Datei bei jeder Runde neu bauen (15.2.4 fehlt noch)
 
