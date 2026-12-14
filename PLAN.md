@@ -43,6 +43,8 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 22. [ ] Weisse und rote Punkte an den Hängen bei Tag (Lichter/Glitzern) entfernen
 23. [ ] Piste und Umgebung: Asphalt mit Struktur, scharfe Markierungen, Luftbild neben der Piste nicht verschmiert
 24. [ ] Himmel und Tiefe: Dunst nach Distanz, Wolken, weicheres Licht
+25b. [ ] Auto fährt über die Piste (Strassenverkehr über Pisten sperren) – Screenshot 2026-12-14
+25c. [ ] Piste liegt teils auf Gebäuden (Gebäude unter Pisten/Rollwegen aussortieren) – Screenshot 2026-12-14
 25. [ ] Flugzeug wirkt flach beleuchtet – Licht und Schatten wie beim L-350-Look
 
 ## Später / offen
