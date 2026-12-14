@@ -667,4 +667,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Gemessen auf Luis' Laptop (eingebauter Browser der Claude-App, Iris Xe, D3D11): Bild an sich ~12 ms, aber im Menü Long Tasks von 1,7–3 s je Bild. CPU-Profil (headless): thumbTick (menus.js) → getProgramInfoLog (Shader-Übersetzung synchron), texSubImage2D, drawImage.
 - renderer.debug.checkShaderErrors nur mit ?debug (sonst wartet three auf jede Übersetzung).
 - Flugzeugbilder: renderer.compileAsync (KHR_parallel_shader_compile) vor dem Rendern, nur ein Bild gleichzeitig, 250 ms Pause; Bilder in localStorage pro Version («swissSky-thumbs-<ver>», alte Versionen gelöscht).
+- Messung danach auf Luis' Laptop: weiterhin 1,5–3 s pro Flugzeugbild (auch mit compileAsync) während der ersten ~35 s, danach Bild ~60 ms (verdeckter Bereich, 1 Hz). Gespeichert wurde nie, weil das letzte Element der Warteschlange ein schon vorhandenes Bild war → TH.dirty.
+
+## Version 15.2.6 (14.12.2026)
+- js/thumbs.js: 15 Flugzeugbilder (Standard-Lackierung, Schlüssel «id|{}») vorgerendert mit tools/mkthumbs.mjs (Seite ?nothumbs). **Bei jeder Modelländerung neu erzeugen** (gehört in die Runden-Routine). Eigene Lackierungen weiter live.
+- Auf Luis' Laptop gesehen: localStorage «swissSky-lite»=1 (WebGL-Kontext ging einmal verloren → Sparmodus).
 

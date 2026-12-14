@@ -10,6 +10,7 @@ import {initOrtho,onOrthoReady,orthoPaved} from './ortho.js';
 import {LOWMEM,LOWMEM_WHY,setLite} from './device.js';
 import {standsFor} from './taxinet.js';
 import {loadP,LOADS} from './loadout.js';
+import {THUMBS} from './thumbs.js';
 import {createLogbook,SPECIAL_LIV,logGet} from './logbook.js';
 export function createMenus(ctx){const ZS=ctx.ZS;
 // ---------- Karriere-Menü ----------
@@ -79,11 +80,11 @@ function renderRecords(){const {$,MISSIONS,career,fmtT,persist,save,starsHtml,to
 const TH={sc:null,cam:null,q:[],busy:false,next:0};
 // Bilder pro Version im Browser speichern: beim nächsten Start sofort da, kein Rendern
 const THV='swissSky-thumbs-'+((document.querySelector('.ver')||{}).textContent||'').trim().slice(0,40);
-const THUMB=(()=>{try{return JSON.parse(localStorage.getItem(THV)||'{}');}catch(e){return {};}})();
+const THUMB=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(THV)||'{}');}catch(e){}if(!/[?&]nothumbs/.test(location.search))for(const k in THUMBS)if(!o[k])o[k]=THUMBS[k];return o;})();
 function thumbSave(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('swissSky-thumbs-')&&k!==THV)localStorage.removeItem(k);}localStorage.setItem(THV,JSON.stringify(THUMB));}catch(e){}}
 const thumbKey=id=>id+'|'+JSON.stringify(ctx.myLivery(id)||{});
 function thumbImg(id,cls){const {$}=ctx;const u=THUMB[thumbKey(id)];if(!u&&!TH.q.includes(id))TH.q.push(id);return`<div class="pimg ${cls||''}">${u?`<img src="${u}" alt="">`:'<i class="ld"></i>'}</div>`;}
-function thumbTick(){const {state}=ctx;if(TH.busy||!TH.q.length||state!=='menu'||performance.now()<TH.next)return;const id=TH.q.shift(),key=thumbKey(id);if(THUMB[key]){thumbFill(id);return;}TH.busy=true;thumbMake(id,key).finally(()=>{TH.busy=false;TH.next=performance.now()+250;});}
+function thumbTick(){const {state}=ctx;if(TH.busy||!TH.q.length||state!=='menu'||performance.now()<TH.next)return;const id=TH.q.shift(),key=thumbKey(id);if(THUMB[key]){thumbFill(id);if(!TH.q.length&&TH.dirty){TH.dirty=false;thumbSave();}return;}TH.busy=true;thumbMake(id,key).finally(()=>{TH.busy=false;TH.next=performance.now()+250;});}
 async function thumbMake(id,key){const {DEG,myLivery,renderer,scene}=ctx;
   try{if(!TH.sc){const sc=new THREE.Scene();const g=document.createElement('canvas');g.width=4;g.height=256;const x=g.getContext('2d'),gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#3a4a5e');gr.addColorStop(0.62,'#1d2735');gr.addColorStop(1,'#121821');x.fillStyle=gr;x.fillRect(0,0,4,256);
       const bt=new THREE.CanvasTexture(g);bt.colorSpace=THREE.SRGBColorSpace;sc.background=bt;
@@ -108,7 +109,7 @@ async function thumbMake(id,key){const {DEG,myLivery,renderer,scene}=ctx;
     renderer.render(TH.sc,TH.cam);const o=document.createElement('canvas');o.width=W;o.height=H;o.getContext('2d').drawImage(cvs,0,cvs.height-H,W,H,0,0,W,H);
     renderer.setScissorTest(false);const v=renderer.getSize(new THREE.Vector2());renderer.setViewport(0,0,v.x,v.y);renderer.toneMappingExposure=ex;
     TH.sc.remove(m);m.traverse(q=>{if(q.geometry)q.geometry.dispose();});
-    THUMB[key]=o.toDataURL('image/jpeg',0.86);thumbFill(id);if(!TH.q.length)thumbSave();}catch(e){console.warn('thumb',id,e);}}
+    THUMB[key]=o.toDataURL('image/jpeg',0.86);thumbFill(id);TH.dirty=true;if(!TH.q.length){TH.dirty=false;thumbSave();}}catch(e){console.warn('thumb',id,e);}}
 function thumbFill(id){const u=THUMB[thumbKey(id)];if(!u)return;document.querySelectorAll(`[data-id="${id}"] .pimg`).forEach(el=>{if(!el.querySelector('img'))el.innerHTML=`<img src="${u}" alt="">`;else el.querySelector('img').src=u;});}
 // ---------- Ausstellungsplatz vor dem Hangar ----------
 const SHOW={key:'',m:null,r:10,on:false};

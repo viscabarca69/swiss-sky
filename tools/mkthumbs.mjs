@@ -1,0 +1,16 @@
+import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {chromium} from 'playwright';
+const ROOT=path.resolve(process.argv[2]),PORT=8797;
+const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.bin':'application/octet-stream'};
+const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const f=path.join(ROOT,u==='/'?'index.html':u);
+  if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':TYPES[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);}).listen(PORT);
+const b=await chromium.launch({executablePath:process.env.CHROME,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const pg=await b.newPage({viewport:{width:1280,height:800}});pg.on('pageerror',e=>console.log('ERR',String(e).slice(0,300)));
+await pg.route(/^https?:\/\/(?!localhost)/,r=>{const u=r.request().url();
+  if(u.includes('cdn.jsdelivr.net/npm/three@')){const f=path.join(process.env.THREE_DIR,u.split(/three@[^/]+\//)[1].split('?')[0]);return fs.existsSync(f)?r.fulfill({path:f,contentType:'text/javascript'}):r.abort();}return r.abort();});
+await pg.goto(`http://localhost:${PORT}/index.html?nothumbs`,{timeout:180000});
+await pg.waitForFunction('window.__af&&window.__af.state&&window.__af.state!=="load"',null,{timeout:600000});
+await pg.evaluate(()=>{const d=document.getElementById('desk');if(d)d.style.display='none';window.__deskPlay&&window.__deskPlay();});
+await pg.waitForFunction(()=>{const im=document.querySelectorAll('#fPlanes .pc[data-id] .pimg img');return im.length>=15&&!document.querySelector('#fPlanes .pimg .ld');},null,{timeout:900000,polling:2000});
+const out=await pg.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#fPlanes .pc[data-id]')].map(e=>[e.dataset.id+'|{}',e.querySelector('.pimg img').src])));
+fs.writeFileSync(path.join(ROOT,'js/thumbs.js'),'// Vorgerenderte Flugzeugbilder (Standard-Lackierung), erzeugt mit tools/mkthumbs.mjs – spart beim Start das Rendern im Menü\nexport const THUMBS='+JSON.stringify(out)+';\n');
+console.log(Object.keys(out).length, Object.values(out).reduce((a,s)=>a+s.length,0));await b.close();srv.close();
