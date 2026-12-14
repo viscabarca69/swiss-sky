@@ -30,5 +30,15 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 16. [ ] Leistung: Zeichenaufrufe Zürich ~1400 → < 600
 17. [ ] Offline-Datei bei jeder Runde neu bauen (15.2.4 fehlt noch)
 
+## E. Gesamteindruck: sauberer und echter (Luis 14.12.: «sieht unclean und unecht aus», Screenshot ref/luis-bugs/2026-12-14-unecht-piste.png)
+18. [ ] Kanten und Flimmern: Treppenstufen an Pistenmarkierungen, Flügeln, Hausdächern (Kantenglättung / schärfere Texturen)
+19. [ ] Bäume: Kugelbäume wirken wie Spielzeug – echte Nadel-/Laubbaumformen, natürliche Grösse und Verteilung
+20. [ ] Gebäude: weisse Klötze – Dachfarben, Fassaden/Fenster, Schatten
+21. [ ] Berghänge: einförmig grün – Luftbild/Fels/Wald-Struktur auch an Hängen und in der Ferne
+22. [ ] Weisse und rote Punkte an den Hängen bei Tag (Lichter/Glitzern) entfernen
+23. [ ] Piste und Umgebung: Asphalt mit Struktur, scharfe Markierungen, Luftbild neben der Piste nicht verschmiert
+24. [ ] Himmel und Tiefe: Dunst nach Distanz, Wolken, weicheres Licht
+25. [ ] Flugzeug wirkt flach beleuchtet – Licht und Schatten wie beim L-350-Look
+
 ## Später / offen
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)
