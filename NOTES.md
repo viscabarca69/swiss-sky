@@ -662,3 +662,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Luis: Triebwerke wie echt (Fotos ref/l350, Masse aus dem Netz). Trent XWB: Fan 3,00 m / 22 Schaufeln, Länge 5,812 m (Wikipedia/TCDS); Airbus AC-Figur «Engine and Nacelle» nennt u. a. 6,40 m / 1,40 m (vermutlich Gondellänge / Einlauf). Frontfoto vorbild_vorn.png (36,9 px/m): Gondel 3,65 m Ø, Mitte 2,75 m unter Rumpfmitte, Bodenabstand ~1,06 m, Rumpfmitte 5,6 m über Boden.
 - l350 eng: r 1,48 → 1,75 (Fan-Spitze r·0,868 = 1,52 → 3,04 m), len 6,4, neues E.cy = −2,75 (Formel sonst aus Flügelhöhe), gearH 5,95 → 5,6, bellyH 2,6.
 - M.bladeRR 0x8a9098 (vorher fast schwarz), M.inlet 0x6c7178 metal 0,3 (alle Jets), FG-Glas 0x0b0d11 metal 0,6.
+
+## Version 15.2.5 (14.12.2026) – Menü 0–1 FPS (Luis, Windows/Iris Xe)
+- Gemessen auf Luis' Laptop (eingebauter Browser der Claude-App, Iris Xe, D3D11): Bild an sich ~12 ms, aber im Menü Long Tasks von 1,7–3 s je Bild. CPU-Profil (headless): thumbTick (menus.js) → getProgramInfoLog (Shader-Übersetzung synchron), texSubImage2D, drawImage.
+- renderer.debug.checkShaderErrors nur mit ?debug (sonst wartet three auf jede Übersetzung).
+- Flugzeugbilder: renderer.compileAsync (KHR_parallel_shader_compile) vor dem Rendern, nur ein Bild gleichzeitig, 250 ms Pause; Bilder in localStorage pro Version («swissSky-thumbs-<ver>», alte Versionen gelöscht).
+

@@ -84,6 +84,8 @@ if(!AP[save.free.ap]){save.free.ap=MAIN_AP.id;save.free.rev=false;}
 
 // ---------- Renderer ----------
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
+// Shader-Prüfung erzwingt auf Windows (D3D11) ein Warten auf jede Übersetzung – nur mit ?debug
+renderer.debug.checkShaderErrors=/[?&]debug/.test(location.search);
 // Grafikkarte verloren (meist Speicher voll): Hinweis statt eingefrorenem Bild, beim nächsten Start Sparmodus
 $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();try{localStorage.setItem('swissSky-lite','1');}catch(_){}
   if(document.getElementById('glLost'))return;const d=document.createElement('div');d.id='glLost';
