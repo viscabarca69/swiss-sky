@@ -8,6 +8,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 26. [ ] Autopilot überarbeiten
 27. [ ] Flugrouten und Landeplanung: kommt der Anflug zu hoch an, einen grösseren Bogen fliegen (Abstiegskreis/Warteschleife, längerer Gegenanflug) statt zu steil oder zu hoch anzukommen – ersetzt Punkt 15
 28b. [ ] Start aus dem Stand: Bremse halten + Schub erhöhen, dann lösen (prüfen, ob es im Spiel geht; sonst realistisch einbauen – bei zu viel Schub rutschen die Räder, Airliner ~40–70 % auf der Bremse, Kleinflugzeuge/Jet Vollgas)
+28c. [ ] Start und Landung überprüfen – fühlen sich künstlich/fake an (Luis 15.12.): Rotation und Abheben (Bodeneffekt, Nase heben, Steigrate), Aufsetzen (Federung, Reifenrauch, Bodeneffekt beim Abfangen, Bremsen/Umkehrschub, Ausrollen), Kamerawackeln und Geräusche, Vergleich mit echten Videos pro Typ
 28. [ ] Höchstgeschwindigkeit: die angegebene Höchstgeschwindigkeit muss auch erreichbar sein. Heute begrenzt der Autopilot auf 92 % der Grenze (apMaxSpd, main.js) und zusätzlich auf Zonen-Limits, die Grenze sinkt mit der Höhe (vmoAt) – einheitlich machen und im HUD anzeigen, warum gerade begrenzt wird (z. B. 250 kt unter 10 000 ft)
     Entscheid Luis: **Variante B (realistisch)** – Überschreiten möglich, Overspeed-Warnung wie echt, Luftwiderstand steigt kurz vor der Grenze stark an (Mach-/Widerstandsanstieg), bei grosser Überschreitung Folgen (Punktabzug in Missionen, Schaden). Autopilot fliegt bis knapp unter die Grenze.
 
