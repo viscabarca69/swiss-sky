@@ -85,5 +85,17 @@ Technik und Komfort
 46. [ ] Schnellerer Start (heute 1–2 min): Startansicht mit Ladebalken, Gebiete nachladen
 47. [ ] Grafik-Voreinstellungen «Laptop / Normal / Ultra»
 
+Aus Analysebericht 5 (Luis 15.12.: alle auf die Liste)
+48. [ ] Gletscherlandung auf Schnee im Hochgebirge (z. B. Petersgrat) + Pilatus PC-6 Porter als neues Flugzeug
+49. [ ] Ju 52 als Oldtimer für Alpen-Rundflüge
+50. [ ] Rundflug-Führer: Namen von Gipfeln, Seen, Dörfern beim Überfliegen, optional mit Infos
+51. [ ] Logbuch: Flugstunden, besuchte Flugplätze, Karte aller Strecken
+52. [ ] Passagier-Kamera (Blick aus dem Kabinenfenster)
+53. [ ] Kabinen-Ansagen (Begrüssung, Sinkflug, Landung), auf Wunsch Schweizerdeutsch
+54. [ ] Klang pro Flugzeug: Triebwerke/Propeller, Wind, Aufsetzen, Rollen
+55. [ ] Wochen-Challenge: jede Woche eine schwierige Landung (z. B. Lugano Seitenwind) mit Bestenliste auf dem Gerät
+56. [ ] Flugschule erweitern: Bergflug, Instrumentenflug, Kunstflug mit der F/L-18D
+57. [ ] KI-Verkehr nach Fahrplan in Zürich und Genf
+
 ## Später / offen
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)
