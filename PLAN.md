@@ -2,8 +2,9 @@
 
 Vorlagen: `ref/<typ>/` (Fotos, Quellen in `ref/QUELLEN.md`), Masse aus den Hersteller-PDFs (nicht im Repo, zu gross).
 Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
+**Reihenfolge (Luis 15.12.): zuerst A Flugzeuge (mit B Lackierungen) → 0 Dringend → E + D → C Welt → F Neue Ideen.** Start erst auf Luis' Signal.
 
-## 0. DRINGEND (Luis 14.12.) – vor allem anderen
+## 0. DRINGEND (Luis 14.12.) – direkt nach den Flugzeugen
 26. [ ] Autopilot überarbeiten
 27. [ ] Flugrouten und Landeplanung: kommt der Anflug zu hoch an, einen grösseren Bogen fliegen (Abstiegskreis/Warteschleife, längerer Gegenanflug) statt zu steil oder zu hoch anzukommen – ersetzt Punkt 15
 28. [ ] Höchstgeschwindigkeit: die angegebene Höchstgeschwindigkeit muss auch erreichbar sein. Heute begrenzt der Autopilot auf 92 % der Grenze (apMaxSpd, main.js) und zusätzlich auf Zonen-Limits, die Grenze sinkt mit der Höhe (vmoAt) – einheitlich machen und im HUD anzeigen, warum gerade begrenzt wird (z. B. 250 kt unter 10 000 ft)
