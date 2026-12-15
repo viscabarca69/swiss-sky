@@ -37,6 +37,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 12. [ ] Seen «spinnen» manchmal (Wasserfläche flackert/springt) – Ursache suchen
 13. [ ] Häuser stehen teils im Wasser – Gebäude an Seeufern/Flüssen aussortieren
 14. [ ] Fotografierte Flugzeuge im Luftbild ausserhalb Zürich entfernen
+14b. [ ] Karte/Minikarte (Luis 15.12., Screenshot ref/luis-bugs/2026-12-15-karte.png): Flüsse viel zu dick, weisse Linien (Strassen) ergeben keinen Sinn. Lösung schon ausprobiert (world3d.js Kartenbild): Breiten in Metern statt pauschal 1,8·ls px (~650 m) – Flüsse R.w·1,6, Hauptstrassen 90 m dezent, Autobahnen 120 m orange mit dunklem Saum wie Landeskarte, Grenze 300/150 m
 
 ## D. Technik
 15. [ ] (in 27 enthalten) Anflugplaner: Alpnach, Interlaken, Meiringen, Lugano, Samedan – Jets zu hoch (Ziel < 20/144, jetzt 42)
