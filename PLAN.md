@@ -54,5 +54,30 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 25c. [ ] Piste liegt teils auf Gebäuden (Gebäude unter Pisten/Rollwegen aussortieren) – Screenshot 2026-12-14
 25. [ ] Flugzeug wirkt flach beleuchtet – Licht und Schatten wie beim L-350-Look
 
+## F. Neue Ideen (Luis 15.12.: alle auf die Liste)
+Fliegen
+29. [ ] Echtes Wetter: Wind, Böen, Föhn-Turbulenzen, Gewitter, Hochnebel im Mittelland – optional aktuelles Schweizer Wetter
+30. [ ] ILS-Anflug mit Gleitpfad, Landung bei Nebel (CAT III)
+31. [ ] Landebewertung mit Wiederholung (Sinkrate, Mittellinie, Punkte, Replay mit Filmkameras)
+32. [ ] Bodenbetrieb: Pushback, «Follow me»-Linien zum Gate, Andocken
+33. [ ] Gamepad/Joystick (Xbox-Controller), Tasten frei belegbar
+Welt
+34. [ ] Winter: Schnee auf Bergen/Dächern/Feldern je Jahreszeit, geräumte Pisten
+35. [ ] Seen: Wellen, Spiegelung, Kursschiffe (Vierwaldstättersee, Genfersee)
+36. [ ] Bahnen: SBB-Züge, Seilbahnen/Gondeln (Titlis, Jungfrau) mit Kabeln als Hindernis
+37. [ ] Wahrzeichen 3D: Jet d'eau, Kapellbrücke, Sphinx Jungfraujoch, Grande Dixence
+38. [ ] Städte bei Nacht: echte Lichtteppiche
+Missionen und Karriere
+39. [ ] Rega-Rettungen im Gebirge
+40. [ ] Löscheinsätze FV-515: Wasser aus dem See, Waldbrände
+41. [ ] Eigene Airline aufbauen (LUIS Airlines: Flotte, Routen, Gewinn)
+42. [ ] Rennen durch Tore in Alpentälern (Bestzeiten)
+43. [ ] Fotomodus
+Technik und Komfort
+44. [ ] Als App installierbar über den GitHub-Link (Desktop-Symbol, offline) – ersetzt die Offline-Datei
+45. [ ] Speicherstand Export/Import zwischen Offline-Datei und GitHub
+46. [ ] Schnellerer Start (heute 1–2 min): Startansicht mit Ladebalken, Gebiete nachladen
+47. [ ] Grafik-Voreinstellungen «Laptop / Normal / Ultra»
+
 ## Später / offen
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)
