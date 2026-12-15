@@ -97,5 +97,9 @@ Aus Analysebericht 5 (Luis 15.12.: alle auf die Liste)
 56. [ ] Flugschule erweitern: Bergflug, Instrumentenflug, Kunstflug mit der F/L-18D
 57. [ ] KI-Verkehr nach Fahrplan in Zürich und Genf
 
+Stimmen (Luis 15.12.)
+58. [ ] Funk-Stimmen als vorgefertigte Sprachaufnahmen mit Funkeffekt (rauschig, gefiltert, Klick am Anfang/Ende): feste Sätze im Voraus erzeugt, variable Teile (Pisten, Höhen, Rufzeichen) aus einzelnen Wörtern zusammengesetzt; offline, in jedem Browser gleich, Tower und Pilot verschiedene Stimmen
+59. [ ] Funk auf Englisch wie in echt (Einstellung, Standard Englisch; Deutsch weiter wählbar)
+
 ## Später / offen
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)
