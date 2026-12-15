@@ -64,6 +64,7 @@ Fliegen
 29. [ ] Echtes Wetter: Wind, Böen, Föhn-Turbulenzen, Gewitter, Hochnebel im Mittelland – optional aktuelles Schweizer Wetter
 30. [ ] ILS-Anflug mit Gleitpfad, Landung bei Nebel (CAT III)
 31. [ ] Landebewertung mit Wiederholung (Sinkrate, Mittellinie, Punkte, Replay mit Filmkameras)
+31b. [ ] Wiederholungsmenü überarbeiten (Luis 15.12.) – zusammen mit 31 (Replay)
 32. [ ] Bodenbetrieb: Pushback, «Follow me»-Linien zum Gate, Andocken
 33. [ ] Gamepad/Joystick (Xbox-Controller), Tasten frei belegbar
 Welt
