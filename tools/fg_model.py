@@ -69,7 +69,7 @@ CFG={
          'spoil':['speedbrake_%d_%s'%(i,s) for s in 'RL' for i in range(1,7)],'ndoor':['NLG_L_sm','NLG_R_sm']}},
  # A340-300 aus FGMEMBERS/A340-313X (GPL v2, Autoren «Liam Gathercole, Andino»); x längs (Nase -32,42), +z = links
  'a343':{'var':'A343FG','file':'a343fg.js','src':'FlightGear A340-313X (FGMEMBERS, Liam Gathercole, Andino), GPL v2',
-  'XOFF':0.12,'ZOFF':-0.535,'YC':0.0,'L':63.77,
+  'XOFF':0.12,'ZOFF':-0.535,'YC':0.0,'L':63.77,'skinCrease':75,
   'YCP':[(0,-0.36),(1,-0.3),(1.6,-0.12),(2.6,0),(44,0),(46,0.08),(48,0.26),(50,0.44),(52,0.68),(54,0.89),(56,1.17),(58,1.47),(60,1.75),(62,1.96),(63.8,2.1)],
   'K':{'skin':['Fuselage.001','Belly','Cargo1','Cargo2','Cargo3']+['Door%s%d'%(s,i) for s in 'LR' for i in range(1,5)]+
            ['GearCAftDoorL','GearCAftDoorR','GearCDoorC','GearCFwdDoorL','GearCFwdDoorR','GearLDoor','GearRDoor','GearMainWellFrame',

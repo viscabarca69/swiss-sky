@@ -372,7 +372,7 @@ export const LIV_BASE=[['#f8f8f7','Weiss'],['#dfe3e8','Perlgrau'],['#efe6d2','Cr
 export let FINFLOW=true;export function setFinFlow(v){FINFLOW=!!v;}
 const LUISL={tpl:'band',c1:'#0b2545',c2:'#d7263d',base:'#f3f5f8',name:'LUIS AIRLINES'};
 export const LIV_DEF={alpina:{tpl:'klassisch',c1:'#1d3a7a',c2:'#c8202f',base:'#f8f8f7',name:''},saentis:{...LUISL,name:''},titlis:{...LUISL},foehn:{...LUISL},
-  feuer:{tpl:'bauch',c1:'#e8b330',c2:'#d7263d',base:'#f8f8f7',name:'LUIS FEUERWEHR'},segler:{tpl:'klassisch',c1:'#d7263d',c2:'#0b2545',base:'#f8f8f7',name:''},
+  feuer:{tpl:'bauch',c1:'#2b2c30',c2:'#ffa21f',base:'#d8401c',name:'LUIS FEUERWEHR'}/* 15.12 Luis: lavarot – Rumpf lavarot, Bootsrumpf dunkel wie erkaltete Lava, Zierlinie glühend orange */,segler:{tpl:'klassisch',c1:'#d7263d',c2:'#0b2545',base:'#f8f8f7',name:''},
   rega:{tpl:'bauch',c1:'#e30613',c2:'#e30613',base:'#f8f8f7',name:'REGA'},
   l320:{...LUISL},l32n:{...LUISL},l330:{...LUISL},l340:{...LUISL},l346:{...LUISL},l350:{...LUISL},l747:{...LUISL},l380:{...LUISL}};
 export const livSpec=(id,c)=>({...(LIV_DEF[id]||LUISL),...(c||{})});
@@ -842,7 +842,7 @@ function fgGeo(r,D,X){const key=(D?D.id:'')+'|'+r.n;if(FGG[key])return FGG[key];
   else if(r.tu){const uq=fgB64(r.tu);for(let v=0;v<n;v++){uv[2*v]=uq[2*src(v)]/65535;uv[2*v+1]=uq[2*src(v)+1]/65535;}}
   g.setAttribute('uv',new THREE.BufferAttribute(uv,2));/* immer gleiche Attribute für das Zusammenfassen (optimizeModel/bakeModel) */
   {const c=new Float32Array(n*3);if(r.ao){const b=atob(r.ao);for(let v=0;v<n;v++){const a=b.charCodeAt(src(v))/255;c[v*3]=c[v*3+1]=c[v*3+2]=a;}}else c.fill(1);g.setAttribute('color',new THREE.BufferAttribute(c,3));}/* vorberechnete Verdeckung (tools/fg_ao.mjs) */
-  g.setIndex(new THREE.BufferAttribute(idx,1));g=toCreasedNormals(g,Math.min(60,r.cr)*Math.PI/180);g.computeBoundingSphere();return FGG[key]=g;}
+  g.setIndex(new THREE.BufferAttribute(idx,1));g=toCreasedNormals(g,Math.min(80,r.cr)*Math.PI/180);g.computeBoundingSphere();return FGG[key]=g;}
 // L-340 Stretch = A340-600 aus dem A340-300-Modell: Rumpfeinsätze vor (12 Fensterteilungen) und hinter dem Flügel (10) – Flügel und Hauptfahrwerk wie beim Vorbild 32,9 m hinter dem Bugrad, Flügelwurzel-Einsatz (+1,575 m je Seite),
 // grösseres Leitwerk; Schnitte zwischen zwei Fenstern, Fenster im Einsatz aus dem Nachbarstück kopiert
 const S6={z1:-16.9,d1:6.36,z2:9.107,d2:5.3,wx:[3.2,4.8],wdx:1.575,wdy:0.15,wdz:1.0,fin:{y0:2.8,z0:17.7,sy:1.096,sz:1.06},stab:{z0:23.4,sx:1.093,sz:1.086}};
@@ -882,7 +882,7 @@ function fgData(id){if(!FGD){FGD={a350:{...A350FG,id:'a350',rig:A350RIG},a343:{.
     for(const [id,pf,tdz] of [['a20n','f0:',0],['a21n','f1:',2.67]]){const V=A32NFG.variants[id],z0=V.nose+V.L/2,TAIL=new Set(['stab','fin','rud','elev']);
       FGD[id]={...A32NFG,id,L:V.L,yc:V.yc,parts:A32NFG.parts.filter(r=>!/^f\d:/.test(r.n)||r.n.startsWith(pf)),rig:{...A32NFG.rig,ndoor:[pf+'GearNAftDoorL',pf+'GearNAftDoorR']},
         X:{part:(r,pos,idx)=>{const dz=-z0+(TAIL.has(r.k)?tdz:0);for(let i=2;i<pos.length;i+=3)pos[i]+=dz;return [pos,idx,null];}}};}
-    FGD.a339={...A343FG,id:'a339',X:N9,rig:{...A343FG.rig,ndoor:['GearNAftDoorL','GearNAftDoorR']},mask:[[1.22,0.64],[1.42,1.17],[2.15,1.43],[3.35,1.42],[3.6,1.22],[3.98,0.86],[3.5,0.74],[2.9,0.6],[1.8,0.57]]};
+    FGD.a339={...A343FG,id:'a339',X:N9,rig:{...A343FG.rig,ndoor:['GearNAftDoorL','GearNAftDoorR']},mask:[[1.525,0.715],[1.695,0.705],[1.857,0.692],[2.011,0.676],[2.156,0.656],[2.294,0.634],[2.442,0.617],[2.601,0.606],[2.770,0.600],[2.950,0.600],[3.098,0.604],[3.213,0.611],[3.295,0.623],[3.345,0.637],[3.386,0.660],[3.419,0.690],[3.442,0.727],[3.458,0.773],[3.466,0.821],[3.467,0.874],[3.461,0.930],[3.449,0.990],[3.429,1.049],[3.401,1.108],[3.366,1.166],[3.324,1.224],[3.269,1.269],[3.203,1.303],[3.125,1.325],[3.035,1.335],[2.936,1.342],[2.829,1.347],[2.712,1.348],[2.587,1.347],[2.475,1.343],[2.375,1.337],[2.288,1.328],[2.212,1.317],[2.133,1.308],[2.048,1.301],[1.958,1.296],[1.863,1.294],[1.763,1.264],[1.659,1.206],[1.551,1.121],[1.439,1.009],[1.354,0.917],[1.298,0.848],[1.270,0.799],[1.270,0.771],[1.312,0.748],[1.397,0.729]]};
     FGD.a346={...A343FG,id:'a346',L:L6,X:S6,yc:Array.from({length:Math.floor(L6)+6},(_,i)=>+yc3(inv(i-L6/2)).toFixed(3))};}
   return FGD[id];}
 // Scharnier aus der Geometrie: Vorderkante an beiden Enden (Flügelteile: innen/aussen, Seitenruder: unten/oben); Achse x = Scharnier, z = Sehne
@@ -903,7 +903,7 @@ function fgFinUV(g,bb){const key=g.uuid+'|fin';if(FGG[key])return FGG[key];const
 function fgMaskGLSL(P){let c='float mIn=0.0;vec2 mq=vec2(zz,vFgP.y);float md=1e3;';
   for(let i=0,j=P.length-1;i<P.length;j=i++){const [ax,ay]=P[i],[bx,by]=P[j];
     c+=`{vec2 a=vec2(${ax.toFixed(3)},${ay.toFixed(3)}),b=vec2(${bx.toFixed(3)},${by.toFixed(3)}),e=b-a,w=mq-a;float t=clamp(dot(w,e)/dot(e,e),0.0,1.0);md=min(md,length(w-e*t));if(((a.y>mq.y)!=(b.y>mq.y))&&(mq.x<(b.x-a.x)*(mq.y-a.y)/(b.y-a.y)+a.x))mIn=1.0-mIn;}`;}
-  return c+'float mk=mIn>0.5?smoothstep(0.0,0.04,md):0.0;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.085,0.09,0.1),mk);/* 15.11: Anthrazit statt Schwarz, damit die Scheiben darin sichtbar bleiben */';}
+  return c+'float mk=mIn>0.5?smoothstep(0.0,0.04,md):0.0;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.018,0.02,0.024),mk);/* 15.12: schwarz wie beim Vorbild, Umriss eng um die Scheiben */';}
 const FGSK=new Map();
 function fgSkinMat(base,D){const ck=D.id;if(!FGSK.has(ck))FGSK.set(ck,new Map());const SK=FGSK.get(ck);if(SK.has(base))return SK.get(base);const m=base.clone(),YC=new Float32Array(D.yc),L=D.L.toFixed(3),NY=D.yc.length;
   m.onBeforeCompile=sh=>{sh.uniforms.uYc={value:YC};
@@ -949,7 +949,7 @@ function fgSmall(did,body,parts,PT){const keep=new Set([...(parts.props||[]).map
 let FGM=null;
 function fgModel(D,body,parts,skinMat,FS,base){const P={};for(const r of D.parts)P[r.n]=r;const G=n=>fgGeo(P[n],D,D.X),RG=D.rig,ndRe=RG.ndoorRe?new RegExp(RG.ndoorRe):null;
   if(!FGM){FGM={grey:new THREE.MeshStandardMaterial({color:0xb7bcc2,roughness:0.5,metalness:0.3,vertexColors:true}),
-    mask:new THREE.MeshStandardMaterial({color:0x0d0f12,roughness:0.3,metalness:0.2,vertexColors:true}),glass:new THREE.MeshStandardMaterial({color:0x0b0d11,roughness:0.06,metalness:0.6,envMapIntensity:1.3,vertexColors:true})};}
+    mask:new THREE.MeshStandardMaterial({color:0x0d0f12,roughness:0.3,metalness:0.2,vertexColors:true}),glass:new THREE.MeshStandardMaterial({color:0x1f2a36,roughness:0.06,metalness:0.5,envMapIntensity:1.5,vertexColors:true})/* 15.12: Scheiben heller als die schwarze Maske */};}
   // Flügel: L-350 mit Blechfeld-Textur aus dem Modell, sonst glatt (FG-A340 hat nur Materialfarben)
   const wk=D.wingTex?'wingT':'wingP';if(!FGM[wk]){let t=null;if(D.wingTex){t=new THREE.TextureLoader().load(D.wingTex);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;}
     FGM[wk]=new THREE.MeshStandardMaterial({map:t,color:t?0xf2f4f6:0xd7dbe0,roughness:t?0.4:0.42,metalness:0.22,vertexColors:true});}

@@ -758,3 +758,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - fgProject(): beliebige Meshes radial auf die FG-Haut legen (fgWindows nutzt es). T-12: Kabinenfenster auf die FG-Öffnungen gesetzt (sonst sieht man durch die Löcher), 0,34 × 0,40 m, pw 4,5 wie PC-12 PRO; Cockpitscheiben aus dem Bausatz (nach Fotos) projiziert, FG-Scheiben weg.
 - l346: Triebwerke zi 30,2 / 35,8, Flügel z0 −9,77 (vorher vor dem Flügel). FG-Fenster 0x2a3a50, rau 0,14, metal 0,55. a339-Maske enger, Farbe anthrazit (0,085/0,09/0,1). cabinGlass: 220 px/m für kleine Flugzeuge.
 - Offen: 7c «vercrackt» (Screenshot von Luis nötig), Hauptfahrwerk T-12 (Schwinge unter dem Flügel), Basislackierung (9d).
+
+## Version 15.12 (16.12.2026) – L-330neo-Nase, FV-515 lavarot
+- Luis zum Nasen-Screenshot der L-330neo: «immernoch kacke». Maske war ein eckiges Polygon mit dickem Band über den Scheiben. Neu: Umriss aus den Scheiben-Eckpunkten (CockpitWindows, d 1,38–3,32 m, y 0,68–1,27) mit ~8 cm Rand, Chaikin-geglättet (52 Punkte), schwarz 0,018/0,02/0,024 – wie Foto ref/l330/5_nase.jpg.
+- a343: skinCrease 75 (vorher FG-Wert), Laufzeit-Obergrenze 60 → 80 Grad: keine harten Facettenkanten mehr auf Nase/Radom. AO neu gebacken.
+- FG-Cockpitglas 0x1f2a36 (vorher 0x0b0d11), damit Scheiben in schwarzer Maske erkennbar.
+- Luis: «mache das feuerwehrflugzeug so ein lavarot» → Grundlackierung feuer: base #d8401c, Bauch #2b2c30, Zierlinie #ffa21f.

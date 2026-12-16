@@ -25,7 +25,8 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 7c. [ ] Nacharbeit FG-Jets (Luis 16.12., zu den Clean-Fotos): wirken zum Teil immer noch leicht «vercrackt» – Schattierung/Facetten und Kanten der Lackierung auf der FG-Haut prüfen
 7f. [x] FV-515 und T-12 aus FlightGear-Modellen (CL-415, PC-12, GPL) – Silhouette wie echt; T-12 nach PC-12-PRO-Broschüre (15.11)
 7g. [ ] T-12: Hauptfahrwerk mit Schwinge unter dem Flügel wie beim Vorbild
-7d. [x] L-330neo sieht vorne komisch aus – Maske anthrazit und enger, Scheiben sichtbar (15.11)
+7d. [x] L-330neo sieht vorne komisch aus – 15.11 Maske enger; 15.12 Maske rund aus den Scheiben, Haut glatt
+7h. [x] FV-515 lavarot (Luis 16.12., 15.12)
 7e. [x] (15.11: L-340 Stretch korrigiert, übrige geprüft) Triebwerke «fliegen» zum Teil – Spalt zwischen eigenen Pylonen/Gondeln und FG-Flügel (v.a. von oben/hinten sichtbar), Pylone an den FG-Flügel anpassen
 7b. [ ] **F/L-18D** (neu, Luis 14.12.; Name genau so): Kampfjet nach F/A-18D Hornet (Doppelsitzer, Schweizer Luftwaffe)
     - Modell: FlightGear F/A-18 (Lizenz prüfen), Masse öffentlich; Fotos sucht Claude selbst (Wikimedia, Schweizer Maschinen J-52xx)
