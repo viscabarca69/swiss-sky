@@ -22,6 +22,9 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 6. [x] Föhn RJ-100 – 15.8 (eigenes Modell verbessert: Triebwerke; FG-Jumbolino nicht frei lizenziert)
 7. [x] Kleinflugzeuge: T-12 NGX, S-22, S-72, FV-515, Segler LS-18, Rega H145 – 15.9/15.10 (Vergleich mit Fotos: Modelle stimmten; T-12-Fenster angepasst)
    - [x] Segler: Schleppstart (15.9) · [ ] Windenstart (offen)
+7c. [ ] Nacharbeit FG-Jets (Luis 16.12., zu den Clean-Fotos): wirken zum Teil immer noch leicht «vercrackt» – Schattierung/Facetten und Kanten der Lackierung auf der FG-Haut prüfen
+7d. [ ] L-330neo sieht vorne komisch aus (Nase, Cockpitmaske prüfen)
+7e. [ ] Triebwerke «fliegen» zum Teil – Spalt zwischen eigenen Pylonen/Gondeln und FG-Flügel (v.a. von oben/hinten sichtbar), Pylone an den FG-Flügel anpassen
 7b. [ ] **F/L-18D** (neu, Luis 14.12.; Name genau so): Kampfjet nach F/A-18D Hornet (Doppelsitzer, Schweizer Luftwaffe)
     - Modell: FlightGear F/A-18 (Lizenz prüfen), Masse öffentlich; Fotos sucht Claude selbst (Wikimedia, Schweizer Maschinen J-52xx)
     - Lackierungen: Luftwaffengrau + im Stil der Patrouille Suisse (rot/weiss mit Schweizer Kreuz)
