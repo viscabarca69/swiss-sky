@@ -35,12 +35,12 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
     - Extras: Überschallknall, Tiefflugstrecken durch Alpentäler, Kunstflug-Mission (Solo Display); Basen Meiringen, Emmen, Payerne
     - keine Waffen
 
-## B. Lackierungen (in die Flugzeug-Runden einbauen)
-8. [ ] «Facetten»-Lackierung (freigegeben)
-9. [ ] Ausführung aller Lackierungen verbessern – nicht die Entwürfe, sondern die Umsetzung auf dem Rumpf (Kanten, Übergänge, Proportionen, Schärfe)
-9b. [ ] Nachtschwarz-Lackierung: Triebwerksverkleidungen ebenfalls schwarz (jetzt weiss)
-9c. [ ] L-350 von unten (Luis-Screenshot, Nachtschwarz): Fahrwerksklappen weiss statt Lackierfarbe, Bugfahrwerk/-klappen wirken kaputt, ausgefranste Kanten an Rumpf und Flügel – sieht «cracked» aus
-9d. [ ] Basislackierung je Flugzeug (Luis 16.12.): wenn 8–9c fertig sind, für jedes Flugzeug einzeln die Lackierung, die darauf am besten und saubersten aussieht, als Standard-Lackierung (Basislackierung) setzen
+## B. Lackierungen – fertig (15.16)
+8. [x] «Facetten»-Lackierung (15.16)
+9. [x] (15.16: Klappen/Gondeln, Vergleich aller Vorlagen) Ausführung aller Lackierungen verbessern – nicht die Entwürfe, sondern die Umsetzung auf dem Rumpf (Kanten, Übergänge, Proportionen, Schärfe)
+9b. [x] (15.16) Nachtschwarz-Lackierung: Triebwerksverkleidungen ebenfalls schwarz (jetzt weiss)
+9c. [x] (15.16: Klappen in Bauchfarbe) L-350 von unten (Luis-Screenshot, Nachtschwarz): Fahrwerksklappen weiss statt Lackierfarbe, Bugfahrwerk/-klappen wirken kaputt, ausgefranste Kanten an Rumpf und Flügel – sieht «cracked» aus
+9d. [x] (15.16) Basislackierung je Flugzeug (Luis 16.12.): wenn 8–9c fertig sind, für jedes Flugzeug einzeln die Lackierung, die darauf am besten und saubersten aussieht, als Standard-Lackierung (Basislackierung) setzen
 
 ## C. Welt
 10. [ ] Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
