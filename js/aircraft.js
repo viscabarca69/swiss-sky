@@ -1515,20 +1515,22 @@ export function buildModel(id,opts={}){
     {const nac=(xl,X0n,Yc)=>{const g=new THREE.Group();g.position.copy(F(xl,X0n,Yc));body.add(g);
         const prof=[[0,0.53],[0.05,0.585],[0.28,0.65],[0.57,0.679],[1.41,0.679],[1.62,0.64],[1.64,0.6]].map(([d,r])=>new THREE.Vector2(r*S,d*S));
         const cw=new THREE.Mesh(new THREE.LatheGeometry(prof,32).rotateX(Math.PI/2),M.white);cw.castShadow=true;g.add(cw);
-        const lip=new THREE.Mesh(new THREE.TorusGeometry(0.5*S,0.035*S,8,32),M.metal);lip.position.z=0.01*S;g.add(lip);
-        const du=new THREE.Mesh(new THREE.CylinderGeometry(0.505*S,0.505*S,0.45*S,32,1,true).rotateX(Math.PI/2),M.duct);du.position.z=0.22*S;g.add(du);
-        const fan=new THREE.Mesh(new THREE.CircleGeometry(0.5*S,32).rotateY(Math.PI),M.fanBack);fan.position.z=0.4*S;g.add(fan);
-        for(let i=0;i<22;i++){const bl=new THREE.Mesh(new THREE.BoxGeometry(0.06*S,0.42*S,0.015*S),M.blade);bl.position.set(Math.sin(i/22*Math.PI*2)*0.27*S,Math.cos(i/22*Math.PI*2)*0.27*S,0.39*S);bl.rotation.z=-i/22*Math.PI*2;bl.rotation.y=0.5;g.add(bl);}
-        const sp=new THREE.Mesh(new THREE.ConeGeometry(0.15*S,0.3*S,20).rotateX(-Math.PI/2),M.spin);sp.position.z=0.28*S;g.add(sp);
+        // 15.8 nach Fotos (LF507): dicke blanke Einlauflippe, tiefer dunkler Einlauf, Fan weit hinten, kleiner grauer Spinner
+        const lip=new THREE.Mesh(new THREE.TorusGeometry(0.505*S,0.06*S,10,40),M.metal);lip.position.z=0.03*S;g.add(lip);
+        const du=new THREE.Mesh(new THREE.CylinderGeometry(0.5*S,0.47*S,0.85*S,32,1,true).rotateX(Math.PI/2),M.duct);du.position.z=0.45*S;g.add(du);
+        const fan=new THREE.Mesh(new THREE.CircleGeometry(0.48*S,32).rotateY(Math.PI),M.fanBack);fan.position.z=0.86*S;g.add(fan);
+        for(let i=0;i<22;i++){const bl=new THREE.Mesh(new THREE.BoxGeometry(0.06*S,0.38*S,0.015*S),M.bladeDk);bl.position.set(Math.sin(i/22*Math.PI*2)*0.27*S,Math.cos(i/22*Math.PI*2)*0.27*S,0.84*S);bl.rotation.z=-i/22*Math.PI*2;bl.rotation.y=0.5;g.add(bl);}
+        const sp=new THREE.Mesh(new THREE.SphereGeometry(0.13*S,20,12,0,Math.PI*2,0,Math.PI/2).rotateX(-Math.PI/2).scale(1,1,1.2),M.grey);sp.position.z=0.8*S;g.add(sp);
         const core=new THREE.Mesh(new THREE.LatheGeometry([[1.55,0.52],[1.75,0.47],[2.05,0.42],[2.3,0.36]].map(([d,r])=>new THREE.Vector2(r*S,d*S)),24).rotateX(Math.PI/2),M.grey);g.add(core);
         const ex=new THREE.Mesh(new THREE.CircleGeometry(0.36*S,24),M.dark);ex.position.z=2.3*S;g.add(ex);
         const pl=new THREE.Mesh(new THREE.LatheGeometry([[2.2,0.25],[2.6,0.2],[2.9,0.1],[3.05,0.01]].map(([d,r])=>new THREE.Vector2(r*S,d*S)),16).rotateX(Math.PI/2),M.hot);g.add(pl);
         return g;};
       const pyl=(P,xl)=>{const sh=new THREE.Shape(P.map(([X,Y])=>new THREE.Vector2(X*S,Y*S)));const g=new THREE.ExtrudeGeometry(sh,{depth:0.2*S,bevelEnabled:true,bevelThickness:0.04,bevelSize:0.04,bevelSegments:2,curveSegments:4});
         g.translate(0,0,-0.1*S);g.rotateY(-Math.PI/2);const m=new THREE.Mesh(g,wm);m.position.set(xl*S,YY(0),-K.ZX(0));m.position.z=ZX(0);m.castShadow=true;body.add(m);};
-      for(const sd of [1,-1]){nac(sd*3.761,8.49,-1.863);nac(sd*6.095,9.22,-1.971);
-        pyl([[8.9,-1.25],[9.6,-0.95],[10.6,-0.62],[13.6,-0.62],[14.4,-0.78],[12.6,-1.0],[11.0,-1.25]],sd*3.761);
-        pyl([[9.63,-1.36],[10.3,-1.07],[11.3,-0.78],[14.0,-0.78],[14.8,-0.93],[13.3,-1.12],[11.7,-1.36]],sd*6.095);}}
+      // 15.8: Triebwerke 0,3 tiefer an längeren Pylonen (Frontfotos: deutlicher Spalt zwischen Flügel und Gondel)
+      for(const sd of [1,-1]){nac(sd*3.761,8.49,-2.163);nac(sd*6.095,9.22,-2.271);
+        pyl([[8.9,-1.55],[9.6,-1.15],[10.6,-0.62],[13.6,-0.62],[14.4,-0.78],[12.6,-1.2],[11.0,-1.55]],sd*3.761);
+        pyl([[9.63,-1.66],[10.3,-1.27],[11.3,-0.78],[14.0,-0.78],[14.8,-0.93],[13.3,-1.32],[11.7,-1.66]],sd*6.095);}}
     // T-Leitwerk: Höhenleitwerk 11 m oben auf der Flosse, lange flache Rückenflosse ab dem Flügel
     {const sp=5.06*S,P=[[0,24.0,27.18],[4.8,26.33,27.59],[5.0,26.43,27.61],[5.06,26.62,27.6]].map(([z,le,te])=>[z*S/sp,(le-24.0)*S,(te-le)*S]);
       wing({x0:0,span:sp,root:1,tip:1,plan:P,sweep:0,dih:0,y0:YY(3.27*S),z0:ZX(24.0*S),tr:0.095,tt:0.09,split:0.68,surfaces:[[0.06,1,'elev']]},wm,wm,body,parts);

@@ -19,7 +19,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 3. [x] L-380 – 15.5
 4. [x] L-330neo – 15.6
 5. [x] L-320neo + L-321neo – 15.7
-6. [ ] Föhn RJ-100
+6. [x] Föhn RJ-100 – 15.8 (eigenes Modell verbessert: Triebwerke; FG-Jumbolino nicht frei lizenziert)
 7. [ ] Kleinflugzeuge: T-12 NGX, S-22, S-72, FV-515, Segler LS-18, Rega H145
    - Segler kann nicht selbst starten → Schleppflug (Schleppflugzeug zieht hoch, Seil ausklinken) oder Windenstart
 7b. [ ] **F/L-18D** (neu, Luis 14.12.; Name genau so): Kampfjet nach F/A-18D Hornet (Doppelsitzer, Schweizer Luftwaffe)

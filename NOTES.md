@@ -726,3 +726,10 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Sharklets: eigene wingletGeo (2,43 m, 11°) an der FG-Flügelspitze (C.fgWl), Farbe wie bisher.
 - Türen im FG-Modell weichen vom Airbus-Plan ab (A321: 13,9/25,1/36,5 statt 17,35/27,35/38,4), sind aber Löcher mit Fensterlücken
   → LAYOUT.l32n/l320 auf die Modell-Lage gesetzt, damit Lackierungs-Türumrisse und Fensterlücken zusammenpassen.
+
+## Version 15.8 (16.12.2026) – RJ-100 (foehn) nach Fotos (Arbeitsliste A6)
+- FG-Jumbolino (JWocky/Jumbolino) verworfen: CadNav-Freeware (keine offene Lizenz, Weitergabe des Modells allein verboten) und nur BAe 146-200 (28,3 m).
+  Luis wählte «eigenes Modell verbessern».
+- Vergleich mit ref/rj100 (2_front*, 3_oben_unten, 4_triebwerk): Gondeln hingen zu nah am Flügel, Einlauf sah aus wie ein moderner Fan.
+  → Gondeln 0,3 Modell-Einheiten (×1,1224) tiefer, Pylone verlängert; Lippe Torus 0,06, Einlaufkanal 0,85 tief, Fan bei 0,86 (dunkle Schaufeln), kleiner grauer Halbkugel-Spinner.
+- Fahrwerk, Flügel, Leitwerk passten im Vergleich bereits gut (Spur ~4,6 m, Anhedral 3,9°).
