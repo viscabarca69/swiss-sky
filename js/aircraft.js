@@ -1631,8 +1631,9 @@ export function buildModel(id,opts={}){
       {side:-1,p:[[3.88,0.375],[3.79,0.435],[3.645,0.435],[3.56,0.4],[3.33,0.225],[3.33,0.195],[3.38,0.02],[3.415,0.0],[3.805,0.0],[3.86,0.025],[3.905,0.1],[3.905,0.335]]},
       {side:1,p:[[3.905,0.335],[3.86,0.395],[3.79,0.435],[3.645,0.435],[3.56,0.4],[3.105,0.07],[3.08,0.03],[3.115,-0.005],[3.805,0.0],[3.86,0.025],[3.905,0.1]]}],2.7,4.1,[0.0,0.5],'cgTitlis2',{R:0.85,pa:100,post:[0.02,3.6],fX:3.56,F:[[[0.035,0.115],[0.035,0.445],[0.25,0.455],[0.46,0.43],[0.6,0.36],[0.66,0.24],[0.66,0.11],[0.5,0.1]]]});
     // Kabinenfenster (abgerundete Rechtecke 0,33 x 0,37 m), links und rechts verschieden; nachts beleuchtet
-    for(const [sd,xs,k] of [[-1,[5.15,5.8,6.555,7.515],'L'],[1,[4.94,5.8,6.555,7.365,8.07],'R']])
-      cabinGlass(K.L,K.PR,{list:xs.map(X=>X-0.61),pitch:0.7,ww:0.335,wh:0.37,y:YY(0.09),dph:0.3,pw:3.2,fr:1.15,side:sd},'cwTitlis'+k,parts);
+    // 15.10 nach Foto (PC-12 NGX, rechte Seite): fünf gleichmässig verteilte, hohe Fenster (etwa 0,29 x 0,45 m)
+    for(const [sd,xs,k] of [[-1,[5.15,5.8,6.555,7.515],'L'],[1,[4.94,5.72,6.505,7.29,8.07],'R']])
+      cabinGlass(K.L,K.PR,{list:xs.map(X=>X-0.61),pitch:0.7,ww:0.29,wh:0.45,y:YY(0.1),dph:0.32,pw:3.6,fr:1.15,side:sd},'cwTitlis2'+k,parts);
     // Haube: Kinn-Einlass unter dem Spinner, zwei Öffnungen neben dem Spinner, Auspuffstutzen beidseits
     {const dk=new THREE.MeshStandardMaterial({color:0x0b0c0e,roughness:0.85});
       const ci=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.12,28).rotateX(Math.PI/2),dk);ci.scale.set(0.27,0.13,1);ci.position.copy(V(0,0.74,-0.72));body.add(ci);

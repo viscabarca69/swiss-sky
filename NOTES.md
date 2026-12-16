@@ -743,3 +743,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - main.js: Segler startet nicht mehr zwangsweise in der Luft (cfg.air), nicht am Rollhalt; Menü zeigt «Schleppstart» / «In der Luft».
 - Test: __af.__simStep(n,dt) (neu) + tools-Skript towtest.mjs: ohne Eingabe Abheben nach ~18 s, 650 m nach ~165 s, keine Seilrisse, ruhiger Übergang in den Gleitflug.
 - Offen: Windenstart.
+
+## Version 15.10 (16.12.2026) – Kleinflugzeuge mit Fotos verglichen (Arbeitsliste A7, Teil 2)
+- Alle sechs (titlis, saentis, alpina, feuer, segler, rega) gegen ref/t12, s22, s72, fv515, ls18, h145 gerendert. Achtung beim Vergleichen:
+  Kamera nah + Weitwinkel verzerrt stark (FV-515-Stützschwimmer wirkten riesig) → weit weg mit kleinem Bildwinkel rendern (fov 9–14).
+- Ergebnis: Modelle sind 1:1 nach den FG-Modellen vermessen und stimmen; einziger deutlicher Unterschied T-12-Fenster:
+  rechte Seite fünf gleichmässig verteilte hohe Fenster (ww 0,29, wh 0,45, pw 3,6) statt fast runder.
