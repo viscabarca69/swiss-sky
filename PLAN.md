@@ -14,7 +14,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
     Entscheid Luis: **Variante B (realistisch)** – Überschreiten möglich, Overspeed-Warnung wie echt, Luftwiderstand steigt kurz vor der Grenze stark an (Mach-/Widerstandsanstieg), bei grosser Überschreitung Folgen (Punktabzug in Missionen, Schaden). Autopilot fliegt bis knapp unter die Grenze.
 
 ## A. Flugzeuge (FlightGear-Modell übernehmen wie L-350, Lizenz GPL prüfen, mit PDF-Massen + Fotos abgleichen)
-1. [ ] L-340 (A340-300) + L-340 Stretch (A340-600)
+1. [x] L-340 (A340-300) + L-340 Stretch (A340-600) – 15.3
 2. [ ] L-747-8
 3. [ ] L-380
 4. [ ] L-330neo

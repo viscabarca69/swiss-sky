@@ -4,7 +4,7 @@
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 import * as THREE from 'three';import {MeshBVH,acceleratedRaycast} from 'three-mesh-bvh';
 THREE.Mesh.prototype.raycast=acceleratedRaycast;
-const FILE=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','js','a350fg.js');
+const FILE=process.argv[2]?path.resolve(process.argv[2]):path.join(path.dirname(fileURLToPath(import.meta.url)),'..','js','a350fg.js');/* Aufruf: node tools/fg_ao.mjs [js/a343fg.js] */
 const src=fs.readFileSync(FILE,'utf8'),i0=src.indexOf('{'),i1=src.lastIndexOf('}');const J=JSON.parse(src.slice(i0,i1+1));
 const b64=s=>{const b=Buffer.from(s,'base64');return new Uint16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));};
 const geos=[];

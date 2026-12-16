@@ -673,3 +673,19 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - js/thumbs.js: 15 Flugzeugbilder (Standard-Lackierung, Schlüssel «id|{}») vorgerendert mit tools/mkthumbs.mjs (Seite ?nothumbs). **Bei jeder Modelländerung neu erzeugen** (gehört in die Runden-Routine). Eigene Lackierungen weiter live.
 - Auf Luis' Laptop gesehen: localStorage «swissSky-lite»=1 (WebGL-Kontext ging einmal verloren → Sparmodus).
 
+
+## Version 15.3 (16.12.2026) – L-340 / L-340 Stretch aus FlightGear A340-313X (Arbeitsliste A1)
+- Quelle: github.com/FGMEMBERS/A340-313X (GPL v2, Liam Gathercole, Andino) → LICENSE-A340FG.txt, Hinweis im Impressum.
+  FG-A340-600 (FGMEMBERS/A340-600) verworfen: ein Rumpfnetz ohne Teile, falsche Länge (72,75 statt 75,36 m).
+- tools/fg_model.py = allgemeine Fassung von fg_a350.py (Konfiguration je Modell: Teile je Art, Rig der beweglichen Teile, Mittellinie YCP).
+  Aufruf: python3 tools/fg_model.py a343 <A340-313X.ac>, dann node tools/fg_ao.mjs js/a343fg.js (braucht three + three-mesh-bvh, z. B. node_modules-Link).
+  Rahmen: Spiel (x,y,z) = (−z_FG − 0,12, y_FG, x_FG + 0,535); +z_FG = links. Slat-Namen im Modell seitenverkehrt (egal, statisch).
+- aircraft.js: fgA350 → fgModel(D,…) mit D.rig (fin, rud, elev[R,L], ail[R,L], flaps[[R,L]], spoil, ndoor/ndoorRe); fgData('a350'|'a343'|'a346').
+  Haut-Shader mit Mittellinien-Tabelle je Modell (Grösse aus D.yc). Flügel ohne Textur → glattes Material (FGM.wingP). C.fgL = Lampen je Modell.
+- L-340 Stretch: S6-Umformung beim Laden (keine zweite Datei): Rumpfeinsätze bei z −16,9 (+6,36 m = 12 Fensterteilungen) und z 9,107 (+5,30 m = 10),
+  Schnitte zwischen zwei Fenstern; Fenster im Einsatz = Kopien des Nachbarstücks (Haut dort ohne Fensterlöcher, Fenster liegen darauf).
+  Flügel: Wurzel-Einsatz über |x| 3,2–4,8 (+1,575 m seitlich, +0,15 m hoch, +1,0 m nach hinten); Seitenleitwerk ×1,096 hoch / ×1,06 lang, Höhenleitwerk ×1,093 / ×1,086.
+  Erst Einsatz 3,71/7,95 m probiert → Hauptfahrwerk stach oben durch den Flügel; mit 6,36/5,30 m passt Radstand 32,9 m (Airbus) zum Flügel.
+  Türen danach 6,0 / 24,1 / 42,15 (Typ I) / 62,6 m (Vorbild 6,0 / 23,9 / 34,1 / 47,5 I / 61,6) – Türen sind Löcher im Rumpf, nicht verschiebbar.
+- Triebwerke: L-340 aussen x 19,55 (Pylon im Modell), L-340 Stretch x 10,9 / 21,13 und Einläufe 27,1 / 33,67 m ab Nase.
+- js/a343fg.js 485 kB; menu-Bilder (js/thumbs.js) neu erzeugt.
