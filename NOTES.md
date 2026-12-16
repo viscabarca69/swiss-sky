@@ -764,3 +764,7 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - a343: skinCrease 75 (vorher FG-Wert), Laufzeit-Obergrenze 60 → 80 Grad: keine harten Facettenkanten mehr auf Nase/Radom. AO neu gebacken.
 - FG-Cockpitglas 0x1f2a36 (vorher 0x0b0d11), damit Scheiben in schwarzer Maske erkennbar.
 - Luis: «mache das feuerwehrflugzeug so ein lavarot» → Grundlackierung feuer: base #d8401c, Bauch #2b2c30, Zierlinie #ffa21f.
+
+## Version 15.13 (16.12.2026) – Arbeitsliste 7c («vercrackt»)
+- Ursache: Normalen mit kleinen Knickwinkeln aus den FG-Dateien (Flügel/Leitwerk 30°, Haut 45–60°) → sichtbare Facettenkanten. Jetzt zur Laufzeit in fgGeo: Haut mind. 75°, Flügel/Höhen-/Seitenleitwerk mind. 50°, Obergrenze 80°. Kein Neu-Umrechnen nötig (AO unverändert).
+- 7g T-12-Hauptfahrwerk mit der PC-12-PRO-Broschüre verglichen (Front + Seite): Spur und Lage passen, bleibt.

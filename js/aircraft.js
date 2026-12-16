@@ -842,7 +842,7 @@ function fgGeo(r,D,X){const key=(D?D.id:'')+'|'+r.n;if(FGG[key])return FGG[key];
   else if(r.tu){const uq=fgB64(r.tu);for(let v=0;v<n;v++){uv[2*v]=uq[2*src(v)]/65535;uv[2*v+1]=uq[2*src(v)+1]/65535;}}
   g.setAttribute('uv',new THREE.BufferAttribute(uv,2));/* immer gleiche Attribute für das Zusammenfassen (optimizeModel/bakeModel) */
   {const c=new Float32Array(n*3);if(r.ao){const b=atob(r.ao);for(let v=0;v<n;v++){const a=b.charCodeAt(src(v))/255;c[v*3]=c[v*3+1]=c[v*3+2]=a;}}else c.fill(1);g.setAttribute('color',new THREE.BufferAttribute(c,3));}/* vorberechnete Verdeckung (tools/fg_ao.mjs) */
-  g.setIndex(new THREE.BufferAttribute(idx,1));g=toCreasedNormals(g,Math.min(80,r.cr)*Math.PI/180);g.computeBoundingSphere();return FGG[key]=g;}
+  g.setIndex(new THREE.BufferAttribute(idx,1));g=toCreasedNormals(g,Math.min(80,Math.max(r.cr,r.k==='skin'?75:['wing','stab','fin'].includes(r.k)?50:0))*Math.PI/180)/* 15.13: weiche Haut statt Facettenkanten («vercrackt») */;g.computeBoundingSphere();return FGG[key]=g;}
 // L-340 Stretch = A340-600 aus dem A340-300-Modell: Rumpfeinsätze vor (12 Fensterteilungen) und hinter dem Flügel (10) – Flügel und Hauptfahrwerk wie beim Vorbild 32,9 m hinter dem Bugrad, Flügelwurzel-Einsatz (+1,575 m je Seite),
 // grösseres Leitwerk; Schnitte zwischen zwei Fenstern, Fenster im Einsatz aus dem Nachbarstück kopiert
 const S6={z1:-16.9,d1:6.36,z2:9.107,d2:5.3,wx:[3.2,4.8],wdx:1.575,wdy:0.15,wdz:1.0,fin:{y0:2.8,z0:17.7,sy:1.096,sz:1.06},stab:{z0:23.4,sx:1.093,sz:1.086}};
