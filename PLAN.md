@@ -17,7 +17,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 1. [x] L-340 (A340-300) + L-340 Stretch (A340-600) – 15.3
 2. [x] L-747-8
 3. [x] L-380 – 15.5
-4. [ ] L-330neo
+4. [x] L-330neo – 15.6
 5. [ ] L-320neo + L-321neo
 6. [ ] Föhn RJ-100
 7. [ ] Kleinflugzeuge: T-12 NGX, S-22, S-72, FV-515, Segler LS-18, Rega H145

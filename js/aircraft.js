@@ -859,12 +859,23 @@ S6.part=(r,pos,idx)=>{const X=S6,k=r.k,n=pos.length/3;
   if(k==='fin'||k==='rud'){const F=X.fin;for(let v=0;v<n;v++){const y=pos[3*v+1];if(y>F.y0)pos[3*v+1]=F.y0+(y-F.y0)*F.sy;pos[3*v+2]=s6z(F.z0+(pos[3*v+2]-F.z0)*F.sz);}return [pos,idx,null];}
   if(k==='stab'||k==='elev'){const F=X.stab;for(let v=0;v<n;v++){pos[3*v]*=F.sx;pos[3*v+2]=s6z(F.z0+(pos[3*v+2]-F.z0)*F.sz);}return [pos,idx,null];}
   const z0=(r.b[2]+r.b[5])/2,dz=s6z(z0)-z0;for(let i=2;i<pos.length;i+=3)pos[i]+=dz;return [pos,idx,null];};/* Türen, Klappen, Schächte: als Ganzes */
-// Modelle: L-350 (A350-900), L-340 (A340-300), L-340 Stretch (gestreckt)
+// L-330neo = A330-900 aus dem A340-300-Modell (gleicher Rumpf und Flügel): Aussenflügel ab |x| 20 m gestreckt (Spannweite 64 m mit Sharklet),
+// Winglet zum Sharklet umgeformt (3,7 m hoch, 12° nach aussen geneigt), kein Zentralfahrwerk
+const N9={x0:20,k:1.196,tan:0.096,sw:0.55,yr:0.85,wh:1.7,sh:3.7,cant:0.208,ex:0.65};
+N9.part=(r,pos,idx)=>{const X=N9,k=r.k,n=pos.length/3;
+  if(k==='wing'||k==='flap'||k==='ail'||k==='spoil'){const wl=/^winglet/.test(r.n);
+    for(let v=0;v<n;v++){const x=pos[3*v],ax=Math.abs(x),sg=Math.sign(x)||1;
+      if(wl){const h=(pos[3*v+1]-X.yr)/X.wh,d=(28.77-X.x0)*(X.k-1),xr=28.77+d+(ax-28.77-h*1.2);/* Sharklet: höher, steiler, stärker gepfeilt */
+        pos[3*v]=sg*(xr+h*X.sh*X.cant);pos[3*v+1]+=d*X.tan+h*(X.sh*0.978-X.wh);pos[3*v+2]+=d*X.sw+h*X.ex;continue;}
+      if(ax>X.x0){const d=(ax-X.x0)*(X.k-1);pos[3*v]=sg*(ax+d);pos[3*v+1]+=d*X.tan;pos[3*v+2]+=d*X.sw;}}}
+  return [pos,idx,null];};
+// Modelle: L-350 (A350-900), L-340 (A340-300), L-340 Stretch (gestreckt), L-330neo (umgeformt)
 const A350RIG={fin:'rudderfront',rud:'rudder',elev:['elevator.2','elevator.1'],ail:['aileron1','aileron2'],flaps:[['flap4','flap1'],['flap3','flap2'],['flap10','flap5'],['flap9','flap6'],['flap8','flap7']],spoil:Array.from({length:14},(_,i)=>'sb'+(i+1)),ndoorRe:'^lgdoor.*\\.2$'};
 let FGD=null;
 function fgData(id){if(!FGD){FGD={a350:{...A350FG,id:'a350',rig:A350RIG},a343:{...A343FG,id:'a343'},b748:{...B748FG,id:'b748'},a380:{...A380FG,id:'a380'}};
     const L6=A343FG.L+S6.d1+S6.d2,inv=z=>{const s=S6.s;if(z<S6.z1-S6.d1+s)return z-s+S6.d1;if(z<S6.z1+s)return S6.z1;if(z<S6.z2+s)return z-s;if(z<S6.z2+S6.d2+s)return S6.z2;return z-s-S6.d2;};
     const yc3=z=>{const t=Math.min(A343FG.yc.length-1.001,Math.max(0,z+A343FG.L/2)),i=Math.floor(t);return A343FG.yc[i]+(A343FG.yc[i+1]-A343FG.yc[i])*(t-i);};
+    FGD.a339={...A343FG,id:'a339',X:N9,rig:{...A343FG.rig,ndoor:['GearNAftDoorL','GearNAftDoorR']},mask:[[0.9,0.5],[1.25,1.2],[2.1,1.5],[3.55,1.47],[3.95,1.05],[3.75,0.62],[2.7,0.42],[1.6,0.4]]};
     FGD.a346={...A343FG,id:'a346',L:L6,X:S6,yc:Array.from({length:Math.floor(L6)+6},(_,i)=>+yc3(inv(i-L6/2)).toFixed(3))};}
   return FGD[id];}
 // Scharnier aus der Geometrie: Vorderkante an beiden Enden (Flügelteile: innen/aussen, Seitenruder: unten/oben); Achse x = Scharnier, z = Sehne
@@ -881,6 +892,11 @@ function fgFinUV(g,bb){const key=g.uuid+'|fin';if(FGG[key])return FGG[key];const
   for(let k=0;k<ix.length;k+=3){const cx=p.getX(ix[k])+p.getX(ix[k+1])+p.getX(ix[k+2]);(cx>=0?R:Lf).push(ix[k],ix[k+1],ix[k+2]);}
   h.setIndex([...R,...Lf]);h.clearGroups();h.addGroup(0,R.length,0);h.addGroup(R.length,Lf.length,1);return FGG[key]=h;}
 // Lackierung auf der FG-Haut: Abwicklung pro Pixel (Länge, Winkel um die Rumpfmitte) statt über die groben Dreiecke – sonst zackige Kanten
+// Cockpitmaske (L-330neo): Seitenriss-Vieleck (m ab Nase, Höhe) per Pixel schwarz – Kanten weich über 4 cm
+function fgMaskGLSL(P){let c='float mIn=0.0;vec2 mq=vec2(zz,vFgP.y);float md=1e3;';
+  for(let i=0,j=P.length-1;i<P.length;j=i++){const [ax,ay]=P[i],[bx,by]=P[j];
+    c+=`{vec2 a=vec2(${ax.toFixed(3)},${ay.toFixed(3)}),b=vec2(${bx.toFixed(3)},${by.toFixed(3)}),e=b-a,w=mq-a;float t=clamp(dot(w,e)/dot(e,e),0.0,1.0);md=min(md,length(w-e*t));if(((a.y>mq.y)!=(b.y>mq.y))&&(mq.x<(b.x-a.x)*(mq.y-a.y)/(b.y-a.y)+a.x))mIn=1.0-mIn;}`;}
+  return c+'float mk=mIn>0.5?smoothstep(0.0,0.04,md):0.0;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.025,0.027,0.03),mk);';}
 const FGSK=new Map();
 function fgSkinMat(base,D){const ck=D.id;if(!FGSK.has(ck))FGSK.set(ck,new Map());const SK=FGSK.get(ck);if(SK.has(base))return SK.get(base);const m=base.clone(),YC=new Float32Array(D.yc),L=D.L.toFixed(3),NY=D.yc.length;
   m.onBeforeCompile=sh=>{sh.uniforms.uYc={value:YC};
@@ -891,7 +907,7 @@ function fgSkinMat(base,D){const ck=D.id;if(!FGSK.has(ck))FGSK.set(ck,new Map())
       float vv=fract(atan(vFgP.x,vFgP.y-yc)/6.2831853+1.0),v2=fract(vv+0.5)-0.5;vec2 uvL=vec2(vMapUv.x,vv);
       float ax=dFdx(vv),bx=dFdx(v2),ay=dFdy(vv),by=dFdy(v2);
       vec4 sampledDiffuseColor=textureGrad(map,uvL,vec2(dFdx(uvL.x),abs(ax)<abs(bx)?ax:bx),vec2(dFdy(uvL.x),abs(ay)<abs(by)?ay:by));
-      diffuseColor*=sampledDiffuseColor;
+      diffuseColor*=sampledDiffuseColor;${D.mask?fgMaskGLSL(D.mask):''}
       #endif`);};
   m.vertexColors=true;m.customProgramCacheKey=()=>'fgskin'+D.id;SK.set(base,m);return m;}
 const FGVC=new Map();function fgVC(m){if(Array.isArray(m))return m.map(fgVC);if(!FGVC.has(m)){const c=m.clone();c.vertexColors=true;FGVC.set(m,c);}return FGVC.get(m);}
@@ -993,7 +1009,8 @@ export const AIRLINER={
     eng:[{x:5.9,len:4.9,r:1.3,k:0.84,fwd:0.7,neo:1,a20n:1}],fin:{z:11.475,root:5.71,tip:2.13,h:6.3,sweep:5.0,y:1.7},stab:{x0:0.6,span:5.6,root:3.94,tip:1.42,sweep:3.77,dih:6,y:0.85,z:13.5,free:1},
     main:[{x:3.795,z:-0.995,ax:1}],ng:-13.635,eye:[-0.52,0.62,-16.55],cg:3.6,winX:[0.12,0.86],doors:[0.12,0.41,0.84],skip:[[0.105,0.135],[0.39,0.43],[0.82,0.86]]},
   // A330-900neo: Rumpf wie A330-300, Trent 7000 (Fan 2,84 m), neue Flügelspitze mit Sharklet (64 m), schwarze Cockpitmaske
-  l330:{L:63.66,R:2.82,sy:0.98,nose:0.1304,tail:0.72,up:1,tailP:A33T,reg:'HB-LBA',mask:1,ws:'a330',noseK:'a330',
+  // ab 15.6: A340-300-Modell zur A330-900neo umgeformt (fg:'a339', siehe N9)
+  l330:{L:63.77,R:2.82,sy:0.98,nose:0.1304,tail:0.72,up:1,tailP:A33T,reg:'HB-LBA',mask:1,ws:'a330',noseK:'a330',fg:'a339',fgL:{wl:[30.4,1.0,8.8],tl:[0,2.15,31.1],bt:2.95,bb:[-3.3,-1]},
     wing:{x0:2.7,span:27.4,root:10.35,tip:1.69,sweep:16.07,dih:5.5,y0:-1.75,z0:-8.39,tr:0.13,tt:0.1,kink:0.36,plan:A33W},winglet:'neo330',
     eng:[{x:9.37,len:5.6,r:1.65,k:0.8,zi:21.05,neo:1,t7k:1}],fin:{z:22.0,root:10,tip:4,h:9.4,sweep:8,y:2.4},stab:{x0:1.1,span:8.6,root:4.88,tip:1.98,sweep:5.7,dih:6,y:1.6,z:25.5},
     main:[{x:5.34,z:0.2,ax:2}],ng:-25.18,eye:[-0.55,0.95,-29.1],cg:5.0,winX:[0.1,0.87],doors:[0.1,0.3,0.6,0.85],skip:[]},

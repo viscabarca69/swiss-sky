@@ -709,3 +709,10 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
   (Dreiecke in 1-m-Fächern nach z, Strahl-Dreieck-Test), 2,5 cm darüber, Ergebnis im Cache. C.fgWin:1. Achtung: beim Umhängen der Kinder über eine Kopie laufen.
 - Cockpit-Innenwand stach am Bug durch → ckSx 0,86 / ckSy 0,9.
 - Beobachtet (alle FG-Jets, schon vorher): Cockpitsicht zeigt vorne unten ein rundes Loch (Innenwand-Spitze) → PLAN «Später».
+
+## Version 15.6 (16.12.2026) – L-330neo aus dem A340-300-Modell (Arbeitsliste A4)
+- Kein brauchbares FG-A330-900neo-Modell; A330-300 und A340-300 haben denselben Rumpf und Flügel → fgData('a339') = A343FG + Umformung N9 beim Laden:
+  Aussenflügel ab |x| 20 m × 1,196 gestreckt (+Diederhub 0,096, Pfeilung 0,55 je m), Winglet → Sharklet (3,7 m hoch, 12° Neigung, +0,65 m Pfeilung oben).
+  Türen/Frachttore passen zu LAYOUT.l330 (= FG-A340-Türen). Bugfahrwerksklappen wie L-340, Zentralfahrwerksklappen bleiben zu.
+- Cockpitmaske per Pixel im Haut-Shader: D.mask = Seitenriss-Vieleck (m ab Nase, Höhe), fgMaskGLSL(), weiche Kante 4 cm.
+- L 63,66 → 63,77 (Modell).
