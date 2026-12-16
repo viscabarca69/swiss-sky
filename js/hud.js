@@ -53,7 +53,7 @@ export function createHUD(){
     c.restore();
     box(c,10,cy-16,68,32,Math.round(sp)+'',d.overspeed?'#ff4040':d.spdAmber?'#ffb000':'#fff');
     if(d.spdLbl){c.font='800 10px Inter';c.textAlign='center';c.fillStyle=d.overspeed?'#ff6060':'#ffb000';c.fillText(d.spdLbl,44,cy+30);}
-    c.fillStyle='#9aa4b0';c.font='600 10px Inter';c.textAlign='center';c.fillText(u.metric?'km/h':'kt',44,326);
+    c.fillStyle='#9aa4b0';c.font='600 10px Inter';c.textAlign='center';c.fillText(d.mach!=null&&d.mach>0.3?'M '+d.mach.toFixed(2):(u.metric?'km/h':'kt'),44,326);/* Kampfjet: Machzahl */
     if(d.trend){const t=(u.metric?d.trend*3.6:d.trend*1.944)*10*spp;c.strokeStyle='#ff4fd8';c.lineWidth=2;c.beginPath();c.moveTo(84,cy);c.lineTo(84,cy-Math.max(-140,Math.min(140,t)));c.stroke();}
     // Höhenband
     const alt=u.metric?d.alt:d.alt*3.281,ap=u.metric?0.55:0.17,ast=u.metric?50:100;

@@ -28,7 +28,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 7d. [x] L-330neo sieht vorne komisch aus – 15.11 Maske enger; 15.12 Maske rund aus den Scheiben, Haut glatt
 7h. [x] FV-515 lavarot (Luis 16.12., 15.12)
 7e. [x] (15.11: L-340 Stretch korrigiert, übrige geprüft) Triebwerke «fliegen» zum Teil – Spalt zwischen eigenen Pylonen/Gondeln und FG-Flügel (v.a. von oben/hinten sichtbar), Pylone an den FG-Flügel anpassen
-7b. [ ] **F/L-18D** (neu, Luis 14.12.; Name genau so): Kampfjet nach F/A-18D Hornet (Doppelsitzer, Schweizer Luftwaffe)
+7b. [~] (15.14: Modell, 2 Lackierungen, Nachbrenner, Überschall, Knall – offen: Missionen) **F/L-18D** (neu, Luis 14.12.; Name genau so): Kampfjet nach F/A-18D Hornet (Doppelsitzer, Schweizer Luftwaffe)
     - Modell: FlightGear F/A-18 (Lizenz prüfen), Masse öffentlich; Fotos sucht Claude selbst (Wikimedia, Schweizer Maschinen J-52xx)
     - Lackierungen: Luftwaffengrau + im Stil der Patrouille Suisse (rot/weiss mit Schweizer Kreuz)
     - Flugphysik: Nachbrenner, Überschall bis ~Mach 1,8, enge Kurven, kurze Startstrecke – fliegen ohne Grenzen (kein Blackout)

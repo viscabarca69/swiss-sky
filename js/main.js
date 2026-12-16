@@ -589,11 +589,12 @@ function updateHUD(dt){
   const hdg=((-e.y/DEG)%360+360)%360,trk=V>3?((Math.atan2(F.vel.x,-F.vel.z)/DEG)+360)%360:hdg;
   let drift=(trk-hdg+540)%360-180;
   const units={metric:save.settings.units==='metric'};
+  if(P.fighter){const M=F.mach||0;if(M>=1&&(G.machPrev??0)<1&&!F.onGround){audio.boom();if(!G.boomToast){G.boomToast=1;toast('Überschallknall – Mach 1! Am Boden hört man den Knall.',3500);}}G.machPrev=M;}/* F/L-18D: Schallmauer */
   G.prevV=G.prevV??V;const trend=(V-G.prevV)/Math.max(dt,1e-3);G.prevV=V;G.trend=(G.trend||0)*0.92+trend*0.08;
   const spdW=speedWarn(F,P,V);
   const ils=F.onGround?null:ilsDev(F);
   hud.drawPFD({ils,ground0:F.onGround,units,pitch:e.x,bank:e.z,speed:V,vs0:stallSpeed(F),vr:P.Vr,alt:F.pos.y-P.gearH*(F.onGround?1:0),ground,agl:F.onGround?0:agl,vspeed:F.vel.y,heading:hdg,track:trk,
-    gamma:V>3?Math.asin(clamp(F.vel.y/V,-1,1)):e.x,drift:drift*DEG,assist:F.assist,prot:F.prot,stall:F.stalled||(V>5&&!F.onGround&&V<stallSpeed(F)*1.03),wpBrg:G.wp?wpBrg(F):null,trend:G.trend,overspeed:spdW&&spdW.k!=='zone',spdLbl:spdW?spdW.lbl:'',spdAmber:spdW&&spdW.k==='zone'});
+    gamma:V>3?Math.asin(clamp(F.vel.y/V,-1,1)):e.x,drift:drift*DEG,assist:F.assist,prot:F.prot,stall:F.stalled||(V>5&&!F.onGround&&V<stallSpeed(F)*1.03),wpBrg:G.wp?wpBrg(F):null,trend:G.trend,overspeed:spdW&&spdW.k!=='zone',spdLbl:spdW?spdW.lbl:'',spdAmber:spdW&&spdW.k==='zone',mach:P.fighter?F.mach||0:null});
   groundCue(F,P,agl,dt);contactShadowTick(F,P);apprSample(F,agl,dt);
   if(G.cam===1)updateCockpit(F);
   // Systeme
@@ -813,7 +814,7 @@ function apprTick(F){if(!G.appr)return;G.apprG=approachGuide(G.appr,F,G.P);const
   if(g.phase!=='final'&&Math.hypot(g.p.x-F.pos.x,g.p.z-F.pos.z)>1800&&G.t-G.apprT>12){G.appr=planApproach(F,G.P,G.apprOpt,S,true);G.apprT=G.t;buildApprRibbon();toast('Anflug neu berechnet',2000);G.apprG=approachGuide(G.appr,F,G.P);}
   if(F.onGround&&g.phase==='final'){clearAppr();toast('Gelandet – Anflug beendet',2200);}}
 // Geschwindigkeitsgrenzen: Höchstgeschwindigkeit, Klappen, Tempolimit im Flugplatz-Nahbereich – mit Erklärung beim ersten Überschreiten
-const VMO={alpina:94,saentis:136,segler:69,titlis:158,foehn:212,feuer:125,rega:89};
+const VMO={alpina:94,saentis:136,segler:69,titlis:158,foehn:212,feuer:125,rega:89,fl18:1e4};/* Kampfjet: keine Höchstgeschwindigkeit (Luis: «fliegen ohne Grenzen») */
 // Verkehrsjets: echte VMO (angezeigte Fahrt, kt) und MMO nach Herstellerangaben – vorher stand hier die wahre Fahrt (L-321neo 480 kt statt 350 kt)
 const VMO_JET={l320:[350,0.82],l32n:[350,0.82],l330:[330,0.86],l340:[330,0.86],l346:[330,0.86],l350:[340,0.89],l380:[340,0.89],l747:[365,0.9]};
 function vmoAt(P,h){const j=VMO_JET[P.id];if(!j)return{tas:VMO[P.id]||P.Vr*3};const sig=Math.pow(Math.max(0.2,1-2.2558e-5*h),4.2559),a=340.3*Math.sqrt(Math.max(216.65,288.15-0.0065*h)/288.15);
@@ -1475,7 +1476,7 @@ function loop(now){
       pf('Physik',()=>step(dt*(G.warp||1)));if(env.weather==='storm')lightning(dt);}
     G.model.position.copy(F.pos);G.model.quaternion.copy(F.q);
     const Vg=F.onGround?F.vel.length():0;const GT=gearTick(F,state==='fly'||state==='map'?dt:0,Vg);
-    animateModel(G.model,{onGround:!!F.onGround,nws:F.onGround?Math.max(-1,Math.min(1,(F.rud||0)+(F.ail||0)*0.4))/(1+Vg/12):0,susp:F.susp?F.susp.y:0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:GT.spin,brakeGlow:GT.glow,taxiLight:(env.night>0.2||!!F.onGround)&&F.gearPos>0.9,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night,spoiler:!!F.spoiler,airbrake:!!F.airbrake&&!F.onGround,rev:!!F.reversing,thr:F.crashed?0:F.eng},T,state==='fly'||state==='map'?dt:0);
+    animateModel(G.model,{onGround:!!F.onGround,nws:F.onGround?Math.max(-1,Math.min(1,(F.rud||0)+(F.ail||0)*0.4))/(1+Vg/12):0,susp:F.susp?F.susp.y:0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:GT.spin,brakeGlow:GT.glow,taxiLight:(env.night>0.2||!!F.onGround)&&F.gearPos>0.9,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night,spoiler:!!F.spoiler,airbrake:!!F.airbrake&&!F.onGround,rev:!!F.reversing,thr:F.crashed?0:F.eng,mach:F.mach||0},T,state==='fly'||state==='map'?dt:0);
     if(G.deadProp!=null){const pr=G.model.userData.parts.props[G.deadProp];if(pr){pr.bl.visible=true;pr.disc.visible=false;pr.g.rotation.z+=(state==='fly'?dt:0)*(F.onGround?0:1.2);}}
     const pl=G.model.userData.parts.lights;if(pl){pl.u.uScale.value=glowU.uScale.value;pl.u.uFogD.value=glowU.uFogD.value;pl.u.uI.value=0.6+1.6*env.night;}
     puffTick(state==='fly'||state==='map'?dt:0);vaporTick(state==='fly'||state==='map'?dt:0);
@@ -1487,7 +1488,7 @@ function loop(now){
     if(F.stalled&&!F.onGround&&state==='fly'&&(T%0.6)<dt)pad.rumble(0.15,0.35,120);
     if(state!=='result')pf('HUD',()=>updateHUD(dt));{const n=Math.round(env.night*10)/10;if(G.hudN!==n){G.hudN=n;$('hud').style.filter=n>0.05?`brightness(${(1-0.22*n).toFixed(2)})`:'';}}
     pf('Umgebung',()=>env.update(F.pos,cam,P_shadow(G.P)));flareTick();
-    audio.update({silent:state!=='fly'&&state!=='map'||F.crashed,kind:G.P.heli?'heli':G.P.glider||(F.cold&&!F.cold.ok&&F.eng<0.004)?'none':G.P.prop?(G.P.id==='alpina'?'piston':'turboprop'):'jet',rpm:G.P.heli?F.rotor*(0.6+0.4*F.eng):F.cold&&!F.cold.ok?F.eng*4:0.25+0.75*F.eng,speed:F.vel.length(),inside:G.cam===1,stall:F.stalled&&!F.onGround,gearMove:GT.move,gearDrag:F.P.fixedGear?0:F.gearPos});
+    audio.update({silent:state!=='fly'&&state!=='map'||F.crashed,kind:G.P.heli?'heli':G.P.glider||(F.cold&&!F.cold.ok&&F.eng<0.004)?'none':G.P.prop?(G.P.id==='alpina'?'piston':'turboprop'):'jet',rpm:G.P.heli?F.rotor*(0.6+0.4*F.eng):F.cold&&!F.cold.ok?F.eng*4:0.25+0.75*F.eng,speed:F.vel.length(),inside:G.cam===1,stall:F.stalled&&!F.onGround,gearMove:GT.move,gearDrag:F.P.fixedGear?0:F.gearPos,ab:!!F.P.ab&&F.eng>0.955});
   }else if(state==='menu'){GFX.hideFlare();menuCam(T);env.update(cam.position.clone().add(new THREE.Vector3(0,-60,0)),cam,120);audio.update({silent:true});}
   if(traffic&&state!=='load')safe('Verkehr',()=>traffic.update(state==='pause'?0:dt,G&&state!=='menu'?G.F:null,T,env.night,{s:glowU.uScale.value,f:glowU.uFogD.value},cam.position));
   if(attr&&state!=='load')safe('Attraktionen',()=>attr.update(state==='pause'?0:dt,T,cam,env.night,glowU.uScale.value,wx.wind));

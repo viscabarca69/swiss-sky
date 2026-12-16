@@ -24,6 +24,22 @@ CFG={
        'nac':['ailes3','ajout'],'grey':['antennes','echappe'],'wing':['ailes','bosse'],'stab':['ailes2'],
        'fin':['finpart'],'rud':['direction'],'elev':['profondeur','elevG'],'ail':['aileronD','aileronG'],'flap':['voletD','voletG']},
   'rig':{'fin':'finpart','rud':'direction','elev':['profondeur','elevG'],'ail':['aileronD','aileronG'],'flaps':[['voletD','voletG']],'spoil':[]}},
+ # F/L-18D = F/A-18D Hornet aus FGMEMBERS/F-18D (GPL v2, Mathias Froehlich, StuartC / FGUK); Rumpfmitte bei z = 0
+ 'f18d':{'var':'F18DFG','file':'f18dfg.js','src':'FlightGear F/A-18D Hornet (FGMEMBERS/FGUK, Mathias Froehlich, StuartC), GPL v2','lic':'LICENSE-F18DFG.txt',
+  'XOFF':0.0,'ZOFF':-0.29,'YC':0.0,'L':16.5,'skinCrease':60,
+  'YCP':[(0,-0.08),(1.5,0.0),(3.5,0.2),(8,0.25),(12,0.2),(16.5,0.12)],
+  'drop':r'Light|Carrier|FuelHose|FuelFlap|FluelFlap|CarrierHook|Cap(#|$)|AirbrakeBay',
+  'rest':'skin',
+  'K':{'glass':['re:^CanopyGlas'],'inner':['re:^CanopyFrameInside','re:GearBay','Intake','APUOutlet','re:^TUBE-PAR'],'dark':['ANTIGLAR01'],
+       'metal':['EndPipe','NozzleRing'],'grey':['LeftOuterWing_1','RightOuterWing_1'],
+       'door':['re:GearFlap'],
+       'gearN':[('gearN',['FrontGear','FrontAxleBar','re:^FrontGearRearSupp','MovableHydraulics','re:^HydraulicsFixed'])],'wheelN':[('wheelN',['FrontWheels'])],
+       'gearL':[('gearL',['LeftLowerArm','re:^LeftShock','re:^LeftUpperArm','LiftArm3','Hydraulic2','Arm5','Shock3','Shock3A'])],'wheelL':[('wheelL',['LeftRearWheel'])],
+       'gearR':[('gearR',['RightLowerArm','re:^RightShock','re:^RightUpperArm','LiftArm4','Hydraulic3','Arm4','Shock4','Shock3A1'])],'wheelR':[('wheelR',['RightRearWheel'])],
+       'stab':[('stabR',['RightStabilizer']),('stabL',['LeftStabilizer'])],'rud':[('rudR',['RightRudder']),('rudL',['LeftRudder'])],
+       'ail':[('ailR',['re:^RightAileron']),('ailL',['re:^LeftAileron'])],'flap':[('flapR',['re:^RightFlap']),('flapL',['re:^LeftFlap'])],
+       'lef':[('lefR',['InnerRightLeadingEdgeFlap','RightLeadingEdgeFlap']),('lefL',['InnerLeftLeadingEdgeFlap','LeftLeadingEdgeFlap'])],'abrake':[('abrake',['Airbrake'])]},
+  'rig':{}},
  # A320neo / A321neo aus FGMEMBERS/A320-family (GPL v2; fredb, curt, mfranz, Ryan Miller, Durk Talsma, janodesbois, F-JJTH, James Turner u. a.)
  # Eine Datei, zwei Rümpfe (Präfix f0: A320, f1: A321), Flügel (Versatz x 15,28 / y −1,06) und Leitwerk in A320-Lage; Varianten im Spiel (fgData)
  'a32n':{'var':'A32NFG','file':'a32nfg.js','src':'FlightGear A320-family (FGMEMBERS; fredb, curt, mfranz, Ryan Miller, Durk Talsma, janodesbois, F-JJTH, James Turner u. a.), GPL v2','lic':'LICENSE-A32NFG.txt',
@@ -120,6 +136,22 @@ def ytab(P,Lv):
         return P[-1][1]
     return [round(f(i),3) for i in range(int(Lv)+6)]
 if 'variants' in C:out['variants']={k:{'L':v['L'],'nose':v['nose'],'yc':ytab(v['YCP'],v['L'])} for k,v in C['variants'].items()}
+# 're:<Muster>' in K steht für alle Teile, deren Name passt; 'rest': übrige Teile (ausser 'drop') bekommen diese Art
+import re as _re
+def _ex(lst):
+    out=[]
+    for e in lst:
+        if isinstance(e,tuple):out.append((e[0],[m for q in e[1] for m in (sorted(n for n in D if _re.search(q[3:],n)) if q.startswith('re:') else [q])]))
+        elif e.startswith('re:'):out+=sorted(n for n in D if _re.search(e[3:],n))
+        else:out.append(e)
+    return out
+C['K']={k:_ex(v) for k,v in C['K'].items()}
+if 'rest' in C:
+    used=set()
+    for v in C['K'].values():
+        for e in v:used|=set(e[1]) if isinstance(e,tuple) else {e}
+    dr=_re.compile(C.get('drop','^$'))
+    C['K'].setdefault(C['rest'],[]);C['K'][C['rest']]+=[n for n in D if n not in used and not dr.search(n)]
 for kind,names in C['K'].items():
     if kind=='wgdoor':kind='wing'  # Flügelfahrwerks-Klappen (im Modell «doorNB»): wie Flügel
     for ent in names:

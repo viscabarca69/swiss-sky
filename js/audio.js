@@ -35,7 +35,7 @@ export function createAudio(){
     else if(s.kind==='heli'){eng.o1.frequency.setTargetAtTime(17+r*6,t,k);eng.o2.frequency.setTargetAtTime(34+r*12,t,k);eng.f.frequency.setTargetAtTime(220+r*260,t,k);
       eng.g.gain.setTargetAtTime((0.04+r*0.16)*cam,t,k);eng.nf.frequency.setTargetAtTime(1200+r*1500,t,k);eng.ng.gain.setTargetAtTime((0.02+r*0.07)*cam,t,k);eng.wh.frequency.setTargetAtTime(3000+r*1800,t,k);eng.whg.gain.setTargetAtTime((0.003+r*0.008)*cam,t,k);}
     else if(s.kind==='none'){eng.g.gain.setTargetAtTime(0,t,k);eng.ng.gain.setTargetAtTime(0,t,k);eng.whg.gain.setTargetAtTime(0,t,k);}
-    else{eng.g.gain.setTargetAtTime(0,t,k);eng.nf.frequency.setTargetAtTime(300+r*900,t,k);eng.ng.gain.setTargetAtTime((0.05+r*0.2)*cam,t,0.3);eng.wh.frequency.setTargetAtTime(2200+r*3200,t,0.4);eng.whg.gain.setTargetAtTime((0.006+r*0.016)*cam,t,0.3);}
+    else{eng.g.gain.setTargetAtTime(0,t,k);eng.nf.frequency.setTargetAtTime(300+r*900,t,k);eng.ng.gain.setTargetAtTime((0.05+r*0.2+(s.ab?0.16:0))*cam,t,0.3);eng.wh.frequency.setTargetAtTime(2200+r*3200,t,0.4);eng.whg.gain.setTargetAtTime((0.006+r*0.016)*cam,t,0.3);}
     const sp=Math.min(1,s.speed/120);A.wg.gain.setTargetAtTime(sp*sp*0.22*(s.inside?0.6:1),t,0.2);windF.frequency.setTargetAtTime(250+sp*1600,t,0.2);
     stallG.gain.setTargetAtTime(s.stall&&(t%0.5<0.3)?0.05:0,t,0.01);
     // Fahrwerk: Hydraulik-Surren beim Ein-/Ausfahren, tiefes Rumpeln im Fahrtwind solange es draussen ist
@@ -63,6 +63,7 @@ export function createAudio(){
   A.dingdong=()=>{blip(784,784,0.9,'sine',0.11);setTimeout(()=>blip(622,622,1.2,'sine',0.1),420);};
   A.splash=v=>{burst(0.9,1100,Math.min(0.45,0.12+v*0.05));};
   A.gear=()=>{burst(0.35,300,0.1);};
+  A.boom=()=>{burst(0.45,320,0.85);blip(60,30,0.5,'sine',0.5);setTimeout(()=>{burst(0.6,240,0.7);blip(55,28,0.5,'sine',0.4);},140);};/* Überschallknall (doppelt: Bug- und Heckstoss) */
   A.clunk=v=>{burst(0.22,240,0.45*(v||1));blip(95,55,0.22,'sine',0.3*(v||1));setTimeout(()=>burst(0.08,1200,0.12),60);};
   return A;
 }

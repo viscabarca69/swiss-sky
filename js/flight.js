@@ -46,9 +46,11 @@ export function stepFlight(F,ctl,dt,W){
   // Bodeneffekt: unter etwa einer halben Spannweite trägt der Flügel mehr und der induzierte Widerstand sinkt – das Flugzeug «schwebt» beim Abfangen
   let kInd=1;if(!F.onGround&&!P.heli){const span=(P.wingTip||10)*2,h=F.pos.y-P.gearH-W.heightAt(F.pos.x,F.pos.z);if(h<span*0.5&&h>-1){const r=Math.pow(16*Math.max(h,0.3)/span,2);kInd=0.4+0.6*r/(1+r);CL*=1+0.04*(1-Math.max(h,0)/(span*0.5));}F.gEff=1-kInd;}
   F.CL=CL;
-  const CD=P.CD0+P.K*kInd*CL*CL+P.flapCD*F.flapPos+P.gearCD*F.gearPos+(F.spoiler?(F.airbrake?(P.prop?0.045:0.07):0.08):0)+idle+(F.stalled?0.22:0)+Math.abs(beta)*0.6;
-  let T=P.prop?TM*P.Tmax*F.eng*Math.max(0.15,1-Vs/P.Vprop*0.75):TM*P.Tmax*F.eng*(1-Vs/650);
-  T*=Math.pow(rho/1.225,0.75)*(F.thrMul??1);if(P.load&&!burnFuel(F,dt))T=0;F.thrust=T;
+  // Kampfjet: Wellenwiderstand ab Mach 0,85 (Spitze knapp über Mach 1, darüber wieder etwas kleiner)
+  let CDw=0;if(P.wave){const a=Math.max(295,340.3-0.0041*Math.max(0,F.pos.y)),M=Vs/a;F.mach=M;const s1=clamp((M-0.85)/0.2,0,1);CDw=P.wave*s1*s1*(3-2*s1)*(1-0.3*clamp((M-1.05)/0.75,0,1.3));}
+  const CD=CDw+P.CD0+P.K*kInd*CL*CL+P.flapCD*F.flapPos+P.gearCD*F.gearPos+(F.spoiler?(F.airbrake?(P.prop?0.045:0.07):0.08):0)+idle+(F.stalled?0.22:0)+Math.abs(beta)*0.6;
+  let T=P.prop?TM*P.Tmax*F.eng*Math.max(0.15,1-Vs/P.Vprop*0.75):TM*P.Tmax*F.eng*(1-Vs/(P.Vjet||650))*(P.ab?1+(P.ab-1)*clamp((F.eng-0.955)/0.045,0,1):1);/* Nachbrenner im letzten Schubbereich */
+  T*=(P.fighter?Math.pow(rho/1.225,0.7)*(1+0.25*(F.mach||0)):Math.pow(rho/1.225,0.75))*(F.thrMul??1);/* Kampfjet: Staudruck hilft dem Triebwerk */if(P.load&&!burnFuel(F,dt))T=0;F.thrust=T;
   _F.set(0,-F.m*G,0);
   if(Vs>0.5){_l.crossVectors(right,vdir).normalize();_F.addScaledVector(_l,qbar*P.S*CL);_F.addScaledVector(vdir,-qbar*P.S*CD);_F.addScaledVector(right,-qbar*P.S*2.4*beta);}
   _F.addScaledVector(fwd,T);if(F.extF)_F.add(F.extF);/* Schleppseil (tow.js) */

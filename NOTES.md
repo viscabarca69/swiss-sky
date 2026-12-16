@@ -768,3 +768,11 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 15.13 (16.12.2026) – Arbeitsliste 7c («vercrackt»)
 - Ursache: Normalen mit kleinen Knickwinkeln aus den FG-Dateien (Flügel/Leitwerk 30°, Haut 45–60°) → sichtbare Facettenkanten. Jetzt zur Laufzeit in fgGeo: Haut mind. 75°, Flügel/Höhen-/Seitenleitwerk mind. 50°, Obergrenze 80°. Kein Neu-Umrechnen nötig (AO unverändert).
 - 7g T-12-Hauptfahrwerk mit der PC-12-PRO-Broschüre verglichen (Front + Seite): Spur und Lage passen, bleibt.
+
+## Version 15.14 (16.12.2026) – F/L-18D (Arbeitsliste 7b, Teil 1)
+- Modell: github.com/FGMEMBERS/F-18D (FGUK, Mathias Froehlich, StuartC), GPL v2 → js/f18dfg.js (1,2 MB, viel davon Fahrwerk), LICENSE-F18DFG.txt. fg_model.py 'f18d': neu 're:'-Muster in K und 'rest'/'drop' (übrige Teile = Haut). Weggelassen: Lichter, Waffenträger, Tankstutzen, Fanghaken.
+- buildFighter() in aircraft.js: Lackierung im Shader aus Rumpflage (fighterMat; Ruder mit Zusatzattribut bpos/bnrm, weil die Geometrie aufs Gelenk umgelegt wird; bakeModel ergänzt bpos). 'lw' Luftwaffengrau + Hoheitszeichen (Flügel oben/unten, Seitenleitwerke), 'ps' rot/weiss mit Pfeilbändern und Kreuzen. Fahrwerk: Bug nach vorn, Haupt nach hinten (Schwenk + Ausblenden), Klappen (Art 'door') nur eingefahren sichtbar. Nachbrenner-Kegel + Kern, Dampfkegel um Mach 1.
+- PLANES.fl18 (cls 'fighter'): 16,5 t, S 37,2, Tmax 80 kN (×1,22 im Modell = 2×49 kN), ab 1,62 (2×79 kN) ab eng > 0,955; Schub ∝ (ρ/ρ0)^0,7·(1+0,25 M); Wellenwiderstand 0,045 (Rampe M 0,85–1,05, danach −30 % bis M 1,8). Test tools/ftest.mjs: 10,4 km → M 1,74 nach 300 s (steigend), Boden M 1,1, Start Payerne abgehoben bei ~180 m/s ohne Ziehen.
+- maxBank 400 (keine Grenze), rollRate 3,4, kein VMO (main.js VMO fl18 1e4), HUD zeigt Mach, Audio: Nachbrenner lauter, A.boom bei Mach 1 (main.js).
+- Karriere: Preis 1,5 Mio., keine Aufträge (NOJOB), Rufzeichen J-5232, Treibstoff 4,9 t / 9 t/h.
+- Offen (Teil 2): Tiefflugstrecken durch Alpentäler, Kunstflug-Mission (Solo Display), Basen als Startvorschlag, Cockpit-Innenraum.
