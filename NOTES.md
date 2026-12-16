@@ -716,3 +716,13 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
   Türen/Frachttore passen zu LAYOUT.l330 (= FG-A340-Türen). Bugfahrwerksklappen wie L-340, Zentralfahrwerksklappen bleiben zu.
 - Cockpitmaske per Pixel im Haut-Shader: D.mask = Seitenriss-Vieleck (m ab Nase, Höhe), fgMaskGLSL(), weiche Kante 4 cm.
 - L 63,66 → 63,77 (Modell).
+
+## Version 15.7 (16.12.2026) – L-320neo / L-321neo aus FlightGear A320-family (Arbeitsliste A5)
+- github.com/FGMEMBERS/A320-family (GPL v2) → LICENSE-A32NFG.txt. Gute Qualität (Fenster 6–8 k Dreiecke, Flügel 1088 + Teile), aber ceo: nur Wingtip-Fences.
+- tools/fg_model.py kann jetzt mehrere Dateien mit Versatz/Präfix ('files') und Varianten ('variants': L, Nase, Mittellinie):
+  eine Datei js/a32nfg.js mit beiden Rümpfen (f0: A320, f1: A321), Flügel (+15,28 / −1,06 laut A320.xml) und Leitwerk in A320-Lage.
+  Aufruf: python3 tools/fg_model.py a32n <A320-family/Models>. fg_ao.mjs rechnet je Rumpf-Präfix eine eigene Szene (sonst verdeckt der andere Rumpf).
+- fgData('a20n'|'a21n'): Rumpfteile nach Präfix gefiltert, z = x − (Nase + L/2), Leitwerk der A321 +2,67 m. YC −0,1.
+- Sharklets: eigene wingletGeo (2,43 m, 11°) an der FG-Flügelspitze (C.fgWl), Farbe wie bisher.
+- Türen im FG-Modell weichen vom Airbus-Plan ab (A321: 13,9/25,1/36,5 statt 17,35/27,35/38,4), sind aber Löcher mit Fensterlücken
+  → LAYOUT.l32n/l320 auf die Modell-Lage gesetzt, damit Lackierungs-Türumrisse und Fensterlücken zusammenpassen.

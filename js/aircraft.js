@@ -7,6 +7,7 @@ import {A350FG} from './a350fg.js';
 import {A343FG} from './a343fg.js';
 import {B748FG} from './b748fg.js';
 import {A380FG} from './a380fg.js';
+import {A32NFG} from './a32nfg.js';
 
 export const PLANES={
   alpina:{id:'alpina',name:'Alpina S-72',type:'Hochdecker · 4 Plätze',cls:'small',desc:'Der gutmütige Klassiker für Rundflüge. Reist mit rund 240 km/h.',
@@ -875,6 +876,10 @@ let FGD=null;
 function fgData(id){if(!FGD){FGD={a350:{...A350FG,id:'a350',rig:A350RIG},a343:{...A343FG,id:'a343'},b748:{...B748FG,id:'b748'},a380:{...A380FG,id:'a380'}};
     const L6=A343FG.L+S6.d1+S6.d2,inv=z=>{const s=S6.s;if(z<S6.z1-S6.d1+s)return z-s+S6.d1;if(z<S6.z1+s)return S6.z1;if(z<S6.z2+s)return z-s;if(z<S6.z2+S6.d2+s)return S6.z2;return z-s-S6.d2;};
     const yc3=z=>{const t=Math.min(A343FG.yc.length-1.001,Math.max(0,z+A343FG.L/2)),i=Math.floor(t);return A343FG.yc[i]+(A343FG.yc[i+1]-A343FG.yc[i])*(t-i);};
+    // A320neo / A321neo: ein Modell, Rumpf je Variante (Präfix f0:/f1:), Leitwerk bei der A321 2,67 m weiter hinten
+    for(const [id,pf,tdz] of [['a20n','f0:',0],['a21n','f1:',2.67]]){const V=A32NFG.variants[id],z0=V.nose+V.L/2,TAIL=new Set(['stab','fin','rud','elev']);
+      FGD[id]={...A32NFG,id,L:V.L,yc:V.yc,parts:A32NFG.parts.filter(r=>!/^f\d:/.test(r.n)||r.n.startsWith(pf)),rig:{...A32NFG.rig,ndoor:[pf+'GearNAftDoorL',pf+'GearNAftDoorR']},
+        X:{part:(r,pos,idx)=>{const dz=-z0+(TAIL.has(r.k)?tdz:0);for(let i=2;i<pos.length;i+=3)pos[i]+=dz;return [pos,idx,null];}}};}
     FGD.a339={...A343FG,id:'a339',X:N9,rig:{...A343FG.rig,ndoor:['GearNAftDoorL','GearNAftDoorR']},mask:[[0.9,0.5],[1.25,1.2],[2.1,1.5],[3.55,1.47],[3.95,1.05],[3.75,0.62],[2.7,0.42],[1.6,0.4]]};
     FGD.a346={...A343FG,id:'a346',L:L6,X:S6,yc:Array.from({length:Math.floor(L6)+6},(_,i)=>+yc3(inv(i-L6/2)).toFixed(3))};}
   return FGD[id];}
@@ -1000,11 +1005,12 @@ const A380W=[[0,0,19.0],[0.1909,5.3,15.25],[0.3644,10.4,12.55],[0.538,15.1,10.45
 const A33W=[[0,0,10.75],[0.2046,3.35,7.59],[0.3591,5.77,6.41],[0.668,10.69,4.5],[1,16.07,2.54]];
 export const AIRLINER={
   // A321neo: A320 + 4,27 m vor und 2,67 m hinter dem Flügel (44,51 m), LEAP-1A, Sharklets, vier Türpaare
-  l320:{livF:{x:0.34},L:44.51,R:1.98,sy:1.05,nose:0.1393,tail:0.73,up:1,reg:'HB-LAA',ws:'a320',noseK:'a320',panes:{F:[[[0.045,0.556],[0.114,0.508],[1.004,0.589],[0.698,0.958],[0.642,0.988],[0.079,0.989],[0.046,0.963]]],S:[[[2.026,0.589],[2.347,0.495],[2.55,0.497],[2.61,0.548],[2.61,0.951],[2.579,0.982],[2.157,0.988],[2.009,0.639]],[[2.702,0.532],[2.702,0.932],[2.758,0.983],[3.041,0.983],[3.206,0.833],[3.206,0.65],[3.119,0.519],[2.741,0.497]]],fX:2.2,yg:[0.5,1.0],ta:0.026,tb:0.077},
+  // ab 15.7: Aussenhaut aus dem FlightGear-Modell A320-family (A321-Rumpf, fg:'a21n') + eigene Sharklets
+  l320:{livF:{x:0.34},L:44.5,R:1.98,sy:1.05,nose:0.1393,tail:0.73,up:1,reg:'HB-LAA',ws:'a320',noseK:'a320',fg:'a21n',fgWl:{x:16.95,y:0.3,z:2.23,c:1.6},fgL:{wl:[16.9,0.3,2.4],tl:[0,1.0,22.15],bt:2.1,bb:[-2.65,-1]},panes:{F:[[[0.045,0.556],[0.114,0.508],[1.004,0.589],[0.698,0.958],[0.642,0.988],[0.079,0.989],[0.046,0.963]]],S:[[[2.026,0.589],[2.347,0.495],[2.55,0.497],[2.61,0.548],[2.61,0.951],[2.579,0.982],[2.157,0.988],[2.009,0.639]],[[2.702,0.532],[2.702,0.932],[2.758,0.983],[3.041,0.983],[3.206,0.833],[3.206,0.65],[3.119,0.519],[2.741,0.497]]],fX:2.2,yg:[0.5,1.0],ta:0.026,tb:0.077},
     wing:{x0:1.6,span:15.4,root:6.7,tip:1.55,sweep:7.6,dih:5.5,y0:-1.25,z0:-5.39,tr:0.14,tt:0.11,kink:0.34},winglet:'sharklet',
     eng:[{x:5.9,len:4.9,r:1.3,k:0.84,fwd:0.7,neo:1,a20n:1}],fin:{z:14.93,root:5.71,tip:2.13,h:6.3,sweep:5.0,y:1.7},stab:{x0:0.6,span:5.6,root:3.94,tip:1.42,sweep:3.77,dih:6,y:0.85,z:16.955,free:1},
     main:[{x:3.795,z:-0.18,ax:1}],ng:-17.08,eye:[-0.52,0.62,-20.0],cg:4.8,winX:[0.1,0.86],doors:[0.11,0.39,0.61,0.86],skip:[]},
-  l32n:{livF:{x:0.37},L:37.6,R:1.98,sy:1.05,nose:0.1649,tail:0.68,up:1,reg:'HB-LNA',ws:'a320',noseK:'a320',panes:{F:[[[0.045,0.556],[0.114,0.508],[1.004,0.589],[0.698,0.958],[0.642,0.988],[0.079,0.989],[0.046,0.963]]],S:[[[2.026,0.589],[2.347,0.495],[2.55,0.497],[2.61,0.548],[2.61,0.951],[2.579,0.982],[2.157,0.988],[2.009,0.639]],[[2.702,0.532],[2.702,0.932],[2.758,0.983],[3.041,0.983],[3.206,0.833],[3.206,0.65],[3.119,0.519],[2.741,0.497]]],fX:2.2,yg:[0.5,1.0],ta:0.031,tb:0.091},
+  l32n:{livF:{x:0.37},L:37.6,R:1.98,sy:1.05,nose:0.1649,tail:0.68,up:1,reg:'HB-LNA',ws:'a320',noseK:'a320',fg:'a20n',fgWl:{x:16.95,y:0.3,z:1.48,c:1.6},fgL:{wl:[16.9,0.3,1.65],tl:[0,1.0,18.7],bt:2.1,bb:[-2.65,-1]},panes:{F:[[[0.045,0.556],[0.114,0.508],[1.004,0.589],[0.698,0.958],[0.642,0.988],[0.079,0.989],[0.046,0.963]]],S:[[[2.026,0.589],[2.347,0.495],[2.55,0.497],[2.61,0.548],[2.61,0.951],[2.579,0.982],[2.157,0.988],[2.009,0.639]],[[2.702,0.532],[2.702,0.932],[2.758,0.983],[3.041,0.983],[3.206,0.833],[3.206,0.65],[3.119,0.519],[2.741,0.497]]],fX:2.2,yg:[0.5,1.0],ta:0.031,tb:0.091},
     wing:{x0:1.6,span:15.4,root:6.7,tip:1.55,sweep:7.6,dih:5.5,y0:-1.25,z0:-6.205,tr:0.14,tt:0.11,kink:0.34},winglet:'sharklet',
     eng:[{x:5.9,len:4.9,r:1.3,k:0.84,fwd:0.7,neo:1,a20n:1}],fin:{z:11.475,root:5.71,tip:2.13,h:6.3,sweep:5.0,y:1.7},stab:{x0:0.6,span:5.6,root:3.94,tip:1.42,sweep:3.77,dih:6,y:0.85,z:13.5,free:1},
     main:[{x:3.795,z:-0.995,ax:1}],ng:-13.635,eye:[-0.52,0.62,-16.55],cg:3.6,winX:[0.12,0.86],doors:[0.12,0.41,0.84],skip:[[0.105,0.135],[0.39,0.43],[0.82,0.86]]},
@@ -1055,9 +1061,9 @@ export const AIRLINER={
 const DOORT={A:[1.07,1.93],AW:[1.2,2.12],I:[0.81,1.85],III:[0.51,0.92]};
 const AIRBUS_W={pitch:0.533,ww:0.229,wh:0.312},A350_W={pitch:0.635,ww:0.242,wh:0.343},B747_W={pitch:0.508,ww:0.254,wh:0.356},A380_W={pitch:0.635,ww:0.25,wh:0.36};
 const LAYOUT={
-  l32n:{doors:[[4.95,'A'],[16.0,'III'],[16.95,'III'],[31.45,'A']],cargo:[[8.4,1.82,1.24],[26.6,1.82,1.24],[29.6,0.95,0.77]],win:{...AIRBUS_W,z0:6.05,z1:30.6}},
+  l32n:{doors:[[5.12,'A'],[14.47,'III'],[15.32,'III'],[29.66,'A']],cargo:[[8.2,1.82,1.24],[22.73,1.82,1.24],[26.31,0.95,0.77]],/* ab 15.7 wie im FG-Modell (Fensterlücken) */win:{...AIRBUS_W,z0:6.05,z1:30.6}},
   // A321neo (klassische Kabine): Tür 2 vor, Tür 3 hinter dem Flügel statt Notausstiegen
-  l320:{doors:[[4.95,'A'],[17.35,'I'],[27.35,'I'],[38.39,'A']],cargo:[[8.4,1.82,1.24],[33.54,1.82,1.24],[36.54,0.95,0.77]],win:{...AIRBUS_W,z0:6.05,z1:37.54}},
+  l320:{doors:[[5.05,'A'],[13.92,'A'],[25.07,'I'],[36.53,'A']],cargo:[[8.13,1.82,1.24],[29.6,1.82,1.24],[33.18,0.95,0.77]],/* ab 15.7 wie im FG-Modell (Fensterlücken) */win:{...AIRBUS_W,z0:6.05,z1:37.54}},
   l330:{doors:[[6.0,'AW'],[17.741,'AW'],[35.793,'I'],[50.956,'AW']],cargo:[[9.53,2.7,1.69],[44.36,2.7,1.69],[47.342,0.95,0.63]],win:{...AIRBUS_W,z0:7.6,z1:49.85}},
   l346:{doors:[[6.0,'AW'],[24.101,'AW'],[42.153,'I'],[62.616,'AW']],cargo:[[9.53,2.7,1.69],[56.02,2.7,1.69],[59.0,0.95,0.63]],/* Türen wie im gestreckten FG-Modell */win:{...AIRBUS_W,z0:7.6,z1:60.5}},
   // A350-1000: A350-900-Werte (6,85 / 18,85 / 37,93 / 52,55 m) plus 6 Spanten vor und 5 Spanten hinter dem Flügel
@@ -1277,7 +1283,8 @@ function buildAirliner(C,body,parts,root,P){
     if(PW){const hs=new THREE.Mesh(new THREE.BoxGeometry(wd*1.5,Hp*0.22,Lp*0.34),M.metal);hs.position.set(x,yb0+Hp*0.12,zc+E.len*0.12+Lp*0.33);body.add(hs);}}
   if(C.fg)parts.fgEng=body.children.slice(nE0);/* L-350: eigene Triebwerke behalten (Luis: sahen besser aus) */
   // L-350: alles Bisherige (eigener Rumpf, Flügel, Leitwerk, Triebwerke) durch die FlightGear-Aussenhaut ersetzen – Cockpitwände und Kabinenfenster bleiben
-  if(C.fg){const keep=new Set([...(parts.fgKeep||[]),...(parts.fgEng||[])]);delete parts.fgEng;for(const c of [...body.children])if(!keep.has(c))body.remove(c);delete parts.fgKeep;fgModel(fgData(C.fg===1?'a350':C.fg),body,parts,fus.material,FS,PT.cfg.base);if(C.fgWin)fgWindows(body,parts,win,L,PRF,fgData(C.fg),'fw'+C.fg);delete parts.fgSkinG;}
+  if(C.fg){const keep=new Set([...(parts.fgKeep||[]),...(parts.fgEng||[])]);delete parts.fgEng;for(const c of [...body.children])if(!keep.has(c))body.remove(c);delete parts.fgKeep;fgModel(fgData(C.fg===1?'a350':C.fg),body,parts,fus.material,FS,PT.cfg.base);if(C.fgWl){const w=C.fgWl,o={h:2.43,cant:11,rb:0.62,sw:36,c0:w.c,c1:w.c*0.38,t0:0.11,t1:0.085,tp:0.9,le:0.5},g=wingletGeo({x:w.x,y:w.y,z:w.z},o);/* Sharklet (das FG-Modell hat nur die alten Wingtip-Fences) */
+    for(const gg of [g,mirror(g)]){const m=new THREE.Mesh(gg,wlm);m.castShadow=true;body.add(m);}}if(C.fgWin)fgWindows(body,parts,win,L,PRF,fgData(C.fg),'fw'+C.fg);delete parts.fgSkinG;}
   const gearTop=-R*sy*0.72,botY0=(z,x)=>{const t=(z+L/2)/L,r=lerpProf(PRF,t,'r'),yc=yOff(PRF,t),h=r*lerpProf(PRF,t,'sy');return yc-h*Math.sqrt(Math.max(0.05,1-Math.pow(Math.min(0.98,Math.abs(x||0)/r),2)));};
   // echte Rumpfunterseite (inkl. Bauchverkleidung) per Strahl von unten – die Profilformel liegt dort bis 0,3 m zu hoch
   const skinM=[];body.updateMatrixWorld(true);body.traverse(o=>{if(o.isMesh&&o.geometry&&!o.isInstancedMesh)skinM.push(o);});const RC=new THREE.Raycaster(),_o=new THREE.Vector3(),_d=new THREE.Vector3(),BYC=new Map();

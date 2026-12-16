@@ -4,6 +4,21 @@
 import sys,json,base64,struct,math,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from fg_ac import parse
 CFG={
+ # A320neo / A321neo aus FGMEMBERS/A320-family (GPL v2; fredb, curt, mfranz, Ryan Miller, Durk Talsma, janodesbois, F-JJTH, James Turner u. a.)
+ # Eine Datei, zwei Rümpfe (Präfix f0: A320, f1: A321), Flügel (Versatz x 15,28 / y −1,06) und Leitwerk in A320-Lage; Varianten im Spiel (fgData)
+ 'a32n':{'var':'A32NFG','file':'a32nfg.js','src':'FlightGear A320-family (FGMEMBERS; fredb, curt, mfranz, Ryan Miller, Durk Talsma, janodesbois, F-JJTH, James Turner u. a.), GPL v2','lic':'LICENSE-A32NFG.txt',
+  'XOFF':0.0,'ZOFF':0.0,'YC':-0.1,'L':37.6,'skinCrease':60,
+  'files':[('a320.fuselage.ac',(0,0,0),'f0:'),('a321.fuselage.ac',(0,0,0),'f1:'),('Wings/a320.wings.ac',(15.28,-1.06,0),''),('a320.hstab.ac',(34.1512,0,0),''),('a320.vstab.ac',(32.2536,0,0),'')],
+  'variants':{'a20n':{'L':37.6,'nose':2.5,'YCP':[(0,-0.6),(1,-0.6),(1.5,-0.52),(2,-0.32),(2.5,-0.18),(4,-0.04),(5,0),(26,0),(28,0.15),(30,0.35),(32,0.55),(34,0.75),(36,0.92),(37.6,1.03)]},
+              'a21n':{'L':44.5,'nose':-1.7,'YCP':[(0,-0.6),(1,-0.6),(1.5,-0.52),(2,-0.32),(2.5,-0.18),(4,-0.04),(5,0),(32.94,0),(34.94,0.15),(36.94,0.35),(38.94,0.55),(40.94,0.75),(42.94,0.92),(44.5,1.03)]}},
+  'YCP':[(0,0),(40,0)],
+  'K':{'skin':[p+n for p in ('f0:','f1:') for n in ['Fuselage','Belly','Nose','Ports','Cargo1','Cargo2','Cargo3','GearLDoor','GearRDoor','GearNAftDoorL','GearNAftDoorR','GearNDoorC','GearNFwdDoorL','GearNFwdDoorR']+['Door%s%d'%(s,i) for s in 'LR' for i in range(1,5)]],
+       'win':['f0:Windows','f1:Windows'],'glass':['f0:CockpitWindows','f1:CockpitWindows'],'mask':['f0:CockpitFrame','f1:CockpitFrame'],'inner':['f0:GearNWell','f1:GearNWell'],
+       'wing':['Wings','Wingbox','FairingPylons','Flaps1']+['Slat%s%d'%(s,i) for s in 'LR' for i in range(1,6)]+['Fairing%s%d'%(s,i) for s in 'LR' for i in range(1,4)],
+       'stab':['Hstabs','HstabFlapL','HstabFlapR'],'fin':['Vstab'],'rud':[('Rudder',['Rudder_0','Rudder_1'])],'elev':['ElevatorL','ElevatorR'],'ail':['AileronL','AileronR'],
+       'flap':['FlapL1','FlapL2','FlapR1','FlapR2'],'spoil':['Spoiler%s%d'%(s,i) for s in 'LR' for i in range(1,6)]},
+  'rig':{'fin':'Vstab','rud':'Rudder','elev':['ElevatorR','ElevatorL'],'ail':['AileronR','AileronL'],'flaps':[['FlapR1','FlapL1'],['FlapR2','FlapL2']],
+         'spoil':['Spoiler%s%d'%(s,i) for s in 'RL' for i in range(1,6)]}},
  # A380-800 aus FGMEMBERS/A380-omega (GPL v2 seit 2015, Aussenmodell «Ampere.K, I.Cunningham, F.Dalvi, S.Hamilton»); x längs (Nase 7,3), +z = links, Mitte y 6,45
  # Fenster und Türen gibt es im Modell nur als Textur → Fenster kommen vom Spiel (auf die Haut projiziert, C.fgWin)
  'a380':{'var':'A380FG','file':'a380fg.js','src':'FlightGear A380-omega (FGMEMBERS, Ampere.K, I.Cunningham, F.Dalvi, S.Hamilton, N.Muraleedharan), GPL v2','lic':'LICENSE-A380FG.txt',
@@ -48,12 +63,16 @@ CFG={
   'rig':{'fin':'Vstab.001','rud':'Rudder','elev':['ElevatorR','ElevatorL'],'ail':['AileronR','AileronL'],'flaps':[['FlapR1','FlapL1'],['FlapR2','FlapL2']],
          'spoil':['Spoiler%s%d'%(s,i) for s in 'RL' for i in range(1,7)],'ndoor':['GearNAftDoorL','GearNAftDoorR','GearCAftDoorL','GearCAftDoorR']}},
 }
-name=sys.argv[1];C=CFG[name];O,_=parse(sys.argv[2]);D={}
-for o in O:  # doppelte Namen (z. B. mehrere «wing») als name#2, name#3 …
-    if not o['tri']:continue
-    n=o['name'];k=2
-    while n in D:n='%s#%d'%(o['name'],k);k+=1
-    D[n]=o
+name=sys.argv[1];C=CFG[name];D={}
+SRC=[(f,off,pre) for f,off,pre in C['files']] if 'files' in C else [('',(0,0,0),'')]
+for f,off,pre in SRC:  # mehrere Dateien (Aufruf dann mit dem Models-Ordner): Versatz (x, y, z) und Namens-Präfix je Datei
+    O,_=parse(os.path.join(sys.argv[2],f) if f else sys.argv[2])
+    for o in O:  # doppelte Namen (z. B. mehrere «wing») als name#2, name#3 …
+        if not o['tri']:continue
+        o['v']=[[v[0]+off[0],v[1]+off[1],v[2]+off[2]] for v in o['v']]
+        n=pre+o['name'];k=2
+        while n in D:n='%s%s#%d'%(pre,o['name'],k);k+=1
+        D[n]=o
 L=C['L']
 def gx(v):x,y,z=v;return(-z-C['XOFF'],y-C['YC'],x-C['ZOFF'])
 YCP=C['YCP']
@@ -65,6 +84,14 @@ def yc(z):
     return YCP[-1][1]
 NY=int(L)+6
 out={'yc':[round(yc(i-L/2),3) for i in range(NY)],'L':L,'src':C['src'],'rig':C['rig'],'parts':[]}
+def ytab(P,Lv):
+    def f(d):
+        if d<=P[0][0]:return P[0][1]
+        for (a,ya),(b,yb) in zip(P,P[1:]):
+            if d<=b:t=(d-a)/(b-a);return ya*(1-t)+yb*t
+        return P[-1][1]
+    return [round(f(i),3) for i in range(int(Lv)+6)]
+if 'variants' in C:out['variants']={k:{'L':v['L'],'nose':v['nose'],'yc':ytab(v['YCP'],v['L'])} for k,v in C['variants'].items()}
 for kind,names in C['K'].items():
     if kind=='wgdoor':kind='wing'  # Flügelfahrwerks-Klappen (im Modell «doorNB»): wie Flügel
     for ent in names:
