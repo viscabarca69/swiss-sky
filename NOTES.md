@@ -792,3 +792,6 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 15.17 (16.12.2026) – Höchstgeschwindigkeit und Start aus dem Stand (28, 28b)
 - 28 (Variante B): F.vmo (main, jedes Bild aus vmoAt) → flight.js Widerstandsanstieg ab 96 % der Grenze (CD0·4·s²); Grenze ist jetzt erreichbar (L-350 9,6 km: 269 von 268 m/s). AP regelt bis 98 % von Vmo/Zonenlimit, Anzeige mit Grund (A.why/apMaxWhy). Folgen: >110 % länger als 3 s → Punktabzug/Stern weniger (G.ovsPen), >118 % → Strukturschaden (F.dmg 0.75 → Rollrate), bei Aufträgen Abzug «Inspektion nach Strukturschaden» 35 %.
 - 28b: Bremsen halten Airliner bis 55 % Schub, Regionaljets bis 70 %, Kleine/Kampfjet bei Vollgas. Darüber F.skid: Gleitreibung 0.3·brakeMu, Reifenqualm (gearfx), audio.squeal, Hinweis-Toasts. Test tools/standtest.mjs (T=0.5 hält, T=0.8 rutscht).
+
+## Version 15.18 (16.12.2026) – Aufträge ohne Neustart (28d) …
+- 28d: jobsTake → jobLive(m,j), wenn im freien Flug am Boden mit gleichem Flugzeug: G.mission/G.obj neu, G.tm0 = Auftragsbeginn (Timer und Resultat zählen ab Annahme), objMeshes() und objSpecial() aus startFlight/setupStage3 herausgelöst, ATC neu mit Ziel. Position, Triebwerke, Treibstoff bleiben. Test tools/jobtest.mjs.
