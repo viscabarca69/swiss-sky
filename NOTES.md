@@ -733,3 +733,13 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Vergleich mit ref/rj100 (2_front*, 3_oben_unten, 4_triebwerk): Gondeln hingen zu nah am Flügel, Einlauf sah aus wie ein moderner Fan.
   → Gondeln 0,3 Modell-Einheiten (×1,1224) tiefer, Pylone verlängert; Lippe Torus 0,06, Einlaufkanal 0,85 tief, Fan bei 0,86 (dunkle Schaufeln), kleiner grauer Halbkugel-Spinner.
 - Fahrwerk, Flügel, Leitwerk passten im Vergleich bereits gut (Spur ~4,6 m, Anhedral 3,9°).
+
+## Version 15.9 (16.12.2026) – Schleppstart Segler (Arbeitsliste A7, Teil 1)
+- Luis: «das segelflugzeug ist auch noch nicht gut man kann nicht starten dann muss man halt gezogen werden».
+- Neu js/tow.js: Schleppmaschine Alpina S-72 fest geflogen (warten 3,5 s, rollen 2 m/s² bis 27 m/s, steigen 33 m/s mit 4 m/s, ab 180 m über Platz
+  Kreis mit 3,2°/s zur Seite mit tieferem Gelände, bei Gelände voraus doppelt), Seil 40 m als Feder (K 1800 N/m, Dämpfung 700, max 4200 N),
+  Sollbruchstelle > 3900 N für 0,35 s oder Abstand > 120 m. Kraft über F.extF in flight.js; im Schlepp rotiert der Segler mit Flughilfe selbst (Vr×1,05).
+  Mit Flughilfe folgt der Segler: gammaT Richtung Schleppmaschine, bHold aus Kurswinkel-Fehler. Ausklinken R, automatisch bei 650 m; danach gammaT −2,5°.
+- main.js: Segler startet nicht mehr zwangsweise in der Luft (cfg.air), nicht am Rollhalt; Menü zeigt «Schleppstart» / «In der Luft».
+- Test: __af.__simStep(n,dt) (neu) + tools-Skript towtest.mjs: ohne Eingabe Abheben nach ~18 s, 650 m nach ~165 s, keine Seilrisse, ruhiger Übergang in den Gleitflug.
+- Offen: Windenstart.

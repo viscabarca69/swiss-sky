@@ -51,7 +51,7 @@ export function stepFlight(F,ctl,dt,W){
   T*=Math.pow(rho/1.225,0.75)*(F.thrMul??1);if(P.load&&!burnFuel(F,dt))T=0;F.thrust=T;
   _F.set(0,-F.m*G,0);
   if(Vs>0.5){_l.crossVectors(right,vdir).normalize();_F.addScaledVector(_l,qbar*P.S*CL);_F.addScaledVector(vdir,-qbar*P.S*CD);_F.addScaledVector(right,-qbar*P.S*2.4*beta);}
-  _F.addScaledVector(fwd,T);
+  _F.addScaledVector(fwd,T);if(F.extF)_F.add(F.extF);/* Schleppseil (tow.js) */
   const lift=qbar*P.S*CL;
 
   if(F.onGround){
@@ -63,6 +63,7 @@ export function stepFlight(F,ctl,dt,W){
     yaw+=(F.rud+F.ail*0.4)*sr*dt*(vl0<0?-1:1);
     const rotOK=Vs>P.Vr*0.82;
     if(F.elev>0.12&&rotOK)pitch+=F.elev*P.rotRate*dt;
+    else if(F.tow&&F.assist&&Vs>P.Vr*1.05&&F.elev>-0.1)pitch+=0.05*dt;/* im Schlepp hebt der Segler mit Flughilfe von selbst leicht ab */
     else if(F.elev<-0.1||Vs<P.Vr*0.65)pitch-=0.1*dt;
     pitch=clamp(pitch,0,P.tailStrike*DEG);
     F.tailStrike=pitch>=P.tailStrike*DEG-0.002;
