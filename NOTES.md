@@ -749,3 +749,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
   Kamera nah + Weitwinkel verzerrt stark (FV-515-Stützschwimmer wirkten riesig) → weit weg mit kleinem Bildwinkel rendern (fov 9–14).
 - Ergebnis: Modelle sind 1:1 nach den FG-Modellen vermessen und stimmen; einziger deutlicher Unterschied T-12-Fenster:
   rechte Seite fünf gleichmässig verteilte hohe Fenster (ww 0,29, wh 0,45, pw 3,6) statt fast runder.
+
+## Version 15.11 (16.12.2026) – FV-515 / T-12 aus FlightGear, Jets nachgebessert (Luis: «jetzt gleich»)
+- Luis zu den Clean-Fotos: FV-515 «goofy, Silhouette komplett falsch», T-12 «in echt viel schöner und eleganter», Fenster A330/T-12 komisch, Triebwerke «fliegen», A330neo vorne komisch; später: das PC-12-PRO-Bild im PDF ist das Ziel («schnittig und modern»).
+- FV-515 = FGMEMBERS/Bombardier-415 (Emmanuel Baranger, GPL v2) → js/cl415fg.js, LICENSE-CL415FG.txt. T-12 = FGMEMBERS/PC-12 (dito) → js/pc12fg.js, LICENSE-PC12FG.txt.
+- fg_model.py: NOSEZ (Nase nicht in der Mitte; Ausgabe 'nz', Laufzeit D.nz), 'split' (Teile per Dreiecks-Schwerpunkt aufteilen: Seitenflosse aus dem Rumpf, Höhenruder links/rechts, Kabinenfenster weg). Rahmen = Bausatz-Rahmen (feuer ZOFF −2,21 / YC −2,31, titlis ZOFF 0 / YC −0,413), Lackierung des Bausatzes passt direkt.
+- aircraft.js fgSmall(): Bausatz baut wie bisher, danach bleiben nur Propeller, Fahrwerk, Lichter; FG-Haut mit der Bausatz-Lackierung. Neue Arten 'nac' (Grundfarbe) und 'fincol' (Leitwerksfarbe).
+- fgProject(): beliebige Meshes radial auf die FG-Haut legen (fgWindows nutzt es). T-12: Kabinenfenster auf die FG-Öffnungen gesetzt (sonst sieht man durch die Löcher), 0,34 × 0,40 m, pw 4,5 wie PC-12 PRO; Cockpitscheiben aus dem Bausatz (nach Fotos) projiziert, FG-Scheiben weg.
+- l346: Triebwerke zi 30,2 / 35,8, Flügel z0 −9,77 (vorher vor dem Flügel). FG-Fenster 0x2a3a50, rau 0,14, metal 0,55. a339-Maske enger, Farbe anthrazit (0,085/0,09/0,1). cabinGlass: 220 px/m für kleine Flugzeuge.
+- Offen: 7c «vercrackt» (Screenshot von Luis nötig), Hauptfahrwerk T-12 (Schwinge unter dem Flügel), Basislackierung (9d).

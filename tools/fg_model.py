@@ -4,6 +4,26 @@
 import sys,json,base64,struct,math,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from fg_ac import parse
 CFG={
+ # Feuerwehr FV-515 = Canadair CL-415 aus FGMEMBERS/Bombardier-415 (GPL v2, Emmanuel Baranger); Rahmen wie das eigene Modell (kit: z = x+2,21, y = y+2,31)
+ 'cl415':{'var':'CL415FG','file':'cl415fg.js','src':'FlightGear Bombardier 415 (FGMEMBERS, Emmanuel Baranger), GPL v2','lic':'LICENSE-CL415FG.txt',
+  'XOFF':0.0,'ZOFF':-2.21,'YC':-2.31,'L':19.36,'NOSEZ':-7.7,'skinCrease':45,
+  'YCP':[(0,-0.01),(0.75,-0.2),(1.5,-0.13),(2.25,0.08),(3,0.03),(8.42,0.14),(10,0.22),(13,0.4),(16,0.57),(19.36,0.72)],
+  'split':[('fuselage','finpart',lambda x,y,z:x>4.5 and y>1.3),('profondeur','elevG',lambda x,y,z:z>0)],
+  'K':{'skin':['fuselage','porteA','porteB','porteC','porteD','porteG','trappeD','trappeG','trappeDE','trappeDI','trappeGE','trappeGI'],
+       'glass':['vitres','vitreporteA','vitreporteB','vitreporteC'],'inner':['trous'],
+       'nac':['moteurs','flotteurD','flotteurG'],'wing':['ailes','surailes'],'stab':['derive'],'fincol':['derive2'],
+       'fin':['finpart'],'rud':['direction'],'elev':['profondeur','elevG'],'ail':['aileronD','aileronG'],'flap':['voletD','voletG']},
+  'rig':{'fin':'finpart','rud':'direction','elev':['profondeur','elevG'],'ail':['aileronD','aileronG'],'flaps':[['voletD','voletG']],'spoil':[]}},
+ # Titlis T-12 NGX = Pilatus PC-12 aus FGMEMBERS/PC-12 (GPL v2, Emmanuel Baranger); Rahmen wie das eigene Modell (z = x, y = y+0,413)
+ 'pc12':{'var':'PC12FG','file':'pc12fg.js','src':'FlightGear Pilatus PC-12 (FGMEMBERS, Emmanuel Baranger), GPL v2','lic':'LICENSE-PC12FG.txt',
+  'XOFF':0.0,'ZOFF':0.0,'YC':-0.413,'L':11.94,'NOSEZ':-6.59,'skinCrease':45,
+  'YCP':[(0,0.01),(0.29,-0.1),(0.79,-0.12),(1.39,-0.13),(1.99,-0.1),(2.59,0.04),(3.19,0.17),(7.39,0.19),(8.39,0.27),(9.89,0.42),(11.39,0.47),(11.94,0.42)],
+  'split':[('vitres','vitresKabine',lambda x,y,z:x>-3.2),('fuselage','finpart',lambda x,y,z:x>3.6 and y>0.75),('profondeur','elevG',lambda x,y,z:z>0)],
+  'K':{'skin':['fuselage','porte','baie','porteAD','porteAG','porteD','porteG'],'glass':['vitrebaie'],'inner':['trous'],  # Cockpitscheiben: eigene (nach Fotos), auf die Haut gelegt
+      
+       'nac':['ailes3','ajout'],'grey':['antennes','echappe'],'wing':['ailes','bosse'],'stab':['ailes2'],
+       'fin':['finpart'],'rud':['direction'],'elev':['profondeur','elevG'],'ail':['aileronD','aileronG'],'flap':['voletD','voletG']},
+  'rig':{'fin':'finpart','rud':'direction','elev':['profondeur','elevG'],'ail':['aileronD','aileronG'],'flaps':[['voletD','voletG']],'spoil':[]}},
  # A320neo / A321neo aus FGMEMBERS/A320-family (GPL v2; fredb, curt, mfranz, Ryan Miller, Durk Talsma, janodesbois, F-JJTH, James Turner u. a.)
  # Eine Datei, zwei Rümpfe (Präfix f0: A320, f1: A321), Flügel (Versatz x 15,28 / y −1,06) und Leitwerk in A320-Lage; Varianten im Spiel (fgData)
  'a32n':{'var':'A32NFG','file':'a32nfg.js','src':'FlightGear A320-family (FGMEMBERS; fredb, curt, mfranz, Ryan Miller, Durk Talsma, janodesbois, F-JJTH, James Turner u. a.), GPL v2','lic':'LICENSE-A32NFG.txt',
@@ -74,16 +94,24 @@ for f,off,pre in SRC:  # mehrere Dateien (Aufruf dann mit dem Models-Ordner): Ve
         while n in D:n='%s%s#%d'%(pre,o['name'],k);k+=1
         D[n]=o
 L=C['L']
+# Teile aufteilen (z. B. Seitenflosse aus dem Rumpf, Höhenruder links/rechts): (Quelle, neuer Name, Bedingung auf den Dreiecks-Schwerpunkt im FG-Rahmen)
+for src,new,cond in C.get('split',[]):
+    o=D[src];keep=[];out_=[]
+    for t in o['tri']:
+        cx,cy,cz=[sum(o['v'][r[0]][k] for r in t[:3])/3 for k in range(3)]
+        (out_ if cond(cx,cy,cz) else keep).append(t)
+    o['tri']=keep;D[new]={**o,'tri':out_,'name':new}
 def gx(v):x,y,z=v;return(-z-C['XOFF'],y-C['YC'],x-C['ZOFF'])
 YCP=C['YCP']
+NZ=C.get('NOSEZ',-L/2)  # Nase im Spielrahmen (Kleinflugzeuge: nicht mittig)
 def yc(z):
-    d=z+L/2
+    d=z-NZ
     if d<=YCP[0][0]:return YCP[0][1]
     for (a,ya),(b,yb) in zip(YCP,YCP[1:]):
         if d<=b:t=(d-a)/(b-a);return ya*(1-t)+yb*t
     return YCP[-1][1]
 NY=int(L)+6
-out={'yc':[round(yc(i-L/2),3) for i in range(NY)],'L':L,'src':C['src'],'rig':C['rig'],'parts':[]}
+out={'yc':[round(yc(i+NZ),3) for i in range(NY)],'L':L,'nz':round(NZ,3),'src':C['src'],'rig':C['rig'],'parts':[]}
 def ytab(P,Lv):
     def f(d):
         if d<=P[0][0]:return P[0][1]
@@ -103,7 +131,7 @@ for kind,names in C['K'].items():
                 pts=[gx(o['v'][r[0]]) for r in tri[:3]]
                 if kind=='inner' and C.get('innerShrink'):f=C['innerShrink'];pts=[(x*f,yc(z)+(y-yc(z))*f,z) for (x,y,z) in pts]  # Innenhülle liegt sonst auf der Haut (Flimmern)
                 if kind=='skin':
-                    uv=[[(z+L/2)/L,(math.atan2(x,y-yc(z))/(2*math.pi))%1.0] for (x,y,z) in pts]
+                    uv=[[(z-NZ)/L,(math.atan2(x,y-yc(z))/(2*math.pi))%1.0] for (x,y,z) in pts]
                 else:uv=[[0,0]]*3
                 for p,q in zip(pts,uv):
                     key=(round(p[0],3),round(p[1],3),round(p[2],3)) if kind=='skin' else (round(p[0],4),round(p[1],4),round(p[2],4))
