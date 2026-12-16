@@ -776,3 +776,8 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - maxBank 400 (keine Grenze), rollRate 3,4, kein VMO (main.js VMO fl18 1e4), HUD zeigt Mach, Audio: Nachbrenner lauter, A.boom bei Mach 1 (main.js).
 - Karriere: Preis 1,5 Mio., keine Aufträge (NOJOB), Rufzeichen J-5232, Treibstoff 4,9 t / 9 t/h.
 - Offen (Teil 2): Tiefflugstrecken durch Alpentäler, Kunstflug-Mission (Solo Display), Basen als Startvorschlag, Cockpit-Innenraum.
+
+## Version 15.15 (16.12.2026) – Teil A abgeschlossen (Luis: «ganzer Teil A fertigmachen ohne Unterbruch»)
+- Missionen j1 (Tiefflug Haslital–Grimsel–Goms, Rennen [260,330] s, 59 km, Ringe r 75) und j2 (Solo Display Payerne: Überflug, Looping mit RL-Ringen im Pistenplan R 850 m, Steigflug, Landung, Ringe r 90). turnRadius für Kampfjet mit 70° Querlage.
+- Jet-Cockpit (cockpit.js, Zweig fi): drei Bildschirme, HUD-Glas, Knüppel, zwei Schubhebel, Seitenkonsolen, Cockpitwanne (Halbrohr R 0,52 m, doppelseitig). Auge 0/1,27/−2,95. Hinweis Tests: Cockpit liegt auf einer eigenen Ebene – Kamera mit layers.enableAll() (tools: shots2.mjs).
+- Windenstart (tow.js createWinch, Menü «Windenstart» = f.hold beim Segler): Winde 1100 m voraus, Zug 1700+650·(29−v) N bis 5,2 kN, Sollbruch bei > 41 m/s länger als 1 s, Ausklinken bei Seilwinkel > 65°. Flughilfe: bis 15 m flach, dann bis 34° Steigwinkel (flight.js: gammaT-Grenze beim Windenstart 36° statt 22°). Test tools/winchtest.mjs: Zürich → 318 m über Grund nach 45 s.

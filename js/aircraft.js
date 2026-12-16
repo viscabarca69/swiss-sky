@@ -1016,7 +1016,7 @@ function buildFighter(body,parts,L){const D=fgData('f18d'),P={};for(const r of D
     const t=new THREE.CanvasTexture(cv);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,opacity:0}));m.position.set(0,0.4,1.6);m.visible=false;m.renderOrder=6;body.add(m);parts.vap=m;}
   parts.lights=navLights(body,[{p:[-5.84,0.05,2.25],c:[1,0.05,0.05],s:0.7},{p:[5.84,0.05,2.25],c:[0.05,1,0.2],s:0.7},{p:[0,0.35,7.9],c:[1,1,1],s:0.6},
     {p:[-1.72,2.25,5.7],c:[1,1,1],strobe:1,s:0.5},{p:[1.72,2.25,5.7],c:[1,1,1],strobe:1,s:0.5}]);
-  parts.eye=new THREE.Vector3(0,1.22,-3.3);parts.landing=new THREE.Vector3(0,-0.95,-3.05);parts.body=body;}
+  parts.eye=new THREE.Vector3(0,1.27,-2.95);parts.landing=new THREE.Vector3(0,-0.95,-3.05);parts.body=body;}
 // 15.11: Feuerwehr und Titlis mit FlightGear-Aussenhaut (Luis: «Silhouette komplett falsch», «in echt viel eleganter»);
 // Propeller, Fahrwerk und Lichter bleiben die eigenen, alles andere kommt aus dem Modell (gleicher Rahmen wie der eigene Bausatz)
 const SMALLFG={feuer:'cl415',titlis:'pc12'};

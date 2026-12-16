@@ -91,14 +91,14 @@ function buildCockpit(model,P){const {hud,$}=ctx;
   }else{
     // ---- Kleinflugzeuge, Segler, Helikopter: Instrumentenbrett mit Glascockpit (G1000-Art), Reserve-Rundinstrumenten,
     //      Steuerhorn (Flugzeuge) bzw. Knüppel (Segler, Heli-Cyclic) – Segler ohne Bildschirmpaar, mit Fahrtmesser/Variometer/Höhenmesser
-    const gl=!!P.glider,he=!!P.heli,single=gl||Math.abs(cx)<0.05,tl=-0.16,pz=-0.8,PW=single?0.62:hw*2,X0=single?0:cx,pH=0.5,pY=-0.42;
+    const gl=!!P.glider,he=!!P.heli,fi=!!P.fighter,single=gl||Math.abs(cx)<0.05,tl=-0.16,pz=-0.8,PW=single?0.62:hw*2,X0=single?0:cx,pH=0.5,pY=-0.42;
     const onP=(h,d)=>[pY+h*Math.cos(tl)-d*Math.sin(tl),pz+h*Math.sin(tl)+d*Math.cos(tl)];
     const panHex2=he?'#3a3d42':'#2b2e33',panelM=new THREE.MeshStandardMaterial({color:panHex2,roughness:0.75}),frameM=new THREE.MeshStandardMaterial({color:0x22252a,roughness:0.6});
     const panT=(()=>{const T=cvT(1024,512),c=T.c.getContext('2d');c.fillStyle=panHex2;c.fillRect(0,0,1024,512);
       for(let i=0;i<5000;i++){c.fillStyle=`rgba(${Math.random()<0.5?'255,255,255':'0,0,0'},0.03)`;c.fillRect(Math.random()*1024,Math.random()*512,2,2);}
       c.strokeStyle='rgba(255,255,255,0.1)';c.lineWidth=3;c.strokeRect(4,4,1016,504);
       for(const [x,y] of [[14,14],[1010,14],[14,498],[1010,498],[512,14],[512,498]]){c.fillStyle='#17191c';c.beginPath();c.arc(x,y,4,0,7);c.fill();}
-      const nm=gl?['FUNK','FLARM','VARIO','LOGGER']:he?['BATT','GEN 1','GEN 2','FUEL','AVIONIK','NVG','LANDE-LT','SUCH-LT']:['MASTER','AVIONIK','BCN','LANDE','TAXI','NAV','STROBE','PITOT'];
+      const nm=fi?['BATT','GEN L','GEN R','APU','FUEL','NAV','STROBE','O2']:gl?['FUNK','FLARM','VARIO','LOGGER']:he?['BATT','GEN 1','GEN 2','FUEL','AVIONIK','NVG','LANDE-LT','SUCH-LT']:['MASTER','AVIONIK','BCN','LANDE','TAXI','NAV','STROBE','PITOT'];
       c.font='600 15px Arial';c.textAlign='center';
       nm.forEach((n,k)=>{const x=60+k*70,y=448;c.fillStyle='#111316';c.fillRect(x-15,y-28,30,34);c.fillStyle=k%3===1?'#41454b':'#dde1e6';c.fillRect(x-10,y-22,20,13);c.fillStyle='rgba(255,255,255,0.8)';c.fillText(n,x,y+28);});
       if(!gl)for(let k=0;k<9;k++){const x=650+k*38,y=446;c.fillStyle='#0e0f11';c.beginPath();c.arc(x,y,11,0,7);c.fill();c.fillStyle='#c9ccd0';c.beginPath();c.arc(x,y,5,0,7);c.fill();}
@@ -121,21 +121,32 @@ function buildCockpit(model,P){const {hud,$}=ctx;
       const cp=add(new THREE.CylinderGeometry(0.035,0.04,0.05,16),bez0,0,pY+pH/2+0.06,pz+0.1);cp.rotation.x=0.2;}
     else if(he){scr(pfd,0.18,0.18,0,0.04);scr(nd,0.18,0.18,0.215,0.04);scr(E.t,0.14,0.14,cx+0.02,0.04);scr(nd,0.18,0.18,2*cx-0.215,0.04);scr(pfd,0.18,0.18,2*cx,0.04);
       gauge('att',cx+0.02,-0.13,0.075);}
+    else if(fi){// F/L-18D: drei Bildschirme (links Triebwerke, Mitte PFD, rechts Karte) und Head-up-Display über dem Brett
+      scr(E.t,0.15,0.15,-0.2,0.0);scr(pfd,0.2,0.2,0,0.03);scr(nd,0.15,0.15,0.2,0.0);
+      const hud=add(new THREE.PlaneGeometry(0.2,0.17),new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,opacity:0.12,depthWrite:false,side:THREE.DoubleSide}),0,pY+pH/2+0.13,pz+0.06,-0.35);hud.renderOrder=3;
+      add(new THREE.BoxGeometry(0.22,0.05,0.12),dark,0,pY+pH/2+0.025,pz+0.06);
+      // Cockpitwanne bis zur Haubenkante: sonst sieht man durch die (einseitige) Rumpfhaut den Boden
+      {const R=0.52,yc=-0.36,z0=pz-0.02,z1=0.75,n=18,pos=[],idx=[],tm=new THREE.MeshStandardMaterial({color:0x2b2e33,roughness:0.85,side:THREE.DoubleSide});
+        for(let i=0;i<=n;i++){const a=(-115+230*i/n)*Math.PI/180,x=Math.sin(a)*R,y=yc-Math.cos(a)*R;pos.push(x,y,z0,x,y,z1);if(i)idx.push(2*i-2,2*i-1,2*i,2*i-1,2*i+1,2*i);}
+        const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));tg.setIndex(idx);tg.computeVertexNormals();g.add(new THREE.Mesh(tg,tm));
+        const fr=new THREE.Mesh(new THREE.CircleGeometry(R,24,Math.PI*1.18,Math.PI*0.64+Math.PI*0.0),tm);fr.position.set(0,yc,z0+0.01);g.add(fr);
+        const fb=new THREE.Mesh(new THREE.PlaneGeometry(2*R,0.6),tm);fb.position.set(0,yc-0.25,z0+0.005);g.add(fb);}}
     else{const sw=P.id==='titlis'?0.27:0.25,sh=sw*0.76,mx=cx+Math.max(0.13,sw/2+0.025)+0.02;
       scr(pfd,sw,sh,0,0.04);scr(nd,sw,sh,mx,0.04);
       const gx=(sw/2+0.03+mx-sw/2-0.03)/2,gd=Math.min(0.085,(mx-sw-0.07)*0.95);
       if(gd>0.05){gauge('att',gx,0.1,gd);gauge('asi',gx,0.0,gd);gauge('alt',gx,-0.1,gd);}
       if(mx+sw/2+0.17<cx+hw)scr(E.t,0.13,0.13,mx+sw/2+0.1,0.04);}
     // Fensterpfosten (nicht beim Segler mit einteiliger Haube)
-    if(!gl){const post=(x,top)=>{const m=add(new THREE.BoxGeometry(0.028,0.6,0.03),frameM,x,0.08,-0.92,-0.55,0,0);if(top)m.rotation.z=top;return m;};
+    if(fi){}/* Kampfjet: Rundumsicht-Haube, keine Pfosten */
+    else if(!gl){const post=(x,top)=>{const m=add(new THREE.BoxGeometry(0.028,0.6,0.03),frameM,x,0.08,-0.92,-0.55,0,0);if(top)m.rotation.z=top;return m;};
       if(!small||P.id==='titlis'||he)post(cx,0);
       for(const s2 of [-1,1]){const pl=post(cx+s2*hw*0.98,-s2*0.42);pl.rotation.x=-0.45;add(new THREE.BoxGeometry(0.03,0.45,0.03),frameM,cx+s2*hw*1.1,0.05,0.05);}
       add(new THREE.BoxGeometry(hw*2.1,0.04,0.3),frameM,cx,0.38,-0.62);}
     else{for(const s2 of [-1,1])add(new THREE.BoxGeometry(0.04,0.06,1.4),frameM,s2*0.34,-0.2,-0.4);}
     // Motorhaube vor der Scheibe (einmotorige Propellerflugzeuge)
-    if(!gl&&!he&&ne===1){const ti=P.id==='titlis',h=add(new THREE.SphereGeometry(1,28,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xeef0f2,roughness:0.35,metalness:0.1}),cx,-0.48,ti?-2.7:-2.15);// hinteres Ende hinter dem Instrumentenbrett (nicht in der Kabine)
+    if(!gl&&!he&&!fi&&ne===1){const ti=P.id==='titlis',h=add(new THREE.SphereGeometry(1,28,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xeef0f2,roughness:0.35,metalness:0.1}),cx,-0.48,ti?-2.7:-2.15);// hinteres Ende hinter dem Instrumentenbrett (nicht in der Kabine)
       h.scale.set(ti?0.58:0.5,ti?0.31:0.3,ti?1.75:1.25);}
-    if(!gl&&!he){add(new THREE.BoxGeometry(small?0.18:0.34,0.18,0.5),panelM,cx,-0.66,-0.5);
+    if(!gl&&!he&&!fi){add(new THREE.BoxGeometry(small?0.18:0.34,0.18,0.5),panelM,cx,-0.66,-0.5);
       for(let i=0;i<ne;i++)thr.push(lev(cx+(i-(ne-1)/2)*0.05,-0.57,-0.55,0.15,0x2a2a2a));
       flapL=lev(cx+(small?0.07:0.14),-0.57,-0.55,0.1,0xdedede);
       if(!P.fixedGear){const piv=new THREE.Group();const a=onP(-0.17,0.03);piv.position.set(cx+0.09,a[0],a[1]);g.add(piv);const r=new THREE.Mesh(new THREE.CylinderGeometry(0.01,0.01,0.08,8),metal);r.position.y=0.04;piv.add(r);
@@ -149,7 +160,9 @@ function buildCockpit(model,P){const {hud,$}=ctx;
     else{// Knüppel (Segler) bzw. Cyclic (Heli), beim Heli zusätzlich der Collective links
       const st=new THREE.Group();st.position.set(0,-0.8,-0.36);st.userData.tilt=1;g.add(st);const r=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.016,0.42,8),dark);r.position.y=0.21;st.add(r);
       const gr=new THREE.Mesh(new THREE.CapsuleGeometry(0.02,0.07,4,10),dark);gr.position.y=0.45;st.add(gr);sticks.push(st);
-      if(he){const c=lev(-0.27,-0.72,-0.25,0.32,0x2a2a2a);c.rotation.x=-1.0;thr.push(c);}}
+      if(he){const c=lev(-0.27,-0.72,-0.25,0.32,0x2a2a2a);c.rotation.x=-1.0;thr.push(c);}
+      if(fi){for(const x of [-0.3,-0.26])thr.push(lev(x,-0.62,-0.3,0.13,0x2a2a2a));/* zwei Schubhebel links */
+        for(const sd of [-1,1])add(new THREE.BoxGeometry(0.12,0.08,0.7),panelM,sd*0.3,-0.68,-0.25);}}
     g.userData.gg=gg;
   }
 

@@ -35,7 +35,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {createGroundOps} from './groundops.js';
-import {createTow} from './tow.js';
+import {createTow,createWinch} from './tow.js';
 import {createCockpit} from './cockpit.js';
 import {createGearFx} from './gearfx.js';
 import {loadP,trimSpeeds,fuelText,LOADS,FUELCFG} from './loadout.js';
@@ -361,7 +361,8 @@ function startFlight(cfg){
   G={cfg,mission,F,P,model,dyn:[model],obj:mission?buildObjectives(mission,S,{vref:P.heli?0:P.Vref}):[],oi:0,t:0,cam:0,camSnap:true,look:new THREE.Vector2(),zoom:1,
      crates:mission?(/\bDL?\(/.test(mission.obj.toString())?P.crates:0):lesson?0:P.crates,lesson,tut:lesson?{k:0,alt00:pos.y}:null,boxes:[],fx:[],trail:[],lastTouch:null,done:false,liftMsg:false,comfort:100,rec:[],recT:0,startAP,startRev,flyby:null,camPos:new THREE.Vector3(),lastWarn:'',gh:[],ghN:0};
   if(mission&&!mission.dyn&&career.C.ghost!==false){const gd=career.ghostGet(mission.id);if(gd&&gd.d&&gd.d.length>70){G.ghost={d:gd.d,t:gd.t,m:makeGhost(planeId)};scene.add(G.ghost.m);G.dyn.push(G.ghost.m);}}
-  if(P.glider&&!air&&!mission&&!lesson){G.tow=createTow({scene,buildModel,animateModel,P:PLANES.alpina,F,heightAt:(x,z)=>WF.heightAt(x,z),toast});}
+  if(P.glider&&!air&&!mission&&!lesson&&cfg.hold){G.tow=createWinch({scene,P,F,heightAt:(x,z)=>WF.heightAt(x,z),toast});}/* 15.15 Windenstart */
+  else if(P.glider&&!air&&!mission&&!lesson){G.tow=createTow({scene,buildModel,animateModel,P:PLANES.alpina,F,heightAt:(x,z)=>WF.heightAt(x,z),toast});}
   // Cockpit-Innenraum
   G.cockpit=buildCockpit(model,P);G.cockpit.traverse(o=>o.layers.set(1));
   try{G.cshadow=makeContactShadow(model);scene.add(G.cshadow);G.dyn.push(G.cshadow);}catch(e){console.warn('Kontaktschatten',e);G.cshadow=null;}

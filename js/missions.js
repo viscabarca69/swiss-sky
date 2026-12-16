@@ -79,7 +79,7 @@ function dubinsPts(q0,q1,r,step){const b=dubins(q0,q1,r);if(!b)return null;const
       else{const cx=X+r*Math.sin(t),cy=Y-r*Math.cos(t);tt=t-u/r;x=cx-r*Math.sin(tt);y=cy+r*Math.cos(tt);}
       out.push({X:x,Y:y});if(i===n){X=x;Y=y;t=tt;}}}
   return {pts:out,L:b.L*r};}
-export function turnRadius(P){if(!P||P.heli)return 0;const V=(P.prop?1.45:1.5)*P.Vref,bk=P.prop?38:28;return V*V/(9.81*Math.tan(bk*Math.PI/180));}
+export function turnRadius(P){if(!P||P.heli)return 0;const V=(P.prop?1.45:1.5)*P.Vref,bk=P.prop?38:P.fighter?70:28;return V*V/(9.81*Math.tan(bk*Math.PI/180));}
 export function objPath(objs,st){
   const pts=[],R=st&&st.r||600,STEP=Math.max(25,Math.min(60,R/12));
   const th=(dx,dz)=>Math.atan2(-dz,dx);
@@ -312,5 +312,15 @@ export const MISSIONS=[
   {id:'n5',name:'Rennen durchs Lauterbrunnental',plane:'saentis',air:{lat:46.6650,lon:7.8680,alt:1000,hdg:150},hour:11.5,weather:'clear',wind:'calm',race:[170,220],
    brief:'Zeitrennen im Tal der 72 Wasserfälle: von Interlaken tief durchs Lauterbrunnental bis Stechelberg, wenden und über Wengen zurück. Unter 2:50 gibt es drei Sterne.',
    tip:'Das Tal ist eng: vor Stechelberg rechtzeitig mit 45° Querlage wenden. Nach der Wende steigen, Wengen liegt 400 m höher.',
-   obj:({R})=>[R(46.6295,7.9010,180),R(46.5935,7.9085,130),R(46.5650,7.9050,150),R(46.5480,7.9070,220),R(46.5720,7.9150,300),R(46.6060,7.9220,220),R(46.6420,7.8960,260),R(46.6720,7.8730,260)]}
+   obj:({R})=>[R(46.6295,7.9010,180),R(46.5935,7.9085,130),R(46.5650,7.9050,150),R(46.5480,7.9070,220),R(46.5720,7.9150,300),R(46.6060,7.9220,220),R(46.6420,7.8960,260),R(46.6720,7.8730,260)]},
+  // ---------- 15.15: F/L-18D (Arbeitsliste 7b) – grössere Ringe (70–90 m), weil der Jet 200–300 m/s schnell ist ----------
+  {id:'j1',name:'Tiefflug Haslital – Grimsel – Goms',plane:'fl18',air:{lat:46.735,lon:8.06,alt:950,hdg:105},hour:10.5,weather:'clear',wind:'calm',race:[260,330],
+   brief:'Tiefflugstrecke der Luftwaffe: vom Brienzersee am Militärflugplatz Meiringen vorbei das Haslital hinauf, über Guttannen und die Grimselseen auf den Grimselpass, dann hinunter nach Gletsch und das Goms entlang bis Fiesch. Unter 4:20 gibt es drei Sterne.',
+   tip:'Nachbrenner nur auf den Geraden – vor engen Talkurven etwas Schub weg, sonst wird der Kurvenradius zu gross. Vor dem Grimselpass früh steigen: er liegt 1500 m höher als Meiringen. Nach dem Pass sofort wieder hinunter ins Goms.',
+   obj:({R})=>[R(46.727,8.185,150),R(46.707,8.229,150),R(46.655,8.290,170),R(46.615,8.310,200),R(46.586,8.326,200),R(46.571,8.334,180),R(46.561,8.338,180),R(46.563,8.360,220),R(46.533,8.348,170),R(46.505,8.308,150),R(46.488,8.265,150),R(46.40,8.135,170)].map(o=>({...o,r:75}))},
+  {id:'j2',name:'Solo Display Payerne',plane:'fl18',start:['PAY',false,{dist:9000,agl:350}],hour:15,weather:'clear',wind:'light',
+   brief:'Airshow auf dem Militärflugplatz Payerne: Vorführung wie das Hornet Solo Display. Tiefer Überflug über die Piste, ein Looping über dem Platz, danach ein senkrechter Steigflug in den Himmel – und zum Schluss die Landung.',
+   tip:'Für den Looping mit rund 650 km/h anfliegen, dann gleichmässig und kräftig ziehen (Pfeil ↓ ganz) und Vollschub geben – oben auf dem Rücken nicht nachlassen. Nach dem Looping die Nase senkrecht hochziehen. Flughilfe dafür ausschalten (H).',
+   obj:({RL,F,L})=>{const a0=2600,Rr=850,lp=[];for(const th of [60,120,180,240,300]){const t=th*Math.PI/180;lp.push(RL('PAY',a0+Rr*Math.sin(t),0,150+Rr*(1-Math.cos(t))));}
+     return [RL('PAY',-900,0,70),RL('PAY',300,0,50),RL('PAY',1600,0,90),...lp,RL('PAY',a0+700,0,170),RL('PAY',a0+2200,0,350),RL('PAY',a0+2350,0,1300),RL('PAY',a0+2350,0,2400)].map(o=>({...o,r:90})).concat([...F('PAY',true,[7000,3500,1300]),L('PAY')]);}}
 ];

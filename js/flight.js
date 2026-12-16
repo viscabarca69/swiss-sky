@@ -115,7 +115,7 @@ export function stepFlight(F,ctl,dt,W){
     const Vst=Math.sqrt(2*F.m*G/(rho*P.S*(P.CL0+flapCL+P.CLa*as)));F.vst=Vst;
     if(Vs<Vst*1.08&&F.elev<0.5){const agl=F.pos.y-W.heightAt(F.pos.x,F.pos.z);const floor=agl<250?0:-12*DEG;if(F.gammaT>floor){if(!F.prot)F.gPre=F.gammaT;F.gammaT=Math.max(floor,F.gammaT-(Vst*1.12-Vs)/Vst*0.8*dt);F.prot=true;}}
     else if(F.prot&&Vs>Vst*1.3){const gt=Math.min(0,F.gPre??0);F.gammaT=Math.min(gt,F.gammaT+0.6*DEG*dt);if(F.gammaT>=gt-0.001||Math.abs(F.elev)>0.06)F.prot=false;}
-    F.gammaT=clamp(F.gammaT,-18*DEG,22*DEG);
+    F.gammaT=clamp(F.gammaT,-18*DEG,(F.tow&&F.tow.winch?36:22)*DEG);/* Windenstart: steiler Steigflug */
     aCmd=clamp(aCmd,-7*DEG,as-2.5*DEG);
   }else aCmd=2*DEG+clamp(aReq-aLvl,0,6*DEG)+F.elev*(F.elev>0?P.alphaStall+4:9)*DEG;
   F.w.x+=(P.kAlpha*(aCmd-alpha)*ceF-P.dampP*F.w.x)*dt;

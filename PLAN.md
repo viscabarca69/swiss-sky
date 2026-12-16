@@ -13,7 +13,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 28. [ ] Höchstgeschwindigkeit: die angegebene Höchstgeschwindigkeit muss auch erreichbar sein. Heute begrenzt der Autopilot auf 92 % der Grenze (apMaxSpd, main.js) und zusätzlich auf Zonen-Limits, die Grenze sinkt mit der Höhe (vmoAt) – einheitlich machen und im HUD anzeigen, warum gerade begrenzt wird (z. B. 250 kt unter 10 000 ft)
     Entscheid Luis: **Variante B (realistisch)** – Überschreiten möglich, Overspeed-Warnung wie echt, Luftwiderstand steigt kurz vor der Grenze stark an (Mach-/Widerstandsanstieg), bei grosser Überschreitung Folgen (Punktabzug in Missionen, Schaden). Autopilot fliegt bis knapp unter die Grenze.
 
-## A. Flugzeuge (FlightGear-Modell übernehmen wie L-350, Lizenz GPL prüfen, mit PDF-Massen + Fotos abgleichen)
+## A. Flugzeuge – fertig (15.15) (FlightGear-Modell übernehmen wie L-350, Lizenz GPL prüfen, mit PDF-Massen + Fotos abgleichen)
 1. [x] L-340 (A340-300) + L-340 Stretch (A340-600) – 15.3
 2. [x] L-747-8
 3. [x] L-380 – 15.5
@@ -21,14 +21,14 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 5. [x] L-320neo + L-321neo – 15.7
 6. [x] Föhn RJ-100 – 15.8 (eigenes Modell verbessert: Triebwerke; FG-Jumbolino nicht frei lizenziert)
 7. [x] Kleinflugzeuge: T-12 NGX, S-22, S-72, FV-515, Segler LS-18, Rega H145 – 15.9/15.10 (Vergleich mit Fotos: Modelle stimmten; T-12-Fenster angepasst)
-   - [x] Segler: Schleppstart (15.9) · [ ] Windenstart (offen)
+   - [x] Segler: Schleppstart (15.9) · [x] Windenstart (15.15)
 7c. [x] (15.12/15.13: glatte Normalen für alle FG-Jets) Nacharbeit FG-Jets (Luis 16.12., zu den Clean-Fotos): wirken zum Teil immer noch leicht «vercrackt» – Schattierung/Facetten und Kanten der Lackierung auf der FG-Haut prüfen
 7f. [x] FV-515 und T-12 aus FlightGear-Modellen (CL-415, PC-12, GPL) – Silhouette wie echt; T-12 nach PC-12-PRO-Broschüre (15.11)
 7g. [x] T-12: Hauptfahrwerk mit der Broschüre verglichen – Spur und Lage passen (15.13)
 7d. [x] L-330neo sieht vorne komisch aus – 15.11 Maske enger; 15.12 Maske rund aus den Scheiben, Haut glatt
 7h. [x] FV-515 lavarot (Luis 16.12., 15.12)
 7e. [x] (15.11: L-340 Stretch korrigiert, übrige geprüft) Triebwerke «fliegen» zum Teil – Spalt zwischen eigenen Pylonen/Gondeln und FG-Flügel (v.a. von oben/hinten sichtbar), Pylone an den FG-Flügel anpassen
-7b. [~] (15.14: Modell, 2 Lackierungen, Nachbrenner, Überschall, Knall – offen: Missionen) **F/L-18D** (neu, Luis 14.12.; Name genau so): Kampfjet nach F/A-18D Hornet (Doppelsitzer, Schweizer Luftwaffe)
+7b. [x] (15.14: Modell, 2 Lackierungen, Nachbrenner, Überschall, Knall; 15.15: Tiefflug- und Kunstflug-Mission, Cockpit) **F/L-18D** (neu, Luis 14.12.; Name genau so): Kampfjet nach F/A-18D Hornet (Doppelsitzer, Schweizer Luftwaffe)
     - Modell: FlightGear F/A-18 (Lizenz prüfen), Masse öffentlich; Fotos sucht Claude selbst (Wikimedia, Schweizer Maschinen J-52xx)
     - Lackierungen: Luftwaffengrau + im Stil der Patrouille Suisse (rot/weiss mit Schweizer Kreuz)
     - Flugphysik: Nachbrenner, Überschall bis ~Mach 1,8, enge Kurven, kurze Startstrecke – fliegen ohne Grenzen (kein Blackout)
