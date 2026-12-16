@@ -4,6 +4,20 @@
 import sys,json,base64,struct,math,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from fg_ac import parse
 CFG={
+ # 747-8i aus FGMEMBERS/747-8i (GPL v2, «John Williams, Grupo FGBr»); x längs (Nase −33,9), +z = links, Hauptdeck-Mitte y 0,79
+ 'b748':{'var':'B748FG','file':'b748fg.js','src':'FlightGear 747-8i (FGMEMBERS, John Williams, Grupo FGBr), GPL v2','lic':'LICENSE-B748FG.txt',
+  'XOFF':0.0,'ZOFF':4.35,'YC':0.79,'L':76.5,'innerShrink':0.94,'skinCrease':60,
+  'YCP':[(0,-0.4),(3,-0.36),(5,-0.2),(8,0),(46,0),(50,0.02),(53,0.2),(56,0.51),(59,0.78),(62,1.08),(66,1.5),(70,1.95),(74,2.44),(76.5,2.7)],
+  'K':{'skin':['fuselage_1','fuselage_1#2','nosecone','cargodoor1']+['FLG_%s%s_%s'%(a,b,c) for a in 'FMR' for b in 'LR' for c in ('in','out')]+['NLG_%s_%s'%(a,b) for a in 'LR' for b in ('lg','sm')],
+       'win':['cabinwindows'],'inner':['fuselage_in','fuselage_in#2','fuselage_in#3','fuselage_in#4'],
+       'grey':['antenna2','antenna3','antenna_bot','VHFantenna','satcom','exhaust_apu'],
+       'wing':['wing','wing#2','wing#3','wing_L','wing_R','slat','aileron_int_L','aileron_int_R']+['slat_0%d_%s'%(i,s) for i in (1,2,3) for s in 'LR']+['flap_compart_%s%s_%d'%(a,b,i) for a in 'LR' for b in 'BF' for i in range(1,5)],
+       'stab':['hstab_L','hstab_R'],'fin':['vstab'],'rud':['rudder_1'],'elev':['elevator_left','elevator_right'],'ail':['aileron_L','aileron_R'],
+       'flap':['doubleflaps_1_L','doubleflaps_1_R','doubleflaps_2_L','doubleflaps_2_R','external_flap_L','external_flap_R'],
+       'spoil':['speedbrake_%d_%s'%(i,s) for i in range(1,7) for s in 'LR']},
+  'rig':{'fin':'vstab','rud':'rudder_1','elev':['elevator_right','elevator_left'],'ail':['aileron_R','aileron_L'],
+         'flaps':[['doubleflaps_1_R','doubleflaps_1_L'],['doubleflaps_2_R','doubleflaps_2_L'],['external_flap_R','external_flap_L']],
+         'spoil':['speedbrake_%d_%s'%(i,s) for s in 'RL' for i in range(1,7)],'ndoor':['NLG_L_sm','NLG_R_sm']}},
  # A340-300 aus FGMEMBERS/A340-313X (GPL v2, Autoren «Liam Gathercole, Andino»); x längs (Nase -32,42), +z = links
  'a343':{'var':'A343FG','file':'a343fg.js','src':'FlightGear A340-313X (FGMEMBERS, Liam Gathercole, Andino), GPL v2',
   'XOFF':0.12,'ZOFF':-0.535,'YC':0.0,'L':63.77,
@@ -20,7 +34,12 @@ CFG={
   'rig':{'fin':'Vstab.001','rud':'Rudder','elev':['ElevatorR','ElevatorL'],'ail':['AileronR','AileronL'],'flaps':[['FlapR1','FlapL1'],['FlapR2','FlapL2']],
          'spoil':['Spoiler%s%d'%(s,i) for s in 'RL' for i in range(1,7)],'ndoor':['GearNAftDoorL','GearNAftDoorR','GearCAftDoorL','GearCAftDoorR']}},
 }
-name=sys.argv[1];C=CFG[name];O,_=parse(sys.argv[2]);D={o['name']:o for o in O}
+name=sys.argv[1];C=CFG[name];O,_=parse(sys.argv[2]);D={}
+for o in O:  # doppelte Namen (z. B. mehrere «wing») als name#2, name#3 …
+    if not o['tri']:continue
+    n=o['name'];k=2
+    while n in D:n='%s#%d'%(o['name'],k);k+=1
+    D[n]=o
 L=C['L']
 def gx(v):x,y,z=v;return(-z-C['XOFF'],y-C['YC'],x-C['ZOFF'])
 YCP=C['YCP']
@@ -40,6 +59,7 @@ for kind,names in C['K'].items():
             o=D[sn];cr=o['crease']
             for tri in o['tri']:
                 pts=[gx(o['v'][r[0]]) for r in tri[:3]]
+                if kind=='inner' and C.get('innerShrink'):f=C['innerShrink'];pts=[(x*f,yc(z)+(y-yc(z))*f,z) for (x,y,z) in pts]  # Innenhülle liegt sonst auf der Haut (Flimmern)
                 if kind=='skin':
                     uv=[[(z+L/2)/L,(math.atan2(x,y-yc(z))/(2*math.pi))%1.0] for (x,y,z) in pts]
                 else:uv=[[0,0]]*3
@@ -50,10 +70,10 @@ for kind,names in C['K'].items():
         mn=[min(p[k] for p in P) for k in range(3)];mx=[max(p[k] for p in P) for k in range(3)]
         q=[(c-a)/((b-a) or 1)*65535 for p in P for c,a,b in zip(p,mn,mx)]
         rec={'n':nm,'k':kind,'b':[round(c,4) for c in mn+mx],'p':base64.b64encode(struct.pack('<%dH'%len(q),*[int(round(c)) for c in q])).decode(),
-             'i':base64.b64encode(struct.pack('<%dH'%len(I),*I)).decode(),'cr':cr}
+             'i':base64.b64encode(struct.pack('<%dH'%len(I),*I)).decode(),'cr':(C.get('skinCrease',cr) if kind=='skin' else cr)}
         if kind=='skin':rec['u']=base64.b64encode(struct.pack('<%dH'%(2*len(U)),*[int(round(min(1.5,max(0,c))/1.5*65535)) for uv in U for c in uv])).decode()
         out['parts'].append(rec)
 s=json.dumps(out,separators=(',',':'))
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','js',C['file']),'w').write(
-  '// Aussenhaut aus dem FlightGear-Modell: %s – siehe LICENSE-A340FG.txt.\n// Umgerechnet mit tools/fg_model.py %s (Spielkoordinaten, Positionen 16 Bit je Teil).\nexport const %s=%s;\n'%(C['src'],name,C['var'],s))
+  '// Aussenhaut aus dem FlightGear-Modell: %s – siehe %s.\n// Umgerechnet mit tools/fg_model.py %s (Spielkoordinaten, Positionen 16 Bit je Teil).\nexport const %s=%s;\n'%(C['src'],C.get('lic','LICENSE-A340FG.txt'),name,C['var'],s))
 print('Teile',len(out['parts']),'kB',len(s)//1000)

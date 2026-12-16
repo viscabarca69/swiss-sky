@@ -689,3 +689,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
   Türen danach 6,0 / 24,1 / 42,15 (Typ I) / 62,6 m (Vorbild 6,0 / 23,9 / 34,1 / 47,5 I / 61,6) – Türen sind Löcher im Rumpf, nicht verschiebbar.
 - Triebwerke: L-340 aussen x 19,55 (Pylon im Modell), L-340 Stretch x 10,9 / 21,13 und Einläufe 27,1 / 33,67 m ab Nase.
 - js/a343fg.js 485 kB; menu-Bilder (js/thumbs.js) neu erzeugt.
+
+## Version 15.4 (16.12.2026) – L-747-8 aus FlightGear 747-8i (Arbeitsliste A2)
+- Quelle: github.com/FGMEMBERS/747-8i (GPL v2, «John Williams, Grupo FGBr») → LICENSE-B748FG.txt, Impressum. Modell eher grob (Rumpf 1775 Dreiecke,
+  Seitenleitwerk 43), aber Form stimmt (76,5 m); keine Tür-Teile (Türen kommen aus der Lackierung, LAYOUT.l747).
+- tools/fg_model.py b748: doppelte Teilnamen als name#2 …; Rahmen Spiel = (−z, y−0,79, x−4,35) (Hauptdeck-Mitte y 0,79);
+  'innerShrink' 0,94: Innenhülle fuselage_in lag exakt auf der Haut (wildes Flimmern) → um die Mittellinie verkleinert;
+  'skinCrease' 60. Querruder innen (aileron_int) und Klappenkanus statisch, Querruder aussen beweglich, Klappen: Doppelklappe innen (2 Teile) + aussen.
+- Strich am Oberdeck hinter dem Cockpit = eigene Cockpit-Innenwand (cockpitShell) stach durch die FG-Haut → C.ckSx 0,9 / C.ckSy 0,97 (Wand schmaler/tiefer).
+- Triebwerks- und Fahrwerkspositionen passten schon (waren früher nach diesem Modell vermessen). L 76,3 → 76,5.

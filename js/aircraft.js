@@ -5,6 +5,7 @@ import {makeGlow} from './env.js';
 import {mergeGeometries,toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import {A350FG} from './a350fg.js';
 import {A343FG} from './a343fg.js';
+import {B748FG} from './b748fg.js';
 
 export const PLANES={
   alpina:{id:'alpina',name:'Alpina S-72',type:'Hochdecker · 4 Plätze',cls:'small',desc:'Der gutmütige Klassiker für Rundflüge. Reist mit rund 240 km/h.',
@@ -860,7 +861,7 @@ S6.part=(r,pos,idx)=>{const X=S6,k=r.k,n=pos.length/3;
 // Modelle: L-350 (A350-900), L-340 (A340-300), L-340 Stretch (gestreckt)
 const A350RIG={fin:'rudderfront',rud:'rudder',elev:['elevator.2','elevator.1'],ail:['aileron1','aileron2'],flaps:[['flap4','flap1'],['flap3','flap2'],['flap10','flap5'],['flap9','flap6'],['flap8','flap7']],spoil:Array.from({length:14},(_,i)=>'sb'+(i+1)),ndoorRe:'^lgdoor.*\\.2$'};
 let FGD=null;
-function fgData(id){if(!FGD){FGD={a350:{...A350FG,id:'a350',rig:A350RIG},a343:{...A343FG,id:'a343'}};
+function fgData(id){if(!FGD){FGD={a350:{...A350FG,id:'a350',rig:A350RIG},a343:{...A343FG,id:'a343'},b748:{...B748FG,id:'b748'}};
     const L6=A343FG.L+S6.d1+S6.d2,inv=z=>{const s=S6.s;if(z<S6.z1-S6.d1+s)return z-s+S6.d1;if(z<S6.z1+s)return S6.z1;if(z<S6.z2+s)return z-s;if(z<S6.z2+S6.d2+s)return S6.z2;return z-s-S6.d2;};
     const yc3=z=>{const t=Math.min(A343FG.yc.length-1.001,Math.max(0,z+A343FG.L/2)),i=Math.floor(t);return A343FG.yc[i]+(A343FG.yc[i+1]-A343FG.yc[i])*(t-i);};
     FGD.a346={...A343FG,id:'a346',L:L6,X:S6,yc:Array.from({length:Math.floor(L6)+6},(_,i)=>+yc3(inv(i-L6/2)).toFixed(3))};}
@@ -998,7 +999,8 @@ export const AIRLINER={
     main:[{x:5.395,z:-0.14,ax:2}],ng:-28.95,eye:[-0.55,0.85,-30.3],cg:5.54,winX:[0.128,0.76],doors:[0.1,0.28,0.566,0.783],skip:[[0.268,0.293],[0.553,0.58]],mask:0},
   // 747-8 Intercontinental: 747-400 + 4,1 m vor und 1,5 m hinter dem Flügel (76,3 m), Oberdeck 4,1 m länger,
   // GEnx-2B mit Zacken an Fan- und Kerndüse, neuer Flügel mit schräger Spitze (68,4 m)
-  l747:{L:76.3,R:3.25,sy:1.11,nose:0.1835,tail:0.758,up:1,reg:'HB-LGA',noseK:'b747',
+  // ab 15.4: Aussenhaut aus dem FlightGear-Modell 747-8i (fg:'b748'), 76,5 m
+  l747:{L:76.5,R:3.25,sy:1.11,nose:0.1835,tail:0.758,up:1,reg:'HB-LGA',noseK:'b747',fg:'b748',ckSx:0.9,ckSy:0.97,fgL:{wl:[34.0,1.45,16.0],tl:[0,2.4,36.15],bt:3.6,bb:[-3.8,-6.3]},
     wing:{x0:3.0,span:29.2,root:13.3,tip:3.75,sweep:24.9,dih:7,y0:-2.1,z0:-14.08,tr:0.13,tt:0.09,kink:0.34,kc:7.6},winglet:'raked',
     eng:[{x:11.9,len:6.4,r:1.65,k:1.17,fwd:0.753,neo:1,chev:1,gx:1},{x:21.05,len:6.3,r:1.64,k:1.14,fwd:0.675,neo:1,chev:1,gx:1}],fin:{z:20.24,root:13.3,tip:3.95,h:11.2,sweep:14.1,y:2.9},stab:{x0:0.6,span:10.5,root:9.4,tip:2.66,sweep:9.63,dih:7.7,y:1.48,z:25.15},
     // Heck nach FG-747-8i: Unterseite steigt schon ab Tür 4 an, Heckkonus endet ~2 m vor der Seitenruder-Hinterkante
@@ -1108,7 +1110,7 @@ function buildAirliner(C,body,parts,root,P){
   {const PR=PRF;parts.body=body;
    if(!C.fg)body.add(cockpitGlass(L,PR,R,C,'cg'+C.L+(C.ws||'')+(C.hump?'h':'')));
    const nK=body.children.length;
-   if(C.eye)body.add(cockpitShell(L,PR,R,C,'cs'+C.L+(C.ws||'')+(C.hump?'h':'')));
+   if(C.eye){const cs=cockpitShell(L,PR,R,C,'cs'+C.L+(C.ws||'')+(C.hump?'h':''));if(C.ckSx){cs.scale.x=C.ckSx;cs.scale.y=C.ckSy||1;}body.add(cs);}/* ckSx: schmaler, wo die FG-Haut enger ist als das eigene Profil */
    if(!C.fg)win.forEach((w,i)=>cabinGlass(L,PR,w,'cw'+C.L+'_'+i,parts));
    if(C.fg)parts.fgKeep=body.children.slice(nK);}
   const dkL=new THREE.Color(PT.cfg.base||'#ffffff').getHSL({}).l<0.2,wm=wingMat(dkL?0x1c1e22:0xd8dce0,{walk:1});/* «Nachtschwarz»: auch Flügel und Leitwerk schwarz */

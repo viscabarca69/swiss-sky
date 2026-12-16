@@ -15,7 +15,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 
 ## A. Flugzeuge (FlightGear-Modell übernehmen wie L-350, Lizenz GPL prüfen, mit PDF-Massen + Fotos abgleichen)
 1. [x] L-340 (A340-300) + L-340 Stretch (A340-600) – 15.3
-2. [ ] L-747-8
+2. [x] L-747-8
 3. [ ] L-380
 4. [ ] L-330neo
 5. [ ] L-320neo + L-321neo
