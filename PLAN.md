@@ -16,7 +16,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 ## A. Flugzeuge (FlightGear-Modell übernehmen wie L-350, Lizenz GPL prüfen, mit PDF-Massen + Fotos abgleichen)
 1. [x] L-340 (A340-300) + L-340 Stretch (A340-600) – 15.3
 2. [x] L-747-8
-3. [ ] L-380
+3. [x] L-380 – 15.5
 4. [ ] L-330neo
 5. [ ] L-320neo + L-321neo
 6. [ ] Föhn RJ-100
@@ -103,4 +103,5 @@ Stimmen (Luis 15.12.)
 59. [ ] Funk auf Englisch wie in echt (Einstellung, Standard Englisch; Deutsch weiter wählbar)
 
 ## Später / offen
+- Cockpitsicht (alle Jets mit FG-Modell): vorne unten ein rundes Loch in der Cockpit-Innenwand, man sieht den Boden (beim Bau von 15.5 bemerkt, Claude)
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)

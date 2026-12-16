@@ -698,3 +698,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
   'skinCrease' 60. Querruder innen (aileron_int) und Klappenkanus statisch, Querruder aussen beweglich, Klappen: Doppelklappe innen (2 Teile) + aussen.
 - Strich am Oberdeck hinter dem Cockpit = eigene Cockpit-Innenwand (cockpitShell) stach durch die FG-Haut → C.ckSx 0,9 / C.ckSy 0,97 (Wand schmaler/tiefer).
 - Triebwerks- und Fahrwerkspositionen passten schon (waren früher nach diesem Modell vermessen). L 76,3 → 76,5.
+
+## Version 15.5 (16.12.2026) – L-380 aus FlightGear A380-omega (Arbeitsliste A3)
+- Altes FGMEMBERS/A380 untauglich (kein Höhenleitwerk im AC, Flügel in eigener Datei, sehr grob). Neueres github.com/FGMEMBERS/A380-omega:
+  Aussenmodell GPL v2 (Ampere.K, Cunningham, Dalvi, Hamilton), seit 31.05.2015 alles GPL (Muraleedharan, License/README) → LICENSE-A380FG.txt.
+  Rumpf 4014 Dreiecke (gut), Flügel weiterhin grob (16–34 Dreiecke je Segment), Leitwerk grob.
+- tools/fg_model.py a380: Rahmen Spiel = (−z, y−6,45, x−43,65), L 72,7 (Nase 7,3 bis Seitenruder 80,0); Bugrad/Hauptfahrwerk passten schon genau.
+  Mehrteilige Ruder zusammengefasst (Querruder 3, Höhenruder 2, Seitenruder 2 je Seite). Flügelfahrwerks-Klappen «doorNB» als Flügelteile (sonst schwarzes Loch am Bauch).
+- Modell hat keine Fenster-Geometrie (nur Textur) → neu fgWindows(): eigene cabinGlass-Streifen radial von der Mittellinie auf die FG-Haut projiziert
+  (Dreiecke in 1-m-Fächern nach z, Strahl-Dreieck-Test), 2,5 cm darüber, Ergebnis im Cache. C.fgWin:1. Achtung: beim Umhängen der Kinder über eine Kopie laufen.
+- Cockpit-Innenwand stach am Bug durch → ckSx 0,86 / ckSy 0,9.
+- Beobachtet (alle FG-Jets, schon vorher): Cockpitsicht zeigt vorne unten ein rundes Loch (Innenwand-Spitze) → PLAN «Später».

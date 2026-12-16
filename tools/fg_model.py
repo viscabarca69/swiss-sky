@@ -4,6 +4,20 @@
 import sys,json,base64,struct,math,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from fg_ac import parse
 CFG={
+ # A380-800 aus FGMEMBERS/A380-omega (GPL v2 seit 2015, Aussenmodell «Ampere.K, I.Cunningham, F.Dalvi, S.Hamilton»); x längs (Nase 7,3), +z = links, Mitte y 6,45
+ # Fenster und Türen gibt es im Modell nur als Textur → Fenster kommen vom Spiel (auf die Haut projiziert, C.fgWin)
+ 'a380':{'var':'A380FG','file':'a380fg.js','src':'FlightGear A380-omega (FGMEMBERS, Ampere.K, I.Cunningham, F.Dalvi, S.Hamilton, N.Muraleedharan), GPL v2','lic':'LICENSE-A380FG.txt',
+  'XOFF':0.0,'ZOFF':43.65,'YC':6.45,'L':72.7,'skinCrease':60,
+  'YCP':[(0,-1.73),(1,-1.58),(2,-1.28),(3,-0.95),(4,-0.78),(5,-0.54),(7,-0.1),(9,0),(46,0),(50,0.2),(56,0.64),(60,0.85),(64,1.08),(68,1.47),(70.5,1.7),(72.7,1.8)],
+  'K':{'skin':['fuselage_','bodyfairing','bathtub','gear_cover_m_l','gear_cover_m_r']+['gear_cover_r_%s%d'%(s,i) for s in 'lr' for i in (1,2,3)]+['nosegrdoor_%s'%k for k in ('fl','fr','rl','rr')],
+       'glass':['windscreen'],'inner':['gearbayL','gearbayR'],'grey':['extras'],
+       'wgdoor':['door1B','door2B','door3B','door4B','door1B#2','door2B#2','door3B#2','door4B#2'],
+       'wing':['Box01','tipL','tipR','winglet.l','winglet.r']+['%s%s.00%d'%(a,s,i) for a in ('wingseg','leading','trailing') for s in 'LR' for i in range(1,5)]+['slat0%d'%i for i in range(1,7)]+['FTF/M0%d'%i for i in range(1,10)]+['FTF/M010']+['FTF/S0%d'%i for i in range(1,7)],
+       'stab':['stabilizer','leading','tips'],'fin':['vstab'],'rud':[('rudder',['lowerrudder','upperrudder'])],
+       'elev':[('elevL',['elev1','elev2']),('elevR',['elev3','elev4'])],'ail':[('ailL',['aileron01','aileron02','aileron03']),('ailR',['aileron04','aileron05','aileron06'])],
+       'flap':['flap0%d'%i for i in range(1,7)],'spoil':['spoiler%02d'%i for i in range(1,17)]},
+  'rig':{'fin':'vstab','rud':'rudder','elev':['elevR','elevL'],'ail':['ailR','ailL'],'flaps':[['flap04','flap03'],['flap05','flap02'],['flap06','flap01']],
+         'spoil':['spoiler%02d'%i for i in list(range(9,17))+list(range(1,9))],'ndoor':['nosegrdoor_rl','nosegrdoor_rr']}},
  # 747-8i aus FGMEMBERS/747-8i (GPL v2, «John Williams, Grupo FGBr»); x längs (Nase −33,9), +z = links, Hauptdeck-Mitte y 0,79
  'b748':{'var':'B748FG','file':'b748fg.js','src':'FlightGear 747-8i (FGMEMBERS, John Williams, Grupo FGBr), GPL v2','lic':'LICENSE-B748FG.txt',
   'XOFF':0.0,'ZOFF':4.35,'YC':0.79,'L':76.5,'innerShrink':0.94,'skinCrease':60,
@@ -52,6 +66,7 @@ def yc(z):
 NY=int(L)+6
 out={'yc':[round(yc(i-L/2),3) for i in range(NY)],'L':L,'src':C['src'],'rig':C['rig'],'parts':[]}
 for kind,names in C['K'].items():
+    if kind=='wgdoor':kind='wing'  # Flügelfahrwerks-Klappen (im Modell «doorNB»): wie Flügel
     for ent in names:
         nm,srcs=(ent if isinstance(ent,tuple) else (ent,[ent]))
         vmap={};P=[];U=[];I=[];cr=30
