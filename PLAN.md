@@ -5,7 +5,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 **Reihenfolge (Luis 15.12.): zuerst A Flugzeuge (mit B Lackierungen) → 0 Dringend → E + D → C Welt → F Neue Ideen.** Start erst auf Luis' Signal.
 
 ## 0. DRINGEND (Luis 14.12.) – direkt nach den Flugzeugen
-26. [ ] Autopilot überarbeiten
+26. [~] Autopilot überarbeiten – Autoland für Airliner fertig (15.18)
 27. [ ] Flugrouten und Landeplanung: kommt der Anflug zu hoch an, einen grösseren Bogen fliegen (Abstiegskreis/Warteschleife, längerer Gegenanflug) statt zu steil oder zu hoch anzukommen – ersetzt Punkt 15
 28b. [x] (15.17) Start aus dem Stand: Bremse halten + Schub erhöhen, dann lösen (prüfen, ob es im Spiel geht; sonst realistisch einbauen – bei zu viel Schub rutschen die Räder, Airliner ~40–70 % auf der Bremse, Kleinflugzeuge/Jet Vollgas)
 28c. [ ] Start und Landung überprüfen – fühlen sich künstlich/fake an (Luis 15.12.): Rotation und Abheben (Bodeneffekt, Nase heben, Steigrate), Aufsetzen (Federung, Reifenrauch, Bodeneffekt beim Abfangen, Bremsen/Umkehrschub, Ausrollen), Kamerawackeln und Geräusche, Vergleich mit echten Videos pro Typ

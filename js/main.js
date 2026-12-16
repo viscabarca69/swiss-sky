@@ -503,7 +503,7 @@ function step(dt){
   }
   if(!G.ap&&thrUp)F.thr=Math.min(1,F.thr+dt*0.6*thrUp);
   if(!G.ap&&thrDn)F.thr=Math.max(0,F.thr-dt*0.6*thrDn);
-  F.brake=K.has('KeyB')||(gp&&pad.down.has(BTN.X));
+  F.brake=K.has('KeyB')||(gp&&pad.down.has(BTN.X))||!!(G.ap&&G.ap.abrk);
   // Wind & Turbulenz
   {const agl0=F.pos.y-S.groundAt(F.pos.x,F.pos.z);wx.terrain(dt,F.pos,S,G.hour);WF.wind=wx.update(dt,agl0);wx.kick(F,dt);if(G.therm){G.lift=thermalLift(F.pos.x,F.pos.y,F.pos.z,agl0);WF.wind.y+=G.lift;}}
   const wasGround=F.onGround;
@@ -831,6 +831,35 @@ function vmoAt(P,h){const j=VMO_JET[P.id];if(!j)return{tas:VMO[P.id]||P.Vr*3};co
 // Querführung: «Pure Pursuit» auf einen Punkt voraus (ergibt von selbst Kurvenvorhalt), Querlage gedämpft geregelt.
 // Höhe: Bahnhöhe plus Vorsteuerung der Bahnneigung. Tempo: gewähltes Tempo, aber rechtzeitig langsamer vor engen Kurven,
 // unter Klappen-Grenzen und vor dem Endanflug; Schub mit PI-Regler, Luftbremse wenn es im Sinkflug zu schnell wird.
+// ---------- Autoland (15.18, Arbeitsliste 26): Airliner und Regionaljets landen mit dem Autopiloten bis zum Stillstand ----------
+// unter 110 m: Pistenachse statt Bahn, Abfangen ab einer Höhe passend zur Sinkrate (Sinkrate exponentiell abbauen), Schub auf Leerlauf («Retard»),
+// nach dem Aufsetzen Bugrad absenken, Spoiler, Autobrake und Umkehrschub, auf der Mittellinie bleiben, bei Rollgeschwindigkeit AUS
+const AUTOLAND=P=>P.cls==='jet'||P.cls==='regional';
+function autoland(F,ctl,dt,R,agl){const A=G.ap,P=F.P;if(!R){apOff('Autopilot AUS – jetzt von Hand landen');return;}
+  const v=Math.max(1,F.vel.length()),vh=Math.max(1,Math.hypot(F.vel.x,F.vel.z)),trk=Math.atan2(F.vel.x,-F.vel.z);agl-=P.gearH||2;/* Radhöhe */
+  if(!A.al){const s=Math.sign(F.vel.x*R.sin-F.vel.z*R.cos)||1;A.al={R,s,ph:'land'};toast('Autoland: Landung mit Autopilot – Steuereingabe übernimmt',2600);}
+  const L=A.al,s=L.s,psiR=Math.atan2(s*R.sin,s*R.cos),l=toLocal(R,F.pos.x,F.pos.z),ex=s*l.across;
+  const e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),hdgR=-e.y;
+  const Lx=clamp(vh*4,120,600),psiD=psiR-Math.atan(clamp(ex/Lx,-0.6,0.6));A.mode='AUTOLAND';A.why='';
+  if(!F.onGround&&L.ph!=='roll'){
+    const rate=clamp(wrapA(psiD-trk)*0.25,-0.05,0.05),lim=(agl<15?4:10)*DEG;let want=clamp(-Math.atan(vh*rate/9.81),-lim,lim);
+    const bk=F.bank||0,br=A.pb==null?0:(bk-A.pb)/Math.max(dt,1e-3);A.pb=bk;ctl.roll=clamp((want-bk)/(6*DEG)*0.85-br*0.32,-1,1);ctl.yaw=0;
+    const vs=F.vel.y;
+    if(!L.fl){// Gleitpfad zur Aufsetzzone ~350 m hinter der Schwelle halten; Abfanghöhe nach Sinkrate (Jet ~10–15 m)
+      const dA=-s*l.along-(R.len/2-350),gsA=Math.max(2.6*DEG,Math.min(6*DEG,Math.atan2(Math.max(5,agl),Math.max(200,dA)))),hF=clamp(-vs*2.9,6,20);
+      F.gammaT=clamp(-gsA+clamp((Math.tan(3*DEG)*Math.max(0,dA)-agl)*0.004,-1.5*DEG,1.5*DEG),-7*DEG,0);
+      if(agl<hF){L.fl={h:agl,tau:Math.max(1.6,agl/Math.max(0.6,-vs-0.7))};toast('Autoland: Abfangen',1400);}}
+    if(L.fl){const vsT=-(0.7+Math.max(0,agl)/L.fl.tau);F.gammaT=Math.asin(clamp((vsT+(vsT-vs)*0.9)/v,-0.2,0.06));}/* mit Vorhalt: die Bahn folgt dem Befehl träge */
+    // Tempo: Vref·1,25 halten, ab Abfangen Leerlauf
+    const vT=P.Vref*1.15,er=vT-v;if(A.ti==null)A.ti=F.thr;A.ti=clamp(A.ti+er*0.012*dt,0,1);
+    F.thr=L.fl&&agl<L.fl.h*0.7?Math.max(0,F.thr-dt*0.5):clamp(A.ti+er*0.045+Math.sin(F.gammaT)*2.2,0,1);
+    if(!F.gear&&!P.fixedGear&&!G.gearStuck){F.gear=true;audio.gear&&audio.gear();}
+    return;}
+  // Ausrollen
+  if(L.ph!=='roll'){L.ph='roll';toast('Autoland: Aufgesetzt – Spoiler, Autobrake, Umkehrschub',2200);}
+  F.thr=0;F.spoiler=true;ctl.roll=0;ctl.pitch=-0.25;
+  const vl=Math.hypot(F.vel.x,F.vel.z),yErr=wrapA(psiD-hdgR);ctl.yaw=clamp(-yErr*4,-1,1);A.abrk=vl>6;
+  if(vl<6){A.abrk=false;F.spoiler=false;apOff('Autoland: ausgerollt – Autopilot AUS. T: Rollfreigabe zum Standplatz');}}
 function apOff(msg){if(!G||!G.ap)return;if(G.ap.spl&&G.F)G.F.spoiler=false;G.ap=null;if(msg)toast(msg,3000);}
 // Krümmung je Bahnpunkt mit Vorzeichen (+ = Rechtskurve), Kompass-Richtung: atan2(dx,-dz)
 function pathCurv(pts){if(pts.kk)return pts.kk;const n=pts.length,kk=new Float32Array(n);
@@ -843,6 +872,7 @@ function pathNearest(pts,F,i0,iMax,back){let bi=Math.max(0,i0),bd=Infinity;const
 const ZONE_AP=128*0.93;
 const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
 function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
+  if(G.ap.al){const L=G.ap.al;autoland(F,ctl,dt,L.R,F.pos.y-S.groundAt(F.pos.x,F.pos.z));return;}
   const A=G.ap,P=F.P,v=Math.max(1,F.vel.length()),vh=Math.max(1,Math.hypot(F.vel.x,F.vel.z)),e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),hdg=((-e.y/DEG)%360+360)%360;
   const trk=Math.atan2(F.vel.x,-F.vel.z),agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);
   if(thrUp){A.spd+=dt*6*thrUp;A.max=false;}if(thrDn){A.spd=Math.max(stallSpeed(F)*1.3,A.spd-dt*6*thrDn);A.max=false;}
@@ -872,7 +902,7 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
     if(g.phase!=='route')cap=Math.min(cap,P.Vref*(g.phase==='final'?1.3:1.45));
     else if(pts.slice(g.bi,g.bi+150).some(q=>q.orb))cap=Math.min(cap,P.Vref*1.5);// vor und in Abbau-/Steigkreisen langsam
     else if(G.appr.iTOD>=0&&g.bi>=G.appr.iTOD)cap=Math.min(cap,Math.max(P.Vref*1.6,apMaxSpd(F,P)*0.82));
-    landing=g.phase==='final';if(landing&&agl<110){apOff('Autopilot AUS – jetzt von Hand landen');return;}}
+    landing=g.phase==='final';if(landing&&agl<110){if(AUTOLAND(P)){autoland(F,ctl,dt,G.appr.A||(G.apprOpt&&G.apprOpt.A),agl);return;}apOff('Autopilot AUS – jetzt von Hand landen');return;}}
   else if(A.nav!==false&&G.path&&G.obj&&G.obj[G.oi]&&!P.heli){const o=G.obj[G.oi],pts=G.path;
     if(o.pi){const lo=o.pi[0],hi=o.pi[1];
       if(A.pi==null||A.piO!==G.oi||A.pi<lo-2||A.pi>hi+60){A.pi=pathNearest(pts,F,lo,hi,0).bi;A.piO=G.oi;}
@@ -880,7 +910,7 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
       mode=o.type==='land'?'ANFLUG':'ROUTE';follow(pts,A.pi,pts.length-1);landing=(o.type==='land'||!!o.final)&&A.ex<250;
       // Ring knapp verpasst (Autopilot hat ihn schon hinter sich): weiter zum nächsten statt umzukehren
       if(o.type==='ring'&&A.pi>=hi-1){const d=Math.hypot(F.pos.x-o.x,F.pos.y-o.y,F.pos.z-o.z);if(d>o.r*1.2+12&&d>(A.lastD||0)&&d<2500){G.oi++;refreshRings();toast('Ring knapp verpasst – der Autopilot fliegt weiter',2200);}A.lastD=d;}else A.lastD=0;
-      if(o.type==='land'&&agl<90){apOff('Autopilot AUS – jetzt von Hand landen');return;}}}
+      if(o.type==='land'&&agl<90&&A.ex<120){if(AUTOLAND(P)){autoland(F,ctl,dt,o.ap,agl);return;}apOff('Autopilot AUS – jetzt von Hand landen');return;}}}
   if(want==null&&A.nav!==false&&G.wp){mode='ZIEL';const b=Math.atan2(G.wp.x-F.pos.x,-(G.wp.z-F.pos.z)),dd=Math.max(300,Math.hypot(G.wp.x-F.pos.x,G.wp.z-F.pos.z)),al=wrapA(b-trk);
     want=Math.abs(al)>Math.PI/2?-Math.sign(al)*mbCmd:-Math.atan(2*vh*vh*Math.sin(al)/(Math.min(dd,v*8)*9.81));A.hdg=((b/DEG)+360)%360;}
   if(want==null){const err=((A.hdg-hdg+540)%360)-180;want=-err*DEG*1.4;}
