@@ -34,6 +34,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 9. [ ] Ausführung aller Lackierungen verbessern – nicht die Entwürfe, sondern die Umsetzung auf dem Rumpf (Kanten, Übergänge, Proportionen, Schärfe)
 9b. [ ] Nachtschwarz-Lackierung: Triebwerksverkleidungen ebenfalls schwarz (jetzt weiss)
 9c. [ ] L-350 von unten (Luis-Screenshot, Nachtschwarz): Fahrwerksklappen weiss statt Lackierfarbe, Bugfahrwerk/-klappen wirken kaputt, ausgefranste Kanten an Rumpf und Flügel – sieht «cracked» aus
+9d. [ ] Basislackierung je Flugzeug (Luis 16.12.): wenn 8–9c fertig sind, für jedes Flugzeug einzeln die Lackierung, die darauf am besten und saubersten aussieht, als Standard-Lackierung (Basislackierung) setzen
 
 ## C. Welt
 10. [ ] Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
