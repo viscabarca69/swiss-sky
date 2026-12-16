@@ -64,6 +64,12 @@ function gearTick(F,dt,Vg){const P=F.P,ret=!P.fixedGear&&!P.heli;
       for(const q of main.slice(0,4)){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.55,color:snow&&!wet?0xffffff:0xdfe5ea,fog:true}));
         m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.6,0.1,(Math.random()-0.5)*0.6));const sz=clamp(P.wingTip*0.05,0.5,1.8)*(0.5+Vg/80);m.scale.setScalar(sz);scene.add(m);
         (G.puffs=G.puffs||[]).push({m,t:0,life:0.9,op:0.35,v:fwd.clone().multiplyScalar(-Vg*0.18).add(new THREE.Vector3((Math.random()-0.5)*2,1.2+Math.random()*1.5,(Math.random()-0.5)*2)),s0:sz});}}}}
+  // 15.17: blockierte Räder rutschen auf der Bremse (zu viel Schub) – Reifenqualm an den Hauptfahrwerken
+  if(F.skid&&dt>0){G.skT=(G.skT||0)+dt;G.sqT=(G.sqT||0)+dt;if(G.sqT>0.2){G.sqT=0;audio.squeal&&audio.squeal();}while(G.skT>0.14){G.skT-=0.14;const ws=G.model.userData.parts.wheels||[];if(ws.length&&(G.puffs||[]).length<140){
+    const pos=ws.map(w=>w.getWorldPosition(new THREE.Vector3())).sort((a,b)=>a.y-b.y),sz=clamp(P.wingTip*0.08,0.8,3);
+    for(const q of pos.slice(0,Math.min(4,pos.length))){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.6,color:0xe8e8e6,fog:true}));
+      m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.6,0.15,(Math.random()-0.5)*0.6));m.scale.setScalar(sz);scene.add(m);
+      (G.puffs=G.puffs||[]).push({m,t:0,life:1.6,op:0.45,v:new THREE.Vector3((Math.random()-0.5)*1.5,0.8+Math.random(),(Math.random()-0.5)*1.5),s0:sz});}}}}
   return {spin:G.wspin,glow:clamp((G.brakeT-350)/400,0,1),move};}
 // Gummispuren beim Aufsetzen: dunkle Streifen hinter den Hauptfahrwerken (bleiben für den Flug, höchstens 60)
 function tireMark(q,dir,len){const g=new THREE.PlaneGeometry(0.38,len).rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x0b0b0c,transparent:true,opacity:0.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));

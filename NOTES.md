@@ -787,3 +787,8 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 9b nacMat(band,pw,col): bei dunkler Grundfarbe (Lum < 0,2) schwarze Gondeln, helle Fugen. 9c: bellyDoor-Klappen, Beinklappen der Hauptfahrwerke und Bugfahrwerks-Seitenklappen mit doorMat() = Bauchfarbe (schwarz/c1 bei Farbbauch/Grundfarbe).
 - 9 Ausführung: Vergleichsbilder aller Vorlagen auf allen Typen geprüft (8 Vorlagen × 11 Typen) – keine weiteren Kantenfehler gefunden; L-350 von unten: weisse Klappen waren die Ursache.
 - 9d LIV_DEF: l350/l330/l346/l747/l320 'flow', l32n/l340/foehn/titlis/saentis 'clean', l380 'band'.
+
+
+## Version 15.17 (16.12.2026) – Höchstgeschwindigkeit und Start aus dem Stand (28, 28b)
+- 28 (Variante B): F.vmo (main, jedes Bild aus vmoAt) → flight.js Widerstandsanstieg ab 96 % der Grenze (CD0·4·s²); Grenze ist jetzt erreichbar (L-350 9,6 km: 269 von 268 m/s). AP regelt bis 98 % von Vmo/Zonenlimit, Anzeige mit Grund (A.why/apMaxWhy). Folgen: >110 % länger als 3 s → Punktabzug/Stern weniger (G.ovsPen), >118 % → Strukturschaden (F.dmg 0.75 → Rollrate), bei Aufträgen Abzug «Inspektion nach Strukturschaden» 35 %.
+- 28b: Bremsen halten Airliner bis 55 % Schub, Regionaljets bis 70 %, Kleine/Kampfjet bei Vollgas. Darüber F.skid: Gleitreibung 0.3·brakeMu, Reifenqualm (gearfx), audio.squeal, Hinweis-Toasts. Test tools/standtest.mjs (T=0.5 hält, T=0.8 rutscht).

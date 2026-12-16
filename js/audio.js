@@ -63,6 +63,7 @@ export function createAudio(){
   A.dingdong=()=>{blip(784,784,0.9,'sine',0.11);setTimeout(()=>blip(622,622,1.2,'sine',0.1),420);};
   A.splash=v=>{burst(0.9,1100,Math.min(0.45,0.12+v*0.05));};
   A.gear=()=>{burst(0.35,300,0.1);};
+  A.squeal=()=>{blip(1650,1500,0.22,'sawtooth',0.025);burst(0.2,2600,0.06);};/* rutschende Reifen auf der Bremse */
   A.boom=()=>{burst(0.45,320,0.85);blip(60,30,0.5,'sine',0.5);setTimeout(()=>{burst(0.6,240,0.7);blip(55,28,0.5,'sine',0.4);},140);};/* Überschallknall (doppelt: Bug- und Heckstoss) */
   A.clunk=v=>{burst(0.22,240,0.45*(v||1));blip(95,55,0.22,'sine',0.3*(v||1));setTimeout(()=>burst(0.08,1200,0.12),60);};
   return A;

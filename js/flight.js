@@ -48,6 +48,7 @@ export function stepFlight(F,ctl,dt,W){
   F.CL=CL;
   // Kampfjet: Wellenwiderstand ab Mach 0,85 (Spitze knapp über Mach 1, darüber wieder etwas kleiner)
   let CDw=0;if(P.wave){const a=Math.max(295,340.3-0.0041*Math.max(0,F.pos.y)),M=Vs/a;F.mach=M;const s1=clamp((M-0.85)/0.2,0,1);CDw=P.wave*s1*s1*(3-2*s1)*(1-0.3*clamp((M-1.05)/0.75,0,1.3));}
+  if(F.vmo){const r=Vs/F.vmo;if(r>0.96){const s=clamp((r-0.96)/0.12,0,1.6);CDw+=P.CD0*4*s*s;}}/* 15.17: Widerstandsanstieg kurz vor der Höchstgeschwindigkeit */
   const CD=CDw+P.CD0+P.K*kInd*CL*CL+P.flapCD*F.flapPos+P.gearCD*F.gearPos+(F.spoiler?(F.airbrake?(P.prop?0.045:0.07):0.08):0)+idle+(F.stalled?0.22:0)+Math.abs(beta)*0.6;
   let T=P.prop?TM*P.Tmax*F.eng*Math.max(0.15,1-Vs/P.Vprop*0.75):TM*P.Tmax*F.eng*(1-Vs/(P.Vjet||650))*(P.ab?1+(P.ab-1)*clamp((F.eng-0.955)/0.045,0,1):1);/* Nachbrenner im letzten Schubbereich */
   T*=(P.fighter?Math.pow(rho/1.225,0.7)*(1+0.25*(F.mach||0)):Math.pow(rho/1.225,0.75))*(F.thrMul??1);/* Kampfjet: Staudruck hilft dem Triebwerk */if(P.load&&!burnFuel(F,dt))T=0;F.thrust=T;
@@ -79,6 +80,10 @@ export function stepFlight(F,ctl,dt,W){
     const rw=W.runwayAt(F.pos.x,F.pos.z),mu=F.water?0.045+Math.min(0.06,Math.abs(F.vel.length())*0.0016):rw?0.015:0.06;
     const rev=F.brake&&P.reverse&&Math.abs(vl)>12?P.Tmax*P.reverse:0;F.reversing=rev>0;
     const a=(_F.dot(ff)-Math.sign(vl)*rev)/F.m;let fr=(mu*N+(F.brake&&!F.water?P.brakeMu*N:0))/F.m;
+    // 15.17 Start aus dem Stand (Arbeitsliste 28b): die Bremsen halten Airliner bis etwa 55 % Schub, Regionaljets bis 70 %, Kleinflugzeuge und Kampfjet bei Vollgas;
+    // darüber rutschen die blockierten Räder (Gleitreibung kleiner als Haftreibung) – das Flugzeug kriecht los, Reifen quietschen und qualmen
+    const hold=P.cls==='jet'?0.55:P.cls==='regional'?0.7:2;F.skid=!!(F.brake&&!F.water&&a>0&&Math.abs(vl)<25&&(F.eng>hold||F.skid&&F.eng>hold-0.05));
+    if(F.skid)fr=(mu*N+P.brakeMu*0.3*N)/F.m;
     // Autobrake nach dem Aufsetzen: bremst auf die gewählte Verzögerung (LO 1,7 / MED 3 / MAX 6 m/s²); aus bei Bremse, Schub oder Rollgeschwindigkeit
     if(F.abOn){if(F.brake||F.thr>0.3||Math.abs(vl)<7||F.water)F.abOn=false;else{const dec=[0,1.7,3,6][F.autobrake|0],have=mu*N/F.m+rev/F.m-a*Math.sign(vl);fr+=clamp(dec-have,0,P.brakeMu*G);F.abAct=true;}}
     if(!F.abOn)F.abAct=false;
@@ -123,7 +128,7 @@ export function stepFlight(F,ctl,dt,W){
   const mb=(P.maxBank||55)*DEG;
   const over=Math.abs(bankL)-mb;
   // Querruder: Rollraten-Befehl (wie Fly-by-Wire) – kleine Ausschläge = langsames, feines Rollen
-  if(Math.abs(F.ail)>0.04){const ai=F.apIn?F.ail:Math.sign(F.ail)*Math.pow(Math.abs(F.ail),1.4);rt=ai*P.rollRate*Math.min(1,ce*1.2+0.2);F.bHold=null;
+  if(Math.abs(F.ail)>0.04){const ai=F.apIn?F.ail:Math.sign(F.ail)*Math.pow(Math.abs(F.ail),1.4);rt=ai*P.rollRate*Math.min(1,ce*1.2+0.2)*(F.dmg||1);F.bHold=null;
     if(Math.sign(F.ail)===Math.sign(bankL)){const room=(mb-Math.abs(bankL))/(7*DEG);rt=room>0?rt*Math.min(1,room):-Math.sign(bankL)*(over*4+0.02);}}
   else{const rb=Math.abs(F.rud)>0.05?F.rud*(P.cls==='small'?6:5)*DEG:0;// Seitenruder: flache Kurve, nur leichte Querlage
     if(Math.abs(F.rud)>0.05){rt=clamp((rb-bankL)*1.6,-P.rollRate*0.5,P.rollRate*0.5);F.bHold=null;}

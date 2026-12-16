@@ -518,6 +518,9 @@ function step(dt){
   CK.update(F,dt);
   if(G.lesson&&G.lesson.engFail&&!G.done){F.thr=0;F.eng=Math.min(F.eng,0.02);if(F.cold)F.cold.ok=false;}// Notlande-Lektion: Motor steht
   if(G.tow&&!G.tow.done&&!G.done)G.tow.update(dt,F,ctl);
+  F.vmo=F.P.heli||F.P.fighter?0:vmoAt(F.P,F.pos.y).tas;
+  if(F.onGround&&!G.standTip&&F.brake&&F.thr>0.25&&F.vel.length()<1){G.standTip=1;toast('Start aus dem Stand: Bremse (B) halten, Schub hochfahren – Airliner etwa 40–55 %, dann B loslassen und Vollschub.',5500);}
+  if(F.skid&&!G.skidTip){G.skidTip=1;toast('Die Räder rutschen – zu viel Schub auf der Bremse. Schub zurück oder Bremse lösen.',4500);}/* 15.17: Widerstandsanstieg an der Höchstgeschwindigkeit (flight.js) */
   if(G.push)pushTick(F,dt);else if(F.P.heli){ctl.coll=thrUp-thrDn;const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)stepHeli(F,ctl,dt/n,WF);}else{const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)stepFlight(F,ctl,dt/n,WF);}
   // Kisten
   for(const b of G.boxes){if(b.landed){b.t+=dt;if(b.t>12)b.g.visible=false;continue;}b.t+=dt;crateStep(b.g.position,b.v,b.t,dt);const chute=b.t>0.9;b.ch.visible=b.lines.visible=chute;
@@ -617,7 +620,7 @@ function updateHUD(dt){
   setTxt('gearTxt',P.fixedGear?'FEST':gp>0.98?'AUSGEFAHREN':gp<0.02?'EINGEFAHREN':'IN BEWEGUNG');
   if(!G.apAsk&&!$('apAsk').classList.contains('hidden'))$('apAsk').classList.add('hidden');
   {let ic=null;if(!G.mission&&!G.lesson&&F.onGround&&F.vel.length()<4&&!F.crashed){const A=nearAirport(F);if(A)ic=A.icao;}G.jobIcao=ic;const jb=$('jobBtn');if(!!ic===jb.classList.contains('hidden'))jb.classList.toggle('hidden',!ic);}
-  $('brkInd').classList.toggle('on',F.brake);{const ab=F.autobrake|0;const e=$('abInd');if(e){e.style.display=ab?'':'none';e.classList.toggle('on',!!F.abAct);setTxt('abInd','AUTOBRAKE '+['','LO','MED','MAX'][ab]);}}$('splInd').classList.toggle('on',!!F.spoiler);$('astInd').classList.toggle('on',F.assist);$('apInd').classList.toggle('on',!!G.ap);setTxt('apInd',G.ap?`AP ${G.ap.mode&&G.ap.mode!=='HDG'?'▸'+G.ap.mode+' ':''}${String(Math.round(G.ap.hdg)).padStart(3,'0')}° · ${Math.round(units.metric?G.ap.alt:G.ap.alt*3.281)} · ${Math.round(units.metric?(G.ap.vT||G.ap.spd)*3.6:(G.ap.vT||G.ap.spd)*1.944)}${G.ap.max?' MAX':''}`:'AUTOPILOT');
+  $('brkInd').classList.toggle('on',F.brake);{const ab=F.autobrake|0;const e=$('abInd');if(e){e.style.display=ab?'':'none';e.classList.toggle('on',!!F.abAct);setTxt('abInd','AUTOBRAKE '+['','LO','MED','MAX'][ab]);}}$('splInd').classList.toggle('on',!!F.spoiler);$('astInd').classList.toggle('on',F.assist);$('apInd').classList.toggle('on',!!G.ap);setTxt('apInd',G.ap?`AP ${G.ap.mode&&G.ap.mode!=='HDG'?'▸'+G.ap.mode+' ':''}${String(Math.round(G.ap.hdg)).padStart(3,'0')}° · ${Math.round(units.metric?G.ap.alt:G.ap.alt*3.281)} · ${Math.round(units.metric?(G.ap.vT||G.ap.spd)*3.6:(G.ap.vT||G.ap.spd)*1.944)}${G.ap.max?' MAX':''}${G.ap.why?' ('+G.ap.why+')':''}`:'AUTOPILOT');
   setTxt('crateInd',G.crates>0?`KISTEN ${G.crates}`:'');setSty('crateInd','display',G.crates>0?'':'none');
   const s=Math.floor(G.t);setTxt('timer',`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`);
   // Ziel
@@ -906,6 +909,7 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
     if(!G.gearStuck&&!P.fixedGear){if(landing&&!F.gear&&agl<1200){F.gear=true;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk aus',1600);}
       else if(!landing&&F.gear&&agl>120&&F.vel.y>1.5&&(G.oi===0||mode==='ROUTE')&&!(G.obj[G.oi]&&G.obj[G.oi].final)){F.gear=false;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk ein',1600);}}}
   const vT=Math.max(stallSpeed(F)*1.25,pull?P.Vref*1.45:0,Math.min(A.spd,cap,vfe));A.vT=vT;A.mode=mode;
+  A.why=vT<A.spd-1?(vT>=vfe-0.5?'Klappen':cap<=ZONE_AP+0.5?'Tempolimit Nahbereich':cap<A.spd?(landing?'Anflug':'Kurve/Anflug voraus'):''):A.max?apMaxWhy(F,P):'';/* warum begrenzt */
   const er=vT-v;if(A.ti==null)A.ti=F.thr;A.ti=clamp(A.ti+er*0.012*dt,0,1);F.thr=pull&&er>-15?1:clamp(A.ti+er*0.045+Math.sin(F.gammaT)*2.2,0,1);
   if(er<-4&&F.thr<0.04&&!F.onGround&&agl>250){F.spoiler=true;A.spl=true;}else if(A.spl&&(er>-1.5||agl<250)){F.spoiler=false;A.spl=false;}}
 function speedWarn(F,P,V){if(F.onGround||!G||G.lesson&&G.lesson.noWarn)return null;const u=save.settings.units==='metric',f=v=>u?`${Math.round(v*3.6/10)*10} km/h`:`${Math.round(v*1.944/5)*5} kt`;
@@ -914,13 +918,20 @@ function speedWarn(F,P,V){if(F.onGround||!G||G.lesson&&G.lesson.noWarn)return nu
   else if(V>vfe&&!P.heli)w={k:'vfe',lbl:'KLAPPEN',msg:`Tempo rot = zu schnell für Klappen ${P.flapNames[k]}: höchstens ${f(vfe)}. Klappen einfahren (F) oder langsamer werden.`};
   else if(z&&V>z.limit)w={k:'zone',lbl:'LIMIT '+f(z.limit).replace(' km/h','').replace(' kt',''),msg:''};
   if(w&&w.msg){G.spdMsg=G.spdMsg||{};const t=G.t;if(!(G.spdMsg[w.k]>t-25)){G.spdMsg[w.k]=t;toast(w.msg,6000);}}
+  // Folgen einer grossen Überschreitung: über 110 % länger als 3 s → Punktabzug; über 118 % länger als 3 s → Strukturschaden (Inspektion, Ruder weicher)
+  {const dtw=Math.min(0.2,G.t-(G.ovsT0??G.t));G.ovsT0=G.t;const r=V/vmo;if(!P.fighter&&r>1.1){G.ovsA=(G.ovsA||0)+dtw;G.ovsMax=Math.max(G.ovsMax||0,r);
+      if(G.ovsA>3&&!G.ovsPen){G.ovsPen=1;audio.warn&&audio.warn();toast(`Deutlich zu schnell (${Math.round((r-1)*100)} % über der Grenze) – das gibt Punktabzug.`,5000);}
+      if(r>1.18){G.ovsB=(G.ovsB||0)+dtw;if(G.ovsB>3&&!G.ovsDmg){G.ovsDmg=1;F.dmg=0.75;toast('Strukturschaden durch Überschreitung! Das Flugzeug reagiert träger – nach der Landung muss es zur Inspektion.',7000);}}}
+    else G.ovsA=Math.max(0,(G.ovsA||0)-dtw*0.5);}
   return w;}
 // Autopilot einschalten: erst wählen, ob das Tempo gehalten oder auf Höchstgeschwindigkeit beschleunigt wird
 function apAskOpen(){const F=G.F,u=save.settings.units==='metric',f=v=>u?`${Math.round(v*3.6/10)*10} km/h`:`${Math.round(v*1.944/5)*5} kt`;G.apAsk=true;
   $('apAsk').innerHTML=`<b>Autopilot</b><button data-m="0"><kbd>1</kbd> Tempo halten <small>${f(F.vel.length())}</small></button><button data-m="1"><kbd>2</kbd> Höchstgeschwindigkeit <small>${f(apMaxSpd(F,G.P))}</small></button><span>Esc: abbrechen · Controller: ◀ Tempo halten, ▶ Höchstgeschwindigkeit</span>`;
   $('apAsk').classList.remove('hidden');$('apAsk').querySelectorAll('button').forEach(b=>b.onclick=()=>apEngage(b.dataset.m==='1'));audio.click();}
 function apAskClose(){G.apAsk=false;$('apAsk').classList.add('hidden');}
-function apMaxSpd(F,P){const vmo=vmoAt(P,F.pos.y).tas,z=atc.zone;let v=vmo*0.92;if(z&&z.limit)v=Math.min(v,z.limit*0.97);return Math.max(v,P.Vref*1.4);}
+// 15.17 (Arbeitsliste 28, Variante B): der Autopilot fliegt bis knapp unter die echte Grenze (98 %), im Nahbereich unter das Tempolimit
+function apMaxSpd(F,P){const vmo=vmoAt(P,F.pos.y).tas,z=atc.zone;let v=vmo*0.98;if(z&&z.limit)v=Math.min(v,z.limit*0.98);return Math.max(v,P.Vref*1.4);}
+function apMaxWhy(F,P){const VM=vmoAt(P,F.pos.y),z=atc.zone;if(z&&z.limit&&z.limit*0.98<VM.tas*0.98)return'Tempolimit Nahbereich';return VM.kt?(VM.mmo*340.3*Math.sqrt(Math.max(216.65,288.15-0.0065*F.pos.y)/288.15)<VM.kt/1.944/Math.sqrt(Math.pow(Math.max(0.2,1-2.2558e-5*F.pos.y),4.2559))?'Mach '+VM.mmo.toFixed(2).replace('.',','):VM.kt+' kt angezeigt'):'Höchstgeschwindigkeit';}
 function apEngage(max){apAskClose();const F=G.F;if(G.ap||F.onGround)return;const e=new THREE.Euler().setFromQuaternion(F.q,'YXZ');
   G.ap={hdg:((-e.y/DEG)%360+360)%360,alt:Math.max(F.pos.y,S.groundAt(F.pos.x,F.pos.z)+150),spd:max?apMaxSpd(F,G.P):F.vel.length(),max,nav:true};if(G.wp)G.ap.alt=Math.max(G.ap.alt,routeSafeAlt(F.pos,G.wp));F.assist=true;
   const sp=max?' · beschleunigt auf Höchstgeschwindigkeit':' · hält das Tempo';
@@ -1022,6 +1033,7 @@ function finish(ok,reason){
     else{const c=G.comfort;letter=c>=95?'S':c>=85?'A':c>=65?'B':c>=45?'C':'D';st=letter==='S'||letter==='A'?3:letter==='D'?1:2;sub=`Flugzeit ${ts}`;}
     if(m.comfort){const c=Math.round(G.comfort);parts+=`<span>Komfort</span><div class="b"><div style="width:${c}%"></div></div><span class="sub">${c} % zufriedene Passagiere</span>`;st=Math.min(st,c>=85?3:c>=65?2:1);}
     if(atcLine){parts+=atcLine;if(atc.pen.length)st=Math.max(1,st-1);}
+    if(G.ovsPen){parts+=`<span>Tempo</span><div class="b"><div style="width:${clamp(100-(G.ovsMax-1)*400,5,100)}%"></div></div><span class="sub">Höchstgeschwindigkeit um ${Math.round((G.ovsMax-1)*100)} % überschritten${G.ovsDmg?' · Strukturschaden':''}</span>`;st=Math.max(1,st-1);}
     let rec=false;
     if(!m.dyn){const old=save.stars[m.id]||0;rec=st>old;save.stars[m.id]=Math.max(old,st);if(!save.grades[m.id]||ord.indexOf(letter)<ord.indexOf(save.grades[m.id]))save.grades[m.id]=letter;
       const base=2500+MISSIONS.indexOf(m)*700;if(st>old)earn.push([`Neue Sterne (${old} → ${st})`,Math.round(base*(st-old)/3/50)*50]);else earn.push(['Wiederholungsflug',Math.round(base*0.15*st/3/50)*50]);
@@ -1031,6 +1043,7 @@ function finish(ok,reason){
     else{const gf={S:1.3,A:1.15,B:1,C:0.8,D:0.5}[letter]||1;earn.push([`Lohn · Note ${letter}`,Math.round(job.pay*gf/50)*50]);
       if(m.comfort){const c=Math.round(G.comfort);if(c<70)earn.push([`Komfortabzug (${c} %)`,-Math.round(job.pay*(70-c)/100/50)*50]);}
       if(atc.pen.length)earn.push(['Busse der Flugsicherung',-Math.round(job.pay*0.1*atc.pen.length/50)*50]);
+      if(G.ovsDmg)earn.push(['Inspektion nach Strukturschaden',-Math.round(job.pay*0.35/50)*50]);
       career.jobDone(job.n);career.refill(S);}
     career.add(earn.reduce((a,e)=>a+e[1],0));persist();
     checkBadges({ok:true,m,letter,st});try{logCommit({ok:true,letter});}catch(e){}
