@@ -6,6 +6,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 (Früher, 15.12.: A Flugzeuge mit B → 0 Dringend → E + D → C → F; A, B und 0 sind bis auf 26/27 fertig.)
 
 ## 0. DRINGEND (Luis 14.12.) – direkt nach den Flugzeugen
+28e. [ ] (Luis 17.12., Screenshot Zürich Gates) Im freien Flug sind alle abgestellten Flugzeuge schwarz. Ursache (Claude): parkTemplate() in main.js wandelt Lack-Materialien von Physical in Standard um und kopiert dabei onBeforeCompile nicht mit – die FG-Haut (fgSkinMat) liest die Lackierung aber im Shader aus der Rumpflage; ohne Shader greift die normale UV → dunkel. Lösung: onBeforeCompile + customProgramCacheKey mitkopieren. Im selben Bild: 5 FPS, Stufe 10 (→ 16 Leistung).
 26. [~] Autopilot überarbeiten – Autoland für Airliner fertig (15.18)
 27. [~] (15.18 geprüft: grosse Plätze 95 % sauber; Rest = Grat vor dem Endanflug, Buochs 24/Sion 07) Flugrouten und Landeplanung: kommt der Anflug zu hoch an, einen grösseren Bogen fliegen (Abstiegskreis/Warteschleife, längerer Gegenanflug) statt zu steil oder zu hoch anzukommen – ersetzt Punkt 15
 28b. [x] (15.17) Start aus dem Stand: Bremse halten + Schub erhöhen, dann lösen (prüfen, ob es im Spiel geht; sonst realistisch einbauen – bei zu viel Schub rutschen die Räder, Airliner ~40–70 % auf der Bremse, Kleinflugzeuge/Jet Vollgas)
