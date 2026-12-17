@@ -42,14 +42,13 @@ import {createCockpit} from './cockpit.js';
 import {createGearFx} from './gearfx.js';
 import {loadP,trimSpeeds,fuelText,LOADS,FUELCFG} from './loadout.js';
 import {createChecklist} from './checklist.js';
-import {VORS,brg as navBrg} from './nav.js';
 import {createLogbook,SPECIAL_LIV,logGet} from './logbook.js';
 import {createCamera} from './camera.js';
 import {createMenus} from './menus.js';
 import {setClockTime} from './realcity.js';
 import {LOWMEM,MOBILE,CRASHED,setLite} from './device.js';
 import {taxiNet,holdFor,standsFor,planPushback,route} from './taxinet.js';
-import {UNITS,uTxt} from './units.js';
+import {UNITS,uTxt,VORS,brg as navBrg} from './units.js';
 import {initStream} from './stream.js';
 
 const _el={},$=id=>_el[id]&&_el[id].isConnected?_el[id]:(_el[id]=document.getElementById(id)),DEG=Math.PI/180;
