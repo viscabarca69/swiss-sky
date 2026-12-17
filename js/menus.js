@@ -2,7 +2,7 @@
 // Flughafenplan für die Pistenwahl, Freier Flug und Optionen. Ausgelagert aus main.js; gemeinsamer Zustand über ctx (Getter).
 import * as THREE from 'three';
 import {buildGrid,makeSampler,AIRPORTS,APM,ICAOS,TOWNS,PEAKS,LAKES,HALF,WORLD,toLocal,fromLocal,toXZ,AREA_ID,AREA_NAME,MAIN_AP,GEO,oldXZ} from './worldgen.js';
-import {PLANES,AIRLINER,buildModel,bakeModel,animateModel,LIV_TPL,LIV_COL,LIV_BASE,livSpec} from './aircraft.js';
+import {PLANES,AIRLINER,buildModel,bakeModel,animateModel,LIV_TPL,LIV_COL,LIV_BASE,LIV_FIX,livSpec} from './aircraft.js';
 import {createCareer,PRICE,ORDER,fmtCHF,jobMission,dailyJob,freeJobs,BADGES,encodeShare,decodeShare,todayKey} from './career.js';
 import {MISSIONS as ALL_MISSIONS,buildObjectives,objPath,turnRadius} from './missions.js';
 import {runwayAt,approachOptions,planApproach,approachGuide,finalSlope} from './approach.js';
@@ -44,7 +44,7 @@ function livHTML(id){const {$,career}=ctx;const C=career.C,L=livSpec(id,C.liv[id
       <h4>Rumpf</h4><div class="chips">${LIV_BASE.map(([c,n])=>`<button class="chip ${L.base===c?'sel':''}" data-k="base" data-v="${c}"><i class="dot" style="background:${c}"></i>${n}</button>`).join('')}</div>
       ${named?`<h4>Schriftzug</h4><input type="text" class="lvN" maxlength="16" value="${esc(L.name)}" placeholder="z. B. LUIS AIRLINES">`:''}
       <h4>Sonderlackierungen</h4><div class="chips">${SPECIAL_LIV.map((q,i)=>{const ok=(C.visited||{})[q.icao];const ap=AIRPORTS.find(a=>a.icao===q.icao);return`<button class="chip ${ok?'':'locked'}" ${ok?`data-pre="${i}"`:'disabled'} title="${ok?'':'Freischalten: in '+(ap?ap.name:q.icao)+' landen'}"><i class="dot" style="background:${q.c1}"></i>${q.n}<small>${ok?'':'🔒 '+(ap?ap.name:q.icao)}</small></button>`;}).join('')}</div>
-      <div class="btnrow"><button class="ghost small lvAll">Auf alle Flugzeuge übertragen</button><button class="ghost small lvReset">Standard</button></div>`;}
+      <div class="btnrow">${LIV_FIX.includes(id)?'':'<button class="ghost small lvAll">Auf alle Flugzeuge übertragen</button>'}<button class="ghost small lvReset">Standard</button></div>`;}
 function livBind(root,id,rerender,fleet){const {career,persist,toast}=ctx;const C=career.C;const setL=(k,v)=>{const cur=livSpec(id,C.liv[id]),nx={...cur,[k]:v};
     // Runde-4-Vorlagen: mit den LUIS-Standardfarben automatisch auf Enzianblau/Champagner/Firnweiss umstellen
     if(k==='tpl'&&(v==='raster'||v==='hoehen')&&cur.c1==='#0b2545'&&cur.c2==='#d7263d')Object.assign(nx,{c1:'#17307c',c2:'#c9a35a',base:'#f7f6f2'});
@@ -52,7 +52,7 @@ function livBind(root,id,rerender,fleet){const {career,persist,toast}=ctx;const 
   root.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>setL(el.dataset.k,el.dataset.v));
   root.querySelectorAll('[data-pre]').forEach(el=>el.onclick=()=>{const q=SPECIAL_LIV[+el.dataset.pre];C.liv[id]={...livSpec(id,C.liv[id]),tpl:q.tpl,c1:q.c1,c2:q.c2,base:q.base};persist();rerender();});
   const n=root.querySelector('.lvN');if(n)n.onchange=e=>setL('name',e.target.value.toUpperCase());
-  const a=root.querySelector('.lvAll');if(a)a.onclick=()=>{const L=livSpec(id,C.liv[id]);for(const k of (fleet||Object.keys(PLANES))){const o={...livSpec(k,C.liv[k]),tpl:L.tpl,c1:L.c1,c2:L.c2,base:L.base};if(!['alpina','saentis'].includes(k)&&!['alpina','saentis'].includes(id))o.name=L.name;C.liv[k]=o;}persist();toast('Lackierung auf die ganze Flotte übertragen.');rerender();};
+  const a=root.querySelector('.lvAll');if(a)a.onclick=()=>{const L=livSpec(id,C.liv[id]);for(const k of (fleet||Object.keys(PLANES))){if(LIV_FIX.includes(k))continue;/* Rega, Feuerwehr, Luftwaffe behalten ihre */const o={...livSpec(k,C.liv[k]),tpl:L.tpl,c1:L.c1,c2:L.c2,base:L.base};if(!['alpina','saentis'].includes(k)&&!['alpina','saentis'].includes(id))o.name=L.name;C.liv[k]=o;}persist();toast('Lackierung auf die ganze Flotte übertragen.');rerender();};
   const r=root.querySelector('.lvReset');if(r)r.onclick=()=>{delete C.liv[id];persist();rerender();};}
 function renderHangar(){const {$,S,audio,career,checkBadges,save,toast}=ctx;const C=career.C;HSEL=HSEL||save.free.plane||'alpina';const id=HSEL,P=PLANES[id],own=career.owns(id);
   let det='';
@@ -160,8 +160,8 @@ function renderFree(){const {$,AP,fmtH,liveWeather,persist,save}=ctx;
   $('fPlanes').querySelectorAll('.pc').forEach(el=>el.onclick=()=>{f.plane=el.dataset.id;persist();renderFree();});
   if(PLANES[f.plane]&&!PLANES[f.plane].heli){$('fLiv').innerHTML=livHTML(f.plane);livBind($('fLiv'),f.plane,renderFree);}else $('fLiv').innerHTML='<p class="hint">Dieses Luftfahrzeug hat eine feste Lackierung.</p>';
   // Schnellwahl direkt sichtbar: die beiden Hauptlackierungen (Rest im Aufklappfeld)
-  {const q=$('fLivQ');if(q){if(PLANES[f.plane]&&!PLANES[f.plane].heli){const L=livSpec(f.plane,ctx.career.C.liv[f.plane]);
-    q.innerHTML=[['band','Fensterband'],['flow','Heckfarbe'],['raster','Raster'],['hoehen','Höhenlinien'],['schwarz','Nachtschwarz']].map(([k,n])=>`<button class="chip ${L.tpl===k?'sel':''}" data-k="tpl" data-v="${k}">${n}</button>`).join('')+(['band','flow','raster','hoehen','schwarz'].includes(L.tpl)?'':`<button class="chip sel" disabled>${(LIV_TPL.find(t=>t[0]===L.tpl)||[0,L.tpl])[1]}</button>`);
+  {const q=$('fLivQ');if(q){if(PLANES[f.plane]&&!LIV_FIX.includes(f.plane)&&!PLANES[f.plane].heli){const L=livSpec(f.plane,ctx.career.C.liv[f.plane]);
+    q.innerHTML=[['facetten','Facetten'],['band','Fensterband'],['flow','Heckfarbe'],['raster','Raster'],['hoehen','Höhenlinien'],['schwarz','Nachtschwarz']].map(([k,n])=>`<button class="chip ${L.tpl===k?'sel':''}" data-k="tpl" data-v="${k}">${n}</button>`).join('')+(['facetten','band','flow','raster','hoehen','schwarz'].includes(L.tpl)?'':`<button class="chip sel" disabled>${(LIV_TPL.find(t=>t[0]===L.tpl)||[0,L.tpl])[1]}</button>`);
     livBind(q,f.plane,renderFree);}else q.innerHTML='<p class="hint">Feste Lackierung</p>';}}
   const cur=AP[f.ap];
   $('fAP').innerHTML=ICAOS.map(I=>`<button class="chip ${cur.icao===I.icao?'sel':''}" data-i="${I.icao}">${I.name}<small>${I.icao} · ${Math.max(...I.rwys.map(r=>r.len))} m</small></button>`).join('');

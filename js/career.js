@@ -294,6 +294,8 @@ export function createCareer(save,persist){
   {const q=C.liv&&C.liv.l380;if(!C.livV13&&q&&q.tpl==='bauch'&&q.c1==='#0b2545'&&q.c2==='#d7263d')q.tpl='clean';C.livV13=1;}
   // 14.7: Standard-Lackierung neu mit Fensterband – unveränderte Standardfarben übernehmen sie
   if(!C.livV147&&C.liv){for(const k in C.liv){const q=C.liv[k];if(q&&q.tpl==='clean'&&q.c1==='#0b2545'&&q.c2==='#d7263d')q.tpl='band';}C.livV147=1;}
+  // 15.30 (28ab, Luis): einmalig alle gespeicherten Lackierungen auf den neuen Standard (Facetten; Rega, Feuerwehr und Luftwaffe in ihrer eigenen) – der eigene Schriftzug bleibt
+  if(!C.livV1530&&C.liv){const N={};for(const k in C.liv){const n=C.liv[k]&&C.liv[k].name;if(n&&!['rega','feuer','fl18','alpina','saentis','segler'].includes(k)&&n!=='LUIS AIRLINES')N[k]={name:n};}C.liv=N;C.livV1530=1;}
   // Aufträge enthalten Koordinaten: nach dem Kartenwechsel neu erzeugen
   if(CH&&C.jobsW!=='ch1'){C.jobs=[];delete C.jobsBO;C.jobsW='ch1';}
   const K={C,jobs:()=>C[JK],

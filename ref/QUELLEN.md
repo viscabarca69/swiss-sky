@@ -144,3 +144,8 @@ Wikimedia-Commons-Bilder: Urheber und Lizenz auf der verlinkten Dateiseite. «vo
 - `fl18/2_f5e_unten.jpg`: [Patrouille_Suisse_Northrop_F-5E_Tiger_II_ILA_Berlin_2016_07.jpg](https://commons.wikimedia.org/wiki/File:Patrouille_Suisse_Northrop_F-5E_Tiger_II_ILA_Berlin_2016_07.jpg)
 - `fl18/3_f5e_paar.jpg`: [2017,_F-5E_Tiger,_Fairford,_Patrouille_Suisse_-_3357_(53949021837).jpg](https://commons.wikimedia.org/wiki/File:2017,_F-5E_Tiger,_Fairford,_Patrouille_Suisse_-_3357_(53949021837).jpg)
 - `fl18/4_f5e_oben_unten.jpg`: Schweizer Armee, [Tiger F-5E](https://www.vtg.admin.ch/en/patrouille-suisse-tiger-en) (©VBS/DDPS)
+- `fl18/5_ch_seite.jpg`: [J-5232_is_a_McDonnell-Douglas_FA-18D_Hornet_of_the_Swiss_Air_Force_(3937535168).jpg](https://commons.wikimedia.org/wiki/File:J-5232_is_a_McDonnell-Douglas_FA-18D_Hornet_of_the_Swiss_Air_Force_(3937535168).jpg) – Jerry Gunner
+- `fl18/6_ch_start.jpg`: [Swiss_F_A-18_Hornet_taking_off_from_Payerne_(7705098448).jpg](https://commons.wikimedia.org/wiki/File:Swiss_F_A-18_Hornet_taking_off_from_Payerne_(7705098448).jpg) – Peter Gronemann
+- `fl18/7_ch_solo.jpg`: [F18_Switzerland_02_(42650516555).jpg](https://commons.wikimedia.org/wiki/File:F18_Switzerland_02_(42650516555).jpg)
+- `fl18/8_ch_landung.jpg`: [F18_Hornet_(52362466130).jpg](https://commons.wikimedia.org/wiki/File:F18_Hornet_(52362466130).jpg)
+- `fl18/9_ch_unten.jpg`: [Swiss_F18_1_(18811147766).jpg](https://commons.wikimedia.org/wiki/File:Swiss_F18_1_(18811147766).jpg)

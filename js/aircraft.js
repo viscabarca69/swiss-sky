@@ -389,13 +389,12 @@ export const LIV_TPL=[['band','Fensterband'],['flow','Heckfarbe'],['raster','Ras
 export const LIV_COL=['#0b2545','#1d3a7a','#1d4ed8','#38a3e8','#0f766e','#1f8a5b','#0f4d36','#d7263d','#9b1c2c','#f26b1d','#e8b330','#6d28d9','#d9467a','#15171b','#8a939e'];
 export const LIV_BASE=[['#f8f8f7','Weiss'],['#dfe3e8','Perlgrau'],['#efe6d2','Creme'],['#2a2e35','Anthrazit']];
 export let FINFLOW=true;export function setFinFlow(v){FINFLOW=!!v;}
-const LUISL={tpl:'band',c1:'#0b2545',c2:'#d7263d',base:'#f3f5f8',name:'LUIS AIRLINES'};
-export const LIV_DEF={fl18:{tpl:'lw',c1:'#808890',c2:'#d52b1e',base:'#a3a9ae',name:''},alpina:{tpl:'klassisch',c1:'#1d3a7a',c2:'#c8202f',base:'#f8f8f7',name:''},saentis:{...LUISL,tpl:'clean',name:''},titlis:{...LUISL,tpl:'clean'},foehn:{...LUISL,tpl:'clean'},
-  feuer:{tpl:'bauch',c1:'#2b2c30',c2:'#ffa21f',base:'#d8401c',name:'LUIS FEUERWEHR'}/* 15.12 Luis: lavarot – Rumpf lavarot, Bootsrumpf dunkel wie erkaltete Lava, Zierlinie glühend orange */,segler:{tpl:'klassisch',c1:'#d7263d',c2:'#0b2545',base:'#f8f8f7',name:''},
-  rega:{tpl:'bauch',c1:'#e30613',c2:'#e30613',base:'#f8f8f7',name:'REGA'},
-  // 15.16 Basislackierung je Flugzeug (Arbeitsliste 9d): die Vorlage, die auf dem Typ am saubersten wirkt – Langstrecke «Heckfarbe», Doppelstock «Fensterband»,
-  // kurze Rümpfe und Kleinflugzeuge «Clean» (weiss mit Leitwerk wie die PC-12-Broschüre)
-  l320:{...LUISL,tpl:'flow'},l32n:{...LUISL,tpl:'clean'},l330:{...LUISL,tpl:'flow'},l340:{...LUISL,tpl:'clean'},l346:{...LUISL,tpl:'flow'},l350:{...LUISL,tpl:'flow'},l747:{...LUISL,tpl:'flow'},l380:{...LUISL}};
+// 15.30 (28ab, Luis): Standard ist überall «Facetten»; nur Rega, Feuerwehr und Luftwaffe tragen ihre eigene Lackierung (LIV_FIX – «Auf alle übertragen» lässt sie in Ruhe)
+const LUISL={tpl:'facetten',c1:'#0b2545',c2:'#d7263d',base:'#f3f5f8',name:'LUIS AIRLINES'},KL={...LUISL,name:''};
+export const LIV_FIX=['rega','feuer','fl18'];
+export const LIV_DEF={fl18:{tpl:'lw',c1:'#808890',c2:'#d52b1e',base:'#a3a9ae',name:''},rega:{tpl:'bauch',c1:'#e30613',c2:'#e30613',base:'#f8f8f7',name:'REGA'},
+  feuer:{tpl:'bauch',c1:'#2b2c30',c2:'#ffa21f',base:'#d8401c',name:'LUIS FEUERWEHR'}/* 15.12 Luis: lavarot – Rumpf lavarot, Bootsrumpf dunkel wie erkaltete Lava, Zierlinie glühend orange */,
+  alpina:KL,saentis:KL,segler:KL};
 export const livSpec=(id,c)=>({...(LIV_DEF[id]||LUISL),...(c||{})});
 function lum(c){const n=parseInt(c.slice(1),16),f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);};return 0.2126*f(n>>16&255)+0.7152*f(n>>8&255)+0.0722*f(n&255);}
 const cRatio=(a,b)=>{const A=lum(a),B=lum(b);return(Math.max(A,B)+0.05)/(Math.min(A,B)+0.05);};
@@ -1156,15 +1155,23 @@ function fgProject(body,parts,list,D,key){const ycAt=z=>{const t=Math.min(D.yc.l
 // Schweizer Hoheitszeichen (rotes Quadrat mit weissem Kreuz) prozedural. Fahrwerk klappt ein, Ruder, Vorflügel, Luftbremse und Nachbrenner bewegen sich.
 const FTM={};let FJNR=null;
 function fjNumber(){if(FJNR)return FJNR;const c=document.createElement('canvas');c.width=512;c.height=118;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,512,118);x.fillStyle='#fff';x.font='bold 112px Arial, Helvetica, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('J-5232',256,64,490);FJNR=new THREE.CanvasTexture(c);FJNR.anisotropy=8;return FJNR;}
+// 15.30 (28aa): Kennungen der Luftwaffe in der eckigen Schablonenschrift (Ecken gebrochen): oben J-5232 fürs Seitenleitwerk, unten 232 für die Nase
+let FJCD=null;function fjCodes(){if(FJCD)return FJCD;const W=1024,H=384,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W,H);x.strokeStyle='#fff';x.lineCap='butt';x.lineJoin='bevel';
+  const b=0.14,G={'J':[[[1,0],[1,1-b],[1-b,1],[b,1],[0,1-b],[0,0.72]]],'-':[[[0.08,0.5],[0.92,0.5]]],'2':[[[0,0.24],[0,b],[b,0],[1-b,0],[1,b],[1,0.4],[0,0.86],[0,1],[1,1]]],'3':[[[0,0.2],[0,b],[b,0],[1-b,0],[1,b],[1,0.5-b],[1-b,0.48],[0.3,0.48]],[[1-b,0.48],[1,0.5+b],[1,1-b],[1-b,1],[b,1],[0,1-b],[0,0.8]]],'5':[[[1,0],[0.04,0],[0,0.46],[b,0.4],[1-b,0.4],[1,0.4+b],[1,1-b],[1-b,1],[b,1],[0,1-b],[0,0.8]]]};
+  const txt=(t,y0,h)=>{const n=t.length,lw=h*0.15,p=W/n,w=p*0.66;x.lineWidth=lw;[...t].forEach((ch,i)=>{const X=i*p+(p-w)/2;for(const P of G[ch]){x.beginPath();P.forEach(([u,v],k)=>x[k?'lineTo':'moveTo'](X+lw/2+u*(w-lw),y0+lw/2+v*(h-lw)));x.stroke();}});};
+  txt('J-5232',10,172);txt('232',202,172);FJCD=new THREE.CanvasTexture(c);FJCD.anisotropy=8;return FJCD;}
 function fighterMat(tpl,pv){const key=tpl+(pv?'p':'');if(FTM[key])return FTM[key];const ps=tpl==='ps';
   const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:ps?0.32:0.55,metalness:ps?0.12:0.08,vertexColors:true,side:THREE.DoubleSide});
-  m.onBeforeCompile=sh=>{if(ps)sh.uniforms.uNr={value:fjNumber()};
+  m.onBeforeCompile=sh=>{sh.uniforms.uNr={value:ps?fjNumber():fjCodes()};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+(pv?'attribute vec3 bpos;attribute vec3 bnrm;':'')+'varying vec3 vBp;varying vec3 vBn;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+(pv?'vBp=bpos;vBn=bnrm;':'vBp=position;vBn=normal;'));
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vBp;varying vec3 vBn;${ps?'uniform sampler2D uNr;':''}
+varying vec3 vBp;varying vec3 vBn;uniform sampler2D uNr;
 // Schweizer Kreuz in einem Quadrat der Kantenlänge s (Flagge 32 Einheiten: Arme 6 breit, Kreuz 20 lang); r: 0 = aussen, 1 = rotes Feld, 2 = Kreuz
 float swiss(vec2 p,vec2 c,float s){vec2 q=abs((p-c)/s*32.0);if(max(q.x,q.y)>16.0)return 0.0;return ((q.x<3.0&&q.y<10.0)||(q.y<3.0&&q.x<10.0))?2.0:1.0;}
 vec3 mark(vec2 p,vec2 dx,vec2 dy,vec2 c,float s,vec3 b,vec3 r,vec3 w,float m){vec3 a=vec3(0.0);for(int i=0;i<3;i++)for(int j=0;j<3;j++){float v=swiss(p+dx*(float(i)-1.0)*0.333+dy*(float(j)-1.0)*0.333,c,s);a+=m<0.5?(v>1.5?w:v>0.5?r:b):(v>1.5?r:b);}return a/9.0;}
+// Hoheitszeichen der Luftwaffe: rote Scheibe (Durchmesser d) mit weissem Kreuz, ohne Rand
+vec3 disc(vec2 p,vec2 dx,vec2 dy,float d,vec3 b,vec3 r,vec3 w){if(dot(p,p)>d*d*0.36)return b;vec3 a=vec3(0.0);for(int i=0;i<4;i++)for(int j=0;j<4;j++){vec2 q=(p+dx*(float(i)-1.5)*0.25+dy*(float(j)-1.5)*0.25)/d;vec2 k=abs(q);a+=dot(q,q)>0.25?b:((k.x<0.125&&k.y<0.4)||(k.y<0.125&&k.x<0.4))?w:r;}return a/16.0;}
+float box(vec2 p,vec2 h){vec2 e=max(fwidth(p),vec2(0.002)),d=smoothstep(h+e,h-e,abs(p));return d.x*d.y;}
 float crossOnly(vec2 p,vec2 c,float s){vec2 q=abs((p-c)/s*32.0);return ((q.x<3.0&&q.y<10.0)||(q.y<3.0&&q.x<10.0))?1.0:0.0;}`).replace('#include <color_fragment>',`#include <color_fragment>
 {vec3 P=vBp,N=normalize(vBn),Dx=dFdx(vBp),Dy=dFdy(vBp);float sx=P.x<0.0?-1.0:1.0;float ax=abs(P.x);vec3 col;
 ${ps?`
@@ -1183,11 +1190,22 @@ ${ps?`
   if(ax>3.2&&fy>0.0&&z<4.4){vec2 c=vec2(ax-4.75,z-2.9);float r=length(c),e=max(fwidth(r),0.002);vec3 q=mark(c,vec2(Dx.x*sx,Dx.z),vec2(Dy.x*sx,Dy.z),vec2(0.0),0.6,R,Wt,Wt,1.0);col=mix(q,col,smoothstep(0.3-e,0.3+e,r));}
   if(abs(N.x)>0.35&&z>3.9&&z<5.5&&ax>0.7){vec2 t=vec2((sx<0.0?z-4.2:5.2-z)/1.0,(P.y-0.1)/0.23);if(t.x>0.0&&t.x<1.0&&t.y>0.0&&t.y<1.0)col=mix(col,Wt,texture2D(uNr,t).r);}}
 `:`
- // Schweizer Luftwaffe: hellgrau, oben etwas dunkler; Hoheitszeichen auf den Flügeln (oben und unten) und an den Seitenleitwerken
- vec3 Hi=vec3(0.50,0.53,0.56),Lo=vec3(0.64,0.67,0.69);col=mix(Lo,Hi,smoothstep(-0.3,0.4,N.y));
- vec3 R=vec3(0.78,0.07,0.08),Wt=vec3(0.95,0.95,0.94);
- if(ax>3.2&&abs(N.y)>0.5&&P.y<0.7)col=mark(vec2(ax,P.z),vec2(Dx.x*sx,Dx.z),vec2(Dy.x*sx,Dy.z),vec2(4.45,2.45),0.85,col,R,Wt,0.0);
- if(P.y>0.75&&ax>0.9&&P.z>3.2&&abs(N.x)>0.3)col=mark(P.zy,Dx.zy,Dy.zy,vec2(5.45,1.7),0.5,col,R,Wt,0.0);
+ // 28aa: Schweizer Luftwaffe nach Fotos der J-5232, J-5023, J-5004 (ref/fl18/5–9): Seiten und Unterseite hellgrau (FS 36375), Oberseiten dunkler (FS 36320), Radom bläulich mit heller Spitze,
+ // runde Hoheitszeichen oben und unten auf den Aussenflügeln und aussen am Seitenleitwerk, Kennung in Schwarz, gelbgrüne Leuchtstreifen
+ vec3 Hi=vec3(0.235,0.270,0.298),Lo=vec3(0.335,0.370,0.394),R=vec3(0.70,0.022,0.035),Wt=vec3(0.93,0.93,0.92),Bk=vec3(0.018,0.019,0.022),Ls=vec3(0.50,0.53,0.33);
+ vec3 F=cross(Dx,Dy);F/=max(length(F),1e-9);/* zeigt zum Betrachter: innen/aussen und oben/unten stimmen auch bei verdrehten Netznormalen */
+ bool fin=P.y>0.6&&ax>0.9&&P.z>3.4&&abs(N.x)>0.3,wg=ax>1.25&&P.y<0.7;
+ col=mix(Lo,Hi,wg?step(0.0,F.y):fin?0.0:smoothstep(0.42,0.62,N.y)*smoothstep(-0.05,0.1,P.y));
+ col*=0.97+0.05*fract(sin(dot(floor(vec3(ax,P.y,P.z)*vec3(1.6,2.1,1.1)),vec3(12.9,78.2,37.7)))*43758.5);// Blechfelder leicht verschieden, wie im Betrieb
+ if(P.z<-6.52&&ax<0.5)col=mix(vec3(0.40,0.43,0.49),vec3(0.62,0.60,0.53),smoothstep(-7.84,-7.88,P.z));
+ if(wg&&ax>4.4)col=disc(vec2(ax-4.92,P.z-3.08),vec2(Dx.x*sx,Dx.z),vec2(Dy.x*sx,Dy.z),0.66,col,R,Wt);
+ if(fin&&F.x*sx>0.0){col=disc(vec2(P.z-5.27,P.y-1.76),Dx.zy,Dy.zy,0.52,col,R,Wt);
+  float u=(sx<0.0?P.z-4.035:5.325-P.z)/1.29,v=(P.y-0.725)/0.23;if(u>0.0&&u<1.0&&v>0.0&&v<1.0)col=mix(col,Bk,texture2D(uNr,vec2(u,0.5+v*0.5)).r);
+  float q=clamp((P.y-1.07)/0.8,0.0,1.0);col=mix(col,Ls,box(vec2(P.z-mix(5.38,5.81,q),P.y-1.47),vec2(0.03,0.40)));}
+ if(abs(N.x)>0.3&&ax<0.62&&P.z<-5.3){float u=(sx<0.0?P.z+6.04:-5.46-P.z)/0.58,v=(P.y-0.26)/0.2;if(u>0.0&&u<1.0&&v>0.0&&v<1.0)col=mix(col,Bk,texture2D(uNr,vec2(u,v*0.5)).r);
+  }
+ if(abs(F.x)>0.3&&ax<0.62&&P.z<-5.3)col=mix(col,Ls,box(vec2(P.z+5.928,P.y-0.216),vec2(0.405,0.034)));
+ if(abs(F.x)>0.4&&P.z>4.3&&P.z<5.7&&ax>0.6&&P.y<0.2)col=mix(col,Ls,box(vec2(P.z-4.89,P.y-0.011),vec2(0.46,0.04)));
 `}
  diffuseColor.rgb*=col;}`);};
   m.userData.bp=!!pv;m.customProgramCacheKey=()=>'fighter'+key;return FTM[key]=m;}
@@ -1220,19 +1238,24 @@ function fjAnimate(p,st,gp,SM,fl,dt){
   const t=st.airbrake||st.spoiler?1:0;p.abP=p.abP||0;p.abP+=Math.max(-dt*0.8,Math.min(dt*0.8,t-p.abP));const u=SM(p.abP),U=p.abUp;p.abrake.rotation.x=-u*1.05;U.well.visible=U.st.visible=p.abP>0.01;
   if(U.st.visible){_fa.copy(U.at).applyAxisAngle(_fi2,p.abrake.rotation.x).add(p.abrake.position).sub(U.st.position);const l=_fa.length();U.st.quaternion.setFromUnitVectors(_fz,_fa.divideScalar(l));U.ro.scale.z=l;}}
 const _fi2=new THREE.Vector3(1,0,0),_fz=new THREE.Vector3(0,0,1);
+// linke Hälfte (x < 0) behalten und rechts spiegeln
+function mirHalf(g0){const key=g0.uuid+'|mir';if(FGG[key])return FGG[key].clone();const g=g0.toNonIndexed(),p=g.attributes.position,P=[],n=p.count;for(let t=0;t<n;t+=3){const T=[0,1,2].map(k=>[p.getX(t+k),p.getY(t+k),p.getZ(t+k)]);if(T[0][0]+T[1][0]+T[2][0]>0.02)continue;const S=T.map(v=>[Math.min(v[0],0),v[1],v[2]]);for(const v of S)P.push(...v);for(const v of [S[0],S[2],S[1]])P.push(-v[0],v[1],v[2]);}
+  const h=new THREE.BufferGeometry(),c=P.length/3;h.setAttribute('position',new THREE.Float32BufferAttribute(P,3));h.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(c*2),2));h.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(c*3).fill(1),3));h.computeVertexNormals();return FGG[key]=h;}
 function buildFighter(body,parts,L){const D=fgData('f18d'),P={};for(const r of D.parts)P[r.n]=r;
   const tp=L&&L.tpl==='ps'?'ps':'lw',PM=fighterMat(tp),PMp=fighterMat(tp,1),G=n=>fgGeo(P[n],D,null),GB=n=>fgBodyAttr(G(n));
   const glass=new THREE.MeshStandardMaterial({color:0x1d2630,roughness:0.05,metalness:0.6,envMapIntensity:1.6,vertexColors:true}),
     inner=new THREE.MeshStandardMaterial({color:0x2a2d31,roughness:0.85,vertexColors:true,side:THREE.DoubleSide}),dark=new THREE.MeshStandardMaterial({color:0x24272b,roughness:0.9,vertexColors:true}),
     metal=new THREE.MeshStandardMaterial({color:0x5e6064,roughness:0.42,metalness:0.8,vertexColors:true}),grey=new THREE.MeshStandardMaterial({color:0x9aa0a6,roughness:0.5,metalness:0.2,vertexColors:true}),
-    gearM=new THREE.MeshStandardMaterial({color:0xd5d8db,roughness:0.45,metalness:0.25,vertexColors:true}),tyre=new THREE.MeshStandardMaterial({color:0x2c2e31,roughness:0.75,vertexColors:true});
+    gearM=new THREE.MeshStandardMaterial({color:0xd5d8db,roughness:0.45,metalness:0.25,vertexColors:true}),tyre=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.75,vertexColors:true});
   // 15.28 (28z): die Verdeckung wurde mit offenen Klappen gerechnet – am geschlossenen Bauch blieben dunkle Flecken neben den Schächten
   if(!D.aoBelly){D.aoBelly=1;for(const r of D.parts)if(r.k==='skin'||r.k==='door'){const g=G(r.n),p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color;for(let i=0;i<p.count;i++){const z=p.getZ(i);if(z>-5&&z<4.4&&Math.abs(p.getX(i))<1.25&&p.getY(i)<-0.2&&(r.k==='door'||n.getY(i)<-0.35)&&c.getX(i)<0.93)c.setXYZ(i,0.93,0.93,0.93);}}}
   const add=(n,m)=>{const o=new THREE.Mesh(G(n),m);o.castShadow=o.receiveShadow=true;body.add(o);return o;};
   const piv=(n,vert)=>fgPivot(GB(n),PMp,body,vert);/* Ruder: Lackierung aus der Rumpflage vor dem Umlegen aufs Gelenk */
   for(const r of D.parts){const k=r.k;
-    if(k==='skin')add(r.n,PM);else if(k==='glass')add(r.n,glass).castShadow=false;else if(/GearBay$/.test(r.n)){gearMats();const o=new THREE.Mesh(fgWellGeo(G(r.n)),M.wellIn);o.receiveShadow=true;body.add(o);}else if(k==='inner')add(r.n,inner);else if(k==='dark')add(r.n,dark);
+    if(k==='skin')add(r.n,PM);else if(k==='glass')add(r.n,glass).castShadow=false;else if(/GearBay$/.test(r.n)){gearMats();const o=new THREE.Mesh(fgWellGeo(G(r.n)),M.wellIn);o.receiveShadow=true;body.add(o);}else if(k==='inner')add(r.n,inner);else if(k==='dark'){const o=add(r.n,tp==='ps'?dark:PM),g=o.geometry=mirHalf(o.geometry);/* rechts fehlt im Modell ein Streifen: linke Hälfte spiegeln */if(tp!=='ps'){const q=g.attributes.position,X=(i,k)=>q.getComponent(i,k);for(let t=0;t<q.count;t+=3){const ny=(X(t+1,2)-X(t,2))*(X(t+2,0)-X(t,0))-(X(t+1,0)-X(t,0))*(X(t+2,2)-X(t,2));if(ny<0)for(let k=0;k<3;k++){const a=X(t+1,k);q.setComponent(t+1,k,X(t+2,k));q.setComponent(t+2,k,a);}}g.computeVertexNormals();g.attributes.color.array.fill(0.97);}}/* kein schwarzer Blendschutz vor der Scheibe bei der Luftwaffe */
     else if(k==='metal'){/* 15.22 (28l): eckige FG-Düsen durch runde eigene ersetzt */}else if(k==='grey')add(r.n,grey);}
+  // 28aa: die Leuchtstreifen (Formationslichter) sind im Modell Löcher in der Haut – Streifen einsetzen (vorher sah man durch den Rumpf)
+  for(const sd of [1,-1])for(const [x0,x1,x2,x3,y0,y1,z0,z1] of [[0.432,0.402,0.470,0.448,0.165,0.246,-6.36,-5.52],[1.102,1.102,1.102,1.102,-0.024,0.046,4.44,5.34]]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([sd*x0,y0,z0,sd*x1,y1,z0,sd*x2,y0,z1,sd*x3,y1,z1],3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(8),2));g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(12).fill(1),3));g.setIndex(sd>0?[0,1,2,1,3,2]:[0,2,1,1,2,3]);g.computeVertexNormals();body.add(new THREE.Mesh(g,PM));}
   fjDoors(P,GB,body,parts,PMp,gearM);
   // Ruder: Stabilatoren (ganz beweglich), zwei Seitenruder, Querruder, Klappen, Vorflügel, Luftbremse
   parts.elevR=piv('stabR');parts.elevL=piv('stabL');parts.rud=piv('rudR',true);parts.rud2=piv('rudL',true);
@@ -1252,7 +1275,7 @@ function buildFighter(body,parts,L){const D=fgData('f18d'),P={};for(const r of D
   const leg=(gn,wn,o)=>{const [BR,FX,LG]=fjSplit(G(gn),o.pick),pv=new THREE.Vector3(...o.pv),gr=new THREE.Group();gr.position.copy(pv);body.add(gr);
     const mesh=(g,par,v)=>{if(!g)return null;g.translate(-v.x,-v.y,-v.z);const m=new THREE.Mesh(g,gearM);m.castShadow=true;par.add(m);return m;};mesh(LG,gr,pv);mesh(FX,body,new THREE.Vector3());
     const wg=G(wn).clone();wg.computeBoundingBox();const c=wg.boundingBox.getCenter(new THREE.Vector3()),r=(wg.boundingBox.max.y-wg.boundingBox.min.y)/2;wg.translate(-c.x,-c.y,-c.z);
-    const wp=new THREE.Group(),w=new THREE.Group();wp.position.copy(c).sub(pv);gr.add(wp);wp.add(w);const wm=new THREE.Mesh(wg,tyre);wm.castShadow=true;w.add(wm);w.userData.r=r;parts.wheels.push(w);
+    const wp=new THREE.Group(),w=new THREE.Group();wp.position.copy(c).sub(pv);gr.add(wp);wp.add(w);{const p=wg.attributes.position,q=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const l=Math.hypot(p.getY(i),p.getZ(i))<r*0.62?0.62:0.022;q[3*i]=q[3*i+1]=l;q[3*i+2]=l*1.04;}wg.setAttribute('color',new THREE.BufferAttribute(q,3));}/* Felgen weiss wie das Bein */const wm=new THREE.Mesh(wg,tyre);wm.castShadow=true;w.add(wm);w.userData.r=r;parts.wheels.push(w);
     const L={g:gr,wp,off:o.off,q1:new THREE.Quaternion(),w1:new THREE.Quaternion()};
     if(o.nose)L.q1.setFromAxisAngle(new THREE.Vector3(1,0,0),o.nose);
     else{const a=c.clone().sub(pv).normalize(),t=new THREE.Vector3(...o.to).sub(pv).normalize(),k=new THREE.Vector3(...o.knee).sub(pv);k.addScaledVector(a,-k.dot(a)).normalize();const kt=new THREE.Vector3(o.sg*-1,0.1,0);kt.addScaledVector(t,-kt.dot(t)).normalize();
@@ -1847,10 +1870,13 @@ function kit(o){const {X0,X1,zo,yo}=o,ZX=X=>X-zo,YY=Y=>Y+yo,L=X1-X0,zc=ZX((X0+X1
           for(const tx of cfg.text||[]){const FF=cfg.finFlow,ze=(FF.zLE-FF.slope*FF.rv*(1-Math.cos(2*Math.PI*tx.a))+L/2)/L,hw=(tx.str||'').length*tx.size*0.33/L;
             if(tx.x+hw>ze-0.015){const nx=ze-0.02-hw;if(nx>0.45)tx.x=nx;else tx.col=onCol('#ffffff',spec[1]);}}
           F.m.material.map=livery(L,F.R,cfg);F.m.material.needsUpdate=true;}}
-      const g=loft(secs.map(([Y,le,th])=>{const c=hX(Y)-le;return{x:YY(Y),y:0,z:ZX(le),c,t:th/c,cf:1};}),AFS);g.rotateZ(Math.PI/2);finUV(g);const m=new THREE.Mesh(g,finMats(spec));m.castShadow=true;body.add(m);return m;},
+      const g=loft(secs.map(([Y,le,th])=>{const c=hX(Y)-le;return{x:YY(Y),y:0,z:ZX(le),c,t:th/c,cf:1};}),AFS);g.rotateZ(Math.PI/2);finUV(g);const m=new THREE.Mesh(g,finMats(spec));m.castShadow=true;body.add(m);K._fin=[m,spec];return m;},
     // Seitenruder: Drehachse A->B ([Y,X]), Form aus waagrechten Schnitten [Y, vorne, Hinterkante]
     rudder(body,mat,A,B,rs,th){const r=surface(V(0,A[1],A[0]),V(0,B[1],B[0]),0.5,0.5,0.07,mat,body),h=r.parent;h.updateMatrix();
-      const g=loft(rs.map(([Y,f,te])=>({x:YY(Y),y:0,z:ZX(f),c:te-f,t:Math.min(0.5,(th||0.07)/(te-f)),cf:1})),WEDGE);g.rotateZ(Math.PI/2);g.applyMatrix4(h.matrix.clone().invert());g.computeVertexNormals();r.geometry.dispose();r.geometry=g;r.castShadow=true;return r;}};
+      let g=loft(rs.map(([Y,f,te])=>({x:YY(Y),y:0,z:ZX(f),c:te-f,t:Math.min(0.5,(th||0.07)/(te-f)),cf:1})),WEDGE);g.rotateZ(Math.PI/2);
+      // «Facetten»: Mosaik läuft über das Ruder weiter (gemeinsame Abwicklung von Flosse und Ruder)
+      if(K._fin&&K._fin[1]&&K._fin[1][0]==='facets'){const f=K._fin[0],u=new THREE.Box3().setFromBufferAttribute(f.geometry.attributes.position).union(new THREE.Box3().setFromBufferAttribute(g.attributes.position)),bb=[u.min.z,u.max.z,u.min.y,u.max.y];f.geometry=fgFinUV(f.geometry,bb);g=fgFinUV(g,bb);r.material=finMats(K._fin[1]);}
+      g.applyMatrix4(h.matrix.clone().invert());g.computeVertexNormals();r.geometry.dispose();r.geometry=g;r.castShadow=true;return r;}};
   return K;}
 /* 15.25 (28m): ai = abgestellte Flugzeuge und Verkehr – ohne Cockpit-Innenwand (nur aus dem eigenen Cockpit sichtbar) */
 let AI=false;

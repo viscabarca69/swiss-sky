@@ -873,6 +873,11 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Grundstellung (ausgefahren) wird am Ende von buildModel gesetzt, sonst sind abgestellte Flugzeuge (bakeModel) falsch.
 - Das Artifact hat jetzt genau 512 Dateien (Höchstzahl): für jede neue Datei muss eine andere weg.
 
+## Version 15.30 (17.12.2026) – Luftwaffe und Facetten
+- 28ad (15.29): Geländeshader hatte seit 15.27 18 Sampler, WebGL garantiert 16 (Mac, viele Handys) → Shader linkt nicht, Boden fehlt. SwiftShader erlaubt 32 und merkt es nicht. Jetzt 16: Waldanteil 120 m in clsMap.g, lkMap.b = Laubholzanteil, lkMap.a = Schweiz-Maske; orLaub und foA weg. tools/smoke.mjs bricht ab, sobald ein Shader mehr als 16 Texturen hat.
+- 28aa fighterMat 'lw': Masse aus den Fotos ref/fl18/5–9 (Scheibe 0,52 m am Leitwerk, 0,66 m am Flügel, Kennung 1,29 × 0,23 m), fjCodes = Schablonenschrift. Innen/aussen über die Flächennormale F (cross(dFdx,dFdy)). Leuchtstreifen waren Löcher im Modell; mirHalf ergänzt den rechts fehlenden Streifen von ANTIGLAR01.
+- 28ab LUISL.tpl = 'facetten' (Standard für alles ausser LIV_FIX = rega, feuer, fl18); career.js livV1530 setzt gespeicherte Lackierungen einmalig zurück, eigener Schriftzug bleibt. K.rudder: bei Facetten gemeinsame Abwicklung mit der Flosse.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
