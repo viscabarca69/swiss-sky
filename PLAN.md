@@ -2,7 +2,8 @@
 
 Vorlagen: `ref/<typ>/` (Fotos, Quellen in `ref/QUELLEN.md`), Masse aus den Hersteller-PDFs (nicht im Repo, zu gross).
 Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
-**Reihenfolge (Luis 15.12.): zuerst A Flugzeuge (mit B Lackierungen) → 0 Dringend → E + D → C Welt → F Neue Ideen.** Start erst auf Luis' Signal.
+**Reihenfolge (Luis 17.12.): zuerst alle teilweise erledigten Punkte [~] fertig machen – 26 Autopilot, 27 Anflugplanung (mit 15), 18 Kanten/Flimmern, 22 Punkte an den Hängen –, danach wieder der Reihe nach: Rest E (20, 21, 23, 24) → D (16) → C Welt → F Neue Ideen.** Start erst auf Luis' Signal.
+(Früher, 15.12.: A Flugzeuge mit B → 0 Dringend → E + D → C → F; A, B und 0 sind bis auf 26/27 fertig.)
 
 ## 0. DRINGEND (Luis 14.12.) – direkt nach den Flugzeugen
 26. [~] Autopilot überarbeiten – Autoland für Airliner fertig (15.18)
@@ -53,7 +54,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 ## D. Technik
 15. [ ] (in 27 enthalten) Anflugplaner: Alpnach, Interlaken, Meiringen, Lugano, Samedan – Jets zu hoch (Ziel < 20/144, jetzt 42)
 16. [ ] Leistung: Zeichenaufrufe Zürich ~1400 → < 600
-17. [ ] Offline-Datei bei jeder Runde neu bauen (15.2.4 fehlt noch)
+17. [x] (seit 15.17 jede Runde) Offline-Datei bei jeder Runde neu bauen (15.2.4 fehlt noch)
 
 ## E. Gesamteindruck: sauberer und echter (Luis 14.12.: «sieht unclean und unecht aus», Screenshot ref/luis-bugs/2026-12-14-unecht-piste.png)
 18. [~] (15.21 Schatten bei Sparstufen scharf) Kanten und Flimmern: Treppenstufen an Pistenmarkierungen, Flügeln, Hausdächern (Kantenglättung / schärfere Texturen)
