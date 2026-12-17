@@ -26,7 +26,7 @@ export function stepFlight(F,ctl,dt,W){
   const TM=1.22,SP=P.prop?1.3:1.7;if(F.cold&&!F.cold.ok)F.eng+=(F.cold.spin-F.eng)*Math.min(1,dt*1.5);// Kaltstart: nur Anlasser-Drehzahl, kein Schub
   else F.eng+=(F.thr-F.eng)*Math.min(1,dt*P.spool*SP*(F.thr<F.eng?1.4:1));
   F.flapPos+=clamp(F.flaps/(P.flapCL.length-1)-F.flapPos,-dt*0.2,dt*0.2);
-  if(P.fixedGear){F.gear=true;F.gearPos=1;}else F.gearPos+=clamp((F.gear?1:0)-F.gearPos,-dt/7,dt/7);
+  if(P.fixedGear){F.gear=true;F.gearPos=1;}else F.gearPos+=clamp((F.gear?1:0)-F.gearPos,-dt/10,dt/10)/* 15.24: 10 s wie beim Vorbild (vorher 7 s) */;
   const fwd=_f.set(0,0,-1).applyQuaternion(F.q),up=_u.set(0,1,0).applyQuaternion(F.q),right=_r.set(1,0,0).applyQuaternion(F.q);
   const VA=_a.copy(F.vel);if(W.wind&&!F.onGround)VA.sub(W.wind);else if(W.wind&&F.onGround)VA.addScaledVector(fwd,-W.wind.dot(fwd));
   const Vs=VA.length(),vdir=Vs>0.5?_v.copy(VA).divideScalar(Vs):_v.copy(fwd);F.ias=Vs;

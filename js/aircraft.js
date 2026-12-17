@@ -531,7 +531,8 @@ function gearMats(){if(M.chrome)return;
   M.chrome=new THREE.MeshStandardMaterial({color:0xeef1f4,roughness:0.1,metalness:1,envMapIntensity:1.6});
   M.gearPaint=new THREE.MeshStandardMaterial({color:0xb4bac0,roughness:0.48,metalness:0.25});
   M.wellDark=new THREE.MeshStandardMaterial({map:wellTex(),color:0xffffff,roughness:0.8,metalness:0.3,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});M.wellIn=new THREE.MeshStandardMaterial({map:wellTex(),emissive:0xffffff,emissiveMap:wellTex(),emissiveIntensity:0.12,color:0xb9bdb4,roughness:0.85,metalness:0.1,side:THREE.DoubleSide,envMapIntensity:0.35});
-  M.doorIn=new THREE.MeshStandardMaterial({color:0x8d949b,roughness:0.6,metalness:0.35,side:THREE.BackSide});
+  {const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');x.fillStyle='#9a9f98';x.fillRect(0,0,64,128);x.fillStyle='#7c817b';x.fillRect(0,0,64,6);x.fillRect(0,122,64,6);x.fillRect(0,60,64,5);x.fillStyle='#b4b9b1';x.fillRect(26,0,10,128);x.fillStyle='#666b66';x.fillRect(36,0,3,128);for(const y of [33,93]){x.fillStyle='#858a83';x.beginPath();x.arc(8,y,6,0,7);x.arc(54,y,6,0,7);x.fill();}
+    const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;M.doorIn=new THREE.MeshStandardMaterial({map:t,roughness:0.65,metalness:0.2,side:THREE.BackSide});}/* 15.24: Innenseite mit Spanten */
   M.gearDark=new THREE.MeshStandardMaterial({color:0x6b7076,roughness:0.5,metalness:0.6});
   M.well=new THREE.MeshStandardMaterial({color:0xc8ccd0,roughness:0.6,metalness:0.2,side:THREE.DoubleSide});}
 function tireGeo(r,w,rr=0.64){const k=r.toFixed(3)+'_'+w.toFixed(3)+'_'+rr.toFixed(3);if(TIREG[k])return TIREG[k];const ri=r*rr,h=w/2,s=f=>ri+(r-ri)*(f-0.64)/0.36;
@@ -593,10 +594,12 @@ function wellBox(body,x0,x1,z0,z1,botY,dep,mat){const N=8,pos=[],uv=[],idx=[],yT
   for(let i=0;i<N;i++){const u=i/N,v=(i+1)/N,xa=x0+(x1-x0)*u,xb=x0+(x1-x0)*v,za=z0+(z1-z0)*u,zb=z0+(z1-z0)*v,e=0.004;
     for(const z of [z0,z1])quad([xa,botY(z,xa)+e,z],[xb,botY(z,xb)+e,z],[xb,yT,z],[xa,yT,z],u,v);for(const x of [x0,x1])quad([x,botY(za,x)+e,za],[x,botY(zb,x)+e,zb],[x,yT,zb],[x,yT,za],u,v);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;body.add(m);return m;}
-function bellyDoor(body,hx,zc,wid,len,dir,botY,mOut,mIn){const NX=8,NZ=2,yh=botY(zc,hx),pos=[],pin=[],idx=[];
-  for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const x=hx+dir*wid*i/NX,z=zc-len/2+len*j/NZ,y=botY(z,x)-0.015;pos.push(x-hx,y-yh,z-zc);pin.push(x-hx,y-yh+0.03,z-zc);}
+function bellyDoor(body,hx,zc,wid,len,dir,botY,mOut,mIn){const ZR=[0,0.06,0.14,0.26,0.42],RC=Math.min(0.45,wid*0.4,len*0.2),ZS=[...ZR.map(t=>t*RC/0.42),...[0.3,0.5,0.7].map(t=>t*len),...ZR.map(t=>len-t*RC/0.42).reverse()],NX=8,NZ=ZS.length-1,yh=botY(zc,hx),pos=[],pin=[],uvI=[],idx=[];
+  // äussere Kante an beiden Enden gerundet (Radius RC)
+  const wAt=q=>{const e=Math.min(q,len-q);return e>=RC?wid:wid-RC+Math.sqrt(Math.max(0,RC*RC-(RC-e)*(RC-e)));};
+  for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const x=hx+dir*wAt(ZS[j])*i/NX,z=zc-len/2+ZS[j];uvI.push(ZS[j]/1.1,i/NX);const y=botY(z,x)-0.015;pos.push(x-hx,y-yh,z-zc);pin.push(x-hx,y-yh+0.03,z-zc);}
   for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;if(dir>0)idx.push(a,b,c,b,d,c);else idx.push(a,c,b,b,c,d);}
-  const mk=P=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(idx);g.computeVertexNormals();return g;};
+  const mk=P=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvI,2));g.setIndex(idx);g.computeVertexNormals();return g;};
   const hg=new THREE.Group();hg.position.set(hx,yh,zc);const o=new THREE.Mesh(mk(pos),mOut),n=new THREE.Mesh(mk(pin),mIn);o.castShadow=true;
   // Normalen nach unten (aussen): bei falscher Wicklung umdrehen
   const nz=o.geometry.attributes.normal;if(nz.getY(0)>0){for(const m of [o,n]){const I=m.geometry.index.array;for(let k=0;k<I.length;k+=3){const t=I[k+1];I[k+1]=I[k+2];I[k+2]=t;}m.geometry.computeVertexNormals();}}
@@ -1528,7 +1531,7 @@ function buildAirliner(C,body,parts,root,P){
     // Seitlich einfahrendes Hauptfahrwerk (Airbus/Boeing): Drehpunkt so bestimmen, dass das Rad ausgefahren auf dem Boden steht und eingefahren
     // flach im Radschacht im Rumpfbauch liegt (nicht im Flügel). Geometrie: |Drehpunkt−Achse| gleich in beiden Lagen.
     let yP=gearTop,len=P.gearH+gearTop-wr,amx=Math.PI/2,xs=Mg.x-len,tele=0;
-    if(!fwd){const yG0=-P.gearH+wr,xsT=Math.max(tw+ww*0.7,R*(big?0.42:0.5)),dx=Mg.x-xsT,ySt=big?botY(Mg.z,xsT)+tw*0.95+ww*0.5:botY(Mg.z,xsT)+tw+ww*0.5-0.05;// A320-Familie: Räder liegen sichtbar im offenen Bauchschacht (Radflanke bündig)
+    if(!fwd){const yG0=-P.gearH+wr,xsT=Math.max(tw+ww*0.7,R*(big?0.42:0.5)),dx=Mg.x-xsT,ySt=botY(Mg.z,xsT)+tw+ww*0.5+(big?0.2:0.14);/* 15.24: Räder liegen ganz über den geschlossenen Klappen */// A320-Familie: Räder liegen sichtbar im offenen Bauchschacht (Radflanke bündig)
       // Drehpunkt im Flügel (Mittelebene), nicht darüber; Länge folgt aus der Bodenhöhe, Endlage aus der Länge
       const yIdeal=(yG0*yG0-ySt*ySt-dx*dx)/(2*(yG0-ySt));yP=Math.max(gearTop-R*0.1,Math.min(yIdeal,yW(Mg.x)));len=yP-yG0;
       // Endlage fest unter dem Rumpfbauch (nicht am Flügelansatz); fehlende/überschüssige Länge gleicht der Kolben beim Einfahren aus
@@ -1537,7 +1540,7 @@ function buildAirliner(C,body,parts,root,P){
       const ra=wr*(big?0.3:0.27);
       const lg=gearLeg(g,{len,ra,wr,ww,ax:Mg.ax,tw,sp:spB||wr*(Mg.ax===3?2.45:2.85),rr,tl:-1,cyl:0.55,brace:fwd?[0,0.15,len*0.5]:[-sg*Math.min(len*0.55,Mg.x*0.8),0.2,0]},parts);
       // A320-Familie: Endlage numerisch nachführen (Schwenkwinkel + Kolbenweg), bis das untere Rad bündig im Bauch liegt (Radflanke 4 cm unter der Haut)
-      if(sg&&!fwd&&!big){const _v=new THREE.Vector3(),dr=-sg,tx=sg*xs,ty=botY(Mg.z,xs)+ww*0.5-0.04;
+      if(sg&&!fwd&&!big){const _v=new THREE.Vector3(),dr=-sg,tx=sg*xs,ty=botY(Mg.z,xs)+ww*0.5+0.14;
         const pose=(a,t)=>{g.rotation.z=a*dr;lg.lo.position.y=-t;g.updateMatrixWorld(true);let lo=null;for(const w of lg.ws){w.getWorldPosition(_v);body.worldToLocal(_v);if(!lo||_v.y<lo[1])lo=[_v.x,_v.y];}return lo;};
         // zuerst Bein so verschieben, dass das ausgefahrene Rad genau auf Bodenhöhe steht (sonst verschiebt die Nachkorrektur unten die Endlage)
         {pose(0,0);const bx=new THREE.Box3(),bb=new THREE.Box3();for(const w of lg.ws){bx.setFromObject(w,true);bb.union(bx);}const mn=new THREE.Vector3(bb.min.x,bb.min.y,bb.min.z);body.worldToLocal(mn);const d0=-P.gearH-mn.y;if(Math.abs(d0)<1.5)g.position.y+=d0;}
@@ -1548,12 +1551,13 @@ function buildAirliner(C,body,parts,root,P){
       // 15.22 (28j): Beinklappe nach den Fotos (l350/6, l340/6, l380/6, b748/6): oben bündig an der Flügelunterseite und breit, nach unten schräg schmaler, endet über den Rädern; leicht gewölbt
       if(sg&&!fwd){const dx=ra*(big?2.5:2.1)+(Mg.ax>1?0.12:0.05),WP=fgWingProf(fgData(C.fg===1?'a350':C.fg),Mg.x+dx).at(Mg.z),yT=(WP?WP[0]:yP)+0.06-g.position.y,yB=-len+wr*(Mg.ax>1?1.28:1.02),dw=Mg.ax>1?(TR?TR.bog:wr*2.85)+wr*1.0:wr*1.75,DM=doorMat();
         const d=legDoor(dw,yT,yB,sg,Mg.ax>1,DM,M.gearPaint);d.position.set(sg*dx,0,0);g.add(d);
+        {const xm=Math.max(Mg.x-Math.abs(yT-yB)*0.5,0.5),wq=fgWingProf(fgData(C.fg===1?'a350':C.fg),xm).at(Mg.z),yl=xm<R*0.9||!wq?botY(Mg.z,xm):Math.max(wq[0],botY0(Mg.z,xm));(parts.legDoors||(parts.legDoors=[])).push({d,sg,dx,dr:Math.max(ra*1.35,g.position.y-yl-0.03),tilt:Math.PI/2,gi:parts.gear.length});}
         for(const k of [-0.28,0.22]){const y=(yT+yB)/2+k*(yT-yB);strut(g,new THREE.Vector3(0,y-ra*0.3,0),new THREE.Vector3(sg*dx,y,0),0.035,M.gearDark);}}
-      parts.gear.push({g,axis:fwd?'x':'z',dir:fwd?1:-(sg||1),lo:lg.lo,bg:lg.bg,amax:fwd?Math.PI/2:amx,tele,oleo:wr*0.45});// +: Bein schwenkt nach innen zum Rumpf
+      parts.gear.push({g,axis:fwd?'x':'z',dir:fwd?1:-(sg||1),lo:lg.lo,bg:lg.bg,amax:fwd?Math.PI/2+Math.asin(Math.min(0.4,Math.max(0,(botY(Mg.z-len,Mg.x+tw+ww*0.5)+wr+0.12-yP)/len))):amx,tele,oleo:wr*0.45});// +: Bein schwenkt nach innen zum Rumpf
       // Schachtklappen am Bauch
       const zL=Mg.ax>1?wr*2.85*(Mg.ax-1)+wr*2.4:wr*2.6;
       if(fwd){const half=tw+ww/2+0.12;for(const sd of [1,-1]){const x0=sg*Mg.x+sd*half,hg=bellyDoor(body,x0,Mg.z-len*0.5,half,len+zL*0.6,-sd,botY,doorMat(),M.doorIn);hg.visible=false;parts.mdoors.push({g:hg,ax:'z',a:sd*1.5});}const zc=Mg.z-len*0.5,lW=(len+zL*0.6)*0.49;addWell(sg*Mg.x-half,sg*Mg.x+half,zc-lW,zc+lW,1.1);}
-      else{const w0=wr+0.12,xi=Math.max(0.12,xs-w0),xo=xs+w0,hg=bellyDoor(body,sg*xi,Mg.z,xo-xi,zL,sg,botY,doorMat(),M.doorIn);hg.visible=false;parts.mdoors.push({g:hg,ax:'z',a:-sg*1.45});
+      else{const w0=wr+0.12,xi=Math.max(0.12,xs-w0),xo=xs+w0,hg=bellyDoor(body,sg*xi,Mg.z,xo-xi,zL,sg,botY,doorMat(),M.doorIn);hg.visible=false;parts.mdoors.push({g:hg,ax:'z',a:-sg*1.2});/* leicht nach aussen gespreizt statt senkrecht (sah aus wie eine Kiste) */
         // dunkler Fahrwerksschacht im Bauch (A320: Radschacht ohne Klappe, immer offen bei ausgefahrenem Fahrwerk)
         addWell(Math.min(sg*xi,sg*xo),Math.max(sg*xi,sg*xo),Mg.z-zL*0.49,Mg.z+zL*0.49,big?1.25:0.8);}}}
   // Bugfahrwerk: zwei Räder, lenkbar, klappt nach vorn; vordere Klappen nur beim Ein-/Ausfahren offen, hintere Klappen hängen am Bein
@@ -2150,10 +2154,12 @@ export function animateModel(root,st,t,dt){
   if(p.rud)p.rud.rotation.x=-(st.rud||0)*0.45;
   if(p.rud2)p.rud2.rotation.x=p.rud.rotation.x;if(p.lef)for(const m of p.lef)m.rotation.x=-fl*0.35;/* F/L-18D: zweites Seitenruder, Vorflügel hängen mit den Klappen */
   for(const e of p.surfX||[]){const m=p[e.key+'R'];if(m){e.R.rotation.x=m.rotation.x;e.L.rotation.x=p[e.key+'L'].rotation.x;}}
-  const gp=st.gearPos??1,ge=gp>=0.999?1:gp<=0.001?0:Math.min(1,Math.max(0,(gp-0.1)/0.78)),gE=ge*ge*(3-2*ge),dO=Math.min(1,gp/0.1,(1-gp)/0.1);
+  const gp=st.gearPos??1,SM=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);},gEi=o=>gp>=0.999?1:gp<=0.001?0:SM((gp-0.19-o)/0.54),gE=gEi(0.03),dO=SM(Math.min(gp/0.18,(1-gp)/0.18));
+  /* 15.24 (28j): wie beim Vorbild – zuerst öffnen die Klappen ganz, dann schwenken die Beine leicht versetzt (Bug zuerst, dann links, rechts), danach schliessen die Klappen */
   // Drehgestell: in der Luft vorne hoch (~11°), am Boden flach
   p.bogT=(p.bogT??0)+(((st.onGround===false&&gp>0.5)?0.19:0)-(p.bogT??0))*Math.min(1,(dt||0.016)*3);
   for(const g of p.gear){if(g.fixed)continue;g.g.visible=gp>0.02||!!g.stowVis;
+    if(g.off==null)g.off=g.axis==='x'?(Math.abs(g.g.position.x)<0.1&&g.steer?0.08:0.05):g.g.position.x>0?0:0.06;const gE=gEi(g.off);
     // Federbein: in der Luft entlastet und ausgefedert (länger), beim Aufsetzen drückt es sich zusammen
     if(g.lo){g.ext=(g.ext||0)+((st.onGround===false?1:0)-(g.ext||0))*Math.min(1,dt*(st.onGround===false?1.5:12));
       g.lo.position.y=-(st.susp||0)-(g.tele||0)*(1-gE)-(g.ext||0)*(g.oleo||0);const a=(1-gE)*(g.amax||Math.PI/2);if(g.axis==='x')g.g.rotation.x=a*g.dir;else g.g.rotation.z=a*g.dir;
@@ -2162,6 +2168,7 @@ export function animateModel(root,st,t,dt){
     if(g.g.userData.y0!=null)g.g.position.y=g.g.userData.y0-(st.susp||0);else if(g.lift!=null)g.g.position.y=g.yL;
     if(g.lift!=null){g.g.position.y+=(1-gE)*g.lift;if(g.liftX){if(g.xL==null)g.xL=g.g.position.x;g.g.position.x=g.xL+(1-gE)*g.liftX;}}
     const a=(1-(g.lift!=null?gE:gp))*(g.amax||Math.PI/2);if(g.axis==='x')g.g.rotation.x=a*g.dir;else g.g.rotation.z=a*g.dir;}
+  for(const q of p.legDoors||[]){const G=p.gear[q.gi];if(!G)continue;const e=gEi(G.off||0),k=1-e;q.d.position.x=q.sg*(q.dx+(Math.min(q.dx*1.5,Math.max(0.05,q.dr))-q.dx)*k);q.d.rotation.z=-q.sg*((q.tilt-(G.amax||q.tilt))*k);}
   for(const d of p.mdoors||[]){d.g.visible=dO>0.01;d.g.rotation.z=d.a*dO;}
   if(p.fgNdoor)for(const o of p.fgNdoor)o.visible=gp<=0.02;for(const w of p.mwells||[]){if(w.face){/* 15.0.3: eingefahren ist der Bauch geschlossen – keine Radscheiben/Ringe mehr (Rückmeldung Luis) */w.face.visible=false;w.m.visible=gp>0.02;if(w.rim)w.rim.visible=gp>0.02;}else{w.m.visible=w.open||(gp>0.02&&dO>0.01);if(w.u){if(w.m.visible)w.u.set(...w.r);else w.u.set(1,0,1,0);}}}
   const rpm=st.rpm||0;

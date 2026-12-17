@@ -5,7 +5,7 @@ import {ORU,ORTHO_GLSL_HEAD,inAirportArea} from './ortho.js';
 import {BUILDINGS} from './swissdata.js';
 import {nightU} from './gfx.js';
 import {toXZ,rwObstacle,FLATS,toLocal} from './worldgen.js';
-import {hitIndex} from './osmhouses.js';
+import {hitIndex,FILT} from './osmhouses.js';
 // Wahrzeichen: Gebäude im Umkreis bekommen ein eigenes Aussehen (Art 2 = Sandstein mit Kupfer- oder Schieferdach, 6 = roter Sandstein mit bunten Ziegeln)
 // tint < 128 → grünes Kupferdach, sonst dunkles Dach; nachts werden Kirchen und Wahrzeichen angestrahlt
 const LANDMARKS=[
@@ -51,11 +51,12 @@ function cityMaterial(){
   m.onBeforeCompile=sh=>{
     sh.uniforms.uNight=nightU;Object.assign(sh.uniforms,ORU);
     // 15.20 (Arbeitsliste 20/22): ab 1,2 km zur Luftbildfarbe hin abtönen – keine grellweissen Klötze an fernen Hängen
-    sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>','{float hk=smoothstep(1200.0,7000.0,distance(vWP.xz,cameraPosition.xz));vec4 h4=orthoAt(vWP.xz);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*0.75,h4.rgb*0.95,h4.a),hk*0.6);}\n#include <lights_physical_fragment>');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>','{float hk=smoothstep(1000.0,6000.0,distance(vWP.xz,cameraPosition.xz));vec4 h4=orthoAt(vWP.xz);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*0.75,h4.rgb*0.95,h4.a),hk*0.6);}\n#include <lights_physical_fragment>');
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aInfo;varying vec2 vInfo;varying vec3 vWP;')
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvInfo=aInfo;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform float uNight;varying vec2 vInfo;varying vec3 vWP;float winLit;float winMask;float farLit;float glassM;float metA;float cool;float flood;
+uniform float uNight;varying vec2 vInfo;varying vec3 vWP;
+${FILT}float winLit;float winMask;float farLit;float glassM;float metA;float cool;float flood;
 ${ORTHO_GLSL_HEAD}
 float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 // Dachfarbe aus scharfen Luftbildern: mitgelieferte Kacheln und Stream-Ebenen 0,5 m / 2 m (gröbere Ebenen verschmieren Dach und Garten)
@@ -122,18 +123,21 @@ if(abs(nW.y)<0.4&&k>15.5){
   if(k>5.5&&k<6.5&&nW.y>0.12){vec2 q=floor(vec2(vWP.x+vWP.z,vWP.x-vWP.z)/2.6);float h3=fract((q.x+q.y*2.0)/3.0);c=h3<0.3?vec3(0.52,0.24,0.17):h3<0.62?vec3(0.66,0.55,0.26):vec3(0.27,0.36,0.29);}
   if(k<1.5||(k>1.5&&k<2.5)){
     float u=abs(nW.x)>abs(nW.z)?vWP.z:vWP.x;float tall=step(0.5,k)*step(k,1.5);
-    float fh=tall>0.5?3.4:2.9,cw=tall>0.5?2.4:3.3;vec2 g=vec2(u/cw,(vWP.y-0.8)/fh);vec2 f=fract(g);vec2 id=floor(g);
-    float aa=fwidth(g.x)+fwidth(g.y);float fade=1.0-smoothstep(0.12,0.45,aa);
-    float inW=step(0.22,f.x)*step(f.x,tall>0.5?0.9:0.72)*step(0.3,f.y)*step(f.y,0.85);
-    winMask=inW*fade*(k>1.5?0.4:1.0);farLit=(1.0-fade)*step(0.62,hh(floor(vWP.xz/5.0)+floor(vWP.y/3.0)*3.1+t))*0.16*(k>1.5?0.3:1.0);
-    float r=hh(id+vec2(t*91.0,t*37.0));winLit=winMask*step(0.55,r)*(0.6+0.4*hh(id*1.7+t));
-    c=mix(c,vec3(0.10,0.12,0.14)+vec3(0.10,0.14,0.18)*tall,winMask*0.7);c=mix(c,c*0.86,(1.0-fade)*(k<0.5?1.0:0.0));}
+    // 15.24 (20): flächengetreu gefilterte Fenster mit hellem Rahmen, Wohnhäuser teils mit Fensterläden, Hochhäuser mit Bändern
+    float fh=tall>0.5?3.4:2.9,cw=tall>0.5?2.4:3.0+0.9*fract(t*5.3),ww=tall>0.5?1.95:1.05+0.35*fract(t*9.1),hw=tall>0.5?1.7:1.35,sl=tall>0.5?1.0:0.95,y=vWP.y-0.8;vec2 ff=vec2(max(fwidth(u),1e-3),max(fwidth(vWP.y),1e-3));
+    vec2 id=vec2(floor(u/cw),floor(y/fh));float nr=1.0-smoothstep(0.12,0.6,max(ff.x,ff.y)),o=(cw-ww)*0.5;float has=mix(0.9,step(0.1,hh(id*1.3+t*17.0)),nr);if(tall>0.5)has=1.0;
+    float wy=fst(y-sl,ff.y,fh,hw),w=fst(u-o,ff.x,cw,ww)*wy*has,ig=fst(u-o-0.08,ff.x,cw,ww-0.16)*fst(y-sl-0.08,ff.y,fh,hw-0.16)*has;if(tall<0.5)ig*=1.0-0.9*fst(u-cw*0.5+0.03,ff.x,cw,0.06);
+    float st_=k>1.5?0.35:1.0;winMask=ig*st_;farLit=(1.0-nr)*step(0.62,hh(floor(vWP.xz/5.0)+floor(vWP.y/3.0)*3.1+t))*0.16*(k>1.5?0.3:1.0);
+    float r=hh(id+vec2(t*91.0,t*37.0));winLit=winMask*mix(0.4,step(0.55,r),nr)*(0.6+0.4*hh(id*1.7+t));
+    c*=0.96+0.04*hh(floor(vec2(u,y)*2.0))*nr;
+    if(k<0.5){float lad=step(0.55,fract(t*13.7))*(fst(u-o+0.5,ff.x,cw,ww+1.0)*wy*has-w);float s3=fract(t*31.0);vec3 lc=s3<0.35?vec3(0.27,0.40,0.32):s3<0.65?vec3(0.42,0.30,0.22):vec3(0.46,0.48,0.49);c=mix(c,lc*(0.85+0.15*fst(y,ff.y,0.12,0.09)),clamp(lad,0.0,1.0));}
+    c=mix(c,vec3(0.80,0.79,0.77),clamp(w-ig,0.0,1.0)*st_*(tall>0.5?0.5:1.0));c=mix(c,vec3(0.21,0.24,0.28)+vec3(0.08,0.10,0.12)*tall,winMask*0.92);}
 }else if(nW.y>0.985){
   c=mix(vec3(0.50,0.50,0.49),vec3(0.62,0.61,0.58),fract(t*7.0));
   if(t>0.86&&k<0.5)c=vec3(0.36,0.45,0.30);
   if(k>2.5&&k<3.5)c=vec3(0.70,0.70,0.69);
 }else{
-  vec3 r0=vec3(0.62,0.30,0.21),r1=vec3(0.54,0.25,0.18),r2=vec3(0.42,0.38,0.36),r3=vec3(0.66,0.38,0.25),r4=vec3(0.37,0.36,0.35);
+  vec3 r0=vec3(0.55,0.35,0.27),r1=vec3(0.49,0.30,0.24),r2=vec3(0.42,0.38,0.36),r3=vec3(0.59,0.39,0.30),r4=vec3(0.37,0.36,0.35);
   c=t<0.27?r0:t<0.42?r1:t<0.56?r3:t<0.8?r2:r4;
   if(k>1.5&&k<2.5)c=t<0.5?vec3(0.32,0.52,0.43):vec3(0.30,0.29,0.30);
   if(k>7.5&&k<8.5)c=vec3(0.32,0.52,0.43);if(k>8.5&&k<9.5)c=vec3(0.29,0.29,0.31);

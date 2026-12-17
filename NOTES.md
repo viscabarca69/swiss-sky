@@ -838,6 +838,13 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 18/23: runwayMat() – Piste im Shader: Markierungen mit Flächendeckung je Pixel (rcv/rst = analytisch gefiltert), Asphalt aus Rauschtextur, Nähte, Abrieb in der Aufsetzzone; nur Nummern als 256×512-Textur. runwayTexture (bis 256×8192 je Piste) weg.
 - 22: iSl (Geländeneigung je Haus) + HSUN: Häuser am Schattenhang dunkler; Abtönung ab 0,7 km statt 1,2 km, ohne Luftbild Richtung dunkles Grün.
 
+## Version 15.24 (17.12.2026) – Gebäude (20), Fahrwerksbewegung (28j)
+- 20 osmhouses: FACADE (GLSL nach color_fragment) ersetzt das Fensterraster von windowShader. Alle Muster mit fcv/fst flächengetreu gefiltert → in der Ferne bleibt der Fensteranteil als dunklere Wand (vorher verschwanden die Fenster, übrig blieb Weiss). Raster auf Wandlänge/Geschosse eingepasst; vSz/vSeed als «flat varying» (sonst rauscht floor()).
+  Arten nach vFac: 0 Wohnhaus (Rahmen, Sprosse, Läden, Tür, Balkone bei Flachdach > 8,5 m), 1 Scheune, 2 Gewerbe/Büro, 3 Kirche. Dach: Giebel in Wandfarbe (Attribut iWal), Ziegelreihen. Flachdächer waren fast schwarz: Farbe doppelt linearisiert (pow 2.2 auf schon lineare THREE.Color).
+  realcity (swissBUILDINGS3D): gleiche Filter (FILT), Fensterrahmen, Läden.
+- 28j: gearPos-Ablauf: 0–18 % Klappen auf, 19–76 % Beine (g.off je Bein), 82–100 % Klappen zu; Dauer 10 s. bellyDoor mit runden Ecken und Spanten innen, Öffnung 69° statt 83°. Beinklappe wandert beim Einfahren an die Flügelunterseite (parts.legDoors). Räder eingefahren 14–20 cm über der Haut.
+- tools/gameshot.mjs: geo:[lat,lon,Höhe,Richtung,Neigung] fotografiert einen beliebigen Ort.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
