@@ -25,7 +25,9 @@ export function crownTile(lv,X,Y,x0,z0,x1,z1,bm){if(lv!==1&&lv!==2)return;
   try{if(!cv){cv=document.createElement('canvas');cx=cv.getContext('2d',{willReadFrequently:true});}if(cv.width<bm.width||cv.height<bm.height){cv.width=Math.max(cv.width,bm.width);cv.height=Math.max(cv.height,bm.height);}
     cx.drawImage(bm,0,0);QT.push({lv,k:X*65536+Y,x0,z0,x1,z1,w:bm.width,h:bm.height,D:cx.getImageData(0,0,bm.width,bm.height).data});}catch(e){}}
 // je Bild höchstens eine Kachel auswerten (rund 3 ms)
-export function crownStep(){const t=QT.shift();if(!t)return;const m=new Uint8Array(t.w*t.h);for(let y=0;y<t.h;y++)for(let x=0;x<t.w;x++)m[y*t.w+x]=crownAt(t.D,t.w,t.h,x,y,t.lv===1);
+// 15.31: in Streifen von 16 Zeilen, solange Zeit bleibt (go)
+export function crownStep(go){const t=QT[0];if(!t)return;const m=t.m1||(t.m1=new Uint8Array(t.w*t.h));let y=t.y||0;
+  do{const e=Math.min(t.h,y+16);for(;y<e;y++)for(let x=0;x<t.w;x++)m[y*t.w+x]=crownAt(t.D,t.w,t.h,x,y,t.lv===1);}while(y<t.h&&(!go||go()));t.y=y;if(y<t.h)return;QT.shift();t.m1=null;
   t.D=null;t.m=m;const M=TM[t.lv];M.delete(t.k);M.set(t.k,t);if(M.size>420)M.delete(M.keys().next().value);if(changed)changed(t);}
 const NZ=[0,65536,16384],merc=z=>{const r=(GEO.lat0-z/GEO.kz)*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2;};
 export function streamCrown(x,z){const u=(GEO.lon0+x/GEO.kx+180)/360;let v=-1;
@@ -42,19 +44,19 @@ export function forestKind(x,z){const f=fineForest(x,z);if(f>0)return f;for(cons
 // ---------- freie Flächen: Strassen, Gleise, Häuser ----------
 const LW={motorway:15,trunk:9,primary:7,secondary:6.5,tertiary:6,unclassified:5.5,residential:5.5,living_street:5,rail:8,narrow:6.5};
 // Bitkarte (4 m) für das Quadrat ab (x0,z0): 1 = hier kein Baum
-export function freeMap(LD,HD,x0,z0,size){const R=4,N=Math.ceil(size/R)+1,M=new Uint8Array(N*N);
+export function* freeMap(LD,HD,x0,z0,size){const R=4,N=Math.ceil(size/R)+1,M=new Uint8Array(N*N);
   const dot=(x,z,r)=>{const i0=Math.max(0,Math.ceil((x-r-x0)/R)),i1=Math.min(N-1,Math.floor((x+r-x0)/R)),j0=Math.max(0,Math.ceil((z-r-z0)/R)),j1=Math.min(N-1,Math.floor((z+r-z0)/R));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)M[j*N+i]=1;};
   if(LD){const {H,kind,nv,pt,ofs,blocks,NB}=LD,Q=H.q,b0=Math.floor((x0-40+H.half)/H.blk)-1,b1=Math.floor((x0+size+40+H.half)/H.blk)+1,c0=Math.floor((z0-40+H.half)/H.blk)-1,c1=Math.floor((z0+size+40+H.half)/H.blk)+1;
     const W=H.kinds.map(k=>LW[k]||0);
     for(let bz=c0;bz<=c1;bz++)for(let bx=b0;bx<=b1;bx++){const B=blocks.get(bz*NB+bx);if(!B)continue;const X0=bx*H.blk-H.half,Z0=bz*H.blk-H.half;
-      for(let l=B.s;l<B.s+B.n;l++){const w=W[kind[l]];if(!w)continue;const n=nv[l],o=ofs[l];let x=pt[o]+16384,z=pt[o+1]+16384;
+      for(let l=B.s;l<B.s+B.n;l++){if(l%150===149)yield;const w=W[kind[l]];if(!w)continue;const n=nv[l],o=ofs[l];let x=pt[o]+16384,z=pt[o+1]+16384;
         for(let i=1;i<n;i++){const px=X0+x*Q,pz=Z0+z*Q;x+=pt[o+i*2];z+=pt[o+i*2+1];const qx=X0+x*Q,qz=Z0+z*Q;
           if(Math.max(px,qx)<x0-20||Math.min(px,qx)>x0+size+20||Math.max(pz,qz)<z0-20||Math.min(pz,qz)>z0+size+20)continue;
           const len=Math.hypot(qx-px,qz-pz),s=Math.max(1,Math.ceil(len/5));for(let k=0;k<=s;k++)dot(px+(qx-px)*k/s,pz+(qz-pz)*k/s,w);}}}}
   if(HD){const {H,P,esc,blocks,NB}=HD,Q=H.q,b0=Math.floor((x0-60+H.half)/H.blk),b1=Math.floor((x0+size+60+H.half)/H.blk),c0=Math.floor((z0-60+H.half)/H.blk),c1=Math.floor((z0+size+60+H.half)/H.blk);
     for(let bz=c0;bz<=c1;bz++)for(let bx=b0;bx<=b1;bx++){const B=blocks.get(bz*NB+bx);if(!B)continue;const X0=bx*H.blk-H.half,Z0=bz*H.blk-H.half;let zq=0,e=B.e;
-      for(let k=0;k<B.n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
+      for(let k=0;k<B.n;k++){if(k%500===499)yield;const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
         const x=X0+(P.x0l[j]|(P.x0h[j]<<8))*Q,z=Z0+zq*Q,r=Math.hypot(w,d)/2+5;if(x+r<x0||x-r>x0+size||z+r<z0||z-r>z0+size)continue;
         const a=P.ang[j]/128*Math.PI,ca=Math.cos(a),sa=Math.sin(a),hw=w/2+4,hd=d/2+4;
         const i0=Math.max(0,Math.floor((x-r-x0)/R)),i1=Math.min(N-1,Math.ceil((x+r-x0)/R)),j0=Math.max(0,Math.floor((z-r-z0)/R)),j1=Math.min(N-1,Math.ceil((z+r-z0)/R));
@@ -74,10 +76,10 @@ export async function initWald(inCH,tick){const a=new Uint8Array(N1*N1);
   for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;if(!inCH(x,z))continue;let n=0;for(let q=-2;q<2;q++)for(let p=-2;p<2;p++)if(fineForest(x+(p+0.5)*CF,z+(q+0.5)*CF)>0)n++;a[j*N1+i]=n*255/16;}
     if(j%256===0)await tick();}
   far8=a;return a;}
-export function waldWindow(cam,inCH){if(!far8)return;const g=WN/8;const ci=Math.round((cam.x+HALF)/CF/g)*g,cj=Math.round((cam.z+HALF)/CF/g)*g;
+export function waldWindow(cam,inCH,go){if(!far8)return;const g=WN/8;const ci=Math.round((cam.x+HALF)/CF/g)*g,cj=Math.round((cam.z+HALF)/CF/g)*g;
   if(win&&!win.todo&&Math.max(Math.abs(win.ci-ci),Math.abs(win.cj-cj))<WN/6)return;
   if(!win||!win.todo)win={ci,cj,row:0,a:new Uint8Array(WN*WN),todo:true};
-  const X=-HALF+(win.ci-WN/2)*CF,Z=-HALF+(win.cj-WN/2)*CF;for(let q=0;q<64&&win.row<WN;q++,win.row++){const z=Z+win.row*CF;for(let i=0;i<WN;i++){const x=X+i*CF;if(fineForest(x,z)>0&&inCH(x,z))win.a[win.row*WN+i]=255;}}
+  const X=-HALF+(win.ci-WN/2)*CF,Z=-HALF+(win.cj-WN/2)*CF;for(let q=0;q<64&&win.row<WN&&(!go||q<2||go());q++,win.row++){const z=Z+win.row*CF;for(let i=0;i<WN;i++){const x=X+i*CF;if(fineForest(x,z)>0&&inCH(x,z))win.a[win.row*WN+i]=255;}}
   if(win.row>=WN){win.todo=false;const o=WDU.foB.value;WDU.foB.value=r8(win.a,WN);WDU.foBB.value.set(X-CF/2,Z-CF/2,WN*CF,1);o.dispose();}}
 // Wald in die Karte malen (das Geländebild selbst enthält in der Schweiz keinen Wald mehr)
 export function waldCanvas(){if(!far8)return null;const c=document.createElement('canvas');c.width=c.height=N1;const x=c.getContext('2d'),d=x.createImageData(N1,N1);

@@ -2,6 +2,7 @@
 // Platzrunden der Kleinflugzeuge an kleinen Flugplätzen, Segelflieger in der Thermik, Rega-Flüge und
 // Reiseflugverkehr in 9–11 km Höhe mit Kondensstreifen. Alles wird nur in der Nähe des Spielers erzeugt.
 import * as THREE from 'three';
+import {LOWMEM} from './device.js';
 import {APM,AIRPORTS,fromLocal,toLocal} from './worldgen.js';
 const DEG=Math.PI/180;
 const ZRH_TYPES=['l320','l32n','l330','l350','l340','l346','l32n','l380','l747'];
@@ -23,7 +24,11 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
   for(const H of HUBS){const C=APM[H.c];if(!C)continue;const arr=H.arr.filter(([id])=>APM[id]),dep=H.dep.filter(([id])=>APM[id]);if(!arr.length&&!dep.length)continue;
     T.hubs.push({...H,C,arr,dep,t:{arr:rnd(5,30),dep:rnd(20,60)}});}
   if(!T.hubs.length)return DUMMY;
-  function getModel(id,key){const k=key||id,p=T.pool[k]||(T.pool[k]=[]);let m=p.pop();if(!m){m=buildModel(id,{landingLight:true,ai:true});if(key==='cruise:'+id)addContrail(m,PLANES[id]);}m.visible=true;scene.add(m);return m;}
+  // 15.31 (28ac): ein neues Modell zu bauen dauert rund 100 ms (Hänger) – im Flug nur Modelle aus dem Vorrat. have = ist eines frei?
+  const have=(id,key)=>!!((T.pool[key||id]||[]).length||key&&(T.pool[id]||[]).length);
+  function getModel(id,key){const k=key||id,p=T.pool[k]||(T.pool[k]=[]);let m=p.pop();if(!m&&key&&(T.pool[id]||[]).length){m=T.pool[id].pop();if(key==='cruise:'+id)addContrail(m,PLANES[id]);}
+    if(!m){m=buildModel(id,{landingLight:true,ai:true});if(key==='cruise:'+id)addContrail(m,PLANES[id]);}m.visible=true;scene.add(m);return m;}
+  const pick=(L,key)=>{for(let k=0;k<L.length;k++){const id=L[(T.n++)%L.length];if(have(id,key&&key+id))return id;}return null;};
   function free(a){scene.remove(a.m);a.m.visible=false;(T.pool[a.key||a.id]=T.pool[a.key||a.id]||[]).push(a.m);}
   const yawOf=(A,sd)=>-A.a+(sd<0?Math.PI:0);
   const callsign=p=>p+' '+(100+Math.floor(Math.random()*899));
@@ -62,11 +67,11 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
   function depDist(A,sd){const k='d'+A.id+sd;if(PCACHE.has(k))return PCACHE.get(k);let ok=0;
     for(let s=400;s<=16000;s+=200){const p=fromLocal(A,sd*(A.len/2+s),0);const y=A.elev+(s+A.len*0.4)*Math.tan(7*DEG);if(y-S.heightAt(p.x,p.z)<Math.min(70,0.5*(y-A.elev)))break;ok=s;}
     PCACHE.set(k,ok>=5000?ok:0);return PCACHE.get(k);}
-  function spawnArr(H,A,sd){const d=arrDist(A,sd);if(!d)return;const id=H.types[(T.n++)%H.types.length],P=PLANES[id];
+  function spawnArr(H,A,sd){const d=arrDist(A,sd);if(!d)return;const id=pick(H.types);if(!id)return;const P=PLANES[id];
     const p=fromLocal(A,-sd*(A.len/2+d),0);
     const a={kind:'arr',id,P,A,sd,m:getModel(id),s:-d,v:P.Vref*1.25,y:A.elev+P.gearH+15+(d+300)*Math.tan(3*DEG),pitch:2*DEG,gear:1,flap:1,phase:'final',t:0,cs:callsign(H.cs)};
     a.pos=new THREE.Vector3(p.x,a.y,p.z);T.list.push(a);}
-  function spawnDep(H,A,sd){const lim=depDist(A,sd);if(!lim)return;const id=H.types[(T.n++)%H.types.length],P=PLANES[id];
+  function spawnDep(H,A,sd){const lim=depDist(A,sd);if(!lim)return;const id=pick(H.types);if(!id)return;const P=PLANES[id];
     const a={kind:'dep',id,P,A,sd,m:getModel(id),s:-(A.len/2-80),v:0,y:A.elev+P.gearH,pitch:0,gear:1,flap:1/3,phase:'roll',t:0,lim,cs:callsign(H.cs)};
     a.pos=new THREE.Vector3();T.list.push(a);}
   // ---------- Bahnfolger (Platzrunde, Rega): Punkte mit Höhe und Tempo, gleichmässig abgefahren ----------
@@ -91,16 +96,16 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
         L(hl+1500,1100,300,vp),L(0,1350,300,vp),L(-hl-1500,1100,300,vp),L(-hl-1800,450,230,vp*0.95),L(-hl-1500,0,150,P.Vref*1.2),L(-hl-700,0,70,P.Vref*1.12),L(-hl-150,0,12,P.Vref*1.05)];
       const c=Math.min(clearance(pts.slice(4,11)),99999);if(c>110&&(!best||c>best.c))best={pts,c};}
     const r=best?mkPath(best.pts,true):null;PCACHE.set(k,r);return r;}
-  function spawnGA(A){const id=GA_TYPES[(T.n++)%GA_TYPES.length],P=PLANES[id];const path=circuitFor(A,P);if(!path)return false;
+  function spawnGA(A){const id=pick(GA_TYPES);if(!id)return false;const P=PLANES[id];const path=circuitFor(A,P);if(!path)return false;
     const a={kind:'ga',id,P,A,m:getModel(id),path,u:Math.random()*0.6+0.2,v:40,t:0,laps:2+Math.floor(Math.random()*3),gear:1,flap:0.3,cs:'HB-'+'KLMOPS'[Math.floor(Math.random()*6)]+String.fromCharCode(65+Math.floor(Math.random()*26))+String.fromCharCode(65+Math.floor(Math.random()*26))};
     a.pos=new THREE.Vector3();pathPose(a,0);T.list.push(a);T.ga[A.id]=a;return true;}
   // Segelflieger: kreisen in der Thermik, steigen und gleiten zur nächsten Wolke
-  function spawnGlider(F){if(!PLANES.segler)return;const ang=Math.random()*Math.PI*2,r=rnd(3500,9000),cx=F.pos.x+Math.cos(ang)*r,cz=F.pos.z+Math.sin(ang)*r,g=S.heightAt(cx,cz);
+  function spawnGlider(F){if(!PLANES.segler||!have('segler'))return;const ang=Math.random()*Math.PI*2,r=rnd(3500,9000),cx=F.pos.x+Math.cos(ang)*r,cz=F.pos.z+Math.sin(ang)*r,g=S.heightAt(cx,cz);
     if(S.isLake&&S.isLake(cx,cz))return;const a={kind:'glider',id:'segler',P:PLANES.segler,m:getModel('segler'),cx,cz,R:rnd(110,170),ph:Math.random()*Math.PI*2,dir:Math.random()<0.5?1:-1,
       base:g+rnd(700,1100),climb:rnd(0.8,2.2),t:0,life:rnd(240,420),cs:'HB-1'+Math.floor(rnd(100,999)),drift:new THREE.Vector2(rnd(-2,2),rnd(-2,2))};
     a.pos=new THREE.Vector3();T.list.push(a);}
   // Rega: Überflug auf ~250 m über Grund an der Spielerin / am Spieler vorbei
-  function spawnRega(F){if(!PLANES.rega)return;
+  function spawnRega(F){if(!PLANES.rega||!have('rega'))return;
     // bevorzugt: Einsatzflug zu einem Spital in der Nähe, Landung auf dem Landeplatz
     const sp=HP&&HP.pads.filter(P=>P.k==='spital'&&Math.hypot(P.x-F.pos.x,P.z-F.pos.z)<18000);
     if(sp&&sp.length){const P=sp[Math.floor(Math.random()*sp.length)],ang=Math.random()*Math.PI*2,L=rnd(9000,14000),dx=Math.cos(ang),dz=Math.sin(ang),pts=[];
@@ -111,12 +116,15 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
     for(let s=-L/2;s<=L/2;s+=500){const x=ox+dx*s,z=oz+dz*s;let h=0;for(const q of [-500,0,500])h=Math.max(h,S.heightAt(x+dx*q,z+dz*q));pts.push({x,z,y:h+260,v:68,g:0});}
     const path=mkPath(pts,false);const a={kind:'rega',id:'rega',P:PLANES.rega,m:getModel('rega'),path,u:0,v:68,t:0,cs:'Rega '+(1+Math.floor(Math.random()*15))};a.pos=new THREE.Vector3();pathPose(a,0);T.list.push(a);}
   // Reiseflug in 9–11 km Höhe mit Kondensstreifen
-  function spawnCruise(F){const id=CRUISE_TYPES[(T.n++)%CRUISE_TYPES.length],P=PLANES[id];if(!P)return;const hd=Math.random()*Math.PI*2,off=rnd(-16000,16000),L=70000;
+  function spawnCruise(F){const id=pick(CRUISE_TYPES,'cruise:');if(!id)return;const P=PLANES[id];const hd=Math.random()*Math.PI*2,off=rnd(-16000,16000),L=70000;
     const dx=Math.sin(hd),dz=-Math.cos(hd),ox=F.pos.x+dz*off,oz=F.pos.z-dx*off;
     const a={kind:'cruise',id,key:'cruise:'+id,P,m:getModel(id,'cruise:'+id),x0:ox-dx*L/2,z0:oz-dz*L/2,dx,dz,s:0,L,y:rnd(9000,11300),v:rnd(225,250),t:0,cs:callsign('LUIS')};
     a.pos=new THREE.Vector3(a.x0,a.y,a.z0);T.list.push(a);}
   T._dbg={arrDist,depDist,circuitFor};
   T.prewarm=()=>{for(const id of [...new Set([...ZRH_TYPES,'alpina','saentis','titlis','foehn','rega','segler'])]){if(!PLANES[id])continue;const m=buildModel(id,{landingLight:true,ai:true});m.visible=false;(T.pool[id]=T.pool[id]||[]).push(m);}};
+  // Nachschub für den Vorrat nur im Stand (Menü oder Flugzeug steht), höchstens ein Modell alle 3 s – dort merkt man die 0,1 s nicht
+  let spT=8;const SPARE=['l32n','foehn','titlis','l320','l330','alpina','l350'];
+  const spare=(dt,F,menu)=>{if(!SPARE.length||!(menu||F.onGround&&F.vel&&F.vel.lengthSq()<1))return;spT-=dt;if(spT>0)return;spT=3;const id=SPARE.shift();if(!PLANES[id])return;const m=buildModel(id,{landingLight:true,ai:true});m.visible=false;(T.pool[id]=T.pool[id]||[]).push(m);};
   T.reset=()=>{for(const a of T.list)free(a);T.list.length=0;T.ga={};for(const H of T.hubs)H.t={arr:rnd(6,16),dep:rnd(25,45)};T.timer={ga:rnd(5,20),gl:rnd(10,30),rega:rnd(60,150),cruise:rnd(2,10)};};
   function drop(i){free(T.list[i]);T.list.splice(i,1);}
   let MENU_F=null;
@@ -129,7 +137,7 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
     if(!T.on){if(T.list.length)T.reset();return;}
     // im Menü: Linienverkehr in Zürich als Kulisse
     const menu=!F;if(menu){const Z=T.hubs[0].C;F=MENU_F||(MENU_F={pos:new THREE.Vector3(Z.x,Z.elev+2000,Z.z),onGround:false});}
-    const day=night<0.35;
+    const day=night<0.35;if(dt>0&&!LOWMEM)spare(dt,F,menu);
     // Linienverkehr an den Plätzen in Reichweite
     for(const H of T.hubs){const near=Math.hypot(F.pos.x-H.C.x,F.pos.z-H.C.z)<45000;
       if(!near){for(let i=T.list.length-1;i>=0;i--)if(T.list[i].hub===H)drop(i);continue;}

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {windowShader} from './gfx.js';
 import {ORU,ORTHO_GLSL_HEAD} from './ortho.js';
-import {LOWMEM} from './device.js';
+import {LOWMEM,FB} from './device.js';
 
 import {dtext} from './dataload.js';
 const OFF=typeof window!=='undefined'&&window.__OFF||null;
@@ -161,12 +161,12 @@ export function createHouses(scene,D,opt){
   const live=new Map(),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),p=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),col=new THREE.Color();
   let count=0;
   // Bauen eines Blocks: Rechtecke dekodieren, ausschliessen (echte swisstopo-Gebäude, Flugplätze, Schneisen), Instanzen füllen
-  function build(id){
+  function* build(id){
     const B=blocks.get(id);if(!B)return null;
     const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
     const n=B.n,nW=n+Math.ceil(n/3)+4,wm=new Float32Array(nW*16),wc=new Float32Array(nW*3),wr=new Float32Array(nW*3),wf=new Float32Array(nW),wsl=new Float32Array(nW*2),rsl=new Float32Array(n*2),rwl=new Float32Array(n*3),ch=[],rm=new Float32Array(n*16),rc=new Float32Array(n*3),rr=new Float32Array(n);
     let nw=0,nr=0,zq=0,e=B.e;const HI=hitIndex();
-    for(let k=0;k<n;k++){const j=B.s+k;
+    for(let k=0;k<n;k++){const j=B.s+k;if(k%40===39)yield;
       zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
       let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
       const x=x0+xq*Q,z=z0+zq*Q,a=P.ang[j]/128*Math.PI,hc=P.he[j],he0=hc<=200?hc*0.25:50+(hc-200)*2.5,kc=P.k[j];
@@ -220,9 +220,9 @@ export function createHouses(scene,D,opt){
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+SLV+'varying vec3 vWPf;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSl=iSl;vWPf=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SLF+'varying vec3 vWPf;uniform vec2 uFarR;\n'+ORTHO_GLSL_HEAD.replace('uniform vec4 orSea;','')).replace('#include <color_fragment>',`#include <color_fragment>
 {float fk=smoothstep(uFarR.x,uFarR.y,distance(vWPf.xz,cameraPosition.xz));vec4 o4=orthoAt(vWPf.xz);diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.9,fk*0.85*o4.a);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*0.45+vec3(0.026,0.036,0.019),diffuseColor.rgb*0.3+vec3(0.034,0.047,0.025),fk),1.0-o4.a);diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.95,0.7*o4.a);}`+SLS('vWPf'));};}
-  function buildFar(id){const B=blocks.get(id);if(!B)return null;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
+  function* buildFar(id){const B=blocks.get(id);if(!B)return null;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
     const n=B.n,fm=new Float32Array(n*16),fc=new Float32Array(n*3),fsl=new Float32Array(n*2);let nf=0,zq=0,e=B.e;
-    for(let k=0;k<n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
+    for(let k=0;k<n;k++){const j=B.s+k;if(k%120===119)yield;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
       let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
       if(w*d<45)continue;const x=x0+xq*Q,z=z0+zq*Q;if(check&&opt.skip(x,z,Math.max(w,d)*0.5))continue;
       const hc=P.he[j],kc=P.k[j],sh=kc&7,fac=(kc>>5)&3,he=Math.max(hc<=200?hc*0.25:50+(hc-200)*2.5,3.5),y=S.heightAt(x,z),h2=((j*40503+zq*131+xq*7)>>>0)%9973;
@@ -236,7 +236,7 @@ export function createHouses(scene,D,opt){
     M.count=nf;M.computeBoundingSphere();M.userData.n=nf;M.matrixAutoUpdate=false;scene.add(M);return {ms:[M]};}
   function dropFar(id){const L=far.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);m.geometry.dispose();m.dispose();}far.delete(id);}
   let farWant=[];
-  let lastX=1e9,lastZ=1e9,want=[];
+  let lastX=1e9,lastZ=1e9,want=[],job=null,jobF=null;
   function update(cp,force){
     const t0=performance.now();
     if(force||Math.hypot(cp.x-lastX,cp.z-lastZ)>250){lastX=cp.x;lastZ=cp.z;
@@ -249,11 +249,12 @@ export function createHouses(scene,D,opt){
         const rf=Math.ceil(RF/BLK)+1;for(let i=-rf;i<=rf;i++)for(let j=-rf;j<=rf;j++){const bx=bx0+i,bz=bz0+j;if(bx<0||bz<0||bx>=NB||bz>=NB)continue;const id=bz*NB+bx;if(far.has(id)||live.has(id)||!blocks.has(id))continue;
           const dd=Math.hypot(bx*BLK-HALF+BLK/2-cp.x,bz*BLK-HALF+BLK/2-cp.z)-BLK*0.7;if(dd>=R-BLK&&dd<RF)farWant.push([dd,id]);}
         farWant.sort((a,b)=>b[0]-a[0]);}}
-    const budget=force?400:(want.length&&want[want.length-1][0]<1500?12:5);
-    while(want.length&&performance.now()-t0<budget){const [,id]=want.pop();if(live.has(id))continue;const L=build(id);if(L){live.set(id,L);count+=L.n;}}
+    // 15.31: Blöcke entstehen in kleinen Schritten über mehrere Bilder (gemeinsames Budget FB), nahe zuerst
+    const go=()=>force?performance.now()-t0<400:FB.left()>0.8;
+    while((job||want.length)&&go()){if(!job){const [,id]=want.pop();if(live.has(id))continue;job={id,g:build(id)};}const r=job.g.next();if(r.done){const L=r.value;if(L){live.set(job.id,L);count+=L.n;}job=null;}}
     // fertige nahe Blöcke ersetzen ihre Klötze
     for(const id of far.keys())if(live.has(id))dropFar(id);
-    if(!want.length)while(farWant.length&&performance.now()-t0<budget*0.6){const [,id]=farWant.pop();if(far.has(id)||live.has(id))continue;far.set(id,buildFar(id));}
+    if(!want.length&&!job)while((jobF||farWant.length)&&go()){if(!jobF){const [,id]=farWant.pop();if(far.has(id)||live.has(id))continue;jobF={id,g:buildFar(id)};}const r=jobF.g.next();if(r.done){if(r.value)far.set(jobF.id,r.value);jobF=null;}}
     for(const L of far.values())for(const m of L.ms){const c=m.boundingSphere.center,d=Math.hypot(c.x-cp.x,c.z-cp.z),f=d<8000?1:d<10500?0.45:d<13000?0.2:0;m.count=Math.ceil(m.userData.n*f);m.visible=f>0;}
     // Schatten nur nahe der Kamera
     for(const [id,L] of live){const b=blocks.get(id),cx=b.bx*BLK-HALF+BLK/2,cz=b.bz*BLK-HALF+BLK/2,near=Math.hypot(cx-cp.x,cz-cp.z)<4500;for(const m of L.ms)m.castShadow=near;}

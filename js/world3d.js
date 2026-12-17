@@ -1,5 +1,5 @@
 // 3D-Welt: Gelände (echte Höhendaten), Satellitenbild, Seen, Wälder, Orte
-import {LOWMEM} from './device.js';
+import {LOWMEM,FB} from './device.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildExtras,windowShader} from './gfx.js';
@@ -269,6 +269,7 @@ ${ORTHO_GLSL_BODY}`)
     return IDX[n]=new THREE.Uint32BufferAttribute(ix,1);}
   // Höhe am Feinknoten: Grundraster-Knoten direkt aus H (schnell), sonst Grundraster + Abweichung
   const Hn=(fi,fj)=>{fi=fi<0?0:fi>NF?NF:fi;fj=fj<0?0:fj>NF?NF:fj;return HASF?nodeH(fi,fj):H[(fj>>2)*N1+(fi>>2)];};
+  let gcMax=220;
   function buildChunk(fi0,fj0,size,s){const key=fi0+','+fj0+','+size+','+s;let g=GC.get(key);if(g){GC.delete(key);GC.set(key,g);return g;}
     const n=size/s,v=n+1,NV=v*v+4*v,pos=new Float32Array(NV*3),nor=new Float32Array(NV*3),uv=new Float32Array(NV*2),am=new Float32Array(NV*2),tM=(LODT[s]||1e9);
     // Knotenhöhen einmal rechnen (mit Rand für die Normalen)
@@ -286,7 +287,7 @@ ${ORTHO_GLSL_BODY}`)
     g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('aM',new THREE.BufferAttribute(am,2));
     g.setIndex(idxFor(n));g.computeBoundingSphere();g.computeBoundingBox();GC.set(key,g);
     // Zwischenspeicher begrenzen (nur ungenutzte Kacheln verwerfen)
-    if(GC.size>220){const used=new Set();for(const c of CK)for(const l of c.leaves)used.add(l.mesh.geometry);for(const [k2,g2] of GC){if(GC.size<=170)break;if(!used.has(g2)){GC.delete(k2);g2.dispose();}}}
+    if(GC.size>gcMax){const used=new Set();for(const c of CK)for(const l of c.leaves)used.add(l.mesh.geometry);for(const [k2,g2] of GC){if(GC.size<=Math.max(170,used.size+60))break;/* 15.31: frisch gebaute, noch nicht gezeigte Teilkacheln behalten */if(!used.has(g2)){GC.delete(k2);g2.dispose();}}gcMax=Math.max(220,used.size+110);}
     return g;}
   // Mesh-Vorrat (Blätter werden zwischen Kacheln weitergegeben)
   const POOL=[];const getMesh=()=>{const m=POOL.pop()||new THREE.Mesh(undefined,tmat);m.receiveShadow=true;m.renderOrder=-10;m.matrixAutoUpdate=false;m.visible=true;terrain.add(m);return m;};
@@ -307,17 +308,19 @@ ${ORTHO_GLSL_BODY}`)
   W.updateTerrain=(p,force)=>{
     // nur nach Bewegung (> 30 m) oder wenn noch Kacheln ausstehen – spart Rechenzeit und Speicherbereinigung
     if(!force&&!pending&&lastP.distanceToSquared(p)<900)return;lastP.copy(p);pending=false;
-    const t0=performance.now();let built=0;
+    let built=0;
     // dringende Kacheln (nah) zuerst
     const order=CK.map(c=>[distN(p,c.fi0,c.fj0,BIG,c.hm),c]).sort((a,b)=>a[0]-b[0]);
     for(const [,c] of order){const ls=want(c,p,[]);const sig=ls.map(l=>l.fi0+','+l.fj0+','+l.size+','+l.s).join('|');if(sig===c.sig)continue;
-      if(!force&&built>0&&performance.now()-t0>4){pending=true;break;}
+      if(!force&&built>0&&FB.left()<1.5){pending=true;break;}
       // neue Blätter fertig bauen, dann auf einmal tauschen (keine Löcher)
+      // 15.31: je Bild nur so viele Teilkacheln, wie Zeit bleibt; getauscht wird erst, wenn alle da sind
+      if(!force){let miss=false;for(const l of ls){if(GC.has(l.fi0+','+l.fj0+','+l.size+','+l.s))continue;if(built>0&&FB.left()<1.5){miss=true;break;}buildChunk(l.fi0,l.fj0,l.size,l.s);built++;}if(miss){pending=true;break;}}
       const geos=ls.map(l=>buildChunk(l.fi0,l.fj0,l.size,l.s));
       for(const l of c.leaves)putMesh(l.mesh);
       c.leaves=ls.map((l,k)=>{const m=getMesh();m.geometry=geos[k];return{...l,mesh:m};});c.sig=sig;
       c.prev.clear();for(const l of ls)c.prev.set(l.fi0+','+l.fj0+','+l.size,l.s);built++;
-      if(!force&&built>=3){pending=true;break;}}};
+      if(!force&&built>=6){pending=true;break;}}};
   W.terrainInfo=()=>({leaves:CK.reduce((a,c)=>a+c.leaves.length,0),fine:HASF,cache:GC.size});
   progress(0.58,'Seen werden gefüllt');await tick();
 
@@ -464,14 +467,14 @@ ${ORTHO_GLSL_BODY}`)
     else if(sea==='spring'){const q=(hv*5.17)%1;if(q<0.12)col.setRGB(0.86,0.84,0.80);else col.setRGB(0.24+hv*0.08,0.36+hv*0.08,0.10);}// Obstblüten
     else col.setRGB(0.115+hv*0.07,0.2+hv*0.08,0.075+hv*0.03);return col;};
   const dropCell=c=>{for(const m of c.ms){TG.remove(m);m.dispose();}};
-  function* cellGen(ci,cj){const out=[[],[]],n0=Math.ceil(ci*TC/SP),n1=Math.ceil((ci+1)*TC/SP),m0=Math.ceil(cj*TC/SP),m1=Math.ceil((cj+1)*TC/SP),v=treeVer,free=freeMap(LD,HD,ci*TC-SP,cj*TC-SP,TC+3*SP);yield;
-    for(let j=m0;j<m1;j++){for(let i=n0;i<n1;i++)treeAt(i,j,out,free);if((j-m0)%4===3)yield;}
+  function* cellGen(ci,cj){const out=[[],[]],n0=Math.ceil(ci*TC/SP),n1=Math.ceil((ci+1)*TC/SP),m0=Math.ceil(cj*TC/SP),m1=Math.ceil((cj+1)*TC/SP),v=treeVer,free=yield* freeMap(LD,HD,ci*TC-SP,cj*TC-SP,TC+3*SP);yield;
+    for(let j=m0;j<m1;j++){for(let i=n0;i<n1;i++)treeAt(i,j,out,free);yield;}
     const c={ci,cj,v,x:(ci+0.5)*TC,z:(cj+0.5)*TC,ms:[]};
-    for(let k=0;k<2;k++){const L=out[k],N=L.length;if(!N)continue;L.sort((a,b)=>a[5]-b[5]);// zufällige Reihenfolge: count kürzen dünnt gleichmässig aus
+    for(let k=0;k<2;k++){const L=out[k],N=L.length;if(!N)continue;yield;L.sort((a,b)=>a[5]-b[5]);yield;// zufällige Reihenfolge: count kürzen dünnt gleichmässig aus
       const M=new THREE.InstancedMesh(k?decL:conL,tmatT,N);let y0=1e9,y1=-1e9;
-      for(let n=0;n<N;n++){const a=L[n],s2=a[3];q.setFromAxisAngle(UP,a[4]*6.28);m4.compose(p.set(a[0],a[1],a[2]),q,sc.set(s2,s2*(0.85+a[4]*0.4),s2));M.setMatrixAt(n,m4);M.setColorAt(n,treeCol(k,a[4]).multiplyScalar(a[6]));y0=Math.min(y0,a[1]);y1=Math.max(y1,a[1]);}
-      M.userData={k,n:N};M.boundingSphere=new THREE.Sphere(new THREE.Vector3(c.x,(y0+y1)/2+8,c.z),Math.hypot(TC*0.72,(y1-y0)/2+22));c.ms.push(M);TG.add(M);}
-    const key=ci*4096+cj,o=TKA.get(key);if(o)dropCell(o);TKA.set(key,c);nearDirty=true;}
+      for(let n=0;n<N;n++){if(n%250===249)yield;const a=L[n],s2=a[3];q.setFromAxisAngle(UP,a[4]*6.28);m4.compose(p.set(a[0],a[1],a[2]),q,sc.set(s2,s2*(0.85+a[4]*0.4),s2));M.setMatrixAt(n,m4);M.setColorAt(n,treeCol(k,a[4]).multiplyScalar(a[6]));y0=Math.min(y0,a[1]);y1=Math.max(y1,a[1]);}
+      M.userData={k,n:N};M.boundingSphere=new THREE.Sphere(new THREE.Vector3(c.x,(y0+y1)/2+8,c.z),Math.hypot(TC*0.72,(y1-y0)/2+22));c.ms.push(M);}
+    for(const M of c.ms)TG.add(M);const key=ci*4096+cj,o=TKA.get(key);if(o)dropCell(o);TKA.set(key,c);nearDirty=true;}
   // nächste fehlende oder veraltete Kachel; was weit hinter dem Umkreis liegt, fliegt raus
   // neue Luftbild-Kachel: betroffene Baumkacheln neu, aber erst, wenn 1,5 s lang nichts mehr nachkommt
   onCrowns(t=>{const at=performance.now()+1500;for(const c of TKA.values())if(c.x+TC/2>t.x0&&c.x-TC/2<t.x1&&c.z+TC/2>t.z0&&c.z-TC/2<t.z1)c.alt=at;});
@@ -486,10 +489,10 @@ ${ORTHO_GLSL_BODY}`)
     const nr=uNr.value>0;NEAR.forEach(t=>t.visible=nr&&t.count>0);if(nr&&(nearDirty||Math.hypot(cp.x-nearC.x,cp.z-nearC.y)>180)){nearFill(cp);NEAR.forEach(t=>t.visible=t.count>0);}
     for(const c of TKA.values()){const d=Math.hypot(Math.max(0,Math.abs(c.x-cp.x)-TC/2),Math.max(0,Math.abs(c.z-cp.z)-TC/2),agl),f=d<700?1:d<1500?0.55:d<2400?0.38:0.25;for(const m of c.ms)m.count=Math.ceil(m.userData.n*f);}};
   W.treesDirty=()=>{treeVer++;gen=null;};W.treeStat=()=>({liste:[...TKA.values()].map(c=>[c.ci,c.cj,...c.ms.map(m=>m.userData.n)]),kacheln:TKA.size,nah:NEAR.map(t=>t.count)});
-  W.updateTrees=(camPos,force)=>{W.updateTerrain(camPos,force);W.updateHouses(camPos,force);crownStep();if(CHM)do waldWindow(camPos,inCH);while(force&&!WDU.foBB.value.w);
+  W.updateTrees=(camPos,force)=>{W.updateTerrain(camPos,force);W.updateHouses(camPos,force);if(force)crownStep();else if(FB.left()>0.5)crownStep(()=>FB.left()>1);if(CHM)do waldWindow(camPos,inCH,force?null:()=>FB.left()>1);while(force&&!WDU.foBB.value.w);
     if(!force&&uTr.value<0.01)return;// hoch oben: keine Bäume nachladen
     if(force){gen=null;let b;while((b=nextCell(camPos)))for(const _ of cellGen(b[0],b[1]));}
-    else for(const t0=performance.now();performance.now()-t0<2.2;){if(gen){if(gen.next().done)gen=null;}else{const b=nextCell(camPos);if(!b)break;gen=cellGen(b[0],b[1]);}}
+    else for(const t0=performance.now();performance.now()-t0<2.2&&FB.left()>0;){if(gen){if(gen.next().done)gen=null;}else{const b=nextCell(camPos);if(!b)break;gen=cellGen(b[0],b[1]);}}
     for(const [k,c] of TKA)if(Math.hypot(c.x-camPos.x,c.z-camPos.z)>RAD+TC*0.8){dropCell(c);TKA.delete(k);}
   };
   progress(0.68,'Wälder werden gepflanzt');await tick();

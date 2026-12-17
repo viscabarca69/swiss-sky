@@ -21,3 +21,7 @@ export const LOWMEM=LITE_MODE==='on'||(LITE_MODE==='auto'&&(MOBILE||weak||sticky
 export const LOWMEM_WHY=!LOWMEM?'':LITE_MODE==='on'?'eingeschaltet':MOBILE?'Telefon/Tablet erkannt':weak?'wenig Arbeitsspeicher':'nach einem Absturz';
 export const TEXS=LOWMEM?0.5:1;// Massstab für selbst gezeichnete Texturen
 export function setLite(v){try{if(v!=='auto'&&LS)LS.removeItem('swissSky-lite');}catch(e){}}
+
+// 15.31 (28ac): gemeinsames Zeitbudget je Bild für alles, was beim Fliegen nachgebaut wird (Gelände, Häuser, Strassen, Bäume, Luftbild). Vorher hatte jedes Teil
+// sein eigenes (zusammen über 30 ms) – bei schnellem Flug fielen alle ins selbe Bild. left() = restliche ms, reset() zu Beginn jedes Bildes (main.js).
+export const FB={t0:0,max:5,reset(raw){this.t0=performance.now();/* bei wenigen Bildern pro Sekunde mehr Zeit je Bild, sonst lädt die Welt zu langsam */this.max=Math.min(150,Math.max(5,(raw||0)*250-1));},left(){return this.max-(performance.now()-this.t0);}};

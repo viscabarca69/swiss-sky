@@ -5,7 +5,7 @@
 // Ohne Internet oder wenn der Server gesperrt ist (Artefakt), bleibt der generierte Boden.
 import * as THREE from 'three';
 import {GEO,BORDER} from './worldgen.js';
-import {LOWMEM} from './device.js';
+import {LOWMEM,FB} from './device.js';
 import {crownTile} from './wald.js';
 const URL=(z,x,y)=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`;
 // Frankreich (Basel-Mulhouse, Genf, Jura): IGN BD ORTHO über die Géoplateforme (Licence Ouverte Etalab 2.0), gleiche Web-Mercator-Kacheln
@@ -94,12 +94,13 @@ export function initStream(renderer,opt={}){
     const list=[];for(let X=a;X<=b;X++)for(let Y=c;Y<=d;Y++){const k=X+'_'+Y;if(L.tiles.has(k))continue;
       const wx0=(lonT(X,n)-GEO.lon0)*GEO.kx,wx1=(lonT(X+1,n)-GEO.lon0)*GEO.kx,wz0=-(latT(Y,n)-GEO.lat0)*GEO.kz,wz1=-(latT(Y+1,n)-GEO.lat0)*GEO.kz;
       // Quelle: ganz in Frankreich → IGN; Grenze läuft durch und ein Teil liegt in Frankreich → beide, zusammengesetzt; sonst SWISSIMAGE
-      let fr=false,mix=false;if(BORDER.length&&!st.frDead&&!st.frBad.has(L.z+'_'+k)){const Q=[[wx0,wz0],[wx1,wz0],[wx0,wz1],[wx1,wz1],[(wx0+wx1)/2,(wz0+wz1)/2]],ch=Q.map(([qx,qz])=>inCH(qx,qz)),f=Q.map(([qx,qz])=>inFR(latOf(qz),lonOf(qx)));
+      let fr=false,mix=false;const sk=L.z+'_'+k,sv=st.frDead||st.frBad.has(sk)?0:SRC.get(sk);if(sv!==undefined){fr=sv===1;mix=sv===2;}else if(BORDER.length&&!st.frDead&&!st.frBad.has(sk)){const Q=[[wx0,wz0],[wx1,wz0],[wx0,wz1],[wx1,wz1],[(wx0+wx1)/2,(wz0+wz1)/2]],ch=Q.map(([qx,qz])=>inCH(qx,qz)),f=Q.map(([qx,qz])=>inFR(latOf(qz),lonOf(qx)));
         const cross=crossesBorder(wx0,wz0,wx1,wz1);
         if(!cross&&ch.every(v=>!v)&&f.slice(0,4).every(v=>v))fr=true;
-        else if(cross&&Q.some((_,i)=>!ch[i]&&f[i]))mix=true;}
+        else if(cross&&Q.some((_,i)=>!ch[i]&&f[i]))mix=true;if(SRC.size>20000)SRC.clear();SRC.set(sk,fr?1:mix?2:0);}
       list.push({L,k,X,Y,fr,mix,x0:wx0,x1:wx1,z0:wz0,z1:wz1,d:Math.hypot((wx0+wx1)/2-cx,(wz0+wz1)/2-cz)});}
     return list;}
+  const SRC=new Map();// Quelle je Kachel (0 swisstopo, 1 IGN, 2 beide) – die Grenzprüfung ist teuer
   const UP=[];// fertig dekodierte Kacheln, warten auf den Upload
   function pump(){while(!st.dead&&st.inflight<MAXQ&&st.queue.length){const t=st.queue.shift(),L=t.L;if(L.tiles.has(t.k)||!L.on)continue;L.tiles.set(t.k,{...t,pending:true});st.inflight++;
       const X0=Math.round(px(L,t.x0)),Z0=Math.round(px(L,t.z0)),w=Math.max(1,Math.round(px(L,t.x1))-X0),h=Math.max(1,Math.round(px(L,t.z1))-Z0);
@@ -117,7 +118,7 @@ export function initStream(renderer,opt={}){
         .finally(()=>{st.inflight--;});}}
   // je Bild höchstens ~3 ms Uploads
   function flush(){const t0=performance.now();let n=0;
-    while(UP.length&&n<12&&performance.now()-t0<3){const u=UP.shift(),L=u.L,cur=L.tiles.get(u.t.k);
+    while(UP.length&&n<12&&performance.now()-t0<Math.max(1.2,Math.min(3,FB.left()))){const u=UP.shift(),L=u.L,cur=L.tiles.get(u.t.k);
       if(cur&&cur.pending&&L.on&&L.N){
         if(u.bm.width!==u.w||u.bm.height!==u.h){// Browser ohne Skalier-Option: auf Leinwand skalieren
           const c=document.createElement('canvas');c.width=u.w;c.height=u.h;c.getContext('2d').drawImage(u.bm,0,0,u.w,u.h);u.bm.close&&u.bm.close();u.bm=c;}
@@ -130,7 +131,7 @@ export function initStream(renderer,opt={}){
   // für neu gezeichnete Kacheln höchstens eine Ebene je 120 ms im Wechsel
   let mipT=0,mipI=0;
   function update(cam,agl){if(st.dead||!st.enabled)return;const now=performance.now(),dt=Math.min(0.2,(now-(lastF||now))/1000);lastF=now;pump();flush();
-    for(const L of LV)if(L.urgent)mips(L);
+    for(const L of LV)if(L.urgent){mips(L);break;}/* 15.31: höchstens eine Ebene je Bild */
     if(now-mipT>120){mipT=now;for(let k=0;k<4;k++){const L=LV[(mipI+k)%4];if(L.dirty){mips(L);mipI=(mipI+k+1)%4;break;}}}
     for(const L of LV){const v=STU.stL.value[L.i];L.w+=((L.on&&L.c?1:0)-L.w)*Math.min(1,dt*1.5);if(L.w<0.003)L.w=0;v.w=L.w;}
     aglS=aglS===null?agl:aglS+(agl-aglS)*Math.min(1,dt*0.25);

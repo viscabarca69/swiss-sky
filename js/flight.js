@@ -106,7 +106,7 @@ export function stepFlight(F,ctl,dt,W){
     {const aL=(vl-vl0)/Math.max(dt,1e-3)*(vl0<0?-1:1),npT=clamp(aL*0.0045,-1.3*DEG,0.5*DEG)*(pitch<0.5*DEG?1:0.25)*npArm(F),om=4.5,ze=0.5;
       F.npv=(F.npv||0)+(-om*om*((F.np||0)-npT)-2*ze*om*(F.npv||0))*dt;F.np=clamp((F.np||0)+F.npv*dt,-2.5*DEG,1.5*DEG);}
     F.vel.copy(ff).multiplyScalar(vl);
-    if(ay>0.2&&pitch>1.5*DEG){F.susp=null;F.np=F.npv=F.npS=0;F.noseUp=false;F.onGround=false;F.water=false;F.vel.y=ay*dt;F.airTime=0;F.gammaT=Math.max(3*DEG,pitch*0.6);F.events.push({type:'liftoff'});}
+    if(ay>0.2&&pitch>1.5*DEG){F.susp=null;F.np=F.npv=F.npS=0;F.noseUp=false;F.onGround=false;F.lifted=true;F.water=false;F.vel.y=ay*dt;F.w.x=F.elev>0.12?F.elev*P.rotRate:0;F.airTime=0;F.gammaT=Math.max(3*DEG,pitch*0.6);F.events.push({type:'liftoff'});}
     F.pos.addScaledVector(F.vel,dt);
     if(F.onGround){
       const lk=W.isLake(F.pos.x,F.pos.z);
@@ -173,6 +173,9 @@ export function stepFlight(F,ctl,dt,W){
   F.pos.addScaledVector(F.vel,dt);
   const gh=W.heightAt(F.pos.x,F.pos.z),lake=W.isLake(F.pos.x,F.pos.z);
   const surf=lake?W.waterLevel(F.pos.x,F.pos.z):gh,gd=gearDepth(F),bottom=F.pos.y-(lake&&P.amphib?P.waterH:F.gearPos>0.9?gd+gearExt(F):P.bellyH);
+  // 15.31 (28ae): kurz nach dem Abheben schwenken die Haupträder beim Weiterdrehen noch nach unten – das galt als Aufsetzen, das Flugzeug fiel in jedem Schritt auf
+  // die Piste zurück und kam erst los, wenn die Nase am Anschlag stand. Jetzt bleiben die Räder am Boden, bis es steigt.
+  if(bottom<=surf&&F.airTime<2&&F.vel.y>-0.3&&F.gearPos>0.9&&!F.water&&!(lake&&P.amphib)&&F.lifted){F.pos.y=surf+gd+gearExt(F);if(F.vel.y<0)F.vel.y=0;return;}
   if(bottom<=surf){
     const sink=-F.vel.y;_e.setFromQuaternion(F.q,'YXZ');const pitch=_e.x/DEG,bank=Math.abs(_e.z)/DEG;
     if(lake&&P.amphib){if(F.gearPos>0.1)return crash(F,'Mit ausgefahrenem Fahrwerk gewassert – das Flugzeug hat sich überschlagen.');
@@ -193,7 +196,7 @@ export function stepFlight(F,ctl,dt,W){
       if(sl>0.16)return crash(F,'Am steilen Hang aufgeschlagen.');
       if(sink>P.ldgSink*1.8)return crash(F,`Zu harter Aufprall im Gelände (Sinkrate ${sink.toFixed(1)} m/s).`);
       F.events.push({type:'outlanding',sink,bank,pitch});}
-    F.onGround=true;const y0=clamp(F.pos.y-gh-gd,-0.05,0.5);F.pos.y=gh+gd+y0;F.vel.y=0;F.susp={y:y0,v:-Math.min(sink,4.5),r:clamp(_e.z,-0.2,0.2)};F.np=F.npv=F.npS=0;F.noseUp=_e.x>0.6*DEG;if(F.autobrake)F.abOn=true;
+    F.onGround=true;F.lifted=false;const y0=clamp(F.pos.y-gh-gd,-0.05,0.5);F.pos.y=gh+gd+y0;F.vel.y=0;F.susp={y:y0,v:-Math.min(sink,4.5),r:clamp(_e.z,-0.2,0.2)};F.np=F.npv=F.npS=0;F.noseUp=_e.x>0.6*DEG;if(F.autobrake)F.abOn=true;
     _e.set(clamp(_e.x,0,P.tailStrike*DEG),_e.y,F.susp.r,'YXZ');F.q.setFromEuler(_e);F.w.set(0,0,0);
     if(F.airTime>4)F.events.push({type:'touchdown',sink,pitch,bank,x:F.pos.x,z:F.pos.z,rw:rw||zone,grass:!rw});
   }

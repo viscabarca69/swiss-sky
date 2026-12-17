@@ -35,10 +35,16 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
   const k=1-Math.exp(-dt*(F.onGround?6:3.2));if(G.camSnap||G.cYaw===undefined){G.cYaw=e.y;G.cPit=e.x;}
   let dy=e.y-G.cYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));G.cYaw+=dy*k;G.cPit+=(e.x-G.cPit)*k;
   const yaw=G.cYaw+G.look.x,pc=0.16+G.look.y*0.9+(F.onGround?0:G.cPit*0.35);
-  const target=F.pos.clone().add(new THREE.Vector3(0,P.camH*0.25,0));
+  // 15.31 (28af «das Bild bounced»): Die Kamera jagte bisher einem Punkt in der Welt nach – ihr Rückstand (bei 280 m/s rund 31 m) hing von der Dauer jedes einzelnen
+  // Bildes ab und das Flugzeug sprang vor und zurück. Jetzt wird nur der Versatz zum Flugzeug geglättet; der Rückstand kommt ruhig aus der geglätteten Geschwindigkeit.
+  const hgt=P.camH*0.25,target=F.pos.clone();target.y+=hgt;
   const d=new THREE.Vector3(Math.sin(yaw)*Math.cos(pc),Math.sin(pc),Math.cos(yaw)*Math.cos(pc)).multiplyScalar(dist);
-  const want=target.clone().add(d);const gh=S.groundAt(want.x,want.z)+2;if(want.y<gh)want.y=gh;
-  if(G.camSnap){G.camPos.copy(want);G.camSnap=false;}else G.camPos.lerp(want,1-Math.exp(-dt*9));
+  if(G.camSnap||!G.camOff){G.camOff=d.clone();G.camVel=F.vel.clone();G.camLift=0;G.camSnap=false;G.camNew=true;}
+  else{G.camOff.lerp(d,1-Math.exp(-dt*9));G.camVel.lerp(F.vel,1-Math.exp(-dt*3));}
+  G.camPos.copy(target).add(G.camOff).addScaledVector(G.camVel,-0.095);
+  // Boden: vorausschauend und weich anheben (vorher hart auf Geländehöhe + 2 m, das hüpfte über jede Kuppe)
+  {let up=0;for(const t of [0,0.35,0.8])up=Math.max(up,S.groundAt(G.camPos.x+F.vel.x*t,G.camPos.z+F.vel.z*t)+2-G.camPos.y-Math.max(0,F.vel.y)*t);
+    const L=G.camLift||0;G.camLift=G.camNew?up:L+(up-L)*(1-Math.exp(-dt*(up>L?5:1.6)));G.camNew=false;G.camPos.y=Math.max(G.camPos.y+G.camLift,S.groundAt(G.camPos.x,G.camPos.z)+0.8);}
   cam.position.copy(G.camPos);cam.up.set(0,1,0);cam.lookAt(target);const fv=(far?50:60)+clamp((F.vel.length()-40)/120,0,1)*6;cam.fov+=(fv-cam.fov)*Math.min(1,dt*2);nearFit(cam.position.distanceTo(F.pos));cam.updateProjectionMatrix();applyShake(dt);
 }
 // Nahebene so weit hinaus wie möglich (Tiefenauflösung in der Ferne ~ 1/near): halber Abstand zum Flugzeugrand bzw. zum Boden, 1–12 m

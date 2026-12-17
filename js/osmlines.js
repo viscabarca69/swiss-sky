@@ -3,7 +3,7 @@
 // Gezeichnet blockweise (2 km) um die Kamera: Strassen/Gleise als Bänder auf dem Gelände, Masten und Leitungen, Seilbahnen mit fahrenden Kabinen,
 // Strassenlaternen in der Nacht. Leitungen und Seile sind Hindernisse (hit).
 import * as THREE from 'three';
-import {LOWMEM} from './device.js';
+import {LOWMEM,FB} from './device.js';
 import {ORU,ORTHO_GLSL_HEAD} from './ortho.js';
 
 import {dtext} from './dataload.js';
@@ -95,13 +95,13 @@ export function createLines(scene,D,opt){
           let s=a<1e-6?0:den>1e-9?Math.min(1,Math.max(0,(b*f-c*e)/den)):0,t=(b*s+f)/e;
           if(t<0){t=0;s=a<1e-6?0:Math.min(1,Math.max(0,-c/a));}else if(t>1){t=1;s=a<1e-6?0:Math.min(1,Math.max(0,(b-c)/a));}
           const ex=px+d1x*s-(ax+d2x*t),ey=py+d1y*s-(ay+d2y*t),ez=pz+d1z*s-(az+d2z*t);if(ex*ex+ey*ey+ez*ez<r*r)return true;}return false;}};}
-  function build(id){
+  function* build(id){
     const B=blocks.get(id);if(!B)return null;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF;
     const pos=[],col=[],idx=[];let vi=0;const c3=new THREE.Color();
     const cars=[],lamps=[],towers=[],wires=[],cables=[],stations=[],cabins=[],SI=segIndex();
     const aerEnds=new Map();// Endpunkte der Seilbahn-Stücke zählen (Station = nur einmal)
     for(let j=B.s;j<B.s+B.n;j++){const kn=KN[kind[j]];if(kn!=='aerial')continue;const p=pts(j,x0,z0),n=nv[j];for(const i of [0,n-1]){const key=Math.round(p[i*2])+','+Math.round(p[i*2+1]);aerEnds.set(key,(aerEnds.get(key)||0)+1);}}
-    for(let j=B.s;j<B.s+B.n;j++){const kn=KN[kind[j]],fl=flag[j],p=pts(j,x0,z0),n=nv[j];
+    for(let j=B.s;j<B.s+B.n;j++){if((j-B.s)%6===5)yield;const kn=KN[kind[j]],fl=flag[j],p=pts(j,x0,z0),n=nv[j];
       if(KW[kn]){// Band auf dem Gelände (Brücke: Höhe zwischen den Enden)
         const hw=KW[kn]*0.5,bri=fl&1;c3.setHex(KC[kn]);const dens=[];
         for(let i=0;i<n-1;i++){const ax=p[i*2],az=p[i*2+1],bx=p[i*2+2],bz=p[i*2+3],L=Math.hypot(bx-ax,bz-az),m=Math.max(1,Math.ceil(L/18));for(let k=0;k<m;k++){const u=k/m;dens.push(ax+(bx-ax)*u,az+(bz-az)*u);}}
@@ -139,7 +139,7 @@ export function createLines(scene,D,opt){
           cabins.push({A,B:Bs,sag,ty,len:Math.hypot(span,Bs[1]-A[1])});}
         continue;}
     }
-    const ms=[];
+    yield;const ms=[];
     if(vi){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
       const m=new THREE.Mesh(g,roadMat);m.receiveShadow=true;m.renderOrder=1;ms.push(m);}
     if(towers.length){const nT=towers.length/6,M=new THREE.InstancedMesh(towerG,towerMat,nT),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),v=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
@@ -161,7 +161,7 @@ export function createLines(scene,D,opt){
     return {ms,SI,cab,car,x0,z0};
   }
   function drop(id){const L=live.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);if(m.geometry!==towerG&&m.geometry!==stG&&m.geometry!==cabG&&m.geometry!==carG)m.geometry.dispose();if(m.isInstancedMesh)m.dispose();}live.delete(id);}
-  let lastX=1e9,lastZ=1e9,want=[];const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
+  let lastX=1e9,lastZ=1e9,want=[],job=null;const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
   function update(cp,force,t,nightV){
     const t0=performance.now();night=nightV||0;lampMat.opacity=Math.min(1,night*1.4);
     if(force||Math.hypot(cp.x-lastX,cp.z-lastZ)>250){lastX=cp.x;lastZ=cp.z;
@@ -170,8 +170,8 @@ export function createLines(scene,D,opt){
       for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const bx=bx0+i,bz=bz0+j;if(bx<0||bz<0||bx>=NB||bz>=NB)continue;const id=bz*NB+bx;if(live.has(id)||!blocks.has(id))continue;
         const cx=bx*BLK-HALF+BLK/2,cz=bz*BLK-HALF+BLK/2,dd=Math.hypot(cx-cp.x,cz-cp.z)-BLK*0.7;if(dd<R)want.push([dd,id]);}
       want.sort((a,b)=>b[0]-a[0]);}
-    const budget=force?300:(want.length&&want[want.length-1][0]<1500?8:4);
-    while(want.length&&performance.now()-t0<budget){const [,id]=want.pop();if(live.has(id))continue;const L=build(id);if(L)live.set(id,L);}
+    const go=()=>force?performance.now()-t0<300:FB.left()>0.8;
+    while((job||want.length)&&go()){if(!job){const [,id]=want.pop();if(live.has(id))continue;job={id,g:build(id)};}const r=job.g.next();if(r.done){if(r.value)live.set(job.id,r.value);job=null;}}
     headMat.opacity=Math.min(1,night*1.6);
     // Autos (nur nahe Blöcke)
     for(const L of live.values()){if(!L.car)continue;const near=Math.hypot(L.x0+BLK/2-cp.x,L.z0+BLK/2-cp.z)<4500;L.car.M.visible=near;L.car.HL.visible=near&&night>0.05;if(!near)continue;

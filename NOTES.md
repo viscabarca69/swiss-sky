@@ -878,6 +878,11 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 28aa fighterMat 'lw': Masse aus den Fotos ref/fl18/5–9 (Scheibe 0,52 m am Leitwerk, 0,66 m am Flügel, Kennung 1,29 × 0,23 m), fjCodes = Schablonenschrift. Innen/aussen über die Flächennormale F (cross(dFdx,dFdy)). Leuchtstreifen waren Löcher im Modell; mirHalf ergänzt den rechts fehlenden Streifen von ANTIGLAR01.
 - 28ab LUISL.tpl = 'facetten' (Standard für alles ausser LIV_FIX = rega, feuer, fl18); career.js livV1530 setzt gespeicherte Lackierungen einmalig zurück, eigener Schriftzug bleibt. K.rudder: bei Facetten gemeinsame Abwicklung mit der Flosse.
 
+## Version 15.31 (17.12.2026) – Ruhiger und flüssiger
+- 28ac js/device.js FB = gemeinsames Budget je Bild (5 ms, bei langen Bildern 25 % der Bildzeit, höchstens 150 ms); FB.reset(raw) in main.js vor updateTrees. Häuser (build, buildFar), Linien (build), freeMap und cellGen sind Generatoren, crownStep/waldWindow arbeiten in Streifen. Gelände: Teilkacheln werden einzeln gebaut, getauscht erst, wenn alle da sind; gcMax darf nie unter die gezeigten Kacheln fallen (sonst wirft der Zwischenspeicher die eben gebauten weg). Verkehr: buildModel kostet rund 100 ms, darum im Flug nur aus dem Vorrat (have/pick), Nachschub im Stand (spare). Stream: Quelle je Kachel gemerkt (SRC), höchstens eine dringende Mipmap-Ebene je Bild. Messen: tools/dev/schnellflug.js.
+- 28ae flight.js: seit 28x (gearDepth mit Nickwinkel) lag das Hauptrad nach dem Abheben durch das Weiterdrehen unter dem Boden → sofort wieder onGround. Jetzt F.lifted: in den ersten 2 s bleiben die Räder auf dem Boden, bis das Flugzeug steigt; Drehrate wird beim Abheben mitgenommen (F.w.x). l320 hebt bei 83 statt 92 m/s ab, l350 80 statt 91. F/L-18D: Vr 68, rotRate 0,18, flapCL 0/0,45/0,65. Messen: tools/dev/start.js.
+- 28af camera.js: G.camOff (Versatz) geglättet + Rückstand −0,095·G.camVel; Boden vorausschauend (0/0,35/0,8 s) weich angehoben. Messen: tools/dev/kamera.js.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

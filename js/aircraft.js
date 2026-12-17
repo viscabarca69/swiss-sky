@@ -76,8 +76,8 @@ export const PLANES={
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:8,camDist:120,camH:24,shadow:150,ldgSink:2.6,engines:4,crates:0,wingTip:39.9},
   // 15.14: Kampfjet nach F/A-18D Hornet (Doppelsitzer der Schweizer Luftwaffe). Schub 2 × 49 kN trocken, mit Nachbrenner 2 × 79 kN; über Mach 1 Wellenwiderstand (flight.js)
   fl18:{id:'fl18',name:'F/L-18D',type:'Kampfjet · 2 Triebwerke · 2 Plätze',cls:'fighter',desc:'Zweisitziger Kampfjet wie die Hornets der Luftwaffe: Nachbrenner (Vollschub), Überschall bis etwa Mach 1,8, sehr enge Kurven, Rollen und Loopings – fliegen ohne Grenzen. Keine Waffen.',
-    mass:16500,S:37.2,CL0:0.08,CLa:4.3,alphaStall:30,flapCL:[0,0.3,0.55],flapCD:0.05,flapNames:['AUTO','HALF','FULL'],CD0:0.019,K:0.11,gearCD:0.035,
-    Tmax:80000,prop:false,spool:1.2,Vr:72,Vref:68,gearH:1.78,bellyH:0.85,steer:0.4,rotRate:0.14,tailStrike:13,rollRate:3.4,yawAuth:0.6,kAlpha:11,dampP:5.2,qRef:12000,
+    mass:16500,S:37.2,CL0:0.08,CLa:4.3,alphaStall:30,flapCL:[0,0.45,0.65],flapCD:0.05,flapNames:['AUTO','HALF','FULL'],CD0:0.019,K:0.11,gearCD:0.035,
+    Tmax:80000,prop:false,spool:1.2,Vr:68,Vref:68,gearH:1.78,bellyH:0.85,steer:0.4,rotRate:0.18,tailStrike:13,rollRate:3.4,yawAuth:0.6,kAlpha:11,dampP:5.2,qRef:12000,
     brakeMu:0.62,reverse:0,maxBank:400,wingStrike:10,camDist:24,camH:4.6,shadow:22,ldgSink:4,engines:2,crates:0,wingTip:6.2,fighter:true,ab:1.62,wave:0.045,Vjet:1e9}
 };
 function lerpProf(prof,t,key){const g=q=>key==='syT'?(q.syT??q.sy??1):key==='sxT'?(q.sxT??1):key==='seB'?(q.seB??q.se??1):(q[key]??(key==='r'?0:1));for(let i=0;i<prof.length-1;i++){const a=prof[i],b=prof[i+1];if(t<=b.t){const u=(t-a.t)/(b.t-a.t||1);return g(a)*(1-u)+g(b)*u;}}return g(prof[prof.length-1]);}
