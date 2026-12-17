@@ -1,4 +1,5 @@
 // SWISS SKY (früher Alpenflug) – Hauptprogramm
+import {HSUN} from './osmhouses.js';
 import * as THREE from 'three';
 import {buildGrid,makeSampler,AIRPORTS,APM,ICAOS,TOWNS,PEAKS,LAKES,HALF,WORLD,toLocal,fromLocal,toXZ,AREA_ID,AREA_NAME,MAIN_AP,GEO,oldXZ} from './worldgen.js';
 const ZS=true;// eine grosse Karte (früher: zs oder bo)
@@ -168,7 +169,7 @@ async function boot(){
   try{streamUp=initStream(renderer,{enabled:(save.settings.stream||'on')!=='off',onDead:()=>{if(streamWarned)return;streamWarned=true;
     toast('Luftbilder von swisstopo nicht erreichbar (offline oder im Artefakt gesperrt) – es bleibt der generierte Boden. Auf GitHub Pages und in der Desktop-Datei gibt es sie.',7000);}});}catch(e){console.warn('Luftbild-Stream',e);}
   prog(0.85,'Himmel und Licht');await new Promise(r=>setTimeout(r,0));
-  env=createEnv(renderer,scene,Q);env.onSun=d=>world.uSun.value.copy(d);
+  env=createEnv(renderer,scene,Q);env.onSun=d=>{world.uSun.value.copy(d);HSUN.value.copy(d);};
   buildComposer();
   prog(0.9,'Flughäfen werden gebaut');await new Promise(r=>setTimeout(r,0));
   airports=buildAirports(scene,S,addParked,world&&world.inRealAp);finalizeParked();if(world&&airports.foot)world.apFoot=airports.foot;
@@ -440,10 +441,10 @@ function gradeLanding(ev,F){
   const A=ev.rw,P=F.P;const l=toLocal(A,ev.x,ev.z);const dir=new THREE.Vector3(A.sin,0,-A.cos);const s=F.vel.dot(dir)>=0?1:-1;
   const td=s>0?l.along+A.len/2:A.len/2-l.along;const aim=A.len>=2400?400:A.len>=1200?250:150;
   const lin=(v,g,b)=>clamp(1-(v-g)/(b-g),0,1);
-  const sG={small:0.9,regional:1.0,jet:1.1}[P.cls],s1=lin(ev.sink,sG,P.ldgSink*1.25)*25;
+  const sG=({small:0.9,regional:1.0,jet:1.1}[P.cls]??1.4),s1=lin(ev.sink,sG,P.ldgSink*1.25)*25;
   const s2=lin(Math.abs(l.across),A.w*0.08,A.w*0.42)*25;
   const s3=td<aim*0.4?clamp(td/(aim*0.4),0,1)*25:td<=aim*1.6?25:lin(td,aim*1.6,aim*3.2)*25;
-  const [p0,p1]={small:[2,11],regional:[1.5,8],jet:[1.5,7.5]}[P.cls];const pp=ev.pitch<p0?lin(p0-ev.pitch,0,4):ev.pitch>p1?lin(ev.pitch-p1,0,4):1;
+  const [p0,p1]={small:[2,11],regional:[1.5,8],jet:[1.5,7.5]}[P.cls]||[2,11];/* 15.23: F/L-18D (fighter) – vorher Absturz beim Aufsetzen */const pp=ev.pitch<p0?lin(p0-ev.pitch,0,4):ev.pitch>p1?lin(ev.pitch-p1,0,4):1;
   const s4=lin(ev.bank,2,10)*15+pp*10;const tot=s1+s2+s3+s4;
   const letter=tot>=90?'S':tot>=76?'A':tot>=60?'B':tot>=45?'C':'D';
   const parts=[['Sinkrate',s1,ev.sink.toFixed(1)+' m/s'],['Mittellinie',s2,Math.abs(l.across).toFixed(1)+' m daneben'],['Aufsetzpunkt',s3,Math.round(td)+' m nach Schwelle'],['Fluglage',s4,`Neigung ${ev.bank.toFixed(0)}°, Nase ${ev.pitch.toFixed(0)}°`]];
@@ -776,7 +777,7 @@ function apprAuto(x,z){if(!G||G.lesson)return false;const A=runwayAt(x,z,Math.ma
   const opts=approachOptions(A.icao).filter(o=>o.safe);if(!opts.length)return false;let best=opts[0],bd=1e9;
   for(const o of opts){const s=o.rev?-1:1,hx=s*o.A.sin,hz=-s*o.A.cos,d=Math.acos(clamp((F.vel.x*hx+F.vel.z*hz)/Math.max(1,Math.hypot(F.vel.x,F.vel.z)),-1,1));if(d<bd){bd=d;best=o;}}
   setAppr(best);return true;}
-function setAppr(o){if(!G)return;G.apprOpt=o;G.appr=planApproach(G.F,G.P,o,S);G.apprT=G.t;G.wp=null;buildApprRibbon();if(G.ap)G.ap.nav=true;audio.click();
+function setAppr(o){if(!G)return;G.apprOpt=o;G.appr=planApproach(G.F,G.P,o,S);if(G.appr&&G.appr.fafUsed)G.apprOpt={...o,faf:G.appr.fafUsed,fafMin:1};G.apprT=G.t;G.wp=null;buildApprRibbon();if(G.ap)G.ap.nav=true;audio.click();
   const pl=G.appr,tod=pl.iTOD>=0?` · Sinkflug in ${(pl.pts[pl.iTOD].s/1000).toFixed(1)} km`:'';
   if(pl.unsafe){const alt=approachOptions(o.A.icao).find(q=>q!==o&&q.safe);toast(pl.cdef>40?`Achtung: Von hier aus steigt kein Flugzeug schnell genug über das Gelände vor Piste ${pl.rwy} – zuerst Höhe gewinnen (in einem Tal kreisen) und den Anflug dann neu wählen.`:`Achtung: Aus dieser Richtung gibt es keinen sicheren Anflug auf Piste ${pl.rwy} – das Gelände ist im Weg.${alt?' Besser Piste '+alt.rwy+' wählen.':''}`,6500);audio.warn&&audio.warn();return;}
   const orb=pl.loop?` · grosse Abbauschlaufe im Tal (${pl.orbits}×)`:pl.orbits?` · ${pl.orbits} ${pl.climbOrb?'Steigkreise':'Abbaukreise'}`:'',hi=pl.vex>120?` · Achtung: ${Math.round(pl.vex)} m zu hoch am Gleitpfad – stark sinken`:pl.gE>0.062?' · steiler Sinkflug, Luftbremse (B)':'';
@@ -864,7 +865,7 @@ function autoland(F,ctl,dt,R,agl){const A=G.ap,P=F.P;if(!R){apOff('Autopilot AUS
   F.thr=0;F.spoiler=true;ctl.roll=0;ctl.pitch=-0.12;
   const vl=Math.hypot(F.vel.x,F.vel.z),yErr=wrapA(psiD-hdgR);ctl.yaw=clamp(-yErr*4,-1,1);F.revOn=vl>30;A.abrk=!F.abOn&&vl>6;
   if(vl<6){A.abrk=false;F.revOn=false;F.spoiler=false;apOff('Autoland: ausgerollt – Autopilot AUS. T: Rollfreigabe zum Standplatz');}}
-function apOff(msg){if(!G||!G.ap)return;if(G.ap.spl&&G.F)G.F.spoiler=false;if(G.F)G.F.revOn=false;G.ap=null;if(msg)toast(msg,3000);}
+function apOff(msg){if(!G||!G.ap)return;if(G.F){G.F.apSb=false;G.F.revOn=false;}G.ap=null;if(msg)toast(msg,3000);}
 // Krümmung je Bahnpunkt mit Vorzeichen (+ = Rechtskurve), Kompass-Richtung: atan2(dx,-dz)
 function pathCurv(pts){if(pts.kk)return pts.kk;const n=pts.length,kk=new Float32Array(n);
   for(let i=0;i<n;i++){const a=pts[Math.max(0,i-4)],b=pts[i],c=pts[Math.min(n-1,i+4)];if(a.brk||c.brk||a===c)continue;
@@ -875,6 +876,11 @@ function pathNearest(pts,F,i0,iMax,back){let bi=Math.max(0,i0),bd=Infinity;const
   for(let i=Math.max(0,i0-(back??6));i<=i1;i++){if(i>i0&&pts[i].brk)break;const d=Math.hypot(pts[i].x-F.pos.x,pts[i].z-F.pos.z);if(d<bd){bd=d;bi=i;}}return{bi,bd};}
 const ZONE_AP=128*0.93;
 const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
+// Durchstarten: volle Leistung, 8–9° steigen, Pistenkurs, Fahrwerk und Klappen stufenweise ein; ab 600 m über Grund neuer Anflug auf dieselbe Piste
+function goAround(F,ctl,dt,agl,v,trk){const A=G.ap,P=F.P;A.mode='DURCHSTARTEN';A.why='';A.vT=P.Vref*1.5;F.apSb=false;A.spl=false;F.thr=v>P.Vref*1.7?0.6:1;A.ti=0.6;F.gammaT=clamp((v/P.Vref-1.05)*25,2,9)*DEG;
+  const bk=F.bank||0,br=A.pb==null?0:(bk-A.pb)/Math.max(dt,1e-3);A.pb=bk;const w=clamp(-wrapA(A.gaH-trk)*1.2,-0.35,0.35);ctl.roll=clamp((w-bk)/(6*DEG)*0.85-br*0.32,-1,1);ctl.yaw=0;
+  if(F.vel.y>2&&F.gear&&!P.fixedGear&&!G.gearStuck){F.gear=false;audio.gear&&audio.gear();}if((F.flaps|0)>1&&v>P.Vref*1.25&&G.t-(A.flT||-99)>4){F.flaps--;A.flT=G.t;}
+  if(agl>600&&v>P.Vref*1.3){A.ga=0;A.ti=0.6;if(G.apprOpt){G.appr=planApproach(F,G.P,G.apprOpt,S);G.apprT=G.t;buildApprRibbon();toast('Neuer Anflug geplant',2500);}}}
 function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
   if(G.ap.al){const L=G.ap.al;autoland(F,ctl,dt,L.R,F.pos.y-S.groundAt(F.pos.x,F.pos.z));return;}
   const A=G.ap,P=F.P,v=Math.max(1,F.vel.length()),vh=Math.max(1,Math.hypot(F.vel.x,F.vel.z)),e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),hdg=((-e.y/DEG)%360+360)%360;
@@ -895,18 +901,22 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
     if(G.t-(A.capT||-9)>0.25){A.capT=G.t;let c=Infinity,cA=Infinity,d=0;const lo=G.obj&&G.obj.find(q=>q.type==='land'),DST=(G.appr&&G.appr.A)||(lo&&lo.ap)||null;
       // schon jetzt im Nahbereich eines Flughafens (auch beim Abflug): Tempolimit einhalten
       if(agl<1100&&AIRPORTS.some(q=>Math.hypot(q.x-F.pos.x,q.z-F.pos.z)<11000)){c=Math.min(c,ZONE_AP);cA=c;}
-      for(let i=bi;i<last&&d<40000;i++){if(pts[i+1].brk)break;d+=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].z-pts[i].z);const k=Math.abs(kk[i+1]);let vi=k>1e-5?Math.sqrt(mbPlan/k):Infinity;
+      for(let i=bi;i<last&&d<40000;i++){if(pts[i+1].brk)break;d+=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].z-pts[i].z);const k=Math.abs(kk[i+1]);let vi=k>1e-5?Math.sqrt((pts[i+1].orb?mbPlan*1.13:mbPlan)/k):Infinity;
         let va=Infinity;const o=G.obj&&pts[i+1].leg!=null?G.obj[pts[i+1].leg]:null;if(o&&(o.final||o.type==='land')&&!P.heli)va=P.Vref*(o.type==='land'?1.25:1.4);
         if(DST&&(i&3)===0&&pts[i+1].y-DST.elev<1100&&Math.hypot(pts[i+1].x-DST.x,pts[i+1].z-DST.z)<11500)va=Math.min(va,ZONE_AP);
         const dd=Math.max(0,d-vh*4);if(va<Infinity)cA=Math.min(cA,Math.sqrt(va*va+2*0.32*dd));vi=Math.min(vi,va);
         if(vi<Infinity)c=Math.min(c,Math.sqrt(vi*vi+2*0.32*dd));}A.cap=c;A.capA=cA;}
     cap=A.cap;A.ex=Math.abs(ex);return Math.abs(ex);};
+  if(A.ga){goAround(F,ctl,dt,agl,v,trk);return;}
   if(A.nav!==false&&G.appr)G.apprG=approachGuide(G.appr,F,P);
   if(A.nav!==false&&G.appr&&G.apprG){const g=G.apprG,pts=G.appr.pts;mode='ANFLUG';follow(pts,g.bi,pts.length-1);
     if(g.phase!=='route')cap=Math.min(cap,P.Vref*(g.phase==='final'?1.3:1.45));
     else if(pts.slice(g.bi,g.bi+150).some(q=>q.orb))cap=Math.min(cap,P.Vref*1.5);// vor und in Abbau-/Steigkreisen langsam
     else if(G.appr.iTOD>=0&&g.bi>=G.appr.iTOD)cap=Math.min(cap,Math.max(P.Vref*1.6,apMaxSpd(F,P)*0.82));
-    landing=g.phase==='final';if(landing&&agl<110){if(AUTOLAND(P)){autoland(F,ctl,dt,G.appr.A||(G.apprOpt&&G.apprOpt.A),agl);return;}apOff('Autopilot AUS – jetzt von Hand landen');return;}}
+    landing=g.phase==='final';
+    // 15.23 (26): nicht stabilisiert (zu hoch, zu schnell, neben der Achse) → durchstarten und Anflug neu planen, höchstens zweimal
+    if(landing&&AUTOLAND(P)&&!A.ga&&agl<190&&g.toGo>250&&(g.dy>42||v>P.Vref*1.5||Math.abs(g.xt)>70)){if((A.gaN|0)<2){A.ga=1;A.gaN=(A.gaN|0)+1;A.gaH=trk;toast('Anflug nicht stabilisiert – Autopilot startet durch',3500);}}
+    if(landing&&agl<110&&!A.ga){if(AUTOLAND(P)){autoland(F,ctl,dt,G.appr.A||(G.apprOpt&&G.apprOpt.A),agl);return;}apOff('Autopilot AUS – jetzt von Hand landen');return;}}
   else if(A.nav!==false&&G.path&&G.obj&&G.obj[G.oi]&&!P.heli){const o=G.obj[G.oi],pts=G.path;
     if(o.pi){const lo=o.pi[0],hi=o.pi[1];
       if(A.pi==null||A.piO!==G.oi||A.pi<lo-2||A.pi>hi+60){A.pi=pathNearest(pts,F,lo,hi,0).bi;A.piO=G.oi;}
@@ -939,16 +949,16 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
   const n=(P.flapNames||[]).length,fk=F.flaps|0,vfe=fk>0&&n>1?P.Vref*(1.75-0.45*fk/(n-1))*0.95:Infinity;
   // Klappen und Fahrwerk wie ein Copilot: nach dem Start einfahren, vor dem Anflug schrittweise ausfahren
   if((mode==='ROUTE'||mode==='ANFLUG')&&!P.heli){const nf=(P.flapNames||[]).length;
-    if(nf>1&&G.t-(A.flT||-99)>4){const vc=Math.min(A.spd,A.capA??Infinity),fd=landing&&agl<1500?nf-1:vc<P.Vref*1.42?Math.min(2,nf-1):vc<P.Vref*1.58?1:0,fk=F.flaps|0;
-      const vfeK=k=>P.Vref*(1.75-0.45*k/(nf-1));
+    const vfeK0=k=>P.Vref*(1.75-0.45*k/(nf-1));if(nf>1&&G.t-(A.flT||-99)>4){const vc=Math.min(A.spd,A.capA??Infinity,mode==='ANFLUG'?cap:Infinity),st=mode==='ANFLUG'&&G.apprG&&G.apprG.phase==='if'&&ff<-0.062/* steiler Zwischenanflug: früh ganz konfigurieren */,fd=(landing&&agl<1500)||(st&&v<vfeK0(nf-1))?nf-1:vc<P.Vref*1.24?nf-1:vc<P.Vref*1.42?Math.min(2,nf-1):vc<P.Vref*1.58?1:0,fk=F.flaps|0;
+      const vfeK=vfeK0;
       if(fk<fd&&v<vfeK(fk+1)){F.flaps=fk+1;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}
       else if(fk>fd&&!landing&&v>P.Vref*(1.2+0.1*(fk-1))){F.flaps=fk-1;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}}
-    if(!G.gearStuck&&!P.fixedGear){if(landing&&!F.gear&&agl<1200){F.gear=true;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk aus',1600);}
-      else if(!landing&&F.gear&&agl>120&&F.vel.y>1.5&&(G.oi===0||mode==='ROUTE')&&!(G.obj[G.oi]&&G.obj[G.oi].final)){F.gear=false;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk ein',1600);}}}
+    if(!G.gearStuck&&!P.fixedGear){if((landing&&agl<1200||mode==='ANFLUG'&&G.apprG&&G.apprG.phase==='if'&&ff<-0.062&&v<P.Vref*1.75)&&!F.gear){F.gear=true;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk aus',1600);}
+      else if(!landing&&F.gear&&agl>120&&F.vel.y>1.5&&mode!=='ANFLUG'&&(G.oi===0||mode==='ROUTE')&&!(G.obj[G.oi]&&G.obj[G.oi].final)){F.gear=false;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk ein',1600);}}}
   const vT=Math.max(stallSpeed(F)*1.25,pull?P.Vref*1.45:0,Math.min(A.spd,cap,vfe));A.vT=vT;A.mode=mode;
   A.why=vT<A.spd-1?(vT>=vfe-0.5?'Klappen':cap<=ZONE_AP+0.5?'Tempolimit Nahbereich':cap<A.spd?(landing?'Anflug':'Kurve/Anflug voraus'):''):A.max?apMaxWhy(F,P):'';/* warum begrenzt */
   const er=vT-v;if(A.ti==null)A.ti=F.thr;A.ti=clamp(A.ti+er*0.012*dt,0,1);F.thr=pull&&er>-15?1:clamp(A.ti+er*0.045+Math.sin(F.gammaT)*2.2,0,1);
-  if(er<-4&&F.thr<0.04&&!F.onGround&&agl>250){F.spoiler=true;A.spl=true;}else if(A.spl&&(er>-1.5||agl<250)){F.spoiler=false;A.spl=false;}}
+  if(er<-4&&F.thr<0.04&&!F.onGround&&agl>250){F.apSb=true;A.spl=true;}else if(A.spl&&(er>-1.5||agl<250)){F.apSb=false;A.spl=false;}}
 function speedWarn(F,P,V){if(F.onGround||!G||G.lesson&&G.lesson.noWarn)return null;const u=save.settings.units==='metric',f=v=>u?`${Math.round(v*3.6/10)*10} km/h`:`${Math.round(v*1.944/5)*5} kt`;
   const VM=vmoAt(P,F.pos.y),vmo=VM.tas,n=(P.flapNames||[]).length,k=F.flaps|0,vfe=k>0&&n>1?P.Vref*(1.75-0.45*k/(n-1)):Infinity,z=atc.zone;let w=null;
   if(V>vmo)w={k:'vmo',lbl:'MAX '+f(vmo).replace(' km/h','').replace(' kt',''),msg:`Tempo rot = zu schnell! Die Höchstgeschwindigkeit der ${P.name} ist ${VM.kt?`${VM.kt} kt angezeigte Fahrt bzw. Mach ${VM.mmo.toFixed(2).replace('.',',')} – in dieser Höhe ${f(vmo)}`:f(vmo)}. Schub reduzieren (S), Nase etwas hoch oder Luftbremse (B).`};

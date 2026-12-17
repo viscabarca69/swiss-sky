@@ -16,8 +16,8 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 28l. [x] (15.22: eigene runde Düsen) (Luis 17.12.) F/L-18D: Triebwerke/Düsen sehen «cracked» aus (Facetten/Schattierung wie früher bei den FG-Jets, 7c) – glätten; auch von der Seite müssen die Triebwerke/Düsen rund wirken (nicht eckig, genug Segmente)
 28m. [ ] (Luis 17.12.) Das Spiel lädt wieder enorm lange – Ursache messen und beheben (gehört zu 46 «Schnellerer Start»)
 28n. [ ] (Luis 17.12.) Startgeschwindigkeiten sind viel höher als vorher – Abhebegeschwindigkeit je Flugzeug mit den echten V-Werten vergleichen (Verdacht: Änderungen 15.17–15.19 an Bugrad/Rotation, Bremse)
-26. [~] Autopilot überarbeiten – Autoland für Airliner fertig (15.18)
-27. [~] (15.18 geprüft: grosse Plätze 95 % sauber; Rest = Grat vor dem Endanflug, Buochs 24/Sion 07) Flugrouten und Landeplanung: kommt der Anflug zu hoch an, einen grösseren Bogen fliegen (Abstiegskreis/Warteschleife, längerer Gegenanflug) statt zu steil oder zu hoch anzukommen – ersetzt Punkt 15
+26. [x] (15.18 Autoland, 15.23 Luftbremse wirkt, frühere Konfiguration, Durchstarten) Autopilot überarbeiten
+27. [x] (15.23: L-320neo zu hoch 166 → rund 50 von 792 Fällen; Rest = Alpnach, für Jets nicht sinnvoll) (15.18 geprüft: grosse Plätze 95 % sauber; Rest = Grat vor dem Endanflug, Buochs 24/Sion 07) Flugrouten und Landeplanung: kommt der Anflug zu hoch an, einen grösseren Bogen fliegen (Abstiegskreis/Warteschleife, längerer Gegenanflug) statt zu steil oder zu hoch anzukommen – ersetzt Punkt 15
 28b. [x] (15.17) Start aus dem Stand: Bremse halten + Schub erhöhen, dann lösen (prüfen, ob es im Spiel geht; sonst realistisch einbauen – bei zu viel Schub rutschen die Räder, Airliner ~40–70 % auf der Bremse, Kleinflugzeuge/Jet Vollgas)
 28c. [x] (15.19) Start und Landung überprüfen – fühlen sich künstlich/fake an (Luis 15.12.): Rotation und Abheben (Bodeneffekt, Nase heben, Steigrate), Aufsetzen (Federung, Reifenrauch, Bodeneffekt beim Abfangen, Bremsen/Umkehrschub, Ausrollen), Kamerawackeln und Geräusche, Vergleich mit echten Videos pro Typ
 28d. [x] (15.18) Aufträge im freien Flug am Flughafen annehmen ohne Neustart (Luis 15.12.): Mission startet nahtlos dort, wo man steht – gleiches Flugzeug, gleiche Position, Triebwerke/Zustand bleiben
@@ -62,17 +62,17 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 14b. [ ] Karte/Minikarte (Luis 15.12., Screenshot ref/luis-bugs/2026-12-15-karte.png): Flüsse viel zu dick, weisse Linien (Strassen) ergeben keinen Sinn. Lösung schon ausprobiert (world3d.js Kartenbild): Breiten in Metern statt pauschal 1,8·ls px (~650 m) – Flüsse R.w·1,6, Hauptstrassen 90 m dezent, Autobahnen 120 m orange mit dunklem Saum wie Landeskarte, Grenze 300/150 m
 
 ## D. Technik
-15. [ ] (in 27 enthalten) Anflugplaner: Alpnach, Interlaken, Meiringen, Lugano, Samedan – Jets zu hoch (Ziel < 20/144, jetzt 42)
+15. [x] (15.23, in 27 enthalten) Anflugplaner: Alpnach, Interlaken, Meiringen, Lugano, Samedan – Jets zu hoch (Ziel < 20/144, jetzt 42)
 16. [ ] Leistung: Zeichenaufrufe Zürich ~1400 → < 600
 17. [x] (seit 15.17 jede Runde) Offline-Datei bei jeder Runde neu bauen (15.2.4 fehlt noch)
 
 ## E. Gesamteindruck: sauberer und echter (Luis 14.12.: «sieht unclean und unecht aus», Screenshot ref/luis-bugs/2026-12-14-unecht-piste.png)
-18. [~] (15.21 Schatten bei Sparstufen scharf) Kanten und Flimmern: Treppenstufen an Pistenmarkierungen, Flügeln, Hausdächern (Kantenglättung / schärfere Texturen)
+18. [x] (15.21 Schatten bei Sparstufen scharf, 15.23 Pistenmarkierungen im Shader) Kanten und Flimmern: Treppenstufen an Pistenmarkierungen, Flügeln, Hausdächern (Kantenglättung / schärfere Texturen)
 19. [x] (15.21) Bäume: Kugelbäume wirken wie Spielzeug – echte Nadel-/Laubbaumformen, natürliche Grösse und Verteilung
 20. [ ] Gebäude: weisse Klötze – Dachfarben, Fassaden/Fenster, Schatten
 21. [ ] Berghänge: einförmig grün – Luftbild/Fels/Wald-Struktur auch an Hängen und in der Ferne
-22. [~] (15.20 Häuser abgetönt; Rest = Luftbild) Weisse und rote Punkte an den Hängen bei Tag (Lichter/Glitzern) entfernen
-23. [ ] Piste und Umgebung: Asphalt mit Struktur, scharfe Markierungen, Luftbild neben der Piste nicht verschmiert
+22. [x] (15.20 Häuser abgetönt, 15.23 Schattenhang + stärker abgetönt) Weisse und rote Punkte an den Hängen bei Tag (Lichter/Glitzern) entfernen
+23. [~] (15.23 Piste selbst fertig, Umgebung offen) Piste und Umgebung: Asphalt mit Struktur, scharfe Markierungen, Luftbild neben der Piste nicht verschmiert
 24. [ ] Himmel und Tiefe: Dunst nach Distanz, Wolken, weicheres Licht
 25b. [x] (15.20) Auto fährt über die Piste (Strassenverkehr über Pisten sperren) – Screenshot 2026-12-14
 25c. [x] (15.20) Piste liegt teils auf Gebäuden (Gebäude unter Pisten/Rollwegen aussortieren) – Screenshot 2026-12-14

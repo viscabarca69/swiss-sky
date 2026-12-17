@@ -65,7 +65,11 @@ function roofGeo(){// Satteldach, First entlang z; First-Ecken (aRid=1) werden j
   g.setAttribute('aRid',new THREE.Float32BufferAttribute([0,0,0,0,1,1],1));const n=g.toNonIndexed();n.computeVertexNormals();return n;}
 
 // 15.20 (Arbeitsliste 20/22): Häuser ab etwa 1,2 km mit der Distanz zur Luftbildfarbe hin abtönen – keine grellweissen Punkte an den Hängen
-const HFADE=v=>`\n{float hk=smoothstep(1200.0,7000.0,distance(${v}.xz,cameraPosition.xz));vec4 h4=orthoAt(${v}.xz);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*0.75,h4.rgb*0.95,h4.a),hk*0.6);}\n`;
+// 15.23 (22): Häuser am schattigen Hang so dunkel wie der Hang selbst (iSl = Geländeneigung am Haus) – die Sonne schien bisher auch auf Dörfer im Schattenhang
+export const HSUN={value:new THREE.Vector3(0,1,0)};
+const SLV='attribute vec2 iSl;varying vec2 vSl;',SLF='varying vec2 vSl;uniform vec3 uHS;',SLS=v=>`\n{float nl=dot(normalize(vec3(-vSl.x,1.0,-vSl.y)),normalize(uHS));float hs=clamp(nl/max(uHS.y,0.15),0.28,1.0);diffuseColor.rgb*=mix(1.0,hs,smoothstep(200.0,1800.0,distance(${v}.xz,cameraPosition.xz)));}\n`;
+const slopeOf=(S,x,z)=>[(S.heightAt(x+45,z)-S.heightAt(x-45,z))/90,(S.heightAt(x,z+45)-S.heightAt(x,z-45))/90];
+const HFADE=v=>`\n{float hk=smoothstep(700.0,4500.0,distance(${v}.xz,cameraPosition.xz));vec4 h4=orthoAt(${v}.xz);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*0.38+vec3(0.030,0.042,0.022),h4.rgb*0.95,h4.a),hk*0.8);}\n`;
 // Gleiches Abtönen für beliebige Hausmaterialien (generierte Dörfer in world3d): eigene Weltposition, Einsatz vor der Beleuchtung
 export function distFade(m){const o=m.onBeforeCompile,key0=String(m.customProgramCacheKey());m.onBeforeCompile=(sh,r)=>{if(o)o(sh,r);Object.assign(sh.uniforms,ORU);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPd;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n#ifdef USE_INSTANCING\nvWPd=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;\n#else\nvWPd=(modelMatrix*vec4(transformed,1.0)).xyz;\n#endif');
@@ -74,13 +78,13 @@ export function distFade(m){const o=m.onBeforeCompile,key0=String(m.customProgra
   m.customProgramCacheKey=()=>key0+'_df';return m;}
 function wallMaterial(){
   const m=windowShader(new THREE.MeshStandardMaterial({roughness:0.9})),ob=m.onBeforeCompile;
-  m.onBeforeCompile=sh=>{ob(sh);Object.assign(sh.uniforms,ORU);
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aTop;attribute float iFac;attribute vec3 iRoof;varying float vTop;varying float vFac;varying vec3 vRoof;varying vec3 vWPh;')
-      .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvTop=aTop;vFac=iFac;vRoof=iRoof;vWPh=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTop;varying float vFac;varying vec3 vRoof;varying vec3 vWPh;\n'+ORTHO_GLSL_HEAD)
+  m.onBeforeCompile=sh=>{ob(sh);Object.assign(sh.uniforms,ORU);sh.uniforms.uHS=HSUN;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+SLV+'attribute float aTop;attribute float iFac;attribute vec3 iRoof;varying float vTop;varying float vFac;varying vec3 vRoof;varying vec3 vWPh;')
+      .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSl=iSl;vTop=aTop;vFac=iFac;vRoof=iRoof;vWPh=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SLF+'varying float vTop;varying float vFac;varying vec3 vRoof;varying vec3 vWPh;\n'+ORTHO_GLSL_HEAD)
       .replace('if(abs(vNo.y)<0.5){','if(abs(vNo.y)<0.5&&vFac<0.5||abs(vNo.y)<0.5&&vFac>1.5&&vFac<2.5){')
       .replace('float tall=step(16.0,vSz.y);','float tall=max(step(16.0,vSz.y),step(1.5,vFac));')
-      .replace('#include <lights_physical_fragment>',HFADE('vWPh')+'#include <lights_physical_fragment>')
+      .replace('#include <lights_physical_fragment>',SLS('vWPh')+HFADE('vWPh')+'#include <lights_physical_fragment>')
       .replace('else if(vNo.y>0.5&&vSz.y>16.0){diffuseColor.rgb*=0.55;}',
         // Flachdach: Dachfarbe, wo ein Luftbild liegt dessen Farbe
         `else if(vTop>0.5){vec3 c=pow(vRoof,vec3(2.2));vec4 o4=orthoAt(vWPh.xz);c=mix(c,o4.rgb*0.82,o4.a*0.8);c=mix(c,vec3(0.80,0.83,0.87),orSea.x*0.6);diffuseColor.rgb=c;}`);
@@ -93,15 +97,15 @@ export function winterRoofs(m,key){const o=m.onBeforeCompile;m.onBeforeCompile=(
   m.customProgramCacheKey=()=>key||'winterRoof';return m;}
 function roofMaterial(){
   const m=new THREE.MeshStandardMaterial({roughness:0.85,flatShading:true});
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,ORU);
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aRid;attribute float iRid;varying vec3 vWPr;')
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,ORU);sh.uniforms.uHS=HSUN;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+SLV+'attribute float aRid;attribute float iRid;varying vec3 vWPr;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.z*=mix(1.0,iRid,aRid);')
-      .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPr=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPr;\n'+ORTHO_GLSL_HEAD)
+      .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSl=iSl;vWPr=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SLF+'varying vec3 vWPr;\n'+ORTHO_GLSL_HEAD)
       .replace('#include <color_fragment>',`#include <color_fragment>
 {vec3 nW=normalize(cross(dFdx(vWPr),dFdy(vWPr)));if(nW.y<0.0)nW=-nW;
  if(nW.y>0.3){vec4 o4=orthoAt(vWPr.xz);diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.8,o4.a*0.75);}
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.85,0.88),orSea.x*smoothstep(0.1,0.42,nW.y)*0.9);}`).replace('#include <lights_physical_fragment>',HFADE('vWPr')+'#include <lights_physical_fragment>');
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.85,0.88),orSea.x*smoothstep(0.1,0.42,nW.y)*0.9);}`).replace('#include <lights_physical_fragment>',SLS('vWPr')+HFADE('vWPr')+'#include <lights_physical_fragment>');
   };
   m.customProgramCacheKey=()=>'osmRoof';return m;}
 
@@ -126,7 +130,7 @@ export function createHouses(scene,D,opt){
   function build(id){
     const B=blocks.get(id);if(!B)return null;
     const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
-    const n=B.n,nW=n+Math.ceil(n/3)+4,wm=new Float32Array(nW*16),wc=new Float32Array(nW*3),wr=new Float32Array(nW*3),wf=new Float32Array(nW),ch=[],rm=new Float32Array(n*16),rc=new Float32Array(n*3),rr=new Float32Array(n);
+    const n=B.n,nW=n+Math.ceil(n/3)+4,wm=new Float32Array(nW*16),wc=new Float32Array(nW*3),wr=new Float32Array(nW*3),wf=new Float32Array(nW),wsl=new Float32Array(nW*2),rsl=new Float32Array(n*2),ch=[],rm=new Float32Array(n*16),rc=new Float32Array(n*3),rr=new Float32Array(n);
     let nw=0,nr=0,zq=0,e=B.e;const HI=hitIndex();
     for(let k=0;k<n;k++){const j=B.s+k;
       zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
@@ -152,22 +156,22 @@ export function createHouses(scene,D,opt){
       // Alpen: Dächer aus Stein/Blech, kleine Häuser oft aus Holz
       if(y0>1050){if(sh&&sh!==3&&fac!==2)rcol=ALP[h2%3];if(fac===0&&he<9&&h2%3!==0)wcol=WOOD[h2&1];}
       col.copy(wcol).multiplyScalar(0.94+h1*0.1);col.toArray(wc,nw*3);
-      rcol.toArray(wr,nw*3);wf[nw]=fac;nw++;
+      rcol.toArray(wr,nw*3);wf[nw]=fac;const sl=slopeOf(S,x,z);wsl.set(sl,nw*2);nw++;
       if(sh){const ov=sh===3?1.04:(fac===0?1:0.5);
         m4.compose(p.set(x,top,z),q,sc.set(sh===3?w*1.04:w+ov*0.9,Math.max(0.5,hr),sh===3?d*1.04:d+ov*0.8));m4.toArray(rm,nr*16);
         col.copy(rcol).multiplyScalar(0.9+h1*0.2);col.toArray(rc,nr*3);
-        rr[nr]=sh===2?Math.max(0,1-w/Math.max(d,0.1)):sh===3?0:1;nr++;
+        rr[nr]=sh===2?Math.max(0,1-w/Math.max(d,0.1)):sh===3?0:1;rsl.set(sl,nr*2);nr++;
         // Kamin bei jedem ~4. Wohnhaus: kleiner Klotz am First, Quelle für Kaminrauch im Winter
         if(fac===0&&(sh===1||sh===2)&&h2%4===1&&nw<nW&&w>5){const off=d*0.22*((h2&2)?1:-1),cx=x+sa*off,cz=z+ca*off,cy=top+hr*0.55;
-          m4.compose(p.set(cx,cy,cz),q,sc.set(0.7,hr*0.45+1.1,0.7));m4.toArray(wm,nw*16);col.set(0x8a5a48);col.toArray(wc,nw*3);col.set(0x5a5450).toArray(wr,nw*3);wf[nw]=1;nw++;
+          m4.compose(p.set(cx,cy,cz),q,sc.set(0.7,hr*0.45+1.1,0.7));m4.toArray(wm,nw*16);col.set(0x8a5a48);col.toArray(wc,nw*3);col.set(0x5a5450).toArray(wr,nw*3);wf[nw]=1;wsl.set(sl,nw*2);nw++;
           ch.push(cx,cy+hr*0.45+1.2,cz);}}
     }
     if(!nw)return {ms:[],n:0,HI};
-    const g1=WG.clone();g1.setAttribute('iFac',new THREE.InstancedBufferAttribute(wf.subarray(0,nw),1));g1.setAttribute('iRoof',new THREE.InstancedBufferAttribute(wr.subarray(0,nw*3),3));
+    const g1=WG.clone();g1.setAttribute('iFac',new THREE.InstancedBufferAttribute(wf.subarray(0,nw),1));g1.setAttribute('iSl',new THREE.InstancedBufferAttribute(wsl.subarray(0,nw*2),2));g1.setAttribute('iRoof',new THREE.InstancedBufferAttribute(wr.subarray(0,nw*3),3));
     const M1=new THREE.InstancedMesh(g1,wallMat,nw);M1.instanceMatrix=new THREE.InstancedBufferAttribute(wm.subarray(0,nw*16),16);M1.instanceColor=new THREE.InstancedBufferAttribute(wc.subarray(0,nw*3),3);
     M1.count=nw;M1.computeBoundingSphere();M1.matrixAutoUpdate=false;M1.frustumCulled=true;const ms=[M1];
     if(nr){const g2=RG.clone();g2.setAttribute('iRid',new THREE.InstancedBufferAttribute(rr.subarray(0,nr),1));
-      const M2=new THREE.InstancedMesh(g2,roofMat,nr);M2.instanceMatrix=new THREE.InstancedBufferAttribute(rm.subarray(0,nr*16),16);M2.instanceColor=new THREE.InstancedBufferAttribute(rc.subarray(0,nr*3),3);
+      g2.setAttribute('iSl',new THREE.InstancedBufferAttribute(rsl.subarray(0,nr*2),2));const M2=new THREE.InstancedMesh(g2,roofMat,nr);M2.instanceMatrix=new THREE.InstancedBufferAttribute(rm.subarray(0,nr*16),16);M2.instanceColor=new THREE.InstancedBufferAttribute(rc.subarray(0,nr*3),3);
       M2.count=nr;M2.computeBoundingSphere();M2.matrixAutoUpdate=false;ms.push(M2);}
     for(const m of ms){scene.add(m);}
     return {ms,n:nw,HI,x0,z0,ch:new Float32Array(ch)};
@@ -178,21 +182,21 @@ export function createHouses(scene,D,opt){
   const farMat=new THREE.MeshLambertMaterial({color:0xffffff});winterRoofs(farMat,'osmFar');
   // 15.20 (Arbeitsliste 22): ferne Häuser gehen mit der Distanz in die Farbe des Luftbilds über – sonst flimmern sie an den Hängen als weisse
   // und rote Punkte (ein Haus ist auf 10 km kleiner als ein Pixel; das Luftbild zeigt das Dorf ohnehin)
-  {const o=farMat.onBeforeCompile,uR=new THREE.Vector2(R*0.8,RF);farMat.onBeforeCompile=(sh,r)=>{o(sh,r);Object.assign(sh.uniforms,ORU);sh.uniforms.uFarR={value:uR};
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPf;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPf=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPf;uniform vec2 uFarR;\n'+ORTHO_GLSL_HEAD.replace('uniform vec4 orSea;','')).replace('#include <color_fragment>',`#include <color_fragment>
-{float fk=smoothstep(uFarR.x,uFarR.y,distance(vWPf.xz,cameraPosition.xz));vec4 o4=orthoAt(vWPf.xz);diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.9,fk*0.85*o4.a);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.8,fk*(1.0-o4.a));}`);};}
+  {const o=farMat.onBeforeCompile,uR=new THREE.Vector2(R*0.8,RF);farMat.onBeforeCompile=(sh,r)=>{o(sh,r);Object.assign(sh.uniforms,ORU);sh.uniforms.uFarR={value:uR};sh.uniforms.uHS=HSUN;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+SLV+'varying vec3 vWPf;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSl=iSl;vWPf=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SLF+'varying vec3 vWPf;uniform vec2 uFarR;\n'+ORTHO_GLSL_HEAD.replace('uniform vec4 orSea;','')).replace('#include <color_fragment>',`#include <color_fragment>
+{float fk=smoothstep(uFarR.x,uFarR.y,distance(vWPf.xz,cameraPosition.xz));vec4 o4=orthoAt(vWPf.xz);diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.9,fk*0.85*o4.a);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*0.45+vec3(0.026,0.036,0.019),diffuseColor.rgb*0.3+vec3(0.034,0.047,0.025),fk),1.0-o4.a);diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.95,0.7*o4.a);}`+SLS('vWPf'));};}
   function buildFar(id){const B=blocks.get(id);if(!B)return null;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
-    const n=B.n,fm=new Float32Array(n*16),fc=new Float32Array(n*3);let nf=0,zq=0,e=B.e;
+    const n=B.n,fm=new Float32Array(n*16),fc=new Float32Array(n*3),fsl=new Float32Array(n*2);let nf=0,zq=0,e=B.e;
     for(let k=0;k<n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
       let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
       if(w*d<45)continue;const x=x0+xq*Q,z=z0+zq*Q;if(check&&opt.skip(x,z,Math.max(w,d)*0.5))continue;
       const hc=P.he[j],kc=P.k[j],sh=kc&7,fac=(kc>>5)&3,he=Math.max(hc<=200?hc*0.25:50+(hc-200)*2.5,3.5),y=S.heightAt(x,z),h2=((j*40503+zq*131+xq*7)>>>0)%9973;
       q.setFromAxisAngle(UP,P.ang[j]/128*Math.PI);m4.compose(p.set(x,y-1.5,z),q,sc.set(w,he+1.5+(sh?Math.min(5,w*0.3):0.3),d));m4.toArray(fm,nf*16);
-      const RPl=sh===0?FLAT:sh===3?SPIRE:ROOFS[fac],WP=WALLS[fac];col.copy(RPl[(h2>>3)%RPl.length]).lerp(WP[h2%WP.length],sh?0.3:0.55);col.toArray(fc,nf*3);nf++;}
-    if(!nf)return {ms:[]};const M=new THREE.InstancedMesh(FG,farMat,nf);M.instanceMatrix=new THREE.InstancedBufferAttribute(fm.subarray(0,nf*16),16);M.instanceColor=new THREE.InstancedBufferAttribute(fc.subarray(0,nf*3),3);
+      const RPl=sh===0?FLAT:sh===3?SPIRE:ROOFS[fac],WP=WALLS[fac];col.copy(RPl[(h2>>3)%RPl.length]).lerp(WP[h2%WP.length],sh?0.3:0.55);col.toArray(fc,nf*3);fsl.set(slopeOf(S,x,z),nf*2);nf++;}
+    if(!nf)return {ms:[]};const fg=FG.clone();fg.setAttribute('iSl',new THREE.InstancedBufferAttribute(fsl.subarray(0,nf*2),2));const M=new THREE.InstancedMesh(fg,farMat,nf);M.instanceMatrix=new THREE.InstancedBufferAttribute(fm.subarray(0,nf*16),16);M.instanceColor=new THREE.InstancedBufferAttribute(fc.subarray(0,nf*3),3);
     M.count=nf;M.computeBoundingSphere();M.matrixAutoUpdate=false;scene.add(M);return {ms:[M]};}
-  function dropFar(id){const L=far.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);m.dispose();}far.delete(id);}
+  function dropFar(id){const L=far.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);m.geometry.dispose();m.dispose();}far.delete(id);}
   let farWant=[];
   let lastX=1e9,lastZ=1e9,want=[];
   function update(cp,force){

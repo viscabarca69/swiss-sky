@@ -64,36 +64,43 @@ function regApron(A){const t=canvasT(256,768,(x,W,H)=>{x.fillStyle='#8a8b88';x.f
     for(let k=0;k<6;k++){const y=H*(0.1+k*0.15);x.beginPath();x.moveTo(W*0.25,y+30);x.quadraticCurveTo(W*0.25,y,W*0.4,y);x.lineTo(W*0.92,y);x.stroke();x.fillStyle='#e6b800';x.fillRect(W*0.9-3,y-8,6,16);
       x.save();x.translate(W*0.7,y-14);x.fillStyle='#fff';x.font='bold 18px Arial';x.textAlign='center';x.fillText(String(k+1),0,0);x.restore();}});
   return pave(new THREE.MeshStandardMaterial({map:t,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),-4.5);}
-function runwayTexture(A){
-  const Wp=256*TEXS,ppA=Wp/A.w,Hp=(A.len>2000?8192:4096)*TEXS,ppL=Hp/A.len;
-  const c=document.createElement('canvas');c.width=Wp;c.height=Hp;const x=c.getContext('2d'),r=mulberry(A.len);
-  x.fillStyle='#2f3134';x.fillRect(0,0,Wp,Hp);
-  for(let i=0;i<900;i++){const w=4+r()*60,h=10+r()*300;x.fillStyle=r()<0.5?`rgba(255,255,255,${r()*0.035})`:`rgba(0,0,0,${r()*0.06})`;x.fillRect(r()*Wp-w/2,r()*Hp,w,h);}
-  for(let i=0;i<14000;i++){x.fillStyle=`rgba(255,255,255,${r()*0.06})`;x.fillRect(r()*Wp,r()*Hp,1.5,1.5);}
-  const X=ac=>(ac+A.w/2)*ppA,Y=al=>(A.len/2-al)*ppL;
-  const rect=(ac,al,w,l)=>x.fillRect(X(ac-w/2),Y(al+l/2),w*ppA,l*ppL);
-  // Reifenspuren
-  for(const s of [1,-1])for(let i=0;i<70;i++){const d=150+r()*600,l=20+r()*120;x.fillStyle=`rgba(10,10,10,${0.12+r()*0.2})`;rect((r()-0.5)*9,-s*A.len/2+s*(d+l/2),0.4+r()*1.2,l);}
-  x.fillStyle='#e9e9e4';
-  rect(-A.w/2+1.2,0,0.9,A.len-10);rect(A.w/2-1.2,0,0.9,A.len-10);
-  for(let d=75;d<A.len-75;d+=50)rect(0,-A.len/2+d+15,0.9,30);
-  const nKeys=A.w>=60?8:A.w>=45?6:A.w>=30?4:3,aim=A.len>=2400?400:A.len>=1200?250:150;
-  for(const s of [1,-1]){
-    const al=d=>-s*A.len/2+s*d;
-    for(let k=0;k<nKeys;k++)for(const sd of [-1,1])rect(sd*(3+k*3.6),al(21),1.8,30);
-    x.save();x.translate(X(0),Y(al(55)));if(s<0)x.rotate(Math.PI);x.scale(1,ppL/ppA);x.font=`bold ${13*ppA}px Arial`;x.textAlign='center';x.textBaseline='middle';
-    x.fillText(s>0?A.rwyA:A.rwyB,0,0);x.restore();
-    const aw=A.w>=45?10:A.w>=30?6:4,ao=A.w>=45?10:A.w*0.27;
-    rect(-ao,al(aim+22),aw,45);rect(ao,al(aim+22),aw,45);
-    if(A.len>=1200)for(const d of [150,600,750,900].filter(d=>d<A.len/2-100))for(const sd of [-1,1])for(let k=0;k<(d<700?2:1);k++)rect(sd*(ao+k*3.2-1.6),al(d+11),1.8,22);
-  }
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=16;return t;
-}
+// 15.23 (18/23): Piste im Shader statt als grosse Textur – Markierungen mit Flächendeckung je Pixel (messerscharf, ohne Treppen, kein Flimmern),
+// Asphalt mit Körnung, Bahnen, Reifenabrieb in den Aufsetzzonen. Nur die Pistennummern bleiben eine kleine Textur. Spart je Piste bis 11 MB und viel Ladezeit.
+function rwyNumTex(A){const W=256,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+  [A.rwyA,A.rwyB].forEach((t,i)=>{const n=String(t).replace(/[LRC]$/,''),l=(String(t).match(/[LRC]$/)||[''])[0];x.save();x.translate(W/2,i*H/2+H/4);const f=(s,px,y,h)=>{x.font='bold '+px+'px Arial';const w=x.measureText(s).width;x.save();x.translate(0,y);x.scale(Math.min(1.25,W*0.82/w),h);x.fillText(s,0,0);x.restore();};if(l){f(n,120,-52,1);f(l,110,62,1);}else f(n,170,4,1.35);x.restore();});
+  const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t;}
+let RWN=null;function rwyNoise(){if(RWN)return RWN;const N=256,d=new Uint8Array(N*N*4),r=mulberry(77);for(let i=0;i<N*N;i++){const v=r();d[4*i]=v*255;d[4*i+1]=r()*255;d[4*i+2]=r()<0.04?255:r()*120;d[4*i+3]=255;}RWN=new THREE.DataTexture(d,N,N);RWN.wrapS=RWN.wrapT=THREE.RepeatWrapping;RWN.magFilter=THREE.LinearFilter;RWN.minFilter=THREE.LinearMipmapLinearFilter;RWN.generateMipmaps=true;RWN.anisotropy=8;RWN.needsUpdate=true;return RWN;}
+function runwayMat(A,o){const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.92,...o}),big=A.len>=2400,keys=Math.min(8,Math.max(2,Math.floor((A.w/2-2.5)/3.6))),aim=big?400:A.len>=1200?250:150,aw=A.w>=45?10:A.w>=30?6:4,ao=A.w>=45?10:A.w*0.27;
+  const U={rwD:{value:new THREE.Vector4(A.w,A.len,keys,aim)},rwE:{value:new THREE.Vector4(aw,ao,A.len>=1200?1:0,A.w>=30?13:Math.max(5,A.w*0.4))},rwT:{value:rwyNumTex(A)},rwN:{value:rwyNoise()}};
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vRw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRw=vec2(position.x,-position.z);');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 vRw;uniform vec4 rwD,rwE;uniform sampler2D rwT,rwN;
+float rcv(float x,float f,float a,float b){return clamp((min(x+f*0.5,b)-max(x-f*0.5,a))/f,0.0,1.0);}
+float rbx(vec2 p,vec2 f,vec2 c,vec2 h){return rcv(p.x,f.x,c.x-h.x,c.x+h.x)*rcv(p.y,f.y,c.y-h.y,c.y+h.y);}
+// periodische Streifen: Anteil der Fläche [0,d) je Periode P (Integral, deshalb auch in der Ferne ruhig)
+float rsi(float x,float P,float d){return floor(x/P)*d+min(mod(x,P),d);}
+float rst(float x,float f,float P,float d){return clamp((rsi(x+f*0.5,P,d)-rsi(x-f*0.5,P,d))/f,0.0,1.0);}`).replace('#include <map_fragment>',`
+{vec2 p=vRw,f=max(vec2(length(vec2(dFdx(p.x),dFdy(p.x))),length(vec2(dFdx(p.y),dFdy(p.y)))),vec2(1e-4));float W=rwD.x,L=rwD.y,ax=abs(p.x),e=L*0.5-abs(p.y);/* e: Abstand vom Pistenende */
+ vec3 n1=texture2D(rwN,p/3.1).rgb,n2=texture2D(rwN,p/vec2(37.0,160.0)).rgb,n3=texture2D(rwN,p/vec2(260.0,900.0)+0.37).rgb;
+ float g=0.104+0.030*(n1.r-0.5)+0.026*(n2.r-0.5)+0.022*(n3.g-0.5)+0.05*step(0.97,n1.b)*smoothstep(0.35,0.05,f.x);
+ float lane=abs(fract(p.x/7.5+0.5)-0.5)*7.5;g*=1.0-0.28*clamp(1.0-lane/max(0.05,f.x),0.0,1.0)*smoothstep(0.6,0.1,f.x);/* Arbeitsnähte alle 7,5 m */
+ g*=1.0+0.05*step(0.5,fract(floor(p.x/7.5+0.5)*0.37));
+ float tz=smoothstep(120.0,320.0,e)*(1.0-smoothstep(rwD.w+250.0,rwD.w+900.0,e)),tr=exp(-pow((ax-3.6)/2.6,2.0))+0.45*exp(-pow((ax-9.0)/2.2,2.0))*step(40.0,W);
+ float st=texture2D(rwN,vec2(p.x/1.9,p.y/420.0)).r;float rub=clamp(tz*tr*(0.45+0.75*st),0.0,0.85);g=mix(g,0.040,rub);
+ vec2 q=vec2(p.x,e);float mk=0.0;
+ mk=max(mk,rcv(ax,f.x,W*0.5-1.65,W*0.5-0.75)*rcv(e,f.y,5.0,1e5));/* Seitenlinien */
+ mk=max(mk,rcv(p.x,f.x,-0.45,0.45)*rst(e-75.0,f.y,50.0,30.0)*step(75.0,e));/* Mittellinie 30 m / 20 m Lücke */
+ {float kx=ax-2.1;mk=max(mk,rst(kx,f.x,3.6,1.8)*step(0.0,kx)*step(kx,rwD.z*3.6)*step(kx,rwD.z*3.6-0.9)*rcv(e,f.y,6.0,36.0));}/* Schwellenstreifen */
+ mk=max(mk,rbx(vec2(ax,e),f,vec2(rwE.y,rwD.w+22.0),vec2(rwE.x*0.5,22.5)));/* Zielmarken */
+ if(rwE.z>0.5){for(int i=0;i<4;i++){float d=i==0?150.0:450.0+150.0*float(i);if(d>L*0.5-100.0)continue;mk=max(mk,rbx(vec2(ax,e),f,vec2(rwE.y-1.6,d+11.0),vec2(0.9,11.0)));if(i<2)mk=max(mk,rbx(vec2(ax,e),f,vec2(rwE.y+1.6,d+11.0),vec2(0.9,11.0)));}}
+ {float s=p.y<0.0?1.0:-1.0;vec2 nu=vec2(p.x*s/rwE.w+0.5,(e-46.0)/18.0);if(nu.x>0.0&&nu.x<1.0&&nu.y>0.0&&nu.y<1.0){vec2 uv=vec2(nu.x,nu.y*0.5+(s>0.0?0.5:0.0));mk=max(mk,smoothstep(0.35,0.65,texture2D(rwT,uv).r));}}
+ float wear=0.80+0.20*n1.g-0.55*rub-0.10*(1.0-n2.g);diffuseColor.rgb=mix(vec3(g*1.02,g,g*0.955),vec3(0.80,0.80,0.77),clamp(mk*wear,0.0,1.0));}`);};
+  m.customProgramCacheKey=()=>'runway2';return m;}
 
 // inReal(x,z): echte swisstopo-Gebäude decken die Stelle ab – dann keine erfundenen Terminals, Hallen, Tower
 export function buildAirports(scene,S,addParked,inReal){
   const out={papi:[],flashers:[],windsocks:[]};
-  const asph=pave(new THREE.MeshStandardMaterial({color:0x4b4d50,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),-6);
+  const asph=pave(new THREE.MeshStandardMaterial({color:0x595752,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),-6);
   const asph2=pave(new THREE.MeshStandardMaterial({color:0x5c5e60,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),-5);
   const white=new THREE.MeshStandardMaterial({color:0xe8e8e6,roughness:0.6}),concrete=new THREE.MeshStandardMaterial({color:0xb9b6ae,roughness:0.85});
   const glass=new THREE.MeshStandardMaterial({color:0x3a5266,roughness:0.08,metalness:0.7,envMapIntensity:1.4});
@@ -231,7 +238,7 @@ export function buildAirports(scene,S,addParked,inReal){
       const Lh=id[0]==='l'||id==='foehn'?14:id==='titlis'?6:3,h=Math.atan2(c.fx,-c.fz)*180/Math.PI;const r=addParked(id,A,0,0,0,0,{x:c.x-c.fx*Lh,z:c.z-c.fz*Lh,h});if(r&&r.m)grpOf(A).add(r.m);k++;}
     return k;};
   for(const A of AIRPORTS){
-    const rw=new THREE.Mesh(new THREE.PlaneGeometry(A.w,A.len).rotateX(-Math.PI/2),pave(new THREE.MeshStandardMaterial({map:runwayTexture(A),roughness:0.9,polygonOffset:true,polygonOffsetFactor:-3-(A.id==='ZRH14'?1:A.id==='ZRH10'?2:0),polygonOffsetUnits:-3-(A.id==='ZRH14'?1:A.id==='ZRH10'?2:0)}),-3+(A.id==='ZRH14'?0.1:A.id==='ZRH10'?0.2:0)));
+    const rw=new THREE.Mesh(new THREE.PlaneGeometry(A.w,A.len).rotateX(-Math.PI/2),pave(runwayMat(A,{polygonOffset:true,polygonOffsetFactor:-3-(A.id==='ZRH14'?1:A.id==='ZRH10'?2:0),polygonOffsetUnits:-3-(A.id==='ZRH14'?1:A.id==='ZRH10'?2:0)}),-3+(A.id==='ZRH14'?0.1:A.id==='ZRH10'?0.2:0)));
     rw.receiveShadow=true;rw.renderOrder=rw.material.userData.pave;place(A,rw,0,0,A.elev+0.06);scene.add(rw);
     const sh=new THREE.Mesh(new THREE.PlaneGeometry(A.w+(A.small?6:16),A.len+(A.small?20:80)).rotateX(-Math.PI/2),asph);sh.receiveShadow=true;sh.renderOrder=-6;place(A,sh,0,0,A.elev+0.03);scene.add(sh);
     const s=A.side;const zrh=A.icao==='LSZH';

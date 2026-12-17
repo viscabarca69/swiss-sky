@@ -828,6 +828,16 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Werkzeuge: tools/acview.mjs (Modellbilder ohne Welt, ~25 s für 24 Bilder), tools/gameshot.mjs (Bilder im Spiel, auch Gate/Cockpit/HUD).
 - Aufbau eines Jet-Modells beim ersten Mal ~0,2 s länger (fgFix/fgBridge).
 
+## Version 15.23 (17.12.2026) – Teilweise erledigte Punkte: 26, 27/15, 18, 22
+- 26: flight.js setzt F.spoiler jeden Schritt neu → die Luftbremse des Autopiloten (F.spoiler=true) war wirkungslos. Neu F.apSb (→ F.airbrake). Gemessen (Leerlauf, Vref·1,3, Klappen voll, Fahrwerk, Luftbremse): 6,2–8,3°.
+  Klappenstufe richtet sich jetzt auch nach cap (Kreise), voll ab < 1,24·Vref oder im steilen Zwischenanflug (ff < −0,062), Fahrwerk dort ebenfalls früh. Vorher kreiste er mit Klappen 0 bei 98 m/s statt 77 und trieb bis 2 km aus dem Kreis.
+  Durchstarten: goAround() wenn im Endanflug < 190 m über Grund dy > 42 m, v > 1,5·Vref oder Ablage > 70 m (höchstens 2×), ab 600 m neuer Anflug. Test: 130 m Versatz bei 2,5 km → Durchstarten, zweite Landung S.
+- 27/15 approach.js: GDS 0,112 (6,4°) nach dem Eindrehpunkt für Jets; Geländereserve läuft zum FAF auf 60 m aus (sonst war jeder kurze Bergendanflug zwingend zu hoch); zu hohe Anflüge mit kürzerem Endanflug (3500/2200 m) nochmals geplant (opt.fafMin); Abbaukreise für Jets höchstens 28° Querlage; approachGuide: Bahnpunkt rückwärts nur mit Aufschlag. Kampfjet GDX 0,14.
+  Analyse tools/dev/anflug (L-320neo + T-12, 1584 Fälle): zu hoch > 120 m 172 → ~55. Flugtests Buochs 24, Sion 07, Lugano 01, Interlaken 23, Genf 04 (747), Zürich 14 (L-380), Bern 14: alle S.
+- gradeLanding kannte die Klasse «fighter» nicht → Spielabsturz beim Aufsetzen mit der F/L-18D.
+- 18/23: runwayMat() – Piste im Shader: Markierungen mit Flächendeckung je Pixel (rcv/rst = analytisch gefiltert), Asphalt aus Rauschtextur, Nähte, Abrieb in der Aufsetzzone; nur Nummern als 256×512-Textur. runwayTexture (bis 256×8192 je Piste) weg.
+- 22: iSl (Geländeneigung je Haus) + HSUN: Häuser am Schattenhang dunkler; Abtönung ab 0,7 km statt 1,2 km, ohne Luftbild Richtung dunkles Grün.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
