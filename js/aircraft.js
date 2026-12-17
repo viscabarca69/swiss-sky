@@ -26,8 +26,8 @@ export const PLANES={
     Tmax:14000,prop:true,Vprop:230,spool:2,Vr:40,Vref:45,gearH:1.7,bellyH:0.8,steer:0.55,rotRate:0.1,tailStrike:11,rollRate:0.8,yawAuth:0.9,kAlpha:7,dampP:4,qRef:3000,
     brakeMu:0.65,reverse:0.25,maxBank:45,wingStrike:16,camDist:20,camH:4.5,shadow:28,ldgSink:2.8,engines:1,crates:4,wingTip:8.1},
   foehn:{id:'foehn',name:'Föhn RJ-100',type:'Regionaljet · 4 Triebwerke · 100 Plätze',cls:'regional',desc:'Der «Jumbolino» wie früher bei Swiss: Schulterdecker mit vier leisen Triebwerken, T-Leitwerk und Luftbremse im Heck. Steile Anflüge und kurze Pisten (Lugano, London City) sind seine Spezialität.',
-    mass:38000,S:77.3,CL0:0.3,CLa:5.4,alphaStall:14,flapCL:[0,0.45,0.8,1.12],flapCD:0.062,flapNames:['0','18','24','33'],CD0:0.023,K:0.045,gearCD:0.02,
-    Tmax:124000,prop:false,spool:0.55,Vr:60,Vref:62,gearH:2.4,bellyH:1.79,steer:0.35,rotRate:0.05,tailStrike:10,rollRate:0.45,yawAuth:0.55,kAlpha:4.8,dampP:3,qRef:6000,
+    mass:38000,S:77.3,CL0:0.3,CLa:5.4,alphaStall:14,flapCL:[0,0.6,0.82,1.12],flapCD:0.062,flapNames:['0','18','24','33'],CD0:0.023,K:0.045,gearCD:0.02,
+    Tmax:124000,prop:false,spool:0.55,Vr:58,Vref:62,gearH:2.4,bellyH:1.79,steer:0.35,rotRate:0.05,tailStrike:10,rollRate:0.45,yawAuth:0.55,kAlpha:4.8,dampP:3,qRef:6000,
     brakeMu:0.62,reverse:0,maxBank:35,wingStrike:9,camDist:44,camH:9,shadow:58,ldgSink:2.8,engines:4,crates:6,wingTip:13.2},
   feuer:{id:'feuer',name:'Feuervogel FV-515',type:'Amphibien-Löschflugzeug · 2 Motoren',cls:'regional',desc:'Landet auf Seen, schöpft im Gleiten 6000 Liter Wasser und löscht Waldbrände. Fahrwerk auf dem Wasser eingefahren lassen!',
     mass:17000,S:100,CL0:0.35,CLa:5.2,alphaStall:15,flapCL:[0,0.3,0.55,0.8],flapCD:0.05,flapNames:['0°','10°','20°','30°'],CD0:0.034,K:0.05,gearCD:0.015,
@@ -42,36 +42,36 @@ export const PLANES={
     Tmax:0,prop:true,Vprop:100,spool:2,Vr:0,Vref:22,gearH:1.32,bellyH:1.2,steer:0,rotRate:0,tailStrike:20,rollRate:1,yawAuth:1,kAlpha:5,dampP:4,qRef:1000,
     brakeMu:1,reverse:0,maxBank:35,wingStrike:20,camDist:20,camH:5,shadow:22,ldgSink:3,engines:2,crates:0,wingTip:6},
   l320:{id:'l320',name:'LUIS L-321neo',type:'Mittelstrecke lang · 220 Plätze',cls:'jet',desc:'Die lange Version mit neuen Triebwerken: 44,5 m, vier Türpaare, Sharklets. Mehr Plätze, braucht etwas mehr Piste.',
-    mass:76000,S:122.6,CL0:0.2,CLa:5.6,alphaStall:15,flapCL:[0,0.42,0.8,1.17],flapCD:0.066,flapNames:['0','1','2','FULL'],CD0:0.0205,K:0.04,gearCD:0.02,
-    Tmax:292000,prop:false,spool:0.45,Vr:80,Vref:72,gearH:3.8,bellyH:1.9,steer:0.28,rotRate:0.045,tailStrike:9.7,rollRate:0.34,yawAuth:0.47,kAlpha:4.3,dampP:2.7,qRef:9100,
+    mass:76000,S:122.6,CL0:0.2,CLa:5.6,alphaStall:15,flapCL:[0,0.62,0.84,1.17],flapCD:0.066,flapNames:['0','1','2','FULL'],CD0:0.0205,K:0.04,gearCD:0.02,
+    Tmax:292000,prop:false,spool:0.45,Vr:74,Vref:72,gearH:3.8,bellyH:1.9,steer:0.28,rotRate:0.045,tailStrike:9.7,rollRate:0.34,yawAuth:0.47,kAlpha:4.3,dampP:2.7,qRef:9100,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:11,camDist:62,camH:12,shadow:78,ldgSink:2.8,engines:2,crates:0,wingTip:17.9},
   l32n:{id:'l32n',name:'LUIS L-320neo',type:'Mittelstrecke · neue Triebwerke · 180 Plätze',cls:'jet',desc:'Die sparsame Neuauflage der L-320: grosse Triebwerke, Sharklets an den Flügelspitzen, mehr Schub.',
-    mass:66000,S:122.6,CL0:0.2,CLa:5.6,alphaStall:15,flapCL:[0,0.4,0.75,1.1],flapCD:0.065,flapNames:['0','1','2','FULL'],CD0:0.0205,K:0.04,gearCD:0.02,
-    Tmax:262000,prop:false,spool:0.45,Vr:76,Vref:70,gearH:3.8,bellyH:1.9,steer:0.3,rotRate:0.05,tailStrike:11,rollRate:0.36,yawAuth:0.5,kAlpha:4.5,dampP:2.8,qRef:9000,
+    mass:66000,S:122.6,CL0:0.2,CLa:5.6,alphaStall:15,flapCL:[0,0.6,0.82,1.1],flapCD:0.065,flapNames:['0','1','2','FULL'],CD0:0.0205,K:0.04,gearCD:0.02,
+    Tmax:262000,prop:false,spool:0.45,Vr:70,Vref:70,gearH:3.8,bellyH:1.9,steer:0.3,rotRate:0.05,tailStrike:11,rollRate:0.36,yawAuth:0.5,kAlpha:4.5,dampP:2.8,qRef:9000,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:11,camDist:54,camH:11,shadow:70,ldgSink:2.8,engines:2,crates:0,wingTip:17.9},
   l330:{id:'l330',name:'LUIS L-330neo',type:'Grossraum · 2 Triebwerke · 290 Plätze',cls:'jet',desc:'Der neue Grossraum-Zweistrahler: 64 m lang, 64 m Spannweite mit Sharklets und riesigen Trent-7000-Triebwerken.',
-    mass:190000,S:370,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.42,0.78,1.12],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.0195,K:0.037,gearCD:0.02,
-    Tmax:650000,prop:false,spool:0.4,Vr:78,Vref:72,gearH:5.2,bellyH:2.8,steer:0.24,rotRate:0.042,tailStrike:10,rollRate:0.3,yawAuth:0.42,kAlpha:3.8,dampP:2.5,qRef:9500,
+    mass:190000,S:370,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.6,0.82,1.12],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.0195,K:0.037,gearCD:0.02,
+    Tmax:650000,prop:false,spool:0.4,Vr:70,Vref:72,gearH:5.2,bellyH:2.8,steer:0.24,rotRate:0.042,tailStrike:10,rollRate:0.3,yawAuth:0.42,kAlpha:3.8,dampP:2.5,qRef:9500,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:9,camDist:88,camH:17,shadow:110,ldgSink:2.7,engines:2,crates:0,wingTip:32.0},
   l340:{id:'l340',name:'LUIS L-340',type:'Langstrecke · 4 Triebwerke · 280 Plätze',cls:'jet',desc:'Der klassische Vierstrahler wie bei Swiss: 64 m lang, vier schlanke Triebwerke.',
-    mass:220000,S:361.6,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.42,0.78,1.12],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.02,K:0.04,gearCD:0.02,
-    Tmax:600000,prop:false,spool:0.38,Vr:82,Vref:76,gearH:5.2,bellyH:2.8,steer:0.22,rotRate:0.038,tailStrike:9,rollRate:0.27,yawAuth:0.4,kAlpha:3.6,dampP:2.4,qRef:9500,
+    mass:220000,S:361.6,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.6,0.82,1.12],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.02,K:0.04,gearCD:0.02,
+    Tmax:600000,prop:false,spool:0.38,Vr:73,Vref:76,gearH:5.2,bellyH:2.8,steer:0.22,rotRate:0.038,tailStrike:9,rollRate:0.27,yawAuth:0.4,kAlpha:3.6,dampP:2.4,qRef:9500,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:8,camDist:88,camH:17,shadow:120,ldgSink:2.6,engines:4,crates:0,wingTip:30.2},
   l346:{id:'l346',name:'LUIS L-340 Stretch',type:'Ultralangstrecke · 4 Triebwerke · 380 Plätze',cls:'jet',desc:'Die gestreckte L-340: 75 m lang, grosse Triebwerke – elegant und für die ganz weiten Strecken.',
-    mass:250000,S:439,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.42,0.78,1.12],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.02,K:0.04,gearCD:0.02,
-    Tmax:1000000,prop:false,spool:0.38,Vr:82,Vref:76,gearH:5.2,bellyH:2.8,steer:0.22,rotRate:0.038,tailStrike:9,rollRate:0.27,yawAuth:0.4,kAlpha:3.6,dampP:2.4,qRef:9500,
+    mass:250000,S:439,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.6,0.82,1.12],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.02,K:0.04,gearCD:0.02,
+    Tmax:1000000,prop:false,spool:0.38,Vr:74,Vref:76,gearH:5.2,bellyH:2.8,steer:0.22,rotRate:0.038,tailStrike:9,rollRate:0.27,yawAuth:0.4,kAlpha:3.6,dampP:2.4,qRef:9500,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:8,camDist:98,camH:18,shadow:120,ldgSink:2.6,engines:4,crates:0,wingTip:31.8},
   l350:{id:'l350',name:'LUIS L-350',type:'Moderne Langstrecke · 350 Plätze',cls:'jet',desc:'Der neueste Langstrecken-Jet der Flotte: leise, effizient, 67 m lang.',
-    mass:250000,S:465,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.45,0.8,1.15],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.019,K:0.038,gearCD:0.02,
-    Tmax:860000,prop:false,spool:0.4,Vr:80,Vref:74,gearH:5.6,bellyH:2.6,steer:0.22,rotRate:0.04,tailStrike:10.5,rollRate:0.27,yawAuth:0.4,kAlpha:3.6,dampP:2.4,qRef:9500,
+    mass:250000,S:465,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.62,0.84,1.15],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.019,K:0.038,gearCD:0.02,
+    Tmax:860000,prop:false,spool:0.4,Vr:72,Vref:74,gearH:5.6,bellyH:2.6,steer:0.22,rotRate:0.04,tailStrike:10.5,rollRate:0.27,yawAuth:0.4,kAlpha:3.6,dampP:2.4,qRef:9500,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:9,camDist:96,camH:19,shadow:120,ldgSink:2.6,engines:2,crates:0,wingTip:32.4},
   l747:{id:'l747',name:'LUIS L-747-8',type:'Jumbo · 4 Triebwerke · 465 Plätze',cls:'jet',desc:'Die neueste Königin der Lüfte: 76 m lang, längeres Oberdeck, GEnx-Triebwerke mit Zackendüsen und schräge Flügelspitzen.',
-    mass:360000,S:554,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.42,0.8,1.12],flapCD:0.062,flapNames:['0','1','2','FULL'],CD0:0.0205,K:0.039,gearCD:0.02,
-    Tmax:1190000,prop:false,spool:0.36,Vr:85,Vref:78,gearH:5.4,bellyH:3.5,steer:0.2,rotRate:0.034,tailStrike:9.5,rollRate:0.23,yawAuth:0.35,kAlpha:3.2,dampP:2.3,qRef:9800,
+    mass:360000,S:554,CL0:0.22,CLa:5.6,alphaStall:14,flapCL:[0,0.6,0.82,1.12],flapCD:0.062,flapNames:['0','1','2','FULL'],CD0:0.0205,K:0.039,gearCD:0.02,
+    Tmax:1190000,prop:false,spool:0.36,Vr:78,Vref:78,gearH:5.4,bellyH:3.5,steer:0.2,rotRate:0.034,tailStrike:9.5,rollRate:0.23,yawAuth:0.35,kAlpha:3.2,dampP:2.3,qRef:9800,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:8,camDist:120,camH:24,shadow:150,ldgSink:2.6,engines:4,crates:0,wingTip:34.2},
   l380:{id:'l380',name:'LUIS L-380',type:'Doppelstöcker · 4 Triebwerke · 500 Plätze',cls:'jet',desc:'Der Riese: zwei volle Passagierdecks, 80 m Spannweite. Nur für lange Pisten wie Zürich.',
-    mass:420000,S:845,CL0:0.24,CLa:5.6,alphaStall:14,flapCL:[0,0.42,0.78,1.1],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.021,K:0.04,gearCD:0.02,
-    Tmax:1360000,prop:false,spool:0.35,Vr:82,Vref:74,gearH:6.3,bellyH:4.2,steer:0.2,rotRate:0.035,tailStrike:10,rollRate:0.22,yawAuth:0.35,kAlpha:3.2,dampP:2.2,qRef:10000,
+    mass:420000,S:845,CL0:0.24,CLa:5.6,alphaStall:14,flapCL:[0,0.6,0.82,1.1],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.021,K:0.04,gearCD:0.02,
+    Tmax:1360000,prop:false,spool:0.35,Vr:71,Vref:74,gearH:6.3,bellyH:4.2,steer:0.2,rotRate:0.035,tailStrike:10,rollRate:0.22,yawAuth:0.35,kAlpha:3.2,dampP:2.2,qRef:10000,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:8,camDist:120,camH:24,shadow:150,ldgSink:2.6,engines:4,crates:0,wingTip:39.9},
   // 15.14: Kampfjet nach F/A-18D Hornet (Doppelsitzer der Schweizer Luftwaffe). Schub 2 × 49 kN trocken, mit Nachbrenner 2 × 79 kN; über Mach 1 Wellenwiderstand (flight.js)
   fl18:{id:'fl18',name:'F/L-18D',type:'Kampfjet · 2 Triebwerke · 2 Plätze',cls:'fighter',desc:'Zweisitziger Kampfjet wie die Hornets der Luftwaffe: Nachbrenner (Vollschub), Überschall bis etwa Mach 1,8, sehr enge Kurven, Rollen und Loopings – fliegen ohne Grenzen. Keine Waffen.',
@@ -964,6 +964,14 @@ function fgPylon(body,D,o){const {x,cy,z1,len,r}=o,W=fgWingProf(D,Math.abs(x)),c
 function fgHinge(g,vert){const p=g.attributes.position,n=p.count,ax=vert?1:0;let lo=1e9,hi=-1e9;for(let i=0;i<n;i++){const v=p.getComponent(i,ax);lo=Math.min(lo,v);hi=Math.max(hi,v);}
   const end=(c)=>{let best=null;for(let i=0;i<n;i++){const v=p.getComponent(i,ax);if(Math.abs(v-c)>(hi-lo)*0.06)continue;if(!best||p.getZ(i)<best.z)best=new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i));}return best;};
   return [end(lo),end(hi)];}
+// 15.25 (28r): Scharnier einer Spoilerplatte = Vorderkante ihres Umrisses (x/z-Hülle, längste Kantenrichtung nach vorn). fgHinge nahm bei gepfeilten
+// Platten je eine Ecke vorn und hinten – die Achse lag schräg über der Platte, darum kippte jede einzeln (Sägezahn), links sogar in den Flügel.
+function fgSpHinge(g){const p=g.attributes.position,n=p.count,P=[];for(let i=0;i<n;i++)P.push([p.getX(i),p.getZ(i),p.getY(i)]);P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),H=[];for(const q of P){while(H.length>1&&cr(H[H.length-2],H[H.length-1],q)<=1e-9)H.pop();H.push(q);}// Hülle zur kleinen z-Seite (vorn)
+  let w=null,wl=0;for(let i=0;i<H.length-1;i++)for(let j=i+1;j<H.length;j++){let len=Math.hypot(H[j][0]-H[i][0],H[j][1]-H[i][1]),dev=0;for(let k=i+1;k<j;k++)dev=Math.max(dev,Math.abs(cr(H[i],H[j],H[k]))/len);if(dev>0.05)break;if(len>wl){wl=len;w=[H[i],H[j]];}}
+  const [a,b]=w,dx=(b[0]-a[0])/wl,dz=(b[1]-a[1])/wl,hi=[-1e9,-1e9];// Höhe: Oberseite an beiden Enden
+  for(const q of P){const u=(q[0]-a[0])*dx+(q[1]-a[1])*dz,v=Math.abs(-(q[0]-a[0])*dz+(q[1]-a[1])*dx);if(v<0.06){if(u<wl*0.12)hi[0]=Math.max(hi[0],q[2]);if(u>wl*0.88)hi[1]=Math.max(hi[1],q[2]);}}
+  return [new THREE.Vector3(a[0],hi[0],a[1]),new THREE.Vector3(b[0],hi[1],b[1])];}
 function fgPivot(g,mat,parent,vert,ext){const [A,B]=fgHinge(g,vert),a=B.clone().sub(A).normalize(),zA=new THREE.Vector3(0,0,1).addScaledVector(a,-a.z).normalize(),yA=new THREE.Vector3().crossVectors(zA,a);
   const h=new THREE.Group();h.position.copy(A);h.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,yA,zA));h.updateMatrix();
   const key=g.uuid+'|piv';let lg=FGG[key];if(!lg){lg=g.clone();lg.applyMatrix4(h.matrix.clone().invert());FGG[key]=lg;}
@@ -1178,10 +1186,15 @@ function fgModel(D,body,parts,skinMat,FS,base){if(D.rig&&D.rig.flaps&&D.parts.so
   parts.ailR=fgPivot(G(RG.ail[0]),WG,body);parts.ailL=fgPivot(G(RG.ail[1]),WG,body);
   parts.flaps=[];for(const [r,l] of RG.flaps){const g=G(r);g.computeBoundingBox();const ch=g.boundingBox.max.z-g.boundingBox.min.z;
     const R=fgPivot(g,WG,body,false,ch*0.18),Lm=fgPivot(G(l),WG,body,false,ch*0.18);R.userData.maxRot=Lm.userData.maxRot=0.42;parts.flaps.push({s0:0,s1:1,R,L:Lm});}
-  parts.spoilers=[];for(const sn of RG.spoil){const g0=G(sn),[A,B]=fgHinge(g0,false),key=g0.uuid+'|sp';let g=FGG[key];if(!g){g=g0.clone();g.translate(-A.x,-A.y,-A.z);FGG[key]=g;}
-    const m=new THREE.Mesh(g,WG);m.position.copy(A);m.receiveShadow=true;body.add(m);parts.spoilers.push({m,ax:B.clone().sub(A).normalize(),sg:Math.sign(A.x+B.x)||1});}
+  parts.spoilers=[];for(const sn of RG.spoil){const g0=G(sn),[A,B]=fgSpHinge(g0),key=g0.uuid+'|sp';let g=FGG[key];if(!g){g=g0.clone();g.translate(-A.x,-A.y,-A.z);FGG[key]=g;}
+    const m=new THREE.Mesh(g,WG);m.position.copy(A);m.receiveShadow=true;body.add(m);
+    if(!M.spBay)M.spBay=new THREE.MeshStandardMaterial({color:0x4a4f54,roughness:0.85,side:THREE.DoubleSide});const t=new THREE.Mesh(g,M.spBay);t.position.copy(A);t.position.y-=0.07;t.visible=false;t.userData.fgKeepHidden=1;body.add(t);/* Boden unter der offenen Platte */
+    parts.spoilers.push({m,t,ax:B.clone().sub(A).normalize(),sg:1,x:Math.abs(A.x+B.x)/2});}
+  spRank(parts.spoilers);
   /* Fans/Umkehrer/Hitzeflimmern kommen von den eigenen Triebwerken */
   parts.surfX=null;parts.flapR=parts.flaps[0].R;parts.flapL=parts.flaps[0].L;}
+// Platten je Seite von innen nach aussen ordnen: in der Luft (Luftbremse) fahren nur die mittleren, am Boden alle
+function spRank(S){for(const sd of [1,-1]){const L=S.filter(q=>(q.m.position.x<0?-1:1)===sd).sort((a,b)=>a.x-b.x);L.forEach((q,i)=>{q.air=L.length<4||(i>0&&i<L.length-1);});}}
 function finMats(spec){const [style,c1,c2,letter,base]=spec||['stripe','#0b2545','#d7263d','','#f8f8f7'],key=spec?spec.join('|'):'d';if(FINM[key])return FINM[key];
   const lc=style==='swoosh'?onCol('#ffffff',c1):onCol('#ffffff',c1);
   const draw=flip=>(x,w,h)=>{x.save();if(flip){x.translate(w,0);x.scale(-1,1);}
@@ -1233,11 +1246,11 @@ const A33W=[[0,0,10.75],[0.2046,3.35,7.59],[0.3591,5.77,6.41],[0.668,10.69,4.5],
 export const AIRLINER={
   // A321neo: A320 + 4,27 m vor und 2,67 m hinter dem Flügel (44,51 m), LEAP-1A, Sharklets, vier Türpaare
   // ab 15.7: Aussenhaut aus dem FlightGear-Modell A320-family (A321-Rumpf, fg:'a21n') + eigene Sharklets
-  l320:{livF:{x:0.34},L:44.5,R:1.98,sy:1.05,nose:0.1393,tail:0.73,up:1,reg:'HB-LAA',ws:'a320',noseK:'a320',fg:'a21n',fgWl:{x:16.95,y:0.3,z:2.23,c:1.6},fgL:{wl:[16.9,0.3,2.4],tl:[0,1.0,22.15],bt:2.1,bb:[-2.65,-1]},panes:{F:[[[0.045,0.556],[0.114,0.508],[1.004,0.589],[0.698,0.958],[0.642,0.988],[0.079,0.989],[0.046,0.963]]],S:[[[2.026,0.589],[2.347,0.495],[2.55,0.497],[2.61,0.548],[2.61,0.951],[2.579,0.982],[2.157,0.988],[2.009,0.639]],[[2.702,0.532],[2.702,0.932],[2.758,0.983],[3.041,0.983],[3.206,0.833],[3.206,0.65],[3.119,0.519],[2.741,0.497]]],fX:2.2,yg:[0.5,1.0],ta:0.026,tb:0.077},
+  l320:{livF:{x:0.34},L:44.5,R:1.98,sy:1.05,nose:0.1393,tail:0.73,up:1,reg:'HB-LAA',ws:'a320',noseK:'a320',fg:'a21n',fgWl:{x:16.325},fgL:{wl:[16.2,0.33,2.3],tl:[0,1.0,22.15],bt:2.1,bb:[-2.65,-1]},panes:{F:[[[0.045,0.556],[0.114,0.508],[1.004,0.589],[0.698,0.958],[0.642,0.988],[0.079,0.989],[0.046,0.963]]],S:[[[2.026,0.589],[2.347,0.495],[2.55,0.497],[2.61,0.548],[2.61,0.951],[2.579,0.982],[2.157,0.988],[2.009,0.639]],[[2.702,0.532],[2.702,0.932],[2.758,0.983],[3.041,0.983],[3.206,0.833],[3.206,0.65],[3.119,0.519],[2.741,0.497]]],fX:2.2,yg:[0.5,1.0],ta:0.026,tb:0.077},
     wing:{x0:1.6,span:15.4,root:6.7,tip:1.55,sweep:7.6,dih:5.5,y0:-1.25,z0:-5.39,tr:0.14,tt:0.11,kink:0.34},winglet:'sharklet',
     eng:[{x:5.9,len:4.9,r:1.3,k:0.84,fwd:0.7,neo:1,a20n:1}],fin:{z:14.93,root:5.71,tip:2.13,h:6.3,sweep:5.0,y:1.7},stab:{x0:0.6,span:5.6,root:3.94,tip:1.42,sweep:3.77,dih:6,y:0.85,z:16.955,free:1},
     main:[{x:3.795,z:-0.18,ax:1}],ng:-17.08,eye:[-0.52,0.62,-20.0],cg:4.8,winX:[0.1,0.86],doors:[0.11,0.39,0.61,0.86],skip:[]},
-  l32n:{livF:{x:0.37},L:37.6,R:1.98,sy:1.05,nose:0.1649,tail:0.68,up:1,reg:'HB-LNA',ws:'a320',noseK:'a320',fg:'a20n',fgWl:{x:16.95,y:0.3,z:1.48,c:1.6},fgL:{wl:[16.9,0.3,1.65],tl:[0,1.0,18.7],bt:2.1,bb:[-2.65,-1]},panes:{F:[[[0.045,0.556],[0.114,0.508],[1.004,0.589],[0.698,0.958],[0.642,0.988],[0.079,0.989],[0.046,0.963]]],S:[[[2.026,0.589],[2.347,0.495],[2.55,0.497],[2.61,0.548],[2.61,0.951],[2.579,0.982],[2.157,0.988],[2.009,0.639]],[[2.702,0.532],[2.702,0.932],[2.758,0.983],[3.041,0.983],[3.206,0.833],[3.206,0.65],[3.119,0.519],[2.741,0.497]]],fX:2.2,yg:[0.5,1.0],ta:0.031,tb:0.091},
+  l32n:{livF:{x:0.37},L:37.6,R:1.98,sy:1.05,nose:0.1649,tail:0.68,up:1,reg:'HB-LNA',ws:'a320',noseK:'a320',fg:'a20n',fgWl:{x:16.325},fgL:{wl:[16.2,0.33,1.55],tl:[0,1.0,18.7],bt:2.1,bb:[-2.65,-1]},panes:{F:[[[0.045,0.556],[0.114,0.508],[1.004,0.589],[0.698,0.958],[0.642,0.988],[0.079,0.989],[0.046,0.963]]],S:[[[2.026,0.589],[2.347,0.495],[2.55,0.497],[2.61,0.548],[2.61,0.951],[2.579,0.982],[2.157,0.988],[2.009,0.639]],[[2.702,0.532],[2.702,0.932],[2.758,0.983],[3.041,0.983],[3.206,0.833],[3.206,0.65],[3.119,0.519],[2.741,0.497]]],fX:2.2,yg:[0.5,1.0],ta:0.031,tb:0.091},
     wing:{x0:1.6,span:15.4,root:6.7,tip:1.55,sweep:7.6,dih:5.5,y0:-1.25,z0:-6.205,tr:0.14,tt:0.11,kink:0.34},winglet:'sharklet',
     eng:[{x:5.9,len:4.9,r:1.3,k:0.84,fwd:0.7,neo:1,a20n:1}],fin:{z:11.475,root:5.71,tip:2.13,h:6.3,sweep:5.0,y:1.7},stab:{x0:0.6,span:5.6,root:3.94,tip:1.42,sweep:3.77,dih:6,y:0.85,z:13.5,free:1},
     main:[{x:3.795,z:-0.995,ax:1}],ng:-13.635,eye:[-0.52,0.62,-16.55],cg:3.6,winX:[0.12,0.86],doors:[0.12,0.41,0.84],skip:[[0.105,0.135],[0.39,0.43],[0.82,0.86]]},
@@ -1397,7 +1410,8 @@ function buildAirliner(C,body,parts,root,P){
        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,b.x-a.x,b.y-a.y,b.z-a.z,c.x-a.x,c.y-a.y,c.z-a.z,d.x-a.x,d.y-a.y,d.z-a.z],3));
        g.setIndex(sg>0?[0,2,1,0,3,2]:[0,1,2,0,2,3]);g.computeVertexNormals();
        const sp=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xd5d9de,roughness:0.55,metalness:0.2,side:THREE.DoubleSide}));sp.position.copy(a);body.add(sp);
-       parts.spoilers.push({m:sp,ax:b.clone().sub(a).normalize(),sg});}}}
+       parts.spoilers.push({m:sp,ax:b.clone().sub(a).normalize(),sg,x:Math.abs(a.x+b.x)/2});}}
+   spRank(parts.spoilers);}
   // Klappenschienen-Verkleidungen (Kanus): hängen an den Klappen und kippen mit ihnen nach unten
   {const kk=Math.min(R,2.6),canoe=(prof)=>{const pts=prof.map(([z,r])=>new THREE.Vector2(Math.max(0.001,r),z));const g=new THREE.LatheGeometry(pts,14);g.rotateX(Math.PI/2);g.scale(0.05*kk,0.07*kk,1);g.translate(0,-0.045*kk,0);return g;};
    // vorne stumpf ansetzend, dann gleich dick; hinten schlank zur Spitze auslaufend – zusammen ein «Kanu»
@@ -1513,7 +1527,9 @@ function buildAirliner(C,body,parts,root,P){
     if(PW){const hs=new THREE.Mesh(new THREE.BoxGeometry(wd*1.5,Hp*0.22,Lp*0.34),M.metal);hs.position.set(x,yb0+Hp*0.12,zc+E.len*0.12+Lp*0.33);body.add(hs);}}
   if(C.fg)parts.fgEng=body.children.slice(nE0);/* L-350: eigene Triebwerke behalten (Luis: sahen besser aus) */
   // L-350: alles Bisherige (eigener Rumpf, Flügel, Leitwerk, Triebwerke) durch die FlightGear-Aussenhaut ersetzen – Cockpitwände und Kabinenfenster bleiben
-  if(C.fg){const keep=new Set([...(parts.fgKeep||[]),...(parts.fgEng||[])]);delete parts.fgEng;for(const c of [...body.children])if(!keep.has(c))body.remove(c);delete parts.fgKeep;fgModel(fgData(C.fg===1?'a350':C.fg),body,parts,fus.material,FS,PT.cfg.base);if(C.fgWl){const w=C.fgWl,o={h:2.43,cant:11,rb:0.62,sw:36,c0:w.c,c1:w.c*0.38,t0:0.11,t1:0.085,tp:0.9,le:0.5},g=wingletGeo({x:w.x,y:w.y,z:w.z},o);/* Sharklet (das FG-Modell hat nur die alten Wingtip-Fences) */
+  if(C.fg){const keep=new Set([...(parts.fgKeep||[]),...(parts.fgEng||[])]);delete parts.fgEng;for(const c of [...body.children])if(!keep.has(c))body.remove(c);delete parts.fgKeep;fgModel(fgData(C.fg===1?'a350':C.fg),body,parts,fus.material,FS,PT.cfg.base);if(C.fgWl){
+    /* Sharklet (das FG-Modell hat nur die alten Wingtip-Fences). 15.25 (28p): Ansatz aus dem echten Flügelschnitt (vorher 0,6 m daneben); Spannweite bleibt 35,8 m */
+    const x0=C.fgWl.x,WP=fgWingProf(fgData(C.fg),x0-0.03),c=WP.zB-WP.zA,hm=WP.at(WP.zA+c*0.3),t=(hm[1]-hm[0])/c*1.05,o={h:2.43,cant:11,rb:1.22,sw:36,c0:c,c1:c*0.38,t0:t,t1:0.085,tp:0.9,le:0.7},g=wingletGeo({x:x0,y:(hm[0]+hm[1])/2-0.016*t*c,z:WP.zA},o);
     for(const gg of [g,mirror(g)]){const m=new THREE.Mesh(gg,wlm);m.castShadow=true;body.add(m);}}if(C.fgWin)fgWindows(body,parts,win,L,PRF,fgData(C.fg),'fw'+C.fg);delete parts.fgSkinG;}
   const gearTop=-R*sy*0.72,botY0=(z,x)=>{const t=(z+L/2)/L,r=lerpProf(PRF,t,'r'),yc=yOff(PRF,t),h=r*lerpProf(PRF,t,'sy');return yc-h*Math.sqrt(Math.max(0.05,1-Math.pow(Math.min(0.98,Math.abs(x||0)/r),2)));};
   // echte Rumpfunterseite (inkl. Bauchverkleidung) per Strahl von unten – die Profilformel liegt dort bis 0,3 m zu hoch
@@ -1578,6 +1594,7 @@ function buildAirliner(C,body,parts,root,P){
     addWell(-hw,hw,zF+0.05,zA-0.05,big0?1.15:0.8);
     const lt=new THREE.Mesh(new THREE.CylinderGeometry(wr*0.22,wr*0.18,wr*0.3,10).rotateX(Math.PI/2),M.metal);lt.position.set(0,-len*0.55,-wr*0.5);g.add(lt);}
   {const ws=[];for(const s of [0.84,0.92,0.99]){const x=W.x0+s*W.span;for(const sg of [1,-1])ws.push([sg*x,yW(x),zLE(x)+cW(x)]);}
+   if(C.fg){ws.length=0;const FD=fgData(C.fg===1?'a350':C.fg);let xt=45;while(xt>8&&fgWingProf(FD,xt).zB<-1e8)xt-=0.1;for(const s of [0.82,0.89,0.96]){const x=xt*s,WP=fgWingProf(FD,x),h=WP.at(WP.zB-0.04);if(h)for(const sg of [1,-1])ws.push([sg*x,(h[0]+h[1])/2,WP.zB-0.03]);}}/* 15.25: Hinterkante aus dem FG-Flügel, vorher schwebten die Stäbe */
    const sx=ST,sy2=sx.y+sx.span*Math.tan(sx.dih*Math.PI/180);for(const sg of [1,-1])ws.push([sg*(sx.x0+sx.span*0.97),sy2,sx.z+sx.sweep+sx.tip]);wicks(body,ws);}
   const yTopP=z=>{const t=(z+L/2)/L;return yOff(PRF,t)+lerpProf(PRF,t,'r')*lerpProf(PRF,t,'syT');},yBotP=z=>{const t=(z+L/2)/L;return yOff(PRF,t)-lerpProf(PRF,t,'r')*lerpProf(PRF,t,'sy');};
   // Antennen als gepfeilte Klingen in Rumpffarbe (vorher schwarze Quader – wirkten wie schwebende Balken)
@@ -2185,8 +2202,10 @@ export function animateModel(root,st,t,dt){
   if(st.brakeGlow!=null&&p.wheels){if(!p.hubM&&st.brakeGlow>0.01){p.hubM=M.hub.clone();p.hubM.emissive=new THREE.Color(0xff4a10);for(const w of p.wheels)w.traverse(o=>{if(o.isMesh&&o.material===M.hub)o.material=p.hubM;});}
     if(p.hubM)p.hubM.emissiveIntensity=st.brakeGlow*2.2;}
   if(p.taxi)for(const m of p.taxi)m.material.emissiveIntensity=st.taxiLight?3:0;
-  if(p.spoilers){const tgt=st.spoiler?(st.airbrake?0.42:0.78):0;p.spPos=(p.spPos||0)+(tgt-(p.spPos||0))*Math.min(1,dt*4);
-    for(const q of p.spoilers)q.m.quaternion.setFromAxisAngle(q.ax,-q.sg*p.spPos);}
+  // 15.25 (28r): gleichmässige Stellgeschwindigkeit (Hydraulik, ganz offen in rund 1 s) mit weichem Anfang und Ende statt ruckartigem Anspringen
+  if(p.spoilers)for(const q of p.spoilers){const tgt=!st.spoiler?0:st.airbrake?(q.air?1:0):1,v0=q.v||0,u0=q.u||0,d=tgt-u0,vm=Math.sign(d)*Math.min(st.spoiler?1.1:0.8,Math.sqrt(2*4*Math.abs(d)));
+    let v=v0+Math.max(-4*dt,Math.min(4*dt,vm-v0)),u=u0+v*dt;if(Math.abs(tgt-u)<0.004||(tgt-u)*d<0){u=tgt;v=0;}q.u=u;q.v=v;if(st.spoiler)q.mx=st.airbrake?0.45:(q.mx||0)+((0.85)-(q.mx||0))*(q.mx?Math.min(1,dt*3):1);
+    q.m.quaternion.setFromAxisAngle(q.ax,-q.sg*u*(q.mx||0));if(q.t)q.t.visible=u>0.02;}
   if(p.revs){const tgt=st.rev?1:0;p.rvPos=(p.rvPos||0)+(tgt-(p.rvPos||0))*Math.min(1,dt*2.5);const v=p.rvPos>0.02;for(const c of p.revs){c.visible=v;const k=0.96+0.08*p.rvPos;c.scale.set(k,k,1);}}
   if(p.abrake){p.abP=(p.abP||0)+(((st.airbrake||st.spoiler)?1:0)-(p.abP||0))*Math.min(1,(dt||0.016)*3);p.abrake.rotation.x=p.abP*0.85;}
   if(p.vap){const M=st.mach||0,k=Math.max(0,1-Math.abs(M-0.99)/0.05);p.vap.visible=k>0.01;p.vap.material.opacity=k*0.8;}

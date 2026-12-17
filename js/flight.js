@@ -59,7 +59,7 @@ export function stepFlight(F,ctl,dt,W){
 
   if(F.onGround){
     F.groundTime+=dt;
-    _e.setFromQuaternion(F.q,'YXZ');let pitch=_e.x-(F.np||0),yaw=_e.y;/* F.np: Nicken aus Federung (Bremsen/Beschleunigen), nur Optik */
+    _e.setFromQuaternion(F.q,'YXZ');let pitch=_e.x-(F.npS||0),yaw=_e.y;/* F.np: Nicken aus Federung (Bremsen/Beschleunigen), nur Optik */
     const vl0=F.vel.x*-Math.sin(yaw)+F.vel.z*-Math.cos(yaw);
     // Bugradsteuerung: beim Rollen kräftig (enge Kurven auf dem Vorfeld), bei Startgeschwindigkeit nur noch fein
     const sr=P.steer*1.9*clamp(Math.abs(vl0)/2,0,1)/(1+Math.abs(vl0)/9+(vl0/25)*(vl0/25));
@@ -76,7 +76,7 @@ export function stepFlight(F,ctl,dt,W){
     // Federbeine: nach dem Aufsetzen federt der Rumpf weich ein und aus, eine Restquerlage legt sich sanft
     const SU=F.susp;if(SU){const om=P.cls==='jet'?6:P.cls==='regional'?7.5:9,ze=0.62;SU.v+=(-om*om*SU.y-2*ze*om*SU.v)*dt;SU.y+=SU.v*dt;SU.r*=Math.exp(-dt*7);
       if(Math.abs(SU.y)<0.002&&Math.abs(SU.v)<0.01&&Math.abs(SU.r)<0.001)F.susp=null;}
-    _e.set(pitch+(F.np||0),yaw,F.susp?F.susp.r:0,'YXZ');F.q.setFromEuler(_e);F.w.set(0,0,0);
+    F.npS=F.np||0;/* 15.25: genau den Anteil merken, der in der Lage steckt – sonst frass das Nicken beim Beschleunigen die Rotation */_e.set(pitch+F.npS,yaw,F.susp?F.susp.r:0,'YXZ');F.q.setFromEuler(_e);F.w.set(0,0,0);
     const ff=_t.set(-Math.sin(yaw),0,-Math.cos(yaw));
     let vl=F.vel.dot(ff);
     const N=Math.max(0,F.m*G-Math.max(0,lift*Math.cos(pitch)));
@@ -98,7 +98,7 @@ export function stepFlight(F,ctl,dt,W){
     {const aL=(vl-vl0)/Math.max(dt,1e-3)*(vl0<0?-1:1),npT=clamp(aL*0.0045,-1.3*DEG,0.5*DEG)*(pitch<0.5*DEG?1:0.25),om=4.5,ze=0.5;
       F.npv=(F.npv||0)+(-om*om*((F.np||0)-npT)-2*ze*om*(F.npv||0))*dt;F.np=clamp((F.np||0)+F.npv*dt,-2.5*DEG,1.5*DEG);}
     F.vel.copy(ff).multiplyScalar(vl);
-    if(ay>0.2&&pitch>1.5*DEG){F.susp=null;F.np=F.npv=0;F.noseUp=false;F.onGround=false;F.water=false;F.vel.y=ay*dt;F.airTime=0;F.gammaT=Math.max(3*DEG,pitch*0.6);F.events.push({type:'liftoff'});}
+    if(ay>0.2&&pitch>1.5*DEG){F.susp=null;F.np=F.npv=F.npS=0;F.noseUp=false;F.onGround=false;F.water=false;F.vel.y=ay*dt;F.airTime=0;F.gammaT=Math.max(3*DEG,pitch*0.6);F.events.push({type:'liftoff'});}
     F.pos.addScaledVector(F.vel,dt);
     if(F.onGround){
       const lk=W.isLake(F.pos.x,F.pos.z);
@@ -179,7 +179,7 @@ export function stepFlight(F,ctl,dt,W){
       if(sl>0.16)return crash(F,'Am steilen Hang aufgeschlagen.');
       if(sink>P.ldgSink*1.8)return crash(F,`Zu harter Aufprall im Gelände (Sinkrate ${sink.toFixed(1)} m/s).`);
       F.events.push({type:'outlanding',sink,bank,pitch});}
-    F.onGround=true;F.pos.y=gh+P.gearH;F.vel.y=0;F.susp={y:0,v:-Math.min(sink,4.5),r:clamp(_e.z,-0.2,0.2)};F.np=F.npv=0;F.noseUp=_e.x>0.6*DEG;if(F.autobrake)F.abOn=true;
+    F.onGround=true;F.pos.y=gh+P.gearH;F.vel.y=0;F.susp={y:0,v:-Math.min(sink,4.5),r:clamp(_e.z,-0.2,0.2)};F.np=F.npv=F.npS=0;F.noseUp=_e.x>0.6*DEG;if(F.autobrake)F.abOn=true;
     _e.set(clamp(_e.x,0,P.tailStrike*DEG),_e.y,F.susp.r,'YXZ');F.q.setFromEuler(_e);F.w.set(0,0,0);
     if(F.airTime>4)F.events.push({type:'touchdown',sink,pitch,bank,x:F.pos.x,z:F.pos.z,rw:rw||zone,grass:!rw});
   }
