@@ -845,6 +845,15 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 28j: gearPos-Ablauf: 0–18 % Klappen auf, 19–76 % Beine (g.off je Bein), 82–100 % Klappen zu; Dauer 10 s. bellyDoor mit runden Ecken und Spanten innen, Öffnung 69° statt 83°. Beinklappe wandert beim Einfahren an die Flügelunterseite (parts.legDoors). Räder eingefahren 14–20 cm über der Haut.
 - tools/gameshot.mjs: geo:[lat,lon,Höhe,Richtung,Neigung] fotografiert einen beliebigen Ort.
 
+## Version 15.25 (17.12.2026) – Fehler 28m–28r
+- 28r fgSpHinge (aircraft.js): Scharnier = Vorderkante der x/z-Hülle; fgHinge nahm bei gepfeilten Platten die Diagonale (Sägezahn), links lief die Drehung in den Flügel. Bewegung je Platte mit begrenzter Geschwindigkeit, spRank: in der Luft nur mittlere Platten (0,45 rad), am Boden alle (0,85). Dunkler Boden unter der Platte (t).
+- 28p Sharklet: Ansatz aus fgWingProf (Flügel endet bei x 16,33), Radius 1,22 m, Halbspannweite bleibt ~17,9 m. Entladungsstäbe und Lampen aus der echten Hinterkante.
+- 28q approach.js: climbGrad() statt fester 6,5 %/5 %; wayPath aus tiefen Tälern mit mehr Anfangshöhe; Reihenfolge steiler (sS: letzte km mit GDS) → Umweg (Ellipse, pl.detour) → Kreise (Wertung dreifach) ; Steigkreise dort, wo der ganze Kreis frei ist; pl.refused/needY, wenn der echte Abstand < 45 m ist → main.js apprRefuse (andere Richtung oder Hinweis).
+  Analyse tools/dev/anflug/gelaende.js + gelaende_aus.py (L-320neo, 1188 Fälle): Bahnen unter dem Boden 42 → 0, abgelehnt 23, Kreislänge aus der Höhe −50 bis −60 %. Autoland-Tests Samedan 03/21, Sion 25, Buochs 24, Interlaken 23, Zürich 14 (L-380): S.
+- 28n: 15.15 und 15.24 hoben gleich ab (Test startlauf.js) – kein Rückschritt, aber zu hoch: Klappen standen auf 0. Jetzt Startklappen 1 auf der Piste, Vr nach Vorbild, Auftrieb Klappen 1 grösser (Vorflügel). L-320neo 172 → 154 kt. F.npS: Nicken der Federung zog beim Beschleunigen Rotation ab.
+- 28o: Autopilot kostet 0,03–0,1 ms je Schritt (tools/dev/fps_profil.js), Ursache war die Landschaft: Bäume 2,4 Mio Dreiecke auf jeder Höhe → treeLod (einfache Formen ab 520 m, weg ab 2600 m); Strassen/Flüsse/Seen landesweit → tileBig/tileVis (24-km-Kacheln). 4,30 → 1,73 Mio. Geländeshader: Luftbild zuerst, gemalter Boden nur wo es nicht deckt.
+- 28m (tools/dev/ladezeit.mjs): 55 → 30 s. buildModel({ai:true}) für Parker/Verkehr ohne Cockpit-Innenwand und mit halber Scheibenmaske; roundPane mit Rechteck-Vorprüfung; botY aus Dreiecksraster statt Raycaster; airportNear mit Radius-Vorprüfung. js/dataload.js: alle Daten gleichzeitig, Cache API nach Prüfsumme. NACH JEDER ÄNDERUNG an data/*: `node tools/mkdata.mjs .`
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

@@ -2,7 +2,8 @@ import http from 'node:http';import fs from 'node:fs';import path from 'node:pat
 const ROOT=process.argv[2],PORT=+process.argv[3];const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg'};let bytes={};
 const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const f=path.join(ROOT,u==='/'?'index.html':u);if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}const d=fs.readFileSync(f);bytes[u]=d.length;r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'});r.end(d);}).listen(PORT);
 const b=await chromium.launch({executablePath:process.env.CHROME,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const ctx=await b.newContext({viewport:{width:800,height:450}});
-const run=async(tag,prof)=>{const pg=await ctx.newPage();pg.on('pageerror',e=>console.log('ERR',String(e).slice(0,300)));
+// node tools/dev/ladezeit.mjs <repo> <port>: Zeit je Ladeschritt, zweiter Start (Zwischenspeicher) mit CPU-Profil
+const run=async(tag,prof)=>{bytes={};const pg=await ctx.newPage();pg.on('pageerror',e=>console.log('ERR',String(e).slice(0,300)));
 await pg.route(/^https?:\/\/(?!localhost)/,r=>{const u=r.request().url();if(u.includes('three@')){const f=path.join(process.env.THREE_DIR,u.split(/three@[^/]+\//)[1].split('?')[0]);return fs.existsSync(f)?r.fulfill({path:f,contentType:'text/javascript'}):r.abort();}return r.abort();});
 await pg.addInitScript(()=>{window.__L=[];const t=setInterval(()=>{const e=document.getElementById('lstep');if(!e||e.__o)return;e.__o=1;new MutationObserver(()=>window.__L.push([Math.round(performance.now()),e.textContent])).observe(e,{childList:true,characterData:true,subtree:true});},5);});
 let cdp;if(prof){cdp=await ctx.newCDPSession(pg);await cdp.send('Profiler.enable');await cdp.send('Profiler.setSamplingInterval',{interval:2000});await cdp.send('Profiler.start');}
@@ -11,5 +12,5 @@ const L=await pg.evaluate(()=>[window.__L,performance.now()]);console.log('==',t
 if(prof){const {profile:p}=await cdp.send('Profiler.stop');const self=new Map(),dt=p.timeDeltas,N=new Map(p.nodes.map(n=>[n.id,n]));p.samples.forEach((s,i)=>self.set(s,(self.get(s)||0)+dt[i]/1000));
  const par=new Map();p.nodes.forEach(n=>(n.children||[]).forEach(c=>par.set(c,n.id)));const tot=new Map(),slf=new Map();for(const [id,t] of self){let n=id;const seen=new Set();const nm=x=>{const c=N.get(x).callFrame;return (c.functionName||'(anon)')+' '+c.url.split('/').pop()+':'+c.lineNumber;};slf.set(nm(id),(slf.get(nm(id))||0)+t);while(n){const k=nm(n);if(!seen.has(k)){seen.add(k);tot.set(k,(tot.get(k)||0)+t);}n=par.get(n);}}
  const top=(m,n)=>[...m].sort((a,b)=>b[1]-a[1]).slice(0,n).forEach(([k,v])=>console.log(String(Math.round(v)).padStart(7),k));console.log('-- selbst');top(slf,28);console.log('-- gesamt');top(tot,45);}
-await pg.close();};
-await run('erster Start',false);await run('zweiter Start',true);console.log('MB',Object.values(bytes).reduce((a,v)=>a+v,0)/1e6,Object.entries(bytes).sort((a,b)=>b[1]-a[1]).slice(0,12));await b.close();srv.close();
+console.log('übertragen MB',(Object.values(bytes).reduce((a,v)=>a+v,0)/1e6).toFixed(1),'davon data/',Object.entries(bytes).filter(e=>e[0].startsWith('/data/')&&!/ortho/.test(e[0])).length);await pg.close();};
+await run('erster Start',false);await run('zweiter Start',true);await b.close();srv.close();

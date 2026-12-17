@@ -1,4 +1,5 @@
 // Welt: Zürich – Mittelland – Bern – Oberland – Wallis aus echten Höhendaten
+import {dfetch} from './dataload.js';
 import {GEO,LAKES,AIRPORTS_RAW,TOWNS,PEAKS,ROADS,RIVERS,TERRAIN,AREA_ID,AREA_NAME,BORDER} from './swissdata.js';
 import {sstep,clamp} from './noise.js';
 import {loadFine} from './finedata.js';
@@ -49,7 +50,7 @@ export const ICAOS=[...new Set(AIRPORTS.map(a=>a.icao))].map(icao=>({icao,name:A
 export async function buildGrid(progress){
   // Offline-Version: Höhendaten als Data-URL direkt dekodieren (kein fetch – das sperren manche Vorschau-Fenster)
   let blob;if(TERRAIN.startsWith('data:')){const b64=TERRAIN.slice(TERRAIN.indexOf(',')+1),bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);blob=new Blob([u],{type:'image/png'});}
-  else{const res=await fetch(TERRAIN);if(!res.ok)throw new Error('Höhendaten fehlen ('+res.status+')');blob=await res.blob();}
+  else{const res=await dfetch(TERRAIN);if(!res.ok)throw new Error('Höhendaten fehlen ('+res.status+')');blob=await res.blob();}
   let bmp;try{bmp=await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'});}catch(e){bmp=await createImageBitmap(blob);}
   const cv=document.createElement('canvas');cv.width=bmp.width;cv.height=bmp.height;const ctx=cv.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(bmp,0,0);const d=ctx.getImageData(0,0,N1,N1).data;

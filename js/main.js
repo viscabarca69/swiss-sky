@@ -1,4 +1,5 @@
 // SWISS SKY (früher Alpenflug) – Hauptprogramm
+import {dataStart} from './dataload.js';
 import {HSUN} from './osmhouses.js';
 import * as THREE from 'three';
 import {buildGrid,makeSampler,AIRPORTS,APM,ICAOS,TOWNS,PEAKS,LAKES,HALF,WORLD,toLocal,fromLocal,toXZ,AREA_ID,AREA_NAME,MAIN_AP,GEO,oldXZ} from './worldgen.js';
@@ -160,6 +161,7 @@ function toDesktop(){if(!window.__desk||!window.__desk.show)return;if(state==='m
 
 // ---------- Laden ----------
 async function boot(){
+  dataStart();
   prog(0.01,'Höhenmodell wird berechnet');await new Promise(r=>setTimeout(r,30));
   const {H,LK}=await buildGrid(p=>prog(p*0.08,'Höhendaten der Schweiz werden geladen'));S=makeSampler(H,LK);
   snapRivers(S);// Flüsse in die Talsohle
@@ -208,7 +210,7 @@ function lowLathe(root){const C=new Map();let n0=0,n1=0;const ROT=[null,'x','z',
       C.set(g,best);}
     const n=C.get(g);n0+=g.index?g.index.count:0;if(n)o.geometry=n;n1+=o.geometry.index?o.geometry.index.count:0;});
   window.__lowLathe=(window.__lowLathe||0)+(n0-n1)/3;return root;}
-function parkTemplate(id){let t=PTPL.get(id);if(t)return t;const m=bakeModel(lowLathe(buildModel(id))),pr=m.userData.parts;if(pr&&pr.lights)pr.lights.P.visible=false;m.updateMatrixWorld(true);
+function parkTemplate(id){let t=PTPL.get(id);if(t)return t;const m=bakeModel(lowLathe(buildModel(id,{ai:true}))),pr=m.userData.parts;if(pr&&pr.lights)pr.lights.P.visible=false;m.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(m),parts=[];
   // abgestellte Flugzeuge sparsamer: Lack ohne Klarlack-Schicht (MeshStandard statt Physical), Kleinteile (< 10 cm) weg,
   // Schatten nur von grossen Teilen – spart an grossen Flughäfen viel Grafikleistung

@@ -23,7 +23,7 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
   for(const H of HUBS){const C=APM[H.c];if(!C)continue;const arr=H.arr.filter(([id])=>APM[id]),dep=H.dep.filter(([id])=>APM[id]);if(!arr.length&&!dep.length)continue;
     T.hubs.push({...H,C,arr,dep,t:{arr:rnd(5,30),dep:rnd(20,60)}});}
   if(!T.hubs.length)return DUMMY;
-  function getModel(id,key){const k=key||id,p=T.pool[k]||(T.pool[k]=[]);let m=p.pop();if(!m){m=buildModel(id,{landingLight:true});if(key==='cruise:'+id)addContrail(m,PLANES[id]);}m.visible=true;scene.add(m);return m;}
+  function getModel(id,key){const k=key||id,p=T.pool[k]||(T.pool[k]=[]);let m=p.pop();if(!m){m=buildModel(id,{landingLight:true,ai:true});if(key==='cruise:'+id)addContrail(m,PLANES[id]);}m.visible=true;scene.add(m);return m;}
   function free(a){scene.remove(a.m);a.m.visible=false;(T.pool[a.key||a.id]=T.pool[a.key||a.id]||[]).push(a.m);}
   const yawOf=(A,sd)=>-A.a+(sd<0?Math.PI:0);
   const callsign=p=>p+' '+(100+Math.floor(Math.random()*899));
@@ -116,7 +116,7 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
     const a={kind:'cruise',id,key:'cruise:'+id,P,m:getModel(id,'cruise:'+id),x0:ox-dx*L/2,z0:oz-dz*L/2,dx,dz,s:0,L,y:rnd(9000,11300),v:rnd(225,250),t:0,cs:callsign('LUIS')};
     a.pos=new THREE.Vector3(a.x0,a.y,a.z0);T.list.push(a);}
   T._dbg={arrDist,depDist,circuitFor};
-  T.prewarm=()=>{for(const id of [...new Set([...ZRH_TYPES,'alpina','saentis','titlis','foehn','rega','segler'])]){if(!PLANES[id])continue;const m=buildModel(id,{landingLight:true});m.visible=false;(T.pool[id]=T.pool[id]||[]).push(m);}};
+  T.prewarm=()=>{for(const id of [...new Set([...ZRH_TYPES,'alpina','saentis','titlis','foehn','rega','segler'])]){if(!PLANES[id])continue;const m=buildModel(id,{landingLight:true,ai:true});m.visible=false;(T.pool[id]=T.pool[id]||[]).push(m);}};
   T.reset=()=>{for(const a of T.list)free(a);T.list.length=0;T.ga={};for(const H of T.hubs)H.t={arr:rnd(6,16),dep:rnd(25,45)};T.timer={ga:rnd(5,20),gl:rnd(10,30),rega:rnd(60,150),cruise:rnd(2,10)};};
   function drop(i){free(T.list[i]);T.list.splice(i,1);}
   let MENU_F=null;

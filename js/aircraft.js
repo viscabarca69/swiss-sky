@@ -738,7 +738,10 @@ function polySD(P,x,y){const n=P.length;let d=1e9,s=0,A=0;for(let i=0;i<n;i++){c
   let inside=true;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],ex=b[0]-a[0],ey=b[1]-a[1],wx=x-a[0],wy=y-a[1],t=Math.max(0,Math.min(1,(wx*ex+wy*ey)/(ex*ex+ey*ey||1)));
     d=Math.min(d,Math.hypot(wx-ex*t,wy-ey*t));if((ex*wy-ey*wx)*A<0)inside=false;}
   return inside?-d:d;}
-function roundPane(P,rc){const Q=polyInset(P,rc);return (x,y)=>polySD(Q,x,y)-rc;}
+// 15.25 (28m): weit neben der Scheibe genügt der Abstand zum umschreibenden Rechteck (alle Schwellen liegen unter 0,25 m) – die Masken rechnen so
+// rund fünfmal schneller; vorher brauchten sie beim Laden über 9 s
+function roundPane(P,rc){const Q=polyInset(P,rc);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of P){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
+  return (x,y)=>{const dx=x<x0?x0-x:x>x1?x-x1:0,dy=y<y0?y0-y:y>y1?y-y1:0;if(dx>0.25||dy>0.25)return dx>dy?dx:dy;return polySD(Q,x,y)-rc;};}
 // Querschnitt: Halbbreite in Höhe y an der Stelle t
 function halfW(PR,t,y){const r=lerpProf(PR,t,'r'),sx=lerpProf(PR,t,'sx'),yo=yOff(PR,t),hh=r*(y>yo?lerpProf(PR,t,'syT'):lerpProf(PR,t,'sy'));const c=(y-yo)/hh;if(Math.abs(c)>=1)return 0;const w=r*sx*Math.sqrt(1-c*c);return y>yo?w*sxW(PR,t,c):w*cabF(lerpProf(PR,t,'sxC'),c);}
 function uAtWidth(PR,L,x,y,t0,t1){let a=t0,b=t1;if(halfW(PR,b,y)<x)return b*L;for(let k=0;k<40;k++){const m=(a+b)/2;if(halfW(PR,m,y)<x)a=m;else b=m;}return (a+b)/2*L;}
@@ -797,11 +800,15 @@ function paneLayout(C,PR,L,R,H){const k=1+(R/1.98-1)*0.3,nz=C.nose,F=[],S=[];
   return{F,S,fr:0.05*k,rc:0.06*k,ta:C.hump?0.02:0.003,tb:Math.min(C.hump?0.3:nz*2.2,(r3b+0.5*k)/L),pil:{uB,uT,yob,yot,g}};}
 function cockpitGlass(L,PR,R,C,key){const H=R*(C.sy||1),lay=paneLayout(C,PR,L,R,H),ta=lay.ta,tb=lay.tb,PA=(C.panes&&C.panes.pa||104)*Math.PI/180,k0=1+(R/1.98-1)*0.3;
   const g=patchGeo(L,PR,ta,tb,-PA,PA,C.panes?C.panes.nt||96:48,C.panes?128:96,C.panes?0.01:undefined);
-  if(!GC[key]){const FP=lay.F.map(p=>roundPane(p,lay.rc)),SP=lay.S.map(p=>roundPane(p.p||p,lay.rc)),SS=lay.S.map(p=>p.side||0),PO=C.panes&&C.panes.post,MP=lay.M?roundPane(lay.M,0.16):null,FM=lay.M?(()=>{const f=lay.F[0],Hh=H;return roundPane([[0,f[0][1]-0.03*Hh],[0,f[1][1]+0.045*Hh],[f[2][0]+0.04,f[2][1]+0.045*Hh],[f[3][0]+0.04,f[3][1]-0.03*Hh]],0.06);})():null,fr=lay.fr,TW=2048,TH=1024;
+  if(AI&&!GC[key])key+='|ai';/* Verkehr und abgestellte: halbe Auflösung genügt */
+  if(!GC[key]){const FP=lay.F.map(p=>roundPane(p,lay.rc)),SP=lay.S.map(p=>roundPane(p.p||p,lay.rc)),SS=lay.S.map(p=>p.side||0),PO=C.panes&&C.panes.post,MP=lay.M?roundPane(lay.M,0.16):null,FM=lay.M?(()=>{const f=lay.F[0],Hh=H;return roundPane([[0,f[0][1]-0.03*Hh],[0,f[1][1]+0.045*Hh],[f[2][0]+0.04,f[2][1]+0.045*Hh],[f[3][0]+0.04,f[3][1]-0.03*Hh]],0.06);})():null,fr=lay.fr,TW=AI?1024:2048,TH=AI?512:1024;
     const rows=[],st=(t)=>({r:lerpProf(PR,t,'r'),sx:lerpProf(PR,t,'sx'),sy:lerpProf(PR,t,'sy'),syT:lerpProf(PR,t,'syT'),sxT:lerpProf(PR,t,'sxT'),sxC:lerpProf(PR,t,'sxC'),se:lerpProf(PR,t,'se'),seB:lerpProf(PR,t,'seB'),yo:yOff(PR,t),z:t*L});
     const pos=(q,ph)=>{const c=Math.cos(ph),f=seP(Math.sin(ph),c,c<0?q.seB:q.se);return[q.r*q.sx*f*Math.sin(ph)*(c>0?sxF(q.sxT,c):1)*cabF(q.sxC,c),q.r*(c>0?q.syT:q.sy)*f*c+q.yo,q.z];};
     const yC=[0.05,0.065,0.07],yR=[0.13,0.16,0.17];// dunkel graugrün statt blau
-    GC[key]=maskTex(TW,TH,(u,v)=>{const t=ta+(tb-ta)*v,row=rows[Math.round(v*TH)]||(rows[Math.round(v*TH)]=[st(t),st(t+(tb-ta)/TH)]),ph=-PA+2*PA*u;
+    // 15.25 (28m): Blöcke von 16×16 Pixeln, deren Mitte mehr als 0,3 m neben jeder Scheibe liegt, ohne Rechnung durchsichtig lassen
+    const rect=P=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of P){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}return[x0,x1,y0,y1];},rF=lay.F.map(rect),rS=[...lay.S.map(p=>rect(p.p||p)),...(lay.M?[rect(lay.M)]:[])],nrR=(Q,x,y)=>Q.some(q=>x>q[0]-0.3&&x<q[1]+0.3&&y>q[2]-0.3&&y<q[3]+0.3),BLK=new Map(),big=(tb-ta)*L/TH*16>0.12||2*PA*R/TW*16>0.12;
+    const blkFar=(u,v)=>{if(big)return false;const bi=Math.floor(u*TW/16),bj=Math.floor(v*TH/16),k=bi*1024+bj;let f=BLK.get(k);if(f===undefined){const P=pos(st(ta+(tb-ta)*(bj+0.5)*16/TH),-PA+2*PA*(bi+0.5)*16/TW);f=!nrR(rF,Math.abs(P[0]),P[1])&&!nrR(rS,P[2],P[1]);BLK.set(k,f);}return f;};
+    GC[key]=maskTex(TW,TH,(u,v)=>{if(blkFar(u,v))return null;const t=ta+(tb-ta)*v,row=rows[Math.round(v*TH)]||(rows[Math.round(v*TH)]=[st(t),st(t+(tb-ta)/TH)]),ph=-PA+2*PA*u;
       const P=pos(row[0],ph),Pp=pos(row[0],ph+0.002),Pt=pos(row[1],ph);
       const a1=[Pp[0]-P[0],Pp[1]-P[1],Pp[2]-P[2]],a2=[Pt[0]-P[0],Pt[1]-P[1],Pt[2]-P[2]];let nx=a1[1]*a2[2]-a1[2]*a2[1],ny=a1[2]*a2[0]-a1[0]*a2[2],nz2=a1[0]*a2[1]-a1[1]*a2[0];const nl=Math.hypot(nx,ny,nz2)||1;nx/=nl;nz2/=nl;
       if(nx*P[0]<0){nx=-nx;nz2=-nz2;}
@@ -1392,7 +1399,7 @@ function buildAirliner(C,body,parts,root,P){
   {const PR=PRF;parts.body=body;
    if(!C.fg)body.add(cockpitGlass(L,PR,R,C,'cg'+C.L+(C.ws||'')+(C.hump?'h':'')));
    const nK=body.children.length;
-   if(C.eye){const cs=cockpitShell(L,PR,R,C,'cs'+C.L+(C.ws||'')+(C.hump?'h':''));if(C.fg)cs.traverse(o=>o.layers.set(1));body.add(cs);}/* 15.22 (28h): Innenwand nur auf der Cockpit-Ebene – von aussen stach sie als dunkler Ring durch die FG-Haut */
+   if(C.eye&&!AI){const cs=cockpitShell(L,PR,R,C,'cs'+C.L+(C.ws||'')+(C.hump?'h':''));if(C.fg)cs.traverse(o=>o.layers.set(1));body.add(cs);}/* 15.22 (28h): Innenwand nur auf der Cockpit-Ebene – von aussen stach sie als dunkler Ring durch die FG-Haut */
    if(!C.fg)win.forEach((w,i)=>cabinGlass(L,PR,w,'cw'+C.L+'_'+i,parts));
    if(C.fg)parts.fgKeep=body.children.slice(nK);}
   const dkL=new THREE.Color(PT.cfg.base||'#ffffff').getHSL({}).l<0.2,wm=wingMat(dkL?0x1c1e22:0xd8dce0,{walk:1});/* «Nachtschwarz»: auch Flügel und Leitwerk schwarz */
@@ -1533,9 +1540,18 @@ function buildAirliner(C,body,parts,root,P){
     for(const gg of [g,mirror(g)]){const m=new THREE.Mesh(gg,wlm);m.castShadow=true;body.add(m);}}if(C.fgWin)fgWindows(body,parts,win,L,PRF,fgData(C.fg),'fw'+C.fg);delete parts.fgSkinG;}
   const gearTop=-R*sy*0.72,botY0=(z,x)=>{const t=(z+L/2)/L,r=lerpProf(PRF,t,'r'),yc=yOff(PRF,t),h=r*lerpProf(PRF,t,'sy');return yc-h*Math.sqrt(Math.max(0.05,1-Math.pow(Math.min(0.98,Math.abs(x||0)/r),2)));};
   // echte Rumpfunterseite (inkl. Bauchverkleidung) per Strahl von unten – die Profilformel liegt dort bis 0,3 m zu hoch
-  const skinM=[];body.updateMatrixWorld(true);body.traverse(o=>{if(o.isMesh&&o.geometry&&!o.isInstancedMesh)skinM.push(o);});const RC=new THREE.Raycaster(),_o=new THREE.Vector3(),_d=new THREE.Vector3(),BYC=new Map();
-  const botY=(z,x)=>{const k=z.toFixed(2)+'_'+(x||0).toFixed(2);if(BYC.has(k))return BYC.get(k);const yb=botY0(z,x);_o.set(x||0,yb-30,z);body.localToWorld(_o);_d.set(0,1,0).transformDirection(body.matrixWorld);RC.set(_o,_d);RC.far=40;
-    const h=RC.intersectObjects(skinM,false)[0];let y=yb;if(h){const q=body.worldToLocal(h.point.clone());if(Math.abs(q.y-yb)<R*0.4)y=q.y;}BYC.set(k,y);return y;};
+  const skinM=[];body.updateMatrixWorld(true);body.traverse(o=>{if(o.isMesh&&o.geometry&&!o.isInstancedMesh)skinM.push(o);});const BYC=new Map();
+  // 15.25 (28m): tiefster Punkt der Haut über (x,z) aus einem Raster der nach unten zeigenden Dreiecke – vorher ein Strahl durch alle Netze je Punkt (6 s beim Laden)
+  let LG=null;const LC=0.4,lowY=(x,z)=>{if(!LG){LG=new Map();const iv=new THREE.Matrix4().copy(body.matrixWorld).invert(),mm=new THREE.Matrix4(),e=new Float64Array(9),v=new THREE.Vector3();
+      for(const o of skinM){if(!(o.layers.mask&1))continue;const P=o.geometry.attributes.position,I=o.geometry.index,n=I?I.count:P.count,mt=Array.isArray(o.material)?o.material[0]:o.material,ds=mt&&mt.side===THREE.DoubleSide,bs=mt&&mt.side===THREE.BackSide;mm.multiplyMatrices(iv,o.matrixWorld);const fl=(mm.determinant()<0)!==!!bs;
+        for(let t=0;t<n;t+=3){for(let k=0;k<3;k++){v.fromBufferAttribute(P,I?I.getX(t+k):t+k).applyMatrix4(mm);e[k*3]=v.x;e[k*3+1]=v.y;e[k*3+2]=v.z;}
+          const ar=(e[6]-e[0])*(e[5]-e[2])-(e[3]-e[0])*(e[8]-e[2]);if(Math.abs(ar)<1e-9||!ds&&(ar<0)===fl)continue;/* ar < 0: Normale zeigt nach unten */
+          const T=Float64Array.from(e),i0=Math.floor(Math.min(e[0],e[3],e[6])/LC),i1=Math.floor(Math.max(e[0],e[3],e[6])/LC),j0=Math.floor(Math.min(e[2],e[5],e[8])/LC),j1=Math.floor(Math.max(e[2],e[5],e[8])/LC);
+          for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=i*4096+j;let l=LG.get(k);if(!l)LG.set(k,l=[]);l.push(T);}}}}
+    let lo=1e9;for(const T of LG.get(Math.floor(x/LC)*4096+Math.floor(z/LC))||[]){const d=(T[5]-T[8])*(T[0]-T[6])+(T[6]-T[3])*(T[2]-T[8]),a=((T[5]-T[8])*(x-T[6])+(T[6]-T[3])*(z-T[8]))/d,b=((T[8]-T[2])*(x-T[6])+(T[0]-T[6])*(z-T[8]))/d,c=1-a-b;if(a<-1e-9||b<-1e-9||c<-1e-9)continue;lo=Math.min(lo,a*T[1]+b*T[4]+c*T[7]);}
+    return lo;};
+  const botY=(z,x)=>{const k=z.toFixed(2)+'_'+(x||0).toFixed(2);if(BYC.has(k))return BYC.get(k);const yb=botY0(z,x);
+    const lo=lowY(x||0,z);let y=yb;if(lo<1e8&&Math.abs(lo-yb)<R*0.4)y=lo;BYC.set(k,y);return y;};
   // Hauptfahrwerk: Federbein mit Zylinder + Chromkolben, Seitenstrebe, Drehgestell (2/3 Achsen) oder Einzelachse; Airbus-Hauptfahrwerk klappt nach innen in den Rumpf,
   // Zentrum-/Rumpffahrwerk (A340, 747, A380) nach vorn. Schachtklappen öffnen nur während des Ein-/Ausfahrens.
   parts.mdoors=[];
@@ -1653,7 +1669,9 @@ function kit(o){const {X0,X1,zo,yo}=o,ZX=X=>X-zo,YY=Y=>Y+yo,L=X1-X0,zc=ZX((X0+X1
     rudder(body,mat,A,B,rs,th){const r=surface(V(0,A[1],A[0]),V(0,B[1],B[0]),0.5,0.5,0.07,mat,body),h=r.parent;h.updateMatrix();
       const g=loft(rs.map(([Y,f,te])=>({x:YY(Y),y:0,z:ZX(f),c:te-f,t:Math.min(0.5,(th||0.07)/(te-f)),cf:1})),WEDGE);g.rotateZ(Math.PI/2);g.applyMatrix4(h.matrix.clone().invert());g.computeVertexNormals();r.geometry.dispose();r.geometry=g;r.castShadow=true;return r;}};
   return K;}
-export function buildModel(id,opts={}){
+/* 15.25 (28m): ai = abgestellte Flugzeuge und Verkehr – ohne Cockpit-Innenwand (nur aus dem eigenen Cockpit sichtbar) */
+let AI=false;
+export function buildModel(id,opts={}){AI=!!opts.ai;
   mats();const P=PLANES[id];const root=new THREE.Group(),body=new THREE.Group();root.add(body);LV=livSpec(id,opts.livery);let PT=null;
   const parts={props:[],fans:[],gear:[],wheels:[]};
   if(id==='alpina'){

@@ -41,7 +41,8 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   for(const T of TOWNS){const R=T.r*1.35,i0=Math.max(0,Math.floor((T.x-R+HALF)/CELL)),i1=Math.min(G,Math.ceil((T.x+R+HALF)/CELL)),j0=Math.max(0,Math.floor((T.z-R+HALF)/CELL)),j1=Math.min(G,Math.ceil((T.z+R+HALF)/CELL));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=-HALF+i*CELL,z=-HALF+j*CELL,d=Math.hypot(x-T.x,z-T.z)/T.r;if(d<1.35){const k=j*N1+i;TW[k]=Math.max(TW[k],1-d+0.3*SV(x/350,z/350));}}}
   const isWater=k=>LK[k]&&H[k]<LAKES[LK[k]-1].level;
-  const airportNear=(x,z,m)=>{for(const A of FLATS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW+m&&Math.abs(l.along)<A.flatL+m)return A;}return null;};
+  const FLR=FLATS.map(A=>Math.hypot(A.flatW,A.flatL));
+  const airportNear=(x,z,m)=>{for(let i=0;i<FLATS.length;i++){const A=FLATS[i],r=FLR[i]+(m>0?m*1.5:0),dx=x-A.x,dz=z-A.z;if(dx*dx+dz*dz>r*r)continue;const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW+m&&Math.abs(l.along)<A.flatL+m)return A;}return null;};
   function sample(arr,x,z){let gx=(x+HALF)/CELL,gz=(z+HALF)/CELL;gx=clamp(gx,0,G-1e-4);gz=clamp(gz,0,G-1e-4);const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*N1+i;
     return arr[k]*(1-fx)*(1-fz)+arr[k+1]*fx*(1-fz)+arr[k+N1]*(1-fx)*fz+arr[k+N1+1]*fx*fz;}
   function forestThr(h,sl){return 0.3+(h<650?0.06:0)+(h>1750?(h-1750)/200:0)-Math.min(sl,0.7)*0.45;}
