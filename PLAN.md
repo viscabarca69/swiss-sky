@@ -13,7 +13,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 28i. [ ] (Luis 17.12.) Fan-Schaufeln im Triebwerk: Farbe wirkt unecht – mit Fotos ref/<typ>/4_triebwerk*.jpg vergleichen (echte Fans: dunkles Titan-/Graumetall mit leichtem Glanz, Spinner meist silbern/schwarz mit Spirale), bei allen Jets
 28j. [ ] (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-unten-fahrwerk-loecher.png, Grossraum-Zweistrahler von unten) Fahrwerke sehen schlecht aus (Klappen als Kästen, Beine/Räder) – mit ref/<typ>/6_fahrwerk.jpg vergleichen, bei allen Jets
 28k. [ ] (Luis 17.12., gleicher Screenshot) Löcher in den Flügeln (von unten sichtbar) – bei allen FG-Jets suchen und schliessen
-28l. [ ] (Luis 17.12.) F/L-18D: Triebwerke/Düsen sehen «cracked» aus (Facetten/Schattierung wie früher bei den FG-Jets, 7c) – glätten
+28l. [ ] (Luis 17.12.) F/L-18D: Triebwerke/Düsen sehen «cracked» aus (Facetten/Schattierung wie früher bei den FG-Jets, 7c) – glätten; auch von der Seite müssen die Triebwerke/Düsen rund wirken (nicht eckig, genug Segmente)
 26. [~] Autopilot überarbeiten – Autoland für Airliner fertig (15.18)
 27. [~] (15.18 geprüft: grosse Plätze 95 % sauber; Rest = Grat vor dem Endanflug, Buochs 24/Sion 07) Flugrouten und Landeplanung: kommt der Anflug zu hoch an, einen grösseren Bogen fliegen (Abstiegskreis/Warteschleife, längerer Gegenanflug) statt zu steil oder zu hoch anzukommen – ersetzt Punkt 15
 28b. [x] (15.17) Start aus dem Stand: Bremse halten + Schub erhöhen, dann lösen (prüfen, ob es im Spiel geht; sonst realistisch einbauen – bei zu viel Schub rutschen die Räder, Airliner ~40–70 % auf der Bremse, Kleinflugzeuge/Jet Vollgas)
