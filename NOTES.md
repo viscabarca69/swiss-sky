@@ -865,6 +865,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Echte Bäume in Schneisen wie echte Gebäude (rwObstacle real=true).
 - 28x: buildModel → parts.contacts (Aufstandspunkt je Bein), F.ct; flight.js gearDepth/gearExt/npArm statt gearH am Boden; animateModel st.h/st.q/st.pitch federt jedes Bein einzeln (ct, gap), Drehgestell flach. Test: tools/dev/raeder.js (Radunterkante gegen Boden).
 
+## Version 15.28 (17.12.2026) – Fahrwerke wie in echt
+- 28z js/fahrwerk.js (GEARFG, neu) = Beine, Streben, Drehpunkte aus den FG-Modellen, erzeugt mit `python3 tools/fg_gear.py <Ordner mit FGMEMBERS-Klonen>` (Parser tools/fg_hac.py); nur linke Seite, rechts gespiegelt. Schlüssel a32n a343 a350 b748 a380 pc12 cl415.
+- aircraft.js: FGKL = Klappentabelle je Modell (h i/o = Scharnierkante, k D/A/L = nur beim Fahren / offen bei ausgefahren / mit dem Bein, leg = am Bein fest, hg = Scharnier als zwei Punkte, cut = Platte aus der Flügelhaut, well/bay = Schächte, blm = wie weit das Federbein eintauchen darf). fgGearBuild, fgGearAnimate, cutSkin, klBack (Innenblech und dunkle Fuge, 3 cm nach innen), fgLikeWing (Verdeckung von der Flügelunterseite), wellBox(…,lo): Decke bleibt in der Rumpfröhre.
+- Föhn: kein FG-Modell → foehnGear (eigene Beine, Klappen aus K.fus und Bauchbeule geschnitten, Vorbild ref/rj100/2_front.jpg).
+- F/L-18D: Verdeckung am Bauch auf mindestens 0,93 (war mit offenen Klappen gerechnet).
+- Grundstellung (ausgefahren) wird am Ende von buildModel gesetzt, sonst sind abgestellte Flugzeuge (bakeModel) falsch.
+- Das Artifact hat jetzt genau 512 Dateien (Höchstzahl): für jede neue Datei muss eine andere weg.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
