@@ -815,3 +815,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 19 Bäume (world3d): Nadelbaum 3 offene Kegel (8/8/7 Seiten) + offener Stamm, Laubbaum 3 gedrehte Ikosaeder-Lappen + Stamm; Eckfarben (Krone unten 0,62, oben 1,1; Stamm braun 0,42/0,30/0,24), tmatT vertexColors. Dreiecke etwa gleich viele wie vorher (offene Kegel ohne Böden).
 - 25 Flugzeug flach: envScene hatte nur den Himmel → Umgebungslicht von unten so hell wie von oben. Neu envGround (Scheibe r 880 bei y −30) in Landschaftsfarbe × Tageslicht/Wetter, 25 % Dunst. Bauch/Triebwerke sichtbar dunkler (Vergleich tools/shots2 «side»/«rear»).
 - 18 Schatten: env.update verkleinert den Schatten-Ausschnitt mit der Schattenkarte (Faktor mapSize/2048, min 0,35) – bei Stufe 6/8 (1024/512 px) bleibt das eigene Flugzeug scharf. Luis' Screenshot 14.12. zeigte «Stufe 10» (24 FPS) und treppigen Flugzeugschatten.
+
+## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
+Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
+1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
+2. Smoke-Test: `node tools/smoke.mjs <repo>` → «OK – keine Fehler»
+3. Nach Modell-/Lackierungsänderungen: `node tools/mkthumbs.mjs <repo>`
+4. NOTES.md-Eintrag, News (`<h3>` + `<ul class="news">` vor der letzten Version) und «Version X · Dezember 2026» in index.html, PLAN.md abhaken
+5. Commit mit Co-Authored-By-Trailer, `git push origin HEAD:main`
+6. Spiel-Artifact e3615a1f-7860-4277-b4c4-84ea1ba2abea mit den geänderten Dateien aktualisieren
+7. Offline-Datei: Worktree von HEAD, `node tools/build_offline.mjs <worktree> "Swiss Sky.html"`, Test `python3 tools/offtest.py` (Pfade im Skript anpassen) muss `"state":"fly"` zeigen; Datei + Vorher/Nachher-Bilder an Luis
+Testhilfen: tools/ftest.mjs (Flugphysik), rottest.mjs (Start), standtest.mjs (Bremse), jobtest.mjs, winchtest.mjs, towtest.mjs, sionshot.mjs (Screenshot/Kamera/Raycast), shots2.mjs (Flugzeug aus fester Kamera), livgal3.mjs (Lackierungs-Galerie), tools/dev/anflug/ (Anflug-Analyse, flytest_autoland.js).
