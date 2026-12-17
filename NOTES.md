@@ -860,6 +860,11 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 28s/28u aircraft.js: buildFighter → parts.fj (legs: Quaternion aus/ein, Rad eigene Drehung; br = Teleskopstrebe), fjSplit trennt Beine nach zusammenhängenden Stücken, fjDoors = Klappen mit Scharnier (bleiben bei ausgefahrenem Fahrwerk offen), fjAnimate bewegt alles inkl. Luftbremse (nach oben, 60°) und Vorflügel (Gelenk hinten). parts.gear ist beim Kampfjet leer.
 - 28t fighterMat «ps»: Bänder als Kurven in der Seitenansicht, Flügelober-/-unterseite über die Flächennormale aus dFdx/dFdy; Nummer J-5232 aus Canvas-Textur (fjNumber). Vorlagen ref/fl18.
 
+## Version 15.27 (17.12.2026) – Bäume an den richtigen Orten, Räder auf dem Boden
+- 28y js/wald.js (neu): crownAt erkennt Baumkronen im Luftbild (Code 1 Laub, 2 Nadel, 4 sicher offen; Feldränder fallen über den 8-m-Ring weg); crownTile/crownStep merken je Kachel des Live-Luftbilds (Ebene 1 = 2 m, Ebene 2 = 8 m) eine Karte, onCrowns erneuert die betroffenen Baumkacheln nach 1,5 s; forestFrac = LFI weich; freeMap = 4-m-Bitkarte mit Strassen, Gleisen, Häusern. world3d crownKind/judge/treeAt. Waldboden ohne Luftbild malt der Geländeshader (waldAt: 120 m ganzes Land, 30-m-Fenster 768²), FO ist in der Schweiz −5, Karte über waldCanvas. Testen mit Schein-Luftbild: tools/dev siehe Runde (Route wmts.geo.admin.ch → lokale Kacheln).
+- Echte Bäume in Schneisen wie echte Gebäude (rwObstacle real=true).
+- 28x: buildModel → parts.contacts (Aufstandspunkt je Bein), F.ct; flight.js gearDepth/gearExt/npArm statt gearH am Boden; animateModel st.h/st.q/st.pitch federt jedes Bein einzeln (ct, gap), Drehgestell flach. Test: tools/dev/raeder.js (Radunterkante gegen Boden).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

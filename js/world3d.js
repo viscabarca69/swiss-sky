@@ -8,6 +8,7 @@ import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
 import {WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineForest,rwObstacle} from './worldgen.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
 import {inOsmHall} from './airports3d.js';
+import {crownStep,onCrowns,streamCrown,forestFrac,forestKind,freeMap,WDU,WALD_GLSL,initWald,waldWindow,waldCanvas} from './wald.js';
 import {loadHouses,housesCover,createHouses,winterRoofs,distFade} from './osmhouses.js';
 import {loadLines,createLines,eachLine} from './osmlines.js';
 
@@ -60,13 +61,13 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
       if(j%192===0)await tick();}
     const lt=new THREE.DataTexture(u8,N,N,THREE.RedFormat,THREE.UnsignedByteType);lt.unpackAlignment=1;lt.magFilter=lt.minFilter=THREE.LinearFilter;lt.needsUpdate=true;
     ORU.orLaub.value=lt;ORU.orLB.value.set(-HALF,-HALF,2*HALF+C2);}
-  // Waldfarbe im Gelände (Satellitenbild-Ersatz) in der Schweiz ebenfalls aus den echten Daten: Anteil Waldknoten um jeden Grundknoten
-  if(CHM){const o=[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]];for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;if(!inCH(x,z))continue;
-    let n=0;for(const [a,b] of o)if(fineForest(x+a*CF,z+b*CF)>0)n++;FO[j*N1+i]=n>=3?5:n===2?0.6:-5;}
-    if(j%256===0)await tick();}}
+  // Waldboden in der Schweiz: malt der Geländeshader aus den echten Daten (wald.js, 30 m um die Kamera); im Geländebild selbst steht dort keiner
+  if(CHM){for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;if(!inCH(x,z))continue;
+    FO[j*N1+i]=-5;}
+    if(j%256===0)await tick();}await initWald(inCH,tick);}
   // Rückgabe: 0 kein Wald; erfunden 1 (Laub-betont) / 2 (Nadel-betont); echt 11 Nadel, 12 Misch, 13 Laub (LFI: Laubholzanteil)
   function isForest(x,z,jit){
-    if(CHM&&inCH(x,z)){const f=fineForest(x,z);if(f<=0||S.isLake(x,z))return 0;return 10+f;}
+    if(CHM&&inCH(x,z)){if(forestFrac(x,z)<0.5||S.isLake(x,z))return 0;return 10+forestKind(x,z);}
     if(S.isLake(x,z))return 0;const h=S.heightAt(x,z);const sl=sample(SL,x,z);
     if(sl>1.05||h>2050||(sl>0.75&&h>1500))return 0;if(sample(TW,x,z)>0.03)return 0;
     const f=sample(FO,x,z)+jit-forestThr(h,sl);return f>0?(h>900?2:1):0;
@@ -134,7 +135,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
     for(let b=-R;b<=R;b++)for(let a2=-R;a2<=R;a2++){const ii=i+a2,jj=j+b;if(ii<0||jj<0||ii>G||jj>G)continue;const o=((G-jj)*N1+ii)*4;if(lkd[o+2])continue;lkd[o]=lv>>8;lkd[o+1]=lv&255;lkd[o+2]=255;}}}
   const lkTex=new THREE.DataTexture(lkd,N1,N1,THREE.RGBAFormat);lkTex.magFilter=THREE.NearestFilter;lkTex.minFilter=THREE.NearestFilter;lkTex.needsUpdate=true;
   // Kartenbild
-  const MW=T>=4096?4096:T>=2048?2048:1024,ls=MW/1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';m.drawImage(cv,0,0,MW,MW);
+  const MW=T>=4096?4096:T>=2048?2048:1024,ls=MW/1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';m.drawImage(cv,0,0,MW,MW);{const w=waldCanvas();if(w)m.drawImage(w,0,0,MW,MW);}
     // Reliefschattierung (Licht aus Nordwesten) für eine plastische Karte
     {const hc=document.createElement('canvas');hc.width=hc.height=N1;const hx=hc.getContext('2d'),id=hx.createImageData(N1,N1),L=[-0.55,0.68,-0.48],ll=Math.hypot(...L),fl=L[1]/ll;
       for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const hl=H[j*N1+Math.max(0,i-1)],hr=H[j*N1+Math.min(N1-1,i+1)],hu=H[Math.max(0,j-1)*N1+i],hd=H[Math.min(N1-1,j+1)*N1+i];
@@ -154,7 +155,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   // ---------- Gelände-Mesh ----------
   const tmat=new THREE.MeshStandardMaterial({map:sat,roughness:0.97,metalness:0,envMapIntensity:0.55});
   tmat.onBeforeCompile=sh=>{
-    sh.uniforms.clsMap={value:clsTex};sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU);
+    sh.uniforms.clsMap={value:clsTex};sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU,WDU);
     // Geomorphing: jede Ecke gleitet mit der Entfernung auf die Höhe der nächstgröberen Stufe (aM.x) – beim Stufenwechsel springt nichts
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;attribute vec2 aM;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\n{float dd=distance(cameraPosition,transformed);transformed.y=mix(transformed.y,aM.x,smoothstep(aM.y*0.55,aM.y,dd));}')
@@ -162,6 +163,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 uniform sampler2D clsMap;uniform sampler2D lkMap;uniform float uWin;uniform vec3 uSun;varying vec3 vWP;varying vec3 vWN;
 ${ORTHO_GLSL_HEAD}
+${WALD_GLSL}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm3(vec2 p){return vn(p)*0.62+vn(p*2.7+7.1)*0.38;}
@@ -195,6 +197,7 @@ if(o4P.a<0.998){
   // Feldwege (Kies) entlang mancher Feldränder
   if(h21(cell+9.3)<0.3){float tw=f.y*cs.y;float tr=(1.0-smoothstep(2.4,2.4+max(mpp,0.5),tw))*smoothstep(0.4,0.4+max(mpp,0.5),tw);pc=mix(pc,pow(vec3(0.62,0.58,0.5),vec3(2.2))*(0.9+0.2*n2),tr*(1.0-smoothstep(6.0,22.0,mpp)));}
   float aa=1.0-smoothstep(25.0,90.0,mpp);base=mix(base,mix(base,pc,aa*0.75),fW);}
+ {float wf=waldAt(vWP.xz);wf=smoothstep(0.36,0.6,wf+(n2-0.5)*0.22)*(1.0-cl.b*0.0);if(wf>0.0){vec3 wc=pow(mix(vec3(0.155,0.23,0.12),vec3(0.115,0.18,0.115),smoothstep(800.0,1100.0,vWP.y)),vec3(2.2));base=mix(base,wc*(0.8+0.5*n),wf);cl.g=max(cl.g,wf);}}
  if(cl.g>0.01){float c=vn(vWP.xz*0.11)*vn(vWP.xz*0.33+3.0);float c2=vn(vWP.xz*0.9);base*=mix(1.0,(0.5+1.05*c)*(0.85+0.3*c2),cl.g*(1.0-smoothstep(1500.0,9000.0,dCam)));}
  // Seeufer: schmaler Kies-/Sandstreifen knapp über dem Seespiegel, stellenweise Schilf
  {vec4 lk=texture2D(lkMap,vMapUv);if(lk.b>0.5){float lv=(lk.r*65280.0+lk.g*255.0)/16.0,dh=vWP.y-lv;float bch=(1.0-smoothstep(0.8,2.6,dh+(n-0.5)*1.6))*smoothstep(-1.0,0.1,dh)*(1.0-smoothstep(0.18,0.35,1.0-vWN.y));
@@ -438,36 +441,41 @@ ${ORTHO_GLSL_BODY}`)
   const NCAP=Math.ceil(Math.PI*680*680/SP/SP*1.1),NEAR=[con,dec].map(g=>{const t=new THREE.InstancedMesh(g,tmatN,NCAP);t.count=0;t.frustumCulled=false;t.setColorAt(0,col.set(0x335522));t.instanceMatrix.setUsage(THREE.DynamicDrawUsage);t.instanceColor.setUsage(THREE.DynamicDrawUsage);TG.add(t);return t;});
   W.heavy=[TG,...wallMs,...roofMs,...(real?real.meshes:[])];W.blockers=[...wallMs,...roofMs];
   let gen=null,treeVer=0,nearDirty=true;const nearC=new THREE.Vector2(1e9,1e9);
-  const rwFree=(x,z)=>!rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+34);
-  function treeAt(i,j,out){const x=(i+hash2(i,j*3+1))*SP,z=(j+hash2(i*5+2,j))*SP;if(Math.abs(x)>HALF||Math.abs(z)>HALF)return;const hv=hash2(i+11,j-7);
-    const add=(k,x,y,z,s)=>out[k].push([x,y-0.3,z,s,hv,hash2(i*7+3,j*5-9)]);
-    if(inOrtho(x,z,-150)){if(rwNear(x,z,750))return;const ot=orthoTree(x,z);if(ot&&rwFree(x,z)){const hz=hash2(i*3-1,j*7+5);add(ot===2||hv<0.4?0:1,x,S.heightAt(x,z),z,0.8+hz*0.45);}return;}
-    const t=isForest(x,z,(hv-0.5)*0.08);
-    if(!t){// offenes Land: Hochstamm-Obstgärten in Reihen, Einzelbäume auf Feldern, Gartenbäume in Dörfern
-      const hz=hash2(i*3-1,j*7+5),orch=SV(x/480,z/480)>0.56&&SV(x/2600+7,z/2600)>-0.1,lone=hz<0.016,gard=hz<0.16;if(!orch&&!lone&&!gard)return;
-      if(S.isLake(x,z)||airportNear(x,z,60)||!rwFree(x,z)||inOsmHall(x,z,8))return;const tw=sample(TW,x,z);if(gard&&!orch&&!lone&&(tw<0.06||tw>0.75))return;if(tw>0.75)return;
-      if(sample(SL,x,z)>0.3)return;const h=S.heightAt(x,z);if(h>1250)return;
-      if(orch){const ox=(i+0.5)*SP+(hv-0.5)*3,oz=(j+0.5)*SP+(hz-0.5)*3;add(1,ox,S.heightAt(ox,oz),oz,0.55+hz*0.2);}else add(1,x,h,z,lone?1.05+hz*20:0.6+hv*0.35);return;}
-    if(airportNear(x,z,30)||!rwFree(x,z)||inOsmHall(x,z,8))return;
-    const pc=t===2?0.85:t===1?0.35:t===11?0.93:t===12?0.5:0.08;add(hv<pc?0:1,x,S.heightAt(x,z),z,0.75+hash2(i-3,j+9)*0.75);}
+  const rwFree=(x,z)=>!rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+30,true);// echte Bäume: wie echte Gebäude nur in der kurzen Schneise weg
+  // 15.27 (28y): keine erfundenen Bäume mehr (Obstgärten, Einzelbäume, Gärten). Mit Luftbild entscheidet die Baumkrone im Bild, sonst die Walddaten;
+  // je Rasterfeld bis zu drei Stellen versuchen, damit auch Hecken und Baumreihen getroffen werden
+  let PH=false;// steht der Baum auf einem Luftbild? dann dunkler, passend zu den Kronen im Bild
+  function crownKind(x,z){PH=true;const inC=CHM&&inCH(x,z);
+    if(inOrtho(x,z,-150)){const c=orthoTree(x,z);if(c<0)return inC?lfi(x,z):0;return judge(c,x,z,inC,true);}
+    const s=streamCrown(x,z);if(s>=0)return judge(s&7,x,z,inC,s<16);
+    PH=false;return inC?lfi(x,z):isForest(x,z,0);}
+  const lfi=(x,z)=>forestFrac(x,z)>0.5?10+forestKind(x,z):0;
+  // Bild und Walddaten zusammen: im Wald steht ein Baum, ausser das Bild ist dort offen (Weg, Lichtung); ausserhalb nur bei klarer Krone im feinen Bild
+  const judge=(c,x,z,inC,fine)=>{const t=c&3,w=inC?forestFrac(x,z):t?0.5:0;if(c&4)return 0;if(w>0.55)return 10+(t===2?1:forestKind(x,z));if(!t||!fine&&w<0.25)return 0;return t===2?11:13;};
+  function treeAt(i,j,out,free){for(let a=0;a<3;a++){const x=(i+hash2(i+a*31,j*3+1))*SP,z=(j+hash2(i*5+2,j+a*17))*SP;if(Math.abs(x)>HALF||Math.abs(z)>HALF)return;
+    if(!free(x,z))continue;const t=crownKind(x,z);if(!t)continue;if(S.isLake(x,z)||airportNear(x,z,30)||!rwFree(x,z)||inOsmHall(x,z,8)||inOrtho(x,z,-150)&&rwNear(x,z,180))return;
+    const hv=hash2(i+11,j-7),pc=t===2?0.85:t===1?0.35:t===11?0.93:t===12?0.5:0.08,wald=t<10||forestFrac(x,z)>0.4;
+    out[hv<pc?0:1].push([x,S.heightAt(x,z)-0.3,z,(wald?0.8:0.6)+hash2(i-3,j+9)*(wald?0.65:0.45),hv,hash2(i*7+3,j*5-9),PH?0.68:1]);return;}}
   const treeCol=(k,hv)=>{const sea=W.season;
     if(k===0){col.setRGB(0.12+hv*0.05,0.2+hv*0.07,0.11);if(sea==='spring')col.setRGB(0.13+hv*0.05,0.23+hv*0.07,0.11);}
     else if(sea==='autumn'){const q=(hv*7.31)%1;if(q<0.3)col.setRGB(0.62,0.22+q*0.3,0.06);else if(q<0.62)col.setRGB(0.70,0.52,0.10);else if(q<0.85)col.setRGB(0.48,0.32,0.12);else col.setRGB(0.22,0.30,0.10);}
     else if(sea==='winter')col.setRGB(0.36+hv*0.06,0.32+hv*0.05,0.28);// kahle Laubbäume (Schnee kommt im Shader dazu)
     else if(sea==='spring'){const q=(hv*5.17)%1;if(q<0.12)col.setRGB(0.86,0.84,0.80);else col.setRGB(0.24+hv*0.08,0.36+hv*0.08,0.10);}// Obstblüten
-    else col.setRGB(0.16+hv*0.09,0.25+hv*0.09,0.1+hv*0.03);return col;};
+    else col.setRGB(0.115+hv*0.07,0.2+hv*0.08,0.075+hv*0.03);return col;};
   const dropCell=c=>{for(const m of c.ms){TG.remove(m);m.dispose();}};
-  function* cellGen(ci,cj){const out=[[],[]],n0=Math.ceil(ci*TC/SP),n1=Math.ceil((ci+1)*TC/SP),m0=Math.ceil(cj*TC/SP),m1=Math.ceil((cj+1)*TC/SP),v=treeVer;
-    for(let j=m0;j<m1;j++){for(let i=n0;i<n1;i++)treeAt(i,j,out);if((j-m0)%6===5)yield;}
+  function* cellGen(ci,cj){const out=[[],[]],n0=Math.ceil(ci*TC/SP),n1=Math.ceil((ci+1)*TC/SP),m0=Math.ceil(cj*TC/SP),m1=Math.ceil((cj+1)*TC/SP),v=treeVer,free=freeMap(LD,HD,ci*TC-SP,cj*TC-SP,TC+3*SP);yield;
+    for(let j=m0;j<m1;j++){for(let i=n0;i<n1;i++)treeAt(i,j,out,free);if((j-m0)%4===3)yield;}
     const c={ci,cj,v,x:(ci+0.5)*TC,z:(cj+0.5)*TC,ms:[]};
     for(let k=0;k<2;k++){const L=out[k],N=L.length;if(!N)continue;L.sort((a,b)=>a[5]-b[5]);// zufällige Reihenfolge: count kürzen dünnt gleichmässig aus
       const M=new THREE.InstancedMesh(k?decL:conL,tmatT,N);let y0=1e9,y1=-1e9;
-      for(let n=0;n<N;n++){const a=L[n],s2=a[3];q.setFromAxisAngle(UP,a[4]*6.28);m4.compose(p.set(a[0],a[1],a[2]),q,sc.set(s2,s2*(0.85+a[4]*0.4),s2));M.setMatrixAt(n,m4);M.setColorAt(n,treeCol(k,a[4]));y0=Math.min(y0,a[1]);y1=Math.max(y1,a[1]);}
+      for(let n=0;n<N;n++){const a=L[n],s2=a[3];q.setFromAxisAngle(UP,a[4]*6.28);m4.compose(p.set(a[0],a[1],a[2]),q,sc.set(s2,s2*(0.85+a[4]*0.4),s2));M.setMatrixAt(n,m4);M.setColorAt(n,treeCol(k,a[4]).multiplyScalar(a[6]));y0=Math.min(y0,a[1]);y1=Math.max(y1,a[1]);}
       M.userData={k,n:N};M.boundingSphere=new THREE.Sphere(new THREE.Vector3(c.x,(y0+y1)/2+8,c.z),Math.hypot(TC*0.72,(y1-y0)/2+22));c.ms.push(M);TG.add(M);}
     const key=ci*4096+cj,o=TKA.get(key);if(o)dropCell(o);TKA.set(key,c);nearDirty=true;}
   // nächste fehlende oder veraltete Kachel; was weit hinter dem Umkreis liegt, fliegt raus
-  function nextCell(cp){let b=null,bd=1e9;const c0=Math.floor((cp.x-RAD)/TC),c1=Math.floor((cp.x+RAD)/TC),d0=Math.floor((cp.z-RAD)/TC),d1=Math.floor((cp.z+RAD)/TC);
-    for(let i=c0;i<=c1;i++)for(let j=d0;j<=d1;j++){const d=Math.hypot((i+0.5)*TC-cp.x,(j+0.5)*TC-cp.z);if(d>RAD||d>=bd)continue;const c=TKA.get(i*4096+j);if(c&&c.v===treeVer)continue;b=[i,j];bd=d;}return b;}
+  // neue Luftbild-Kachel: betroffene Baumkacheln neu, aber erst, wenn 1,5 s lang nichts mehr nachkommt
+  onCrowns(t=>{const at=performance.now()+1500;for(const c of TKA.values())if(c.x+TC/2>t.x0&&c.x-TC/2<t.x1&&c.z+TC/2>t.z0&&c.z-TC/2<t.z1)c.alt=at;});
+  function nextCell(cp){const tn=performance.now();let b=null,bd=1e9;const c0=Math.floor((cp.x-RAD)/TC),c1=Math.floor((cp.x+RAD)/TC),d0=Math.floor((cp.z-RAD)/TC),d1=Math.floor((cp.z+RAD)/TC);
+    for(let i=c0;i<=c1;i++)for(let j=d0;j<=d1;j++){const d=Math.hypot((i+0.5)*TC-cp.x,(j+0.5)*TC-cp.z);if(d>RAD||d>=bd)continue;const c=TKA.get(i*4096+j);if(c&&c.v===treeVer&&!(c.alt&&tn>c.alt))continue;b=[i,j];bd=d;}return b;}
   function nearFill(cp){nearC.set(cp.x,cp.z);nearDirty=false;const n=[0,0],R2=640*640;
     for(const c of TKA.values()){if(Math.max(Math.abs(c.x-cp.x),Math.abs(c.z-cp.z))>TC/2+660)continue;
       for(const m of c.ms){const k=m.userData.k,A=m.instanceMatrix.array,C=m.instanceColor.array,T=NEAR[k],TA=T.instanceMatrix.array,TK=T.instanceColor.array;
@@ -475,13 +483,12 @@ ${ORTHO_GLSL_BODY}`)
     NEAR.forEach((T,k)=>{T.count=n[k];for(const [a,w] of [[T.instanceMatrix,16],[T.instanceColor,3]]){a.clearUpdateRanges();a.addUpdateRange(0,Math.max(1,n[k])*w);a.needsUpdate=true;}});}
   W.treeLod=(agl,cp)=>{uTr.value=Math.max(0,Math.min(1,(2600-agl)/700));TG.visible=uTr.value>0.01;uNr.value=agl<430?Math.sqrt(450*450-agl*agl):0;if(!cp||!TG.visible)return;uTc.value.set(cp.x,cp.z);
     const nr=uNr.value>0;NEAR.forEach(t=>t.visible=nr&&t.count>0);if(nr&&(nearDirty||Math.hypot(cp.x-nearC.x,cp.z-nearC.y)>180)){nearFill(cp);NEAR.forEach(t=>t.visible=t.count>0);}
-    for(const c of TKA.values()){const d=Math.hypot(Math.max(0,Math.abs(c.x-cp.x)-TC/2),Math.max(0,Math.abs(c.z-cp.z)-TC/2),agl),f=d<700?1:d<1500?0.7:d<2400?0.5:0.35;for(const m of c.ms)m.count=Math.ceil(m.userData.n*f);}};
-  W.treesDirty=()=>{treeVer++;gen=null;};W.treeStat=()=>({kacheln:TKA.size,nah:NEAR.map(t=>t.count)});
-  W.updateTrees=(camPos,force)=>{W.updateTerrain(camPos,force);W.updateHouses(camPos,force);
+    for(const c of TKA.values()){const d=Math.hypot(Math.max(0,Math.abs(c.x-cp.x)-TC/2),Math.max(0,Math.abs(c.z-cp.z)-TC/2),agl),f=d<700?1:d<1500?0.55:d<2400?0.38:0.25;for(const m of c.ms)m.count=Math.ceil(m.userData.n*f);}};
+  W.treesDirty=()=>{treeVer++;gen=null;};W.treeStat=()=>({liste:[...TKA.values()].map(c=>[c.ci,c.cj,...c.ms.map(m=>m.userData.n)]),kacheln:TKA.size,nah:NEAR.map(t=>t.count)});
+  W.updateTrees=(camPos,force)=>{W.updateTerrain(camPos,force);W.updateHouses(camPos,force);crownStep();if(CHM)do waldWindow(camPos,inCH);while(force&&!WDU.foBB.value.w);
     if(!force&&uTr.value<0.01)return;// hoch oben: keine Bäume nachladen
     if(force){gen=null;let b;while((b=nextCell(camPos)))for(const _ of cellGen(b[0],b[1]));}
-    else if(gen){if(gen.next().done)gen=null;}
-    else{const b=nextCell(camPos);if(b)gen=cellGen(b[0],b[1]);}
+    else for(const t0=performance.now();performance.now()-t0<2.2;){if(gen){if(gen.next().done)gen=null;}else{const b=nextCell(camPos);if(!b)break;gen=cellGen(b[0],b[1]);}}
     for(const [k,c] of TKA)if(Math.hypot(c.x-camPos.x,c.z-camPos.z)>RAD+TC*0.8){dropCell(c);TKA.delete(k);}
   };
   progress(0.68,'Wälder werden gepflanzt');await tick();

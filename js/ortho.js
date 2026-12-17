@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import {GEO,AIRPORTS} from './worldgen.js';
 import {taxiNet} from './taxinet.js';
+import {crownAt} from './wald.js';
 import {LOWMEM} from './device.js';
 import {STU,STREAM_GLSL} from './stream.js';
 
@@ -122,17 +123,10 @@ oM=o4P.a;{vec4 o4=o4P;if(orSea.y+orSea.z>0.0)diffuseColor.rgb=seasonPhoto(diffus
  if(oM>0.0)diffuseColor.rgb=mix(diffuseColor.rgb,seasonPhoto(o4.rgb,vWP,orSea),oM);}
 `;
 
-// Wald im Luftbild erkennen (dunkles Grün, 2-m-Übersichtsbild, 3×3 gemittelt): 1 = Laubwald, 2 = dunkler Nadelwald
+// Baumkronen im Luftbild (Übersichtsbild): Code wie crownAt in wald.js, -1 = noch kein Bild
 const READY=[];export const onOrthoReady=f=>READY.push(f);
-export function orthoTree(x,z){const R=orthoAt(x,z);if(!R||!R.pix)return 0;const [E,N]=toEN(R,x,z);
-  const px=Math.floor((E/1000-R.e0)*R.T),py=Math.floor((R.n1-N/1000)*R.T);let r=0,g=0,b=0,n=0;
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=R.pw||Y>=R.ph)continue;const o=(Y*R.pw+X)*4;r+=R.pix[o];g+=R.pix[o+1];b+=R.pix[o+2];n++;}
-  if(!n)return 0;r/=n;g/=n;b/=n;const l=(r+g+b)/3;
-  if(!(l<92&&g>=r-2&&g>=b-4&&g-b>3))return 0;
-  // Wald ist rau (Kronen + Schatten), Wiese und Schatten sind glatt: Helligkeits-Streuung im 5×5-Fenster (10 m)
-  let s1=0,s2=0,m=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=R.pw||Y>=R.ph)continue;const o=(Y*R.pw+X)*4,v=(R.pix[o]+R.pix[o+1]+R.pix[o+2])/3;s1+=v;s2+=v*v;m++;}
-  const sd=Math.sqrt(Math.max(0,s2/m-(s1/m)*(s1/m)));if(sd<11)return 0;
-  return l<62?2:1;}
+export function orthoTree(x,z){const R=orthoAt(x,z);if(!R||!R.pix)return -1;const [E,N]=toEN(R,x,z);
+  return crownAt(R.pix,R.pw,R.ph,Math.floor((E/1000-R.e0)*R.T),Math.floor((R.n1-N/1000)*R.T),true);}
 // Befestigte Fläche im Luftbild (Asphalt, Beton): grau, wenig Farbe, nicht grün. -1 = kein Luftbild
 export function orthoPaved(x,z){const R=orthoAt(x,z);if(!R||!R.pix)return -1;const [E,N]=toEN(R,x,z);
   const px=Math.floor((E/1000-R.e0)*R.T),py=Math.floor((R.n1-N/1000)*R.T);let r=0,g=0,b=0,n=0;

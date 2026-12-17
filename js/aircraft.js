@@ -1089,9 +1089,10 @@ function fjDoors(P,GB,body,parts,mat,white){const V=[
     [['LeftGearFlapInside#3','GearFlapOutside#10'],[0,-0.72,3.78],'x',-1.4],[['RightGearFlapInside#3','GearFlapOutside#9'],[0,-0.72,3.78],'x',-1.4]];
   parts.fjDoors=V.map(([N,h,ax,a])=>{const g=new THREE.Group();g.position.set(...h);body.add(g);for(const n of N){if(!P[n])continue;const q=GB(n).clone();q.translate(-h[0],-h[1],-h[2]);const m=new THREE.Mesh(q,/Inside/.test(n)?white:mat);m.castShadow=true;g.add(m);}return{g,ax,a};});}
 const _fa=new THREE.Vector3(),_fq=new THREE.Quaternion(),_fi=new THREE.Quaternion();
+const _ct=new THREE.Vector3();
 function fjAnimate(p,st,gp,SM,fl,dt){
   const open=SM(gp/0.18);for(const d of p.fjDoors)d.g.rotation[d.ax]=d.a*open;// wie beim Vorbild: bei ausgefahrenem Fahrwerk bleiben die Klappen offen
-  for(const L of p.fj.legs){const k=gp>=0.999?1:gp<=0.001?0:SM((gp-0.18-L.off)/0.7);L.g.visible=gp>0.02;L.g.quaternion.copy(L.q1).slerp(_fi.identity(),k);L.wp.quaternion.copy(L.w1).slerp(_fi.identity(),SM(k*1.25-0.1));
+  for(const L of p.fj.legs){const k=gp>=0.999?1:gp<=0.001?0:SM((gp-0.18-L.off)/0.7);L.g.visible=gp>0.02;if(L.y0==null)L.y0=L.g.position.y;L.g.position.y=L.y0+(gp>0.98?L.ct||0:0);L.g.quaternion.copy(L.q1).slerp(_fi.identity(),k);L.wp.quaternion.copy(L.w1).slerp(_fi.identity(),SM(k*1.25-0.1));
     if(L.br){const b=L.br;b.g.visible=gp>0.02;_fa.copy(b.at).applyQuaternion(L.g.quaternion).add(L.g.position).sub(b.g.position);const l=_fa.length();_fa.divideScalar(l);_fq.setFromUnitVectors(b.d0,_fa);b.g.quaternion.copy(_fq).multiply(b.q0);b.g.scale.set(1,1,l/b.len);}}
   for(const q of p.lef2)q.g.quaternion.setFromAxisAngle(q.ax,-fl*0.5);
   // Rollen: die Höhenleitwerke helfen gegensinnig mit; Querruder hängen mit den Klappen
@@ -2192,6 +2193,14 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     if(own.size){for(const [gg,m] of own){const d=-P.gearH-m;if(Math.abs(d)>0.01&&Math.abs(d)<1.5)gg.g.position.y+=d;}const d=-P.gearH-wMin;if(Math.abs(d)>0.01&&Math.abs(d)<1.5)for(const gg of parts.gear||[])if(gg.g&&!gg.fixed&&!own.has(gg))gg.g.position.y+=d;}
     else{const d=-P.gearH-wMin;if(Math.abs(d)>0.01&&Math.abs(d)<1.5)for(const gg of parts.gear||[])if(gg.g&&!gg.fixed)gg.g.position.y+=d;}}
   for(const gg of parts.gear||[])if(gg.g)gg.g.userData.y0=gg.g.position.y;
+  // 15.27 (28x): Aufstandspunkte je Fahrwerksbein (Modellrahmen) – damit stellt flight.js das Flugzeug auf die Räder statt auf den Schwerpunkt
+  if(parts.wheels&&parts.wheels.length&&!P.heli){root.updateMatrixWorld(true);const own=new Map(),bx=new THREE.Box3(),W3=[];
+    const legs=[...(parts.gear||[]).filter(q=>q.g),...(parts.fj?parts.fj.legs:[])];
+    for(const w of parts.wheels){let l=null;for(const q of legs){let o=w;while(o&&o!==q.g)o=o.parent;if(o){l=q;break;}}bx.setFromObject(w,true);if(bx.isEmpty())continue;const cz=(bx.min.z+bx.max.z)/2;if(l){if(l.cz0==null){l.cz0=cz;l.cz1=cz;}l.cz0=Math.min(l.cz0,cz);l.cz1=Math.max(l.cz1,cz);}W3.push([w,l,bx.clone()]);}
+    for(let [w,l,bx] of W3){if(l&&l.cz1-l.cz0>1.2&&!l.bg)l=null;/* ein Teil mit allen Rädern (kleine Flugzeuge): je Rad ein eigener, starrer Punkt */const k=l||w;let c=own.get(k);if(!c)own.set(k,c={l,n:0,x:0,z:0,y:1e9});c.n++;c.x+=(bx.min.x+bx.max.x)/2;c.z+=(bx.min.z+bx.max.z)/2;c.y=Math.min(c.y,bx.min.y);}
+    const C=[...own.values()].map(c=>({l:c.l,x:c.x/c.n,y:c.y,z:c.z/c.n,mv:!!(c.l&&!c.l.fixed),ol:c.l&&c.l.oleo||0}));const zm=Math.max(...C.map(c=>c.z)),zn=Math.min(...C.map(c=>c.z));
+    for(const c of C)c.nose=zm-zn>1.2&&c.z<(zm+zn)/2;
+    if(C.length&&C.some(c=>!c.nose))parts.contacts=C;}
   root.userData.parts=parts;root.userData.spec=P;
   return root;
 }
@@ -2250,14 +2259,19 @@ export function animateModel(root,st,t,dt){
   /* 15.24 (28j): wie beim Vorbild – zuerst öffnen die Klappen ganz, dann schwenken die Beine leicht versetzt (Bug zuerst, dann links, rechts), danach schliessen die Klappen */
   // Drehgestell: in der Luft vorne hoch (~11°), am Boden flach
   p.bogT=(p.bogT??0)+(((st.onGround===false&&gp>0.5)?0.19:0)-(p.bogT??0))*Math.min(1,(dt||0.016)*3);
+  // 28x: jedes Bein so weit ein- oder ausfedern, dass seine Räder genau auf dem Boden stehen (st.h = Höhe des Flugzeugs über Boden, st.q = Lage)
+  if(p.contacts){const on=st.h!=null&&gp>0.98;for(const c of p.contacts){if(!c.l)continue;c.l.ct=0;if(!on)continue;_ct.set(c.x,c.y,c.z).applyQuaternion(st.q);const d=-_ct.y-st.h;// > 0: Rad steckt im Boden
+      c.l.ct=st.onGround!==false?Math.max(-Math.max(c.ol,0.04)*1.1,Math.min(0.75,d)):Math.max(0,d);c.l.gap=Math.max(0,-d);}
+    if(on){if(st.onGround!==false)p.bogT=-(st.pitch||0);else{let g0=9;for(const c of p.contacts)if(c.l&&!c.nose)g0=Math.min(g0,Math.max(0,(c.l.gap||0)-(c.l.ext||0)*c.ol));p.bogT=Math.min(p.bogT,g0*0.3-(st.pitch||0));}}}
   for(const g of p.gear){if(g.fixed)continue;g.g.visible=gp>0.02||!!g.stowVis;
     if(g.off==null)g.off=g.axis==='x'?(Math.abs(g.g.position.x)<0.1&&g.steer?0.08:0.05):g.g.position.x>0?0:0.06;const gE=gEi(g.off);
     // Federbein: in der Luft entlastet und ausgefedert (länger), beim Aufsetzen drückt es sich zusammen
     if(g.lo){g.ext=(g.ext||0)+((st.onGround===false?1:0)-(g.ext||0))*Math.min(1,dt*(st.onGround===false?1.5:12));
-      g.lo.position.y=-(st.susp||0)-(g.tele||0)*(1-gE)-(g.ext||0)*(g.oleo||0);const a=(1-gE)*(g.amax||Math.PI/2);if(g.axis==='x')g.g.rotation.x=a*g.dir;else g.g.rotation.z=a*g.dir;
+      const H=st.h!=null&&gp>0.98&&g.ct!=null;if(H&&st.onGround!==false)g.ext=0;
+      g.lo.position.y=H?(st.onGround!==false?g.ct:g.ct||-Math.min((g.ext||0)*(g.oleo||0),g.gap||0)):-(st.susp||0)-(g.tele||0)*(1-gE)-(g.ext||0)*(g.oleo||0);const a=(1-gE)*(g.amax||Math.PI/2);if(g.axis==='x')g.g.rotation.x=a*g.dir;else g.g.rotation.z=a*g.dir;
       if(g.bg)g.bg.rotation.x=p.bogT*gE+Math.sin(Math.PI*(1-gE))*0.22;/* Drehgestell kippt beim Ein-/Ausfahren deutlich und liegt eingefahren gerade im Schacht */if(g.steer)g.steer.rotation.y=(st.nws||0)*0.9*gE;continue;}
     if(g.lift!=null&&g.yL==null)g.yL=g.g.position.y;
-    if(g.g.userData.y0!=null)g.g.position.y=g.g.userData.y0-(st.susp||0);else if(g.lift!=null)g.g.position.y=g.yL;
+    if(g.g.userData.y0!=null)g.g.position.y=g.g.userData.y0+(st.h!=null&&gp>0.98&&g.ct!=null?g.ct:-(st.susp||0));else if(g.lift!=null)g.g.position.y=g.yL;
     if(g.lift!=null){g.g.position.y+=(1-gE)*g.lift;if(g.liftX){if(g.xL==null)g.xL=g.g.position.x;g.g.position.x=g.xL+(1-gE)*g.liftX;}}
     const a=(1-(g.lift!=null?gE:gp))*(g.amax||Math.PI/2);if(g.axis==='x')g.g.rotation.x=a*g.dir;else g.g.rotation.z=a*g.dir;}
   for(const q of p.legDoors||[]){const G=p.gear[q.gi];if(!G)continue;const e=gEi(G.off||0),k=1-e;q.d.position.x=q.sg*(q.dx+(Math.min(q.dx*1.5,Math.max(0.05,q.dr))-q.dx)*k);q.d.rotation.z=-q.sg*((q.tilt-(G.amax||q.tilt))*k);}

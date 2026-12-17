@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import {GEO,BORDER} from './worldgen.js';
 import {LOWMEM} from './device.js';
+import {crownTile} from './wald.js';
 const URL=(z,x,y)=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`;
 // Frankreich (Basel-Mulhouse, Genf, Jura): IGN BD ORTHO über die Géoplateforme (Licence Ouverte Etalab 2.0), gleiche Web-Mercator-Kacheln
 const URL_FR=(z,x,y)=>`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}&FORMAT=image/jpeg`;
@@ -120,7 +121,7 @@ export function initStream(renderer,opt={}){
       if(cur&&cur.pending&&L.on&&L.N){
         if(u.bm.width!==u.w||u.bm.height!==u.h){// Browser ohne Skalier-Option: auf Leinwand skalieren
           const c=document.createElement('canvas');c.width=u.w;c.height=u.h;c.getContext('2d').drawImage(u.bm,0,0,u.w,u.h);u.bm.close&&u.bm.close();u.bm=c;}
-        L.tiles.set(u.t.k,u.t);upload(u);n++;}
+        L.tiles.set(u.t.k,u.t);upload(u);crownTile(L.i,u.t.X,u.t.Y,u.t.x0,u.t.z0,u.t.x1,u.t.z1,u.bm);n++;}
       else if(cur&&cur.pending)L.tiles.delete(u.t.k);
       u.bm.close&&u.bm.close();}}
   let last=0,firstTex=false,aglS=null,lastF=0;

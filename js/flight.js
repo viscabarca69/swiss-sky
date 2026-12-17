@@ -7,6 +7,14 @@ const CO_SIGN=1;
 const _a=new V3(),_f=new V3(),_u=new V3(),_r=new V3(),_v=new V3(),_F=new V3(),_t=new V3(),_l=new V3(),_q=new THREE.Quaternion(),_e=new THREE.Euler(0,0,0,'YXZ');
 function interp(arr,t){const x=t*(arr.length-1),i=Math.min(arr.length-2,Math.floor(x)),f=x-i;return arr[i]*(1-f)+arr[i+1]*f;}
 
+// 15.27 (28x): Höhe des Bezugspunkts über Boden, wenn die Räder bei dieser Lage gerade aufstehen (Aufstandspunkte aus dem Modell, F.ct).
+// Das Bugbein darf einfedern (0,25 m), die Hauptbeine tragen. Ohne Punkte: Standhöhe gearH.
+const _gc=new THREE.Vector3();
+export function gearDepth(F){const C=F.ct;if(!C)return F.P.gearH;let d=-1e9;for(const c of C){_gc.set(c.x,c.y,c.z).applyQuaternion(F.q);d=Math.max(d,-_gc.y-(c.nose&&c.mv?0.25:0));}return d;}
+// in der Luft sind die Federbeine ausgefahren: sie berühren den Boden etwas früher
+const gearExt=F=>{if(!F.ct)return 0;let o=1;for(const c of F.ct)if(!c.nose)o=Math.min(o,c.ol);return o*Math.min(1,Math.max(0,((F.airTime||0)-2)/2));};
+// Nicken beim Bremsen: je weiter vorne das Bugrad, desto kleiner der Winkel (gleicher Federweg)
+const npArm=F=>{if(!F.ct)return 1;let a=1;for(const c of F.ct)if(c.nose)a=Math.max(a,-c.z);return Math.min(1,9/a);};
 export function createFlight(P,pos,heading,opt={}){
   const F={P,pos:pos.clone(),vel:new V3(),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(0,heading,0,'YXZ')),w:new V3(),
     thr:0,eng:0,flaps:0,flapPos:0,gear:true,gearPos:1,brake:false,spoiler:false,onGround:true,assist:opt.assist!==false,level:opt.level??0.35,gammaT:0,
@@ -95,7 +103,7 @@ export function stepFlight(F,ctl,dt,W){
     if(Math.abs(vl)<0.05&&Math.abs(a)<=fr)vl=0;else{vl+=a*dt;const dv=fr*dt;if(Math.abs(vl)<=dv)vl=0;else vl-=Math.sign(vl)*dv;}
     const ay=_F.y/F.m;
     // Federung nickt: Bremsen und Umkehrschub drücken die Nase ins Bugrad, Schub hebt sie leicht (Feder-Dämpfer, ~0,25° je m/s²)
-    {const aL=(vl-vl0)/Math.max(dt,1e-3)*(vl0<0?-1:1),npT=clamp(aL*0.0045,-1.3*DEG,0.5*DEG)*(pitch<0.5*DEG?1:0.25),om=4.5,ze=0.5;
+    {const aL=(vl-vl0)/Math.max(dt,1e-3)*(vl0<0?-1:1),npT=clamp(aL*0.0045,-1.3*DEG,0.5*DEG)*(pitch<0.5*DEG?1:0.25)*npArm(F),om=4.5,ze=0.5;
       F.npv=(F.npv||0)+(-om*om*((F.np||0)-npT)-2*ze*om*(F.npv||0))*dt;F.np=clamp((F.np||0)+F.npv*dt,-2.5*DEG,1.5*DEG);}
     F.vel.copy(ff).multiplyScalar(vl);
     if(ay>0.2&&pitch>1.5*DEG){F.susp=null;F.np=F.npv=F.npS=0;F.noseUp=false;F.onGround=false;F.water=false;F.vel.y=ay*dt;F.airTime=0;F.gammaT=Math.max(3*DEG,pitch*0.6);F.events.push({type:'liftoff'});}
@@ -104,7 +112,7 @@ export function stepFlight(F,ctl,dt,W){
       const lk=W.isLake(F.pos.x,F.pos.z);
       if(lk&&P.amphib){F.water=true;F.pos.y=W.waterLevel(F.pos.x,F.pos.z)+P.waterH;return;}
       if(F.water&&!lk&&F.gearPos<0.9)return crash(F,'Mit eingefahrenem Fahrwerk ans Ufer gerutscht.');
-      F.water=false;F.pos.y=W.heightAt(F.pos.x,F.pos.z)+P.gearH+(F.susp?F.susp.y:0);
+      F.water=false;F.pos.y=W.heightAt(F.pos.x,F.pos.z)+gearDepth(F)+(F.susp?F.susp.y:0);/* 28x: auf den Rädern stehen, auch mit gehobener Nase */
       if(lk)return crash(F,'Im See versunken.');
       if(!W.airportZone(F.pos.x,F.pos.z)&&W.slopeAt(F.pos.x,F.pos.z)>0.18&&Math.abs(vl)>4)return crash(F,'Im unebenen Gelände verunglückt.');
       if(Math.abs(vl)>9&&W.isForest&&!W.runwayAt(F.pos.x,F.pos.z)&&!W.airportZone(F.pos.x,F.pos.z)&&W.isForest(F.pos.x,F.pos.z))return crash(F,'In den Wald gerollt.');
@@ -164,7 +172,7 @@ export function stepFlight(F,ctl,dt,W){
     let nx=ax-right.x*sv2*k,ny=ay-right.y*sv2*k,nz=az-right.z*sv2*k;const ns=Math.hypot(nx,ny,nz)||1;F.vel.set(nx*sp/ns+wx,ny*sp/ns+wy,nz*sp/ns+wz);}
   F.pos.addScaledVector(F.vel,dt);
   const gh=W.heightAt(F.pos.x,F.pos.z),lake=W.isLake(F.pos.x,F.pos.z);
-  const surf=lake?W.waterLevel(F.pos.x,F.pos.z):gh,bottom=F.pos.y-(lake&&P.amphib?P.waterH:F.gearPos>0.9?P.gearH:P.bellyH);
+  const surf=lake?W.waterLevel(F.pos.x,F.pos.z):gh,gd=gearDepth(F),bottom=F.pos.y-(lake&&P.amphib?P.waterH:F.gearPos>0.9?gd+gearExt(F):P.bellyH);
   if(bottom<=surf){
     const sink=-F.vel.y;_e.setFromQuaternion(F.q,'YXZ');const pitch=_e.x/DEG,bank=Math.abs(_e.z)/DEG;
     if(lake&&P.amphib){if(F.gearPos>0.1)return crash(F,'Mit ausgefahrenem Fahrwerk gewassert – das Flugzeug hat sich überschlagen.');
@@ -185,7 +193,7 @@ export function stepFlight(F,ctl,dt,W){
       if(sl>0.16)return crash(F,'Am steilen Hang aufgeschlagen.');
       if(sink>P.ldgSink*1.8)return crash(F,`Zu harter Aufprall im Gelände (Sinkrate ${sink.toFixed(1)} m/s).`);
       F.events.push({type:'outlanding',sink,bank,pitch});}
-    F.onGround=true;F.pos.y=gh+P.gearH;F.vel.y=0;F.susp={y:0,v:-Math.min(sink,4.5),r:clamp(_e.z,-0.2,0.2)};F.np=F.npv=F.npS=0;F.noseUp=_e.x>0.6*DEG;if(F.autobrake)F.abOn=true;
+    F.onGround=true;const y0=clamp(F.pos.y-gh-gd,-0.05,0.5);F.pos.y=gh+gd+y0;F.vel.y=0;F.susp={y:y0,v:-Math.min(sink,4.5),r:clamp(_e.z,-0.2,0.2)};F.np=F.npv=F.npS=0;F.noseUp=_e.x>0.6*DEG;if(F.autobrake)F.abOn=true;
     _e.set(clamp(_e.x,0,P.tailStrike*DEG),_e.y,F.susp.r,'YXZ');F.q.setFromEuler(_e);F.w.set(0,0,0);
     if(F.airTime>4)F.events.push({type:'touchdown',sink,pitch,bank,x:F.pos.x,z:F.pos.z,rw:rw||zone,grass:!rw});
   }

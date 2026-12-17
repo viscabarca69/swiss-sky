@@ -1,0 +1,83 @@
+// Version 15.27 (Arbeitsliste 28y): Bäume nur dort, wo in echt welche stehen.
+// Quellen: Luftbild (mitgeliefert oder live von swisstopo, 2 m bzw. 8 m je Punkt) und Waldmischungsgrad LFI (BAFU, 30-m-Raster).
+// Strassen, Gleise und Häuser (OpenStreetMap) bleiben frei. Nichts wird erfunden.
+import * as THREE from 'three';
+import {HALF,G,N1,CELL,CF,fineForest,GEO} from './worldgen.js';
+
+// ---------- Baumkronen im Luftbild ----------
+// Bildpunkt (px,py): Bits 0–1 = 1 Laubkrone, 2 dunkle Nadelkrone (grün, dunkel und rau); Bit 2 = sicher offen (hell oder ganz glatt: Strasse, Feld, Lichtung)
+const RING=[[4,0],[3,3],[0,4],[-3,3],[-4,0],[-3,-3],[0,-4],[3,-3]];
+export function crownAt(D,w,h,px,py,rough){let r=0,g=0,b=0,n=0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const o=(Y*w+X)*4;r+=D[o];g+=D[o+1];b+=D[o+2];n++;}
+  if(!n)return 0;r/=n;g/=n;b/=n;const l=(r+g+b)/3;if(l>118||r>g+14)return 4;
+  let s1=0,s2=0,m=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const o=(Y*w+X)*4,v=(D[o]+D[o+1]+D[o+2])/3;s1+=v;s2+=v*v;m++;}
+  const sd=Math.sqrt(Math.max(0,s2/m-(s1/m)*(s1/m)));if(sd<(rough?4.5:2))return 4;
+  if(!(l<92&&g>=r-2&&g>=b-4&&g-b>3&&sd>=(rough?11:5)))return 0;
+  // ein dunkler Feldrand ist keine Baumreihe: rundum (8 m) muss es entweder heller sein (Einzelbaum, Hecke) oder gleich dunkel und grün (Gehölz)
+  if(rough){let nb=0,nd=0;for(const [a,c] of RING){const X=Math.max(1,Math.min(w-2,px+a)),Y=Math.max(1,Math.min(h-2,py+c));let R=0,G2=0;for(let e=-1;e<=1;e++)for(let q=-1;q<=1;q++){const o=((Y+e)*w+X+q)*4;R+=D[o]+D[o+1]+D[o+2];G2+=D[o+1]-D[o+2];}
+      R/=27;if(R>l+10)nb++;else if(R<96&&G2>18)nd++;}if(nb<6&&nd<7)return 0;}
+  return l<62?2:1;}
+
+// Live-Luftbild: je Kachel der Ebenen 1 (2 m) und 2 (8 m) eine kleine Karte merken
+const TM=[null,new Map(),new Map()],QT=[];let cv=null,cx=null,changed=null;
+export const onCrowns=f=>{changed=f;};
+export function crownTile(lv,X,Y,x0,z0,x1,z1,bm){if(lv!==1&&lv!==2)return;
+  try{if(!cv){cv=document.createElement('canvas');cx=cv.getContext('2d',{willReadFrequently:true});}if(cv.width<bm.width||cv.height<bm.height){cv.width=Math.max(cv.width,bm.width);cv.height=Math.max(cv.height,bm.height);}
+    cx.drawImage(bm,0,0);QT.push({lv,k:X*65536+Y,x0,z0,x1,z1,w:bm.width,h:bm.height,D:cx.getImageData(0,0,bm.width,bm.height).data});}catch(e){}}
+// je Bild höchstens eine Kachel auswerten (rund 3 ms)
+export function crownStep(){const t=QT.shift();if(!t)return;const m=new Uint8Array(t.w*t.h);for(let y=0;y<t.h;y++)for(let x=0;x<t.w;x++)m[y*t.w+x]=crownAt(t.D,t.w,t.h,x,y,t.lv===1);
+  t.D=null;t.m=m;const M=TM[t.lv];M.delete(t.k);M.set(t.k,t);if(M.size>420)M.delete(M.keys().next().value);if(changed)changed(t);}
+const NZ=[0,65536,16384],merc=z=>{const r=(GEO.lat0-z/GEO.kz)*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2;};
+export function streamCrown(x,z){const u=(GEO.lon0+x/GEO.kx+180)/360;let v=-1;
+  for(let lv=1;lv<3;lv++){if(!TM[lv].size)continue;if(v<0)v=merc(z);const t=TM[lv].get(Math.floor(u*NZ[lv])*65536+Math.floor(v*NZ[lv]));if(!t)continue;
+    const i=Math.floor((x-t.x0)/(t.x1-t.x0)*t.w),j=Math.floor((z-t.z0)/(t.z1-t.z0)*t.h);if(i<0||j<0||i>=t.w||j>=t.h)continue;return lv*8+t.m[j*t.w+i];}
+  return -1;}
+
+// ---------- Walddaten weich statt in 30-m-Quadraten ----------
+export function forestFrac(x,z){const gx=(x+HALF)/CF,gz=(z+HALF)/CF,i=Math.floor(gx),j=Math.floor(gz),fx=gx-i,fz=gz-j,X=i*CF-HALF,Z=j*CF-HALF;
+  const a=fineForest(X,Z),b=fineForest(X+CF,Z),c=fineForest(X,Z+CF),d=fineForest(X+CF,Z+CF);
+  return(a>0)*(1-fx)*(1-fz)+(b>0)*fx*(1-fz)+(c>0)*(1-fx)*fz+(d>0)*fx*fz;}
+export function forestKind(x,z){const f=fineForest(x,z);if(f>0)return f;for(const [a,b] of [[CF,0],[-CF,0],[0,CF],[0,-CF]]){const q=fineForest(x+a*0.7,z+b*0.7);if(q>0)return q;}return 2;}
+
+// ---------- freie Flächen: Strassen, Gleise, Häuser ----------
+const LW={motorway:15,trunk:9,primary:7,secondary:6.5,tertiary:6,unclassified:5.5,residential:5.5,living_street:5,rail:8,narrow:6.5};
+// Bitkarte (4 m) für das Quadrat ab (x0,z0): 1 = hier kein Baum
+export function freeMap(LD,HD,x0,z0,size){const R=4,N=Math.ceil(size/R)+1,M=new Uint8Array(N*N);
+  const dot=(x,z,r)=>{const i0=Math.max(0,Math.ceil((x-r-x0)/R)),i1=Math.min(N-1,Math.floor((x+r-x0)/R)),j0=Math.max(0,Math.ceil((z-r-z0)/R)),j1=Math.min(N-1,Math.floor((z+r-z0)/R));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)M[j*N+i]=1;};
+  if(LD){const {H,kind,nv,pt,ofs,blocks,NB}=LD,Q=H.q,b0=Math.floor((x0-40+H.half)/H.blk)-1,b1=Math.floor((x0+size+40+H.half)/H.blk)+1,c0=Math.floor((z0-40+H.half)/H.blk)-1,c1=Math.floor((z0+size+40+H.half)/H.blk)+1;
+    const W=H.kinds.map(k=>LW[k]||0);
+    for(let bz=c0;bz<=c1;bz++)for(let bx=b0;bx<=b1;bx++){const B=blocks.get(bz*NB+bx);if(!B)continue;const X0=bx*H.blk-H.half,Z0=bz*H.blk-H.half;
+      for(let l=B.s;l<B.s+B.n;l++){const w=W[kind[l]];if(!w)continue;const n=nv[l],o=ofs[l];let x=pt[o]+16384,z=pt[o+1]+16384;
+        for(let i=1;i<n;i++){const px=X0+x*Q,pz=Z0+z*Q;x+=pt[o+i*2];z+=pt[o+i*2+1];const qx=X0+x*Q,qz=Z0+z*Q;
+          if(Math.max(px,qx)<x0-20||Math.min(px,qx)>x0+size+20||Math.max(pz,qz)<z0-20||Math.min(pz,qz)>z0+size+20)continue;
+          const len=Math.hypot(qx-px,qz-pz),s=Math.max(1,Math.ceil(len/5));for(let k=0;k<=s;k++)dot(px+(qx-px)*k/s,pz+(qz-pz)*k/s,w);}}}}
+  if(HD){const {H,P,esc,blocks,NB}=HD,Q=H.q,b0=Math.floor((x0-60+H.half)/H.blk),b1=Math.floor((x0+size+60+H.half)/H.blk),c0=Math.floor((z0-60+H.half)/H.blk),c1=Math.floor((z0+size+60+H.half)/H.blk);
+    for(let bz=c0;bz<=c1;bz++)for(let bx=b0;bx<=b1;bx++){const B=blocks.get(bz*NB+bx);if(!B)continue;const X0=bx*H.blk-H.half,Z0=bz*H.blk-H.half;let zq=0,e=B.e;
+      for(let k=0;k<B.n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
+        const x=X0+(P.x0l[j]|(P.x0h[j]<<8))*Q,z=Z0+zq*Q,r=Math.hypot(w,d)/2+5;if(x+r<x0||x-r>x0+size||z+r<z0||z-r>z0+size)continue;
+        const a=P.ang[j]/128*Math.PI,ca=Math.cos(a),sa=Math.sin(a),hw=w/2+4,hd=d/2+4;
+        const i0=Math.max(0,Math.floor((x-r-x0)/R)),i1=Math.min(N-1,Math.ceil((x+r-x0)/R)),j0=Math.max(0,Math.floor((z-r-z0)/R)),j1=Math.min(N-1,Math.ceil((z+r-z0)/R));
+        for(let jj=j0;jj<=j1;jj++)for(let i=i0;i<=i1;i++){const dx=x0+i*R-x,dz=z0+jj*R-z;if(Math.abs(dx*ca-dz*sa)<hw&&Math.abs(dx*sa+dz*ca)<hd)M[jj*N+i]=1;}}}}
+  return(x,z)=>{const i=Math.round((x-x0)/R),j=Math.round((z-z0)/R);return i<0||j<0||i>=N||j>=N||!M[j*N+i];};}
+
+// ---------- Waldboden im gemalten Gelände (ohne Luftbild): Anteil je 120 m fürs ganze Land, 30 m im Fenster um die Kamera ----------
+const WN=768;
+export const WDU={foA:{value:null},foB:{value:null},foAB:{value:new THREE.Vector4(0,0,1,0)},foBB:{value:new THREE.Vector4(0,0,1,0)}};
+const r8=(a,n)=>{const t=new THREE.DataTexture(a,n,n,THREE.RedFormat,THREE.UnsignedByteType);t.unpackAlignment=1;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};
+WDU.foA.value=r8(new Uint8Array(1),1);WDU.foB.value=r8(new Uint8Array(1),1);
+export const WALD_GLSL=`uniform sampler2D foA,foB;uniform vec4 foAB,foBB;
+float waldAt(vec2 p){if(foAB.w<0.5)return 0.0;float a=texture2D(foA,(p-foAB.xy)/foAB.z).r;if(foBB.w>0.5){vec2 u=(p-foBB.xy)/foBB.z,e=min(u,1.0-u);float k=smoothstep(0.0,0.06,min(e.x,e.y));if(k>0.0)a=mix(a,texture2D(foB,u).r,k);}return a;}`;
+let far8=null,win=null;
+export async function initWald(inCH,tick){const a=new Uint8Array(N1*N1);
+  for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;if(!inCH(x,z))continue;let n=0;for(let q=-2;q<2;q++)for(let p=-2;p<2;p++)if(fineForest(x+(p+0.5)*CF,z+(q+0.5)*CF)>0)n++;a[j*N1+i]=n*255/16;}
+    if(j%256===0)await tick();}
+  far8=a;WDU.foA.value=r8(a,N1);WDU.foAB.value.set(-HALF-CELL/2,-HALF-CELL/2,N1*CELL,1);return a;}
+export function waldWindow(cam,inCH){if(!far8)return;const g=WN/8;const ci=Math.round((cam.x+HALF)/CF/g)*g,cj=Math.round((cam.z+HALF)/CF/g)*g;
+  if(win&&!win.todo&&Math.max(Math.abs(win.ci-ci),Math.abs(win.cj-cj))<WN/6)return;
+  if(!win||!win.todo)win={ci,cj,row:0,a:new Uint8Array(WN*WN),todo:true};
+  const X=-HALF+(win.ci-WN/2)*CF,Z=-HALF+(win.cj-WN/2)*CF;for(let q=0;q<64&&win.row<WN;q++,win.row++){const z=Z+win.row*CF;for(let i=0;i<WN;i++){const x=X+i*CF;if(fineForest(x,z)>0&&inCH(x,z))win.a[win.row*WN+i]=255;}}
+  if(win.row>=WN){win.todo=false;const o=WDU.foB.value;WDU.foB.value=r8(win.a,WN);WDU.foBB.value.set(X-CF/2,Z-CF/2,WN*CF,1);o.dispose();}}
+// Wald in die Karte malen (das Geländebild selbst enthält in der Schweiz keinen Wald mehr)
+export function waldCanvas(){if(!far8)return null;const c=document.createElement('canvas');c.width=c.height=N1;const x=c.getContext('2d'),d=x.createImageData(N1,N1);
+  for(let k=0;k<N1*N1;k++){const o=k*4;d.data[o]=34;d.data[o+1]=52;d.data[o+2]=29;d.data[o+3]=far8[k]>100?235:far8[k]*1.6;}x.putImageData(d,0,0);return c;}

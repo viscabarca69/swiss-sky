@@ -76,10 +76,10 @@ try{const s=JSON.parse(localStorage.getItem('alpenflug-ch1'));if(s){save.lessons
 const persist=()=>{try{localStorage.setItem('alpenflug-ch1',JSON.stringify(save));}catch(e){}};
 const career=createCareer(save,persist);
 const myLivery=id=>career.C.liv[id]||null;
-const QUAL={ultra:{tex:4096,trees:50000,treeSpacing:18,treeRadius:4400,farms:2200,houseR:11000,house:1.15,shadows:true,aniso:16,pr:2,reflect:true,bloom:true},
-  high:{tex:4096,trees:36000,treeSpacing:20,treeRadius:4000,farms:1900,houseR:8500,house:1,shadows:true,aniso:8,pr:1.5,reflect:false,bloom:false},
-  medium:{tex:4096,trees:20000,treeSpacing:25,treeRadius:3200,farms:1200,houseR:6000,house:0.75,shadows:true,aniso:4,pr:1.25,reflect:false,bloom:false},
-  low:{tex:2048,trees:7000,treeSpacing:36,treeRadius:2300,farms:500,houseR:4000,house:0.45,shadows:false,aniso:2,pr:1,reflect:false,bloom:false}};
+const QUAL={ultra:{tex:4096,trees:50000,treeSpacing:13,treeRadius:4400,farms:2200,houseR:11000,house:1.15,shadows:true,aniso:16,pr:2,reflect:true,bloom:true},
+  high:{tex:4096,trees:36000,treeSpacing:14,treeRadius:4000,farms:1900,houseR:8500,house:1,shadows:true,aniso:8,pr:1.5,reflect:false,bloom:false},
+  medium:{tex:4096,trees:20000,treeSpacing:17,treeRadius:3200,farms:1200,houseR:6000,house:0.75,shadows:true,aniso:4,pr:1.25,reflect:false,bloom:false},
+  low:{tex:2048,trees:7000,treeSpacing:26,treeRadius:2300,farms:500,houseR:4000,house:0.45,shadows:false,aniso:2,pr:1,reflect:false,bloom:false}};
 // Sparmodus (Telefon/Tablet, wenig Speicher oder nach einem Absturz): höchstens «Niedrig», Gelände-Textur 2048
 const Q={...(LOWMEM?QUAL.low:QUAL[save.settings.quality]||QUAL.high),world:WORLD};
 const LEVEL={off:0,weak:0.35,mid:0.8,strong:1.7};
@@ -365,6 +365,7 @@ function startFlight(cfg){
   CK.reset(cfg,F);{const e=$('warp');if(e)e.classList.add('hidden');}
   if(lesson&&lesson.airAt){F.gammaT=0;F.thr=F.eng=0.62;}if(lesson&&lesson.noAssist)F.assist=false;
   const model=optimizeModel(buildModel(planeId,{landingLight:true,livery:myLivery(planeId)}));scene.add(model);if(SHOW.m)SHOW.m.visible=false;cam.clearViewOffset();setMFade(0);
+  F.ct=model.userData.parts.contacts||null;
   G={cfg,mission,F,P,model,dyn:[model],obj:mission?buildObjectives(mission,S,{vref:P.heli?0:P.Vref}):[],oi:0,t:0,cam:0,camSnap:true,look:new THREE.Vector2(),zoom:1,
      crates:mission?(/\bDL?\(/.test(mission.obj.toString())?P.crates:0):lesson?0:P.crates,lesson,tut:lesson?{k:0,alt00:pos.y}:null,boxes:[],fx:[],trail:[],lastTouch:null,done:false,liftMsg:false,comfort:100,rec:[],recT:0,startAP,startRev,flyby:null,camPos:new THREE.Vector3(),lastWarn:'',gh:[],ghN:0};
   if(mission&&!mission.dyn&&career.C.ghost!==false){const gd=career.ghostGet(mission.id);if(gd&&gd.d&&gd.d.length>70){G.ghost={d:gd.d,t:gd.t,m:makeGhost(planeId)};scene.add(G.ghost.m);G.dyn.push(G.ghost.m);}}
@@ -1439,7 +1440,8 @@ function rpClear(a,b){const d=a.distanceTo(b);for(let i=1;i<12;i++){const u=i/12
 function replayTick(dt){const R=G.rec,dur=(R.length-1)*0.1;RP.t+=dt*RP.speed;if(RP.t>=dur){endReplay();return;}
   const f=RP.t/0.1,i=Math.floor(f),u=f-i,a=R[i],b=R[Math.min(R.length-1,i+1)];
   const p=new THREE.Vector3(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u),q=new THREE.Quaternion(a[3],a[4],a[5],a[6]).slerp(new THREE.Quaternion(b[3],b[4],b[5],b[6]),u);
-  G.model.position.copy(p);G.model.quaternion.copy(q);animateModel(G.model,{flapPos:a[7],gearPos:a[8],rpm:0.2+0.8*a[9],groundSpeed:a[10],ail:a[11],elev:a[12],rud:a[13],landingLight:env.night>0.2&&a[8]>0.5,night:env.night},T,dt);
+  G.model.position.copy(p);G.model.quaternion.copy(q);{const C=G.model.userData.parts.contacts,h=p.y-S.heightAt(p.x,p.z);G.model.userData.rh=C&&a[8]>0.98&&h<G.F.P.gearH+0.6?h:null;}
+  animateModel(G.model,{h:G.model.userData.rh,q:G.model.quaternion,onGround:G.model.userData.rh!=null&&G.model.userData.rh<G.F.P.gearH+0.25,flapPos:a[7],gearPos:a[8],rpm:0.2+0.8*a[9],groundSpeed:a[10],ail:a[11],elev:a[12],rud:a[13],landingLight:env.night>0.2&&a[8]>0.5,night:env.night},T,dt);
   RP.camT-=dt;const vel=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).multiplyScalar(10);const sp=vel.length(),dir=sp>1?vel.clone().normalize():new THREE.Vector3(0,0,-1).applyQuaternion(q);
   if(RP.camT<=0||RP.next||RP.reanchor){if(RP.next)RP.mode=(RP.mode+1)%5;else if(RP.camT<=0&&!RP.lock)RP.mode=(RP.mode+1+Math.floor(Math.random()*2))%5;RP.next=false;RP.reanchor=false;RP.camT=5+Math.random()*3;
     const side=new THREE.Vector3(-dir.z,0,dir.x).normalize(),P=G.P;
@@ -1561,7 +1563,7 @@ function loop(now){
       pf('Physik',()=>step(dt*(G.warp||1)));if(env.weather==='storm')lightning(dt);}
     G.model.position.copy(F.pos);G.model.quaternion.copy(F.q);
     const Vg=F.onGround?F.vel.length():0;const GT=gearTick(F,state==='fly'||state==='map'?dt:0,Vg);
-    animateModel(G.model,{onGround:!!F.onGround,nws:F.onGround?Math.max(-1,Math.min(1,(F.rud||0)+(F.ail||0)*0.4))/(1+Vg/12):0,susp:F.susp?F.susp.y:0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:GT.spin,brakeGlow:GT.glow,taxiLight:(env.night>0.2||!!F.onGround)&&F.gearPos>0.9,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night,spoiler:!!F.spoiler,airbrake:!!F.airbrake&&!F.onGround,rev:!!F.reversing,thr:F.crashed?0:F.eng,mach:F.mach||0},T,state==='fly'||state==='map'?dt:0);
+    animateModel(G.model,{onGround:!!F.onGround,nws:F.onGround?Math.max(-1,Math.min(1,(F.rud||0)+(F.ail||0)*0.4))/(1+Vg/12):0,susp:F.susp?F.susp.y:0,h:F.ct&&!F.water&&!F.crashed&&F.gearPos>0.98?F.pos.y-S.heightAt(F.pos.x,F.pos.z):null,q:G.model.quaternion,pitch:F.gearPos>0.98?Math.max(0,Math.min(0.25,Math.asin(Math.max(-1,Math.min(1,new THREE.Vector3(0,0,-1).applyQuaternion(F.q).y))))):0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:GT.spin,brakeGlow:GT.glow,taxiLight:(env.night>0.2||!!F.onGround)&&F.gearPos>0.9,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night,spoiler:!!F.spoiler,airbrake:!!F.airbrake&&!F.onGround,rev:!!F.reversing,thr:F.crashed?0:F.eng,mach:F.mach||0},T,state==='fly'||state==='map'?dt:0);
     if(G.deadProp!=null){const pr=G.model.userData.parts.props[G.deadProp];if(pr){pr.bl.visible=true;pr.disc.visible=false;pr.g.rotation.z+=(state==='fly'?dt:0)*(F.onGround?0:1.2);}}
     const pl=G.model.userData.parts.lights;if(pl){pl.u.uScale.value=glowU.uScale.value;pl.u.uFogD.value=glowU.uFogD.value;pl.u.uI.value=0.6+1.6*env.night;}
     puffTick(state==='fly'||state==='map'?dt:0);vaporTick(state==='fly'||state==='map'?dt:0);
