@@ -816,6 +816,18 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 25 Flugzeug flach: envScene hatte nur den Himmel → Umgebungslicht von unten so hell wie von oben. Neu envGround (Scheibe r 880 bei y −30) in Landschaftsfarbe × Tageslicht/Wetter, 25 % Dunst. Bauch/Triebwerke sichtbar dunkler (Vergleich tools/shots2 «side»/«rear»).
 - 18 Schatten: env.update verkleinert den Schatten-Ausschnitt mit der Schattenkarte (Faktor mapSize/2048, min 0,35) – bei Stufe 6/8 (1024/512 px) bleibt das eigene Flugzeug scharf. Luis' Screenshot 14.12. zeigte «Stufe 10» (24 FPS) und treppigen Flugzeugschatten.
 
+## Version 15.22 (17.12.2026) – Flugzeug-Fehler 28e–28l
+- 28e: Ursache nicht der Shader allein: bakeModel/optimizeModel löschten das Attribut «color» (vorberechnete Verdeckung), das Material hatte aber vertexColors → WebGL liefert 0,0,0 → schwarz. Jetzt bleibt color erhalten; parkTemplate.std() übernimmt zusätzlich onBeforeCompile (Cache-Schlüssel + «|park»).
+- 28f: fgWingProf(D,x) schneidet die FG-Flügeldreiecke bei x = const (Unter-/Oberseite je z; Dreiecke in D.wtri in 1-m-Streifen). fgPylon() baut den Pylon daraus: Rücken von der Gondel in die Flügelnase, unten Hitzeschild, läuft bei 62 % Flügeltiefe aus. Gilt für alle FG-Jets. Gondeln: l330 cy −2,56, l340 innen −2,5, l346 −2,62/−1,75.
+- 28g: D.mask 'auto' → fgMaskAuto(): konvexe Hülle aller CockpitWindows im Seitenriss + 8,5 cm. Maske matt (roughness/clearcoat im Shader), gilt auch für L-330neo.
+- 28h: Ring = cockpitShell (eigene Innenwand) stach durch die FG-Haut. Liegt jetzt auf Ebene 1 (nur Cockpitkamera); ckSx/ckSy entfernt. bakeModel lässt Ebene-1-Teile weg. Dazu fgFix(): Normalen + Verdeckung an Hautgrenzen angeglichen (3 cm, nur Hauptteile, nicht Türen). Schwarze FG-Innenhülle (name 'fgInner') wird in der Cockpitsicht ausgeblendet.
+- 28i: fanBlades() gewölbt, Eckfarben (Vorderkante hell), Materialien dunkles Titan mit wenig Umgebungslicht, Einlauf dunkler, Spinner schwarz mit kurzer Spirale.
+- 28j: legDoor() (Umriss nach Fotos, bündig am Flügel), hintere Bugklappen gleich; Schächte: Ausschnitt im Haut-Shader (material.userData.well, 6 Rechtecke) + wellBox() mit Spanten; A320-Radscheiben (wellDisc) weg – beim Vorbild sind die Klappen zu.
+- 28k: fgFix() füllt kleine Randschleifen, fgBridge() schliesst Lücken im Flügel (L-747 Klappenbereich), Klappenschlitze und Kerben; Flügelmaterial beidseitig; Schachtöffnung in der Flügelunterseite bei eingefahrenem Fahrwerk zu (D.wellPatch, A330/A340/A350). 747-8: Cockpitscheiben aus den Öffnungen (fgGlassFromLoops).
+- 28l: EndPipe/NozzleRing durch eigene Düsen ersetzt (64 Segmente, Lamellen, Flammenhalter), Hoheitszeichen 9-fach abgetastet, Haut beidseitig.
+- Werkzeuge: tools/acview.mjs (Modellbilder ohne Welt, ~25 s für 24 Bilder), tools/gameshot.mjs (Bilder im Spiel, auch Gate/Cockpit/HUD).
+- Aufbau eines Jet-Modells beim ersten Mal ~0,2 s länger (fgFix/fgBridge).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
@@ -825,4 +837,4 @@ Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three
 5. Commit mit Co-Authored-By-Trailer, `git push origin HEAD:main`
 6. Spiel-Artifact e3615a1f-7860-4277-b4c4-84ea1ba2abea mit den geänderten Dateien aktualisieren
 7. Offline-Datei: Worktree von HEAD, `node tools/build_offline.mjs <worktree> "Swiss Sky.html"`, Test `python3 tools/offtest.py` (Pfade im Skript anpassen) muss `"state":"fly"` zeigen; Datei + Vorher/Nachher-Bilder an Luis
-Testhilfen: tools/ftest.mjs (Flugphysik), rottest.mjs (Start), standtest.mjs (Bremse), jobtest.mjs, winchtest.mjs, towtest.mjs, sionshot.mjs (Screenshot/Kamera/Raycast), shots2.mjs (Flugzeug aus fester Kamera), livgal3.mjs (Lackierungs-Galerie), tools/dev/anflug/ (Anflug-Analyse, flytest_autoland.js).
+Testhilfen: tools/ftest.mjs (Flugphysik), rottest.mjs (Start), standtest.mjs (Bremse), jobtest.mjs, winchtest.mjs, towtest.mjs, sionshot.mjs (Screenshot/Kamera/Raycast), acview.mjs (Modell ohne Welt, schnell), gameshot.mjs (Bilder im Spiel), shots2.mjs (Flugzeug aus fester Kamera), livgal3.mjs (Lackierungs-Galerie), tools/dev/anflug/ (Anflug-Analyse, flytest_autoland.js).

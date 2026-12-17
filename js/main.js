@@ -118,6 +118,7 @@ function ckSync(){const on=!!(G&&G.cam===1&&G.cockpit&&G.cockpit.visible&&G.mode
   if(on&&(!ckOn||ckModel!==G.model)){if(ckModel&&ckModel!==G.model)ckModel.traverse(o=>o.layers.disable(1));
     scene.traverse(o=>{if(o.isLight)o.layers.enable(1);});G.model.traverse(o=>o.layers.enable(1));G.cockpit.traverse(o=>o.layers.set(1));ckModel=G.model;}
   else if(!on&&ckOn&&ckModel){ckModel.traverse(o=>o.layers.disable(1));if(G&&G.cockpit)G.cockpit.traverse(o=>o.layers.set(1));ckModel=null;}
+  if(on!==ckOn&&G&&G.model)G.model.traverse(o=>{if(o.name==='fgInner')o.visible=!on;});/* 15.22: schwarze FG-Innenhülle (L-747) stand als Balken vor den Scheiben */
   ckOn=on;if(ckPass)ckPass.enabled=on;
   if(on){cam.near=1;cam.updateProjectionMatrix();cam2.position.copy(cam.position);cam2.quaternion.copy(cam.quaternion);cam2.fov=cam.fov;cam2.aspect=cam.aspect;cam2.updateProjectionMatrix();cam2.updateMatrixWorld();}
   return on;}
@@ -211,6 +212,7 @@ function parkTemplate(id){let t=PTPL.get(id);if(t)return t;const m=bakeModel(low
   // Schatten nur von grossen Teilen – spart an grossen Flughäfen viel Grafikleistung
   const SM=new Map(),std=mt=>{if(!mt||!mt.isMeshPhysicalMaterial)return mt;if(SM.has(mt))return SM.get(mt);const n=new THREE.MeshStandardMaterial();
     for(const k of ['color','map','roughness','metalness','envMapIntensity','normalMap','normalScale','roughnessMap','metalnessMap','emissive','emissiveMap','emissiveIntensity','transparent','opacity','alphaTest','side','vertexColors','polygonOffset','polygonOffsetFactor','polygonOffsetUnits'])if(mt[k]!==undefined)n[k]=mt[k]&&mt[k].clone&&!mt[k].isTexture?mt[k].clone():mt[k];
+    if(Object.prototype.hasOwnProperty.call(mt,'onBeforeCompile')){n.onBeforeCompile=mt.onBeforeCompile;n.customProgramCacheKey=()=>mt.customProgramCacheKey()+'|park';}/* 15.22 (28e): Lackierung der FG-Haut steckt im Shader */
     SM.set(mt,n);return n;};
   m.traverse(o=>{if(!o.isMesh)return;for(let q=o;q;q=q.parent)if(!q.visible)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const sc=o.matrixWorld.getMaxScaleOnAxis(),r=g.boundingSphere.radius*sc;
     if(r<0.1)return;o.material=Array.isArray(o.material)?o.material.map(std):std(o.material);if(r<1.5)o.castShadow=false;parts.push(o);});
