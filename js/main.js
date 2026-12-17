@@ -535,6 +535,7 @@ function step(dt){
   for(const ev of F.events){
     if(ev.type==='liftoff'&&!G.liftMsg){G.liftMsg=true;toast(F.P.fixedGear?'Abgehoben! Klappen einfahren mit V':'Abgehoben! Fahrwerk einfahren mit G');}
     if(ev.type==='liftoff')atc.event('liftoff');
+    if(ev.type==='nosedown'&&!F.water){audio.nose&&audio.nose(ev.rate);G.shake=Math.max(G.shake||0,0.04+Math.min(0.25,ev.rate*3));pad.rumble(0.25,0.2,120);}
     if(ev.type==='touchdown'&&ev.rw&&!ev.water&&F.airTime>20&&!G.mission){G.arrAP=ev.rw;G.arrDone=false;G.arrTry=0;G.parked=false;}
     if(ev.type==='touchdown'){pad.rumble(Math.min(1,0.25+ev.sink*0.18),0.5,180+ev.sink*60);if(!G.lesson){const ap0=ev.rw||WF.airportZone(F.pos.x,F.pos.z);if(ap0)markVisit(ap0);}atc.event('touchdown',{ap:ev.rw||WF.airportZone(F.pos.x,F.pos.z)});if(G.mission&&G.mission.comfort&&ev.sink>2.2)G.comfort-=Math.min(30,(ev.sink-2.2)*15);audio.touch(ev.sink);if(ev.heli){const gr=heliGrade(ev);G.lastTouch=gr;toast(`Landung ${gr.letter} · Sinkrate ${ev.sink.toFixed(1)} m/s`,2600);}else if(ev.rw){const gr=gradeLanding(ev,F);G.lastTouch=gr;G.tdLetter=gr.letter;G.tdAppr=gr.appr?gr.appr.letter:null;if(gr.appr&&!G.mission&&!G.lesson)toast('Anflug: '+gr.appr.txt,5000);}}
     if(ev.type==='touchdown'&&!ev.water){touchFx(F,ev);if(ev.pitch<-2.5)toast('Bugrad zuerst aufgesetzt – harte Landung. Kurz vor dem Aufsetzen die Nase leicht anheben (↓).',4500);}
@@ -851,16 +852,17 @@ function autoland(F,ctl,dt,R,agl){const A=G.ap,P=F.P;if(!R){apOff('Autopilot AUS
       if(agl<hF){L.fl={h:agl,tau:Math.max(1.6,agl/Math.max(0.6,-vs-0.7))};toast('Autoland: Abfangen',1400);}}
     if(L.fl){const vsT=-(0.7+Math.max(0,agl)/L.fl.tau);F.gammaT=Math.asin(clamp((vsT+(vsT-vs)*0.9)/v,-0.2,0.06));}/* mit Vorhalt: die Bahn folgt dem Befehl träge */
     // Tempo: Vref·1,25 halten, ab Abfangen Leerlauf
-    const vT=P.Vref*1.15,er=vT-v;if(A.ti==null)A.ti=F.thr;A.ti=clamp(A.ti+er*0.012*dt,0,1);
+    const vT=P.Vref*1.08,er=vT-v;if(A.ti==null)A.ti=F.thr;A.ti=clamp(A.ti+er*0.012*dt,0,1);
     F.thr=L.fl&&agl<L.fl.h*0.7?Math.max(0,F.thr-dt*0.5):clamp(A.ti+er*0.045+Math.sin(F.gammaT)*2.2,0,1);
     if(!F.gear&&!P.fixedGear&&!G.gearStuck){F.gear=true;audio.gear&&audio.gear();}
     return;}
   // Ausrollen
-  if(L.ph!=='roll'){L.ph='roll';toast('Autoland: Aufgesetzt – Spoiler, Autobrake, Umkehrschub',2200);}
-  F.thr=0;F.spoiler=true;ctl.roll=0;ctl.pitch=-0.25;
-  const vl=Math.hypot(F.vel.x,F.vel.z),yErr=wrapA(psiD-hdgR);ctl.yaw=clamp(-yErr*4,-1,1);A.abrk=vl>6;
-  if(vl<6){A.abrk=false;F.spoiler=false;apOff('Autoland: ausgerollt – Autopilot AUS. T: Rollfreigabe zum Standplatz');}}
-function apOff(msg){if(!G||!G.ap)return;if(G.ap.spl&&G.F)G.F.spoiler=false;G.ap=null;if(msg)toast(msg,3000);}
+  // wie im Airbus: Autobrake MED (3 m/s²), Umkehrschub bis etwa 60 kt (30 m/s), unter Rollgeschwindigkeit Bremse von Hand
+  if(L.ph!=='roll'){L.ph='roll';F.autobrake=F.autobrake||2;F.abOn=true;toast('Autoland: Aufgesetzt – Spoiler, Autobrake, Umkehrschub',2200);}
+  F.thr=0;F.spoiler=true;ctl.roll=0;ctl.pitch=-0.12;
+  const vl=Math.hypot(F.vel.x,F.vel.z),yErr=wrapA(psiD-hdgR);ctl.yaw=clamp(-yErr*4,-1,1);F.revOn=vl>30;A.abrk=!F.abOn&&vl>6;
+  if(vl<6){A.abrk=false;F.revOn=false;F.spoiler=false;apOff('Autoland: ausgerollt – Autopilot AUS. T: Rollfreigabe zum Standplatz');}}
+function apOff(msg){if(!G||!G.ap)return;if(G.ap.spl&&G.F)G.F.spoiler=false;if(G.F)G.F.revOn=false;G.ap=null;if(msg)toast(msg,3000);}
 // Krümmung je Bahnpunkt mit Vorzeichen (+ = Rechtskurve), Kompass-Richtung: atan2(dx,-dz)
 function pathCurv(pts){if(pts.kk)return pts.kk;const n=pts.length,kk=new Float32Array(n);
   for(let i=0;i<n;i++){const a=pts[Math.max(0,i-4)],b=pts[i],c=pts[Math.min(n-1,i+4)];if(a.brk||c.brk||a===c)continue;

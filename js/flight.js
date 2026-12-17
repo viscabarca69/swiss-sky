@@ -59,26 +59,29 @@ export function stepFlight(F,ctl,dt,W){
 
   if(F.onGround){
     F.groundTime+=dt;
-    _e.setFromQuaternion(F.q,'YXZ');let pitch=_e.x,yaw=_e.y;
+    _e.setFromQuaternion(F.q,'YXZ');let pitch=_e.x-(F.np||0),yaw=_e.y;/* F.np: Nicken aus Federung (Bremsen/Beschleunigen), nur Optik */
     const vl0=F.vel.x*-Math.sin(yaw)+F.vel.z*-Math.cos(yaw);
     // Bugradsteuerung: beim Rollen kräftig (enge Kurven auf dem Vorfeld), bei Startgeschwindigkeit nur noch fein
     const sr=P.steer*1.9*clamp(Math.abs(vl0)/2,0,1)/(1+Math.abs(vl0)/9+(vl0/25)*(vl0/25));
     yaw+=(F.rud+F.ail*0.4)*sr*dt*(vl0<0?-1:1);
-    const rotOK=Vs>P.Vr*0.82;
+    const rotOK=Vs>P.Vr*0.82;let dnR=0;
     if(F.elev>0.12&&rotOK)pitch+=F.elev*P.rotRate*dt;
     else if(F.tow&&F.assist&&Vs>P.Vr*1.05&&F.elev>-0.1)pitch+=0.05*dt;/* im Schlepp hebt der Segler mit Flughilfe von selbst leicht ab */
-    else if(F.elev<-0.1||Vs<P.Vr*0.65)pitch-=0.1*dt;
+    // 15.18 (Arbeitsliste 28c): Bugrad senken wie im Video – mit neutralem Höhenruder sinkt die Nase zuerst langsam (Höhenruder trägt noch),
+    // mit abnehmendem Tempo schneller; Drücken senkt sie zügig. Vorher: Nase blieb bis 0,65·Vr oben und fiel dann mit 5,7°/s.
+    else if(pitch>0){const vr=P.Vr*0.75;dnR=F.elev<-0.1?0.05+(-F.elev)*0.07:(Vs>vr?0.6:0.6+(vr-Vs)/vr*4)*DEG;pitch-=dnR*dt;}
     pitch=clamp(pitch,0,P.tailStrike*DEG);
+    if(pitch>0.6*DEG)F.noseUp=true;else if(F.noseUp&&pitch<=0.0005){F.noseUp=false;F.npv=(F.npv||0)-clamp(dnR*1.6,0.02,0.09);F.events.push({type:'nosedown',v:Vs,rate:dnR});}
     F.tailStrike=pitch>=P.tailStrike*DEG-0.002;
     // Federbeine: nach dem Aufsetzen federt der Rumpf weich ein und aus, eine Restquerlage legt sich sanft
     const SU=F.susp;if(SU){const om=P.cls==='jet'?6:P.cls==='regional'?7.5:9,ze=0.62;SU.v+=(-om*om*SU.y-2*ze*om*SU.v)*dt;SU.y+=SU.v*dt;SU.r*=Math.exp(-dt*7);
       if(Math.abs(SU.y)<0.002&&Math.abs(SU.v)<0.01&&Math.abs(SU.r)<0.001)F.susp=null;}
-    _e.set(pitch,yaw,F.susp?F.susp.r:0,'YXZ');F.q.setFromEuler(_e);F.w.set(0,0,0);
+    _e.set(pitch+(F.np||0),yaw,F.susp?F.susp.r:0,'YXZ');F.q.setFromEuler(_e);F.w.set(0,0,0);
     const ff=_t.set(-Math.sin(yaw),0,-Math.cos(yaw));
     let vl=F.vel.dot(ff);
     const N=Math.max(0,F.m*G-Math.max(0,lift*Math.cos(pitch)));
     const rw=W.runwayAt(F.pos.x,F.pos.z),mu=F.water?0.045+Math.min(0.06,Math.abs(F.vel.length())*0.0016):rw?0.015:0.06;
-    const rev=F.brake&&P.reverse&&Math.abs(vl)>12?P.Tmax*P.reverse:0;F.reversing=rev>0;
+    const rev=(F.brake||F.revOn)&&P.reverse&&Math.abs(vl)>12?P.Tmax*P.reverse:0;F.reversing=rev>0;
     const a=(_F.dot(ff)-Math.sign(vl)*rev)/F.m;let fr=(mu*N+(F.brake&&!F.water?P.brakeMu*N:0))/F.m;
     // 15.17 Start aus dem Stand (Arbeitsliste 28b): die Bremsen halten Airliner bis etwa 55 % Schub, Regionaljets bis 70 %, Kleinflugzeuge und Kampfjet bei Vollgas;
     // darüber rutschen die blockierten Räder (Gleitreibung kleiner als Haftreibung) – das Flugzeug kriecht los, Reifen quietschen und qualmen
@@ -91,8 +94,11 @@ export function stepFlight(F,ctl,dt,W){
     if(F.assist&&!rw&&!F.water&&Math.abs(vl)>15&&F.thr<0.5)fr+=Math.min(2,(Math.abs(vl)-15)*0.8);
     if(Math.abs(vl)<0.05&&Math.abs(a)<=fr)vl=0;else{vl+=a*dt;const dv=fr*dt;if(Math.abs(vl)<=dv)vl=0;else vl-=Math.sign(vl)*dv;}
     const ay=_F.y/F.m;
+    // Federung nickt: Bremsen und Umkehrschub drücken die Nase ins Bugrad, Schub hebt sie leicht (Feder-Dämpfer, ~0,25° je m/s²)
+    {const aL=(vl-vl0)/Math.max(dt,1e-3)*(vl0<0?-1:1),npT=clamp(aL*0.0045,-1.3*DEG,0.5*DEG)*(pitch<0.5*DEG?1:0.25),om=4.5,ze=0.5;
+      F.npv=(F.npv||0)+(-om*om*((F.np||0)-npT)-2*ze*om*(F.npv||0))*dt;F.np=clamp((F.np||0)+F.npv*dt,-2.5*DEG,1.5*DEG);}
     F.vel.copy(ff).multiplyScalar(vl);
-    if(ay>0.2&&pitch>1.5*DEG){F.susp=null;F.onGround=false;F.water=false;F.vel.y=ay*dt;F.airTime=0;F.gammaT=Math.max(3*DEG,pitch*0.6);F.events.push({type:'liftoff'});}
+    if(ay>0.2&&pitch>1.5*DEG){F.susp=null;F.np=F.npv=0;F.noseUp=false;F.onGround=false;F.water=false;F.vel.y=ay*dt;F.airTime=0;F.gammaT=Math.max(3*DEG,pitch*0.6);F.events.push({type:'liftoff'});}
     F.pos.addScaledVector(F.vel,dt);
     if(F.onGround){
       const lk=W.isLake(F.pos.x,F.pos.z);
@@ -173,7 +179,7 @@ export function stepFlight(F,ctl,dt,W){
       if(sl>0.16)return crash(F,'Am steilen Hang aufgeschlagen.');
       if(sink>P.ldgSink*1.8)return crash(F,`Zu harter Aufprall im Gelände (Sinkrate ${sink.toFixed(1)} m/s).`);
       F.events.push({type:'outlanding',sink,bank,pitch});}
-    F.onGround=true;F.pos.y=gh+P.gearH;F.vel.y=0;F.susp={y:0,v:-Math.min(sink,4.5),r:clamp(_e.z,-0.2,0.2)};if(F.autobrake)F.abOn=true;
+    F.onGround=true;F.pos.y=gh+P.gearH;F.vel.y=0;F.susp={y:0,v:-Math.min(sink,4.5),r:clamp(_e.z,-0.2,0.2)};F.np=F.npv=0;F.noseUp=_e.x>0.6*DEG;if(F.autobrake)F.abOn=true;
     _e.set(clamp(_e.x,0,P.tailStrike*DEG),_e.y,F.susp.r,'YXZ');F.q.setFromEuler(_e);F.w.set(0,0,0);
     if(F.airTime>4)F.events.push({type:'touchdown',sink,pitch,bank,x:F.pos.x,z:F.pos.z,rw:rw||zone,grass:!rw});
   }
