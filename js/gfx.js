@@ -87,6 +87,16 @@ export function tileBig(scene,cell=24000){let n=0;for(const m of [...scene.child
       const t=new THREE.Mesh(q,m.material);t.renderOrder=m.renderOrder;t.castShadow=m.castShadow;t.receiveShadow=m.receiveShadow;t.name='kachel';t.userData.far=m.userData.far||26000;m.add(t);TILES.push(t);n++;}
     m.layers.disableAll();g.setIndex(null);g.setDrawRange(0,0);}
   return n;}
+// 15.26 (28v): alle 0,4 s ausblenden, was man nicht sehen kann: Kleinteile unter rund 2 Pixeln (Windsäcke, Schilder, Schranken), Pistenlampen ab 40 km und
+// Gelände, das der Dunst ganz verschluckt. Über die Ebenen (layers) statt visible – andere Stellen im Spiel schalten visible selbst.
+export function lampCull(scene){for(const o of scene.children)if(o.isPoints&&o.renderOrder===5&&!o.frustumCulled){o.geometry.computeBoundingSphere();o.frustumCulled=true;o.userData.far=40000;}}
+const _tc=new THREE.Vector3();let _tn=0;
+export function tinyCull(scene,cam,terrain,own,h){const now=performance.now();if(now-_tn<400)return;_tn=now;const p=cam.position,px=1.1/(h||900)*2,fogD=2.15/Math.max(1e-6,scene.fog?scene.fog.density:1e-6);
+  const set=(o,off)=>{const u=o.userData;if(off){if(u.lm===undefined&&o.layers.mask){u.lm=o.layers.mask;o.layers.mask=0;}}else if(u.lm!==undefined){o.layers.mask=u.lm;u.lm=undefined;}};
+  const chk=o=>{if(!o.visible)return;if((o.isMesh||o.isPoints||o.isLine)&&o.frustumCulled&&!o.isInstancedMesh&&o.geometry.boundingSphere&&o.name!=='kachel'){const b=o.geometry.boundingSphere,d=_tc.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(p)-b.radius;
+      set(o,o.isPoints?(o.userData.far||1e9)<d:d>700&&b.radius*Math.abs(o.matrixWorld.elements[0]||1)<9&&b.radius/d<px);}
+    for(const c of o.children)chk(c);};
+  for(const o of scene.children){if(o===own)continue;if(o===terrain){for(const m of o.children){const b=m.geometry.boundingSphere;if(b)m.visible=_tc.copy(b.center).distanceTo(p)-b.radius<fogD;}continue;}chk(o);}}
 export function buildExtras(scene,S,Q,W,airportNear){
   const X={};
   // ---------- Strassen & Flüsse ----------

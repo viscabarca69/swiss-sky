@@ -212,7 +212,7 @@ export function createHouses(scene,D,opt){
   }
   function drop(id){const L=live.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);m.geometry.dispose();m.dispose();}count-=L.n;live.delete(id);}
   // Ferne Häuser (R … RF): einfache Klötze in Dachfarbe, damit beim Näherkommen nichts aus dem Nichts auftaucht
-  const RF=LOWMEM?0:Math.min(R*1.9,R+8000),far=new Map(),FG=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0);
+  const RF=LOWMEM?0:Math.min(R*1.9,R+8000),far=new Map(),FG=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0);{const I=[...FG.index.array];I.splice(18,6);FG.setIndex(I);FG.clearGroups();}/* ohne Boden */
   const farMat=new THREE.MeshLambertMaterial({color:0xffffff});winterRoofs(farMat,'osmFar');
   // 15.20 (Arbeitsliste 22): ferne Häuser gehen mit der Distanz in die Farbe des Luftbilds über – sonst flimmern sie an den Hängen als weisse
   // und rote Punkte (ein Haus ist auf 10 km kleiner als ein Pixel; das Luftbild zeigt das Dorf ohnehin)
@@ -228,8 +228,12 @@ export function createHouses(scene,D,opt){
       const hc=P.he[j],kc=P.k[j],sh=kc&7,fac=(kc>>5)&3,he=Math.max(hc<=200?hc*0.25:50+(hc-200)*2.5,3.5),y=S.heightAt(x,z),h2=((j*40503+zq*131+xq*7)>>>0)%9973;
       q.setFromAxisAngle(UP,P.ang[j]/128*Math.PI);m4.compose(p.set(x,y-1.5,z),q,sc.set(w,he+1.5+(sh?Math.min(5,w*0.3):0.3),d));m4.toArray(fm,nf*16);
       const RPl=sh===0?FLAT:sh===3?SPIRE:ROOFS[fac],WP=WALLS[fac];col.copy(RPl[(h2>>3)%RPl.length]).lerp(WP[h2%WP.length],sh?0.3:0.55);col.toArray(fc,nf*3);fsl.set(slopeOf(S,x,z),nf*2);nf++;}
-    if(!nf)return {ms:[]};const fg=FG.clone();fg.setAttribute('iSl',new THREE.InstancedBufferAttribute(fsl.subarray(0,nf*2),2));const M=new THREE.InstancedMesh(fg,farMat,nf);M.instanceMatrix=new THREE.InstancedBufferAttribute(fm.subarray(0,nf*16),16);M.instanceColor=new THREE.InstancedBufferAttribute(fc.subarray(0,nf*3),3);
-    M.count=nf;M.computeBoundingSphere();M.matrixAutoUpdate=false;scene.add(M);return {ms:[M]};}
+    if(!nf)return {ms:[]};
+    // 15.26 (28v): grosse Gebäude zuerst – ganz ferne Blöcke zeigen nur noch diese (ein Einfamilienhaus ist auf 10 km kaum ein Pixel gross)
+    {const o=[...Array(nf).keys()],A=i=>Math.hypot(fm[i*16],fm[i*16+2])*Math.hypot(fm[i*16+8],fm[i*16+10]);const ar=o.map(A);o.sort((a,b)=>ar[b]-ar[a]);const a=fm.slice(0,nf*16),b=fc.slice(0,nf*3),c=fsl.slice(0,nf*2);
+      o.forEach((s,d)=>{fm.set(a.subarray(s*16,s*16+16),d*16);fc.set(b.subarray(s*3,s*3+3),d*3);fsl.set(c.subarray(s*2,s*2+2),d*2);});}
+    const fg=FG.clone();fg.setAttribute('iSl',new THREE.InstancedBufferAttribute(fsl.subarray(0,nf*2),2));const M=new THREE.InstancedMesh(fg,farMat,nf);M.instanceMatrix=new THREE.InstancedBufferAttribute(fm.subarray(0,nf*16),16);M.instanceColor=new THREE.InstancedBufferAttribute(fc.subarray(0,nf*3),3);
+    M.count=nf;M.computeBoundingSphere();M.userData.n=nf;M.matrixAutoUpdate=false;scene.add(M);return {ms:[M]};}
   function dropFar(id){const L=far.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);m.geometry.dispose();m.dispose();}far.delete(id);}
   let farWant=[];
   let lastX=1e9,lastZ=1e9,want=[];
@@ -250,6 +254,7 @@ export function createHouses(scene,D,opt){
     // fertige nahe Blöcke ersetzen ihre Klötze
     for(const id of far.keys())if(live.has(id))dropFar(id);
     if(!want.length)while(farWant.length&&performance.now()-t0<budget*0.6){const [,id]=farWant.pop();if(far.has(id)||live.has(id))continue;far.set(id,buildFar(id));}
+    for(const L of far.values())for(const m of L.ms){const c=m.boundingSphere.center,d=Math.hypot(c.x-cp.x,c.z-cp.z),f=d<8000?1:d<10500?0.45:d<13000?0.2:0;m.count=Math.ceil(m.userData.n*f);m.visible=f>0;}
     // Schatten nur nahe der Kamera
     for(const [id,L] of live){const b=blocks.get(id),cx=b.bx*BLK-HALF+BLK/2,cz=b.bz*BLK-HALF+BLK/2,near=Math.hypot(cx-cp.x,cz-cp.z)<4500;for(const m of L.ms)m.castShadow=near;}
   }

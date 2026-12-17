@@ -2163,6 +2163,13 @@ export function optimizeModel(root){const P=root.userData.parts||{},body=root.ch
     const key=o.material.uuid+(o.castShadow?'s':'');if(!groups.has(key))groups.set(key,{mat:o.material,cs:o.castShadow,gs:[]});groups.get(key).gs.push(g);drop.push(o);}
   const done=new Set();for(const [key,{mat,cs,gs}] of groups){if(gs.length<2){gs.forEach(g=>g.dispose());continue;}const mg=mergeGeometries(gs,false);gs.forEach(g=>g.dispose());if(!mg)continue;const mm=new THREE.Mesh(mg,mat);mm.castShadow=cs;mm.receiveShadow=true;body.add(mm);done.add(key);}
   for(const o of drop){if(done.has(o.material.uuid+(o.castShadow?'s':'')))body.remove(o);}
+  // 15.26 (28v): auch innerhalb beweglicher Gruppen (Fahrwerksbeine, Ruder) gleichfarbige Teile zusammenfassen – nur Teile, die niemand einzeln bewegt
+  const ref=new Set(),col=(v,d)=>{if(!v||d>4||typeof v!=='object'||v.isMaterial||v.isTexture||v.isBufferGeometry)return;if(v.isObject3D){ref.add(v);return;}if(Array.isArray(v)){for(const e of v)col(e,d+1);return;}for(const k of Object.keys(v))col(v[k],d+1);};
+  col(P,0);const par=[];body.traverse(o=>{if(o!==body&&o.children.length>2)par.push(o);});
+  for(const pr of par){const G=new Map();for(const o of pr.children){if(ref.has(o)||!o.isMesh||o.isInstancedMesh||o.children.length||!o.visible||Array.isArray(o.material)||o.material.transparent||o.material.alphaTest>0||o.material.userData.bp||o.name||o.layers.mask!==1||Object.keys(o.userData).length||!o.geometry.index||!o.geometry.attributes.normal||o.renderOrder)continue;
+      if(o.geometry.attributes.color||o.material.vertexColors||Object.keys(o.geometry.attributes).some(k=>!['position','normal','uv'].includes(k))||o.geometry.drawRange.count!==Infinity)continue;const k=o.material.uuid;if(!G.has(k))G.set(k,[]);G.get(k).push(o);}
+    for(const L of G.values()){if(L.length<2)continue;const gs=L.map(o=>{o.updateMatrix();const g=o.geometry.clone();if(!g.attributes.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));g.morphAttributes={};g.applyMatrix4(o.matrix);if(o.matrix.determinant()<0){const a=g.index.array;for(let i=0;i<a.length;i+=3){const t=a[i];a[i]=a[i+1];a[i+1]=t;}}return g;}),mg=mergeGeometries(gs,false);gs.forEach(g=>g.dispose());if(!mg)continue;
+      const mm=new THREE.Mesh(mg,L[0].material);mm.castShadow=L.some(o=>o.castShadow);mm.receiveShadow=true;for(const o of L)pr.remove(o);pr.add(mm);}}
   root.traverse(o=>{if(o.isMesh&&o.castShadow){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();if(o.geometry.boundingSphere.radius<1.2)o.castShadow=false;}});
   return root;}
 export function bakeModel(root){

@@ -426,71 +426,69 @@ ${ORTHO_GLSL_BODY}`)
   const dec=mergeGeometries([shade(lobe(3.2,0,5.8,0,0.8,0),crown(3,9.5)),shade(lobe(2.6,1.7,6.9,0.7,0.85,0.7),crown(3,9.5)),shade(lobe(2.4,-1.5,6.6,-1.1,0.8,1.9),crown(3,9.5)),
     shade(NI(new THREE.CylinderGeometry(0.26,0.38,3.6,5,1,true).translate(0,1.8,0)),bark)]);
   const tmatT=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});
-  tmatT.onBeforeCompile=sh=>{sh.uniforms.uWin=W.uWin;sh.uniforms.uTr=W.uTr;sh.vertexShader='uniform float uTr;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed*=uTr;');sh.fragmentShader='uniform float uWin;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.86,0.9),uWin*0.5);');};
+  // 15.26 (28v): Detail nach Entfernung je Baum: uNr = Umkreis (m) um die Kamera uTc mit vollen Bäumen; das ferne Netz blendet dort aus, das nahe ausserhalb
+  const uTr=W.uTr={value:1},uTc={value:new THREE.Vector2()},uNr={value:450};const tmatN=tmatT.clone();
+  const treeSh=near=>sh=>{Object.assign(sh.uniforms,{uWin:W.uWin,uTr,uTc,uNr});sh.vertexShader='uniform float uTr,uNr;uniform vec2 uTc;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed*=uTr*step('+(near?'distance(instanceMatrix[3].xz,uTc),uNr':'uNr,distance(instanceMatrix[3].xz,uTc)')+');');sh.fragmentShader='uniform float uWin;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.86,0.9),uWin*0.5);');};
+  tmatT.onBeforeCompile=treeSh(false);tmatT.customProgramCacheKey=()=>'baum-fern';tmatN.onBeforeCompile=treeSh(true);tmatN.customProgramCacheKey=()=>'baum-nah';
   // 15.25 (28o): vereinfachte Bäume für den Blick von oben (ab ~500 m über Grund: 10 bzw. 20 statt 56–70 Dreiecke); über 2600 m ganz weg
   const conL=shade(NI(new THREE.ConeGeometry(2.1,12,5,1,true).translate(0,8,0)),crown(2,14)),decL=shade(lobe(3.9,0,6.4,0,0.95,0.4),crown(2.5,9.5));
-  const CAP=Q.trees;
-  // Zwei Sätze (sichtbar / im Aufbau), damit das Nachladen nicht ruckelt
-  const SETS=[0,1].map(()=>[new THREE.InstancedMesh(con,tmatT,CAP),new THREE.InstancedMesh(dec,tmatT,CAP)]);let cur=0;
-  SETS.forEach((st,si)=>st.forEach(t=>{t.count=0;t.frustumCulled=false;t.instanceMatrix.setUsage(THREE.DynamicDrawUsage);t.setColorAt(0,col.set(0x335522));t.instanceColor.setUsage(THREE.DynamicDrawUsage);t.visible=si===0;scene.add(t);}));
-  const trees=SETS[0];W.heavy=[...SETS[0],...SETS[1],...wallMs,...roofMs,...(real?real.meshes:[])];W.blockers=[...wallMs,...roofMs];
-  const SP=Q.treeSpacing,RAD=Q.treeRadius;
-  let gen=null,center=new THREE.Vector2(1e9,1e9);
-  function* treeGen(cx,cz){
-    const out=[[],[]];
-    const i0=Math.floor((cx-RAD)/SP),i1=Math.floor((cx+RAD)/SP),j0=Math.floor((cz-RAD)/SP),j1=Math.floor((cz+RAD)/SP);
-    for(let j=j0;j<=j1;j++){
-      for(let i=i0;i<=i1;i++){
-        const x=(i+hash2(i,j*3+1))*SP,z=(j+hash2(i*5+2,j))*SP;const dx=x-cx,dz=z-cz;if(dx*dx+dz*dz>RAD*RAD||Math.abs(x)>HALF||Math.abs(z)>HALF)continue;
-        const hv=hash2(i+11,j-7);
-        if(inOrtho(x,z,-150)){if(rwNear(x,z,750)){if((i+j)%40===0)yield;continue;}const ot=orthoTree(x,z);if(ot&&!rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+34)){const hz=hash2(i*3-1,j*7+5),kd=ot===2||hv<0.4?0:1;if(out[kd].length<CAP*5)out[kd].push(x,S.heightAt(x,z)-0.3,z,0.8+hz*0.45,hv);}if((i+j)%40===0)yield;continue;}
-        const t=isForest(x,z,(hv-0.5)*0.08);
-        if(!t){// offenes Land: Hochstamm-Obstgärten in Reihen, Einzelbäume auf Feldern, Gartenbäume in Dörfern
-          if(dx*dx+dz*dz>RAD*RAD*0.55)continue;const hz=hash2(i*3-1,j*7+5);
-          const orch=SV(x/480,z/480)>0.56&&SV(x/2600+7,z/2600)>-0.1,lone=hz<0.016,gard=hz<0.16;if(!orch&&!lone&&!gard)continue;
-          if(S.isLake(x,z)||airportNear(x,z,60)||rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+34)||inOsmHall(x,z,8))continue;const tw=sample(TW,x,z);if(gard&&!orch&&!lone&&(tw<0.06||tw>0.75))continue;if(tw>0.75)continue;
-          const sl=sample(SL,x,z);if(sl>0.3)continue;const h=S.heightAt(x,z);if(h>1250)continue;if(out[1].length>=CAP*5)continue;
-          if(orch){const ox=(i+0.5)*SP+(hv-0.5)*3,oz=(j+0.5)*SP+(hz-0.5)*3;out[1].push(ox,S.heightAt(ox,oz)-0.3,oz,0.55+hz*0.2,hv);}
-          else out[1].push(x,h-0.3,z,lone?1.05+hz*20:0.6+hv*0.35,hv);
-          continue;}
-        if(airportNear(x,z,30)||rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+34)||inOsmHall(x,z,8))continue;
-        const pc=t===2?0.85:t===1?0.35:t===11?0.93:t===12?0.5:0.08,kind=hv<pc?0:1;if(out[kind].length>=CAP*5)continue;
-        out[kind].push(x,S.heightAt(x,z)-0.3,z,0.75+hash2(i-3,j+9)*0.75,hv);
-      }
-      if((j-j0)%3===0)yield;
-    }
-    return out;
-  }
-  // Bäume schrittweise in den unsichtbaren Satz schreiben, dann umschalten
-  let fill=null;
-  function* fillGen(out){const st=SETS[1-cur],CH=2500;
-    for(let k=0;k<2;k++){const a=out[k],M=st[k];let n=0;const tot=a.length/5;
-      for(let o=0;o<a.length;o+=5){const s2=a[o+3];q.setFromAxisAngle(UP,a[o+4]*6.28);m4.compose(p.set(a[o],a[o+1],a[o+2]),q,sc.set(s2,s2*(0.85+a[o+4]*0.4),s2));M.setMatrixAt(n,m4);
-        const hv=a[o+4],sea=W.season;
-        if(k===0){col.setRGB(0.12+hv*0.05,0.2+hv*0.07,0.11);if(sea==='spring')col.setRGB(0.13+hv*0.05,0.23+hv*0.07,0.11);}
-        else if(sea==='autumn'){const q=(hv*7.31)%1;if(q<0.3)col.setRGB(0.62,0.22+q*0.3,0.06);else if(q<0.62)col.setRGB(0.70,0.52,0.10);else if(q<0.85)col.setRGB(0.48,0.32,0.12);else col.setRGB(0.22,0.30,0.10);}
-        else if(sea==='winter')col.setRGB(0.36+hv*0.06,0.32+hv*0.05,0.28);// kahle Laubbäume (Schnee kommt im Shader dazu)
-        else if(sea==='spring'){const q=(hv*5.17)%1;if(q<0.12)col.setRGB(0.86,0.84,0.80);else col.setRGB(0.24+hv*0.08,0.36+hv*0.08,0.10);}// Obstblüten
-        else col.setRGB(0.16+hv*0.09,0.25+hv*0.09,0.1+hv*0.03);M.setColorAt(n,col);n++;
-        if(n%CH===0||n===tot){const s0=(Math.ceil(n/CH)-1)*CH;M.instanceMatrix.addUpdateRange(s0*16,(n-s0)*16);M.instanceColor.addUpdateRange(s0*3,(n-s0)*3);M.instanceMatrix.needsUpdate=true;M.instanceColor.needsUpdate=true;M.count=Math.max(M.count,0);if(n<tot)yield;}}
-      M.count=n;}
-    yield 'swap';}
-  function swap(){SETS[cur].forEach(t=>t.visible=false);cur=1-cur;SETS[cur].forEach(t=>t.visible=true);SETS[1-cur].forEach(t=>t.count=0);}
-  let trLow=false;const uTr=W.uTr={value:1};W.treeLod=agl=>{const lo=trLow?agl>430:agl>520;if(lo!==trLow){trLow=lo;SETS.forEach(st=>{st[0].geometry=lo?conL:con;st[1].geometry=lo?decL:dec;});}
-    uTr.value=Math.max(0,Math.min(1,(2600-agl)/700));const v=uTr.value>0.01;SETS[cur].forEach(t=>t.visible=v);};
+  // 15.26 (28v): Bäume in festen 900-m-Kacheln. Es entsteht immer nur die nächste fehlende Kachel (vorher alles neu, sobald man 1 km flog), was nicht im Bild
+  // liegt, entfällt; ferne Kacheln zeigen einfache Formen und nur einen Teil der Bäume (der Waldboden darunter ist schon dunkel). Volle Bäume nur im Umkreis uNr.
+  const SP=Q.treeSpacing,RAD=Q.treeRadius,TC=900,TG=new THREE.Group(),TKA=new Map();TG.name='baeume';scene.add(TG);
+  const NCAP=Math.ceil(Math.PI*680*680/SP/SP*1.1),NEAR=[con,dec].map(g=>{const t=new THREE.InstancedMesh(g,tmatN,NCAP);t.count=0;t.frustumCulled=false;t.setColorAt(0,col.set(0x335522));t.instanceMatrix.setUsage(THREE.DynamicDrawUsage);t.instanceColor.setUsage(THREE.DynamicDrawUsage);TG.add(t);return t;});
+  W.heavy=[TG,...wallMs,...roofMs,...(real?real.meshes:[])];W.blockers=[...wallMs,...roofMs];
+  let gen=null,treeVer=0,nearDirty=true;const nearC=new THREE.Vector2(1e9,1e9);
+  const rwFree=(x,z)=>!rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+34);
+  function treeAt(i,j,out){const x=(i+hash2(i,j*3+1))*SP,z=(j+hash2(i*5+2,j))*SP;if(Math.abs(x)>HALF||Math.abs(z)>HALF)return;const hv=hash2(i+11,j-7);
+    const add=(k,x,y,z,s)=>out[k].push([x,y-0.3,z,s,hv,hash2(i*7+3,j*5-9)]);
+    if(inOrtho(x,z,-150)){if(rwNear(x,z,750))return;const ot=orthoTree(x,z);if(ot&&rwFree(x,z)){const hz=hash2(i*3-1,j*7+5);add(ot===2||hv<0.4?0:1,x,S.heightAt(x,z),z,0.8+hz*0.45);}return;}
+    const t=isForest(x,z,(hv-0.5)*0.08);
+    if(!t){// offenes Land: Hochstamm-Obstgärten in Reihen, Einzelbäume auf Feldern, Gartenbäume in Dörfern
+      const hz=hash2(i*3-1,j*7+5),orch=SV(x/480,z/480)>0.56&&SV(x/2600+7,z/2600)>-0.1,lone=hz<0.016,gard=hz<0.16;if(!orch&&!lone&&!gard)return;
+      if(S.isLake(x,z)||airportNear(x,z,60)||!rwFree(x,z)||inOsmHall(x,z,8))return;const tw=sample(TW,x,z);if(gard&&!orch&&!lone&&(tw<0.06||tw>0.75))return;if(tw>0.75)return;
+      if(sample(SL,x,z)>0.3)return;const h=S.heightAt(x,z);if(h>1250)return;
+      if(orch){const ox=(i+0.5)*SP+(hv-0.5)*3,oz=(j+0.5)*SP+(hz-0.5)*3;add(1,ox,S.heightAt(ox,oz),oz,0.55+hz*0.2);}else add(1,x,h,z,lone?1.05+hz*20:0.6+hv*0.35);return;}
+    if(airportNear(x,z,30)||!rwFree(x,z)||inOsmHall(x,z,8))return;
+    const pc=t===2?0.85:t===1?0.35:t===11?0.93:t===12?0.5:0.08;add(hv<pc?0:1,x,S.heightAt(x,z),z,0.75+hash2(i-3,j+9)*0.75);}
+  const treeCol=(k,hv)=>{const sea=W.season;
+    if(k===0){col.setRGB(0.12+hv*0.05,0.2+hv*0.07,0.11);if(sea==='spring')col.setRGB(0.13+hv*0.05,0.23+hv*0.07,0.11);}
+    else if(sea==='autumn'){const q=(hv*7.31)%1;if(q<0.3)col.setRGB(0.62,0.22+q*0.3,0.06);else if(q<0.62)col.setRGB(0.70,0.52,0.10);else if(q<0.85)col.setRGB(0.48,0.32,0.12);else col.setRGB(0.22,0.30,0.10);}
+    else if(sea==='winter')col.setRGB(0.36+hv*0.06,0.32+hv*0.05,0.28);// kahle Laubbäume (Schnee kommt im Shader dazu)
+    else if(sea==='spring'){const q=(hv*5.17)%1;if(q<0.12)col.setRGB(0.86,0.84,0.80);else col.setRGB(0.24+hv*0.08,0.36+hv*0.08,0.10);}// Obstblüten
+    else col.setRGB(0.16+hv*0.09,0.25+hv*0.09,0.1+hv*0.03);return col;};
+  const dropCell=c=>{for(const m of c.ms){TG.remove(m);m.dispose();}};
+  function* cellGen(ci,cj){const out=[[],[]],n0=Math.ceil(ci*TC/SP),n1=Math.ceil((ci+1)*TC/SP),m0=Math.ceil(cj*TC/SP),m1=Math.ceil((cj+1)*TC/SP),v=treeVer;
+    for(let j=m0;j<m1;j++){for(let i=n0;i<n1;i++)treeAt(i,j,out);if((j-m0)%6===5)yield;}
+    const c={ci,cj,v,x:(ci+0.5)*TC,z:(cj+0.5)*TC,ms:[]};
+    for(let k=0;k<2;k++){const L=out[k],N=L.length;if(!N)continue;L.sort((a,b)=>a[5]-b[5]);// zufällige Reihenfolge: count kürzen dünnt gleichmässig aus
+      const M=new THREE.InstancedMesh(k?decL:conL,tmatT,N);let y0=1e9,y1=-1e9;
+      for(let n=0;n<N;n++){const a=L[n],s2=a[3];q.setFromAxisAngle(UP,a[4]*6.28);m4.compose(p.set(a[0],a[1],a[2]),q,sc.set(s2,s2*(0.85+a[4]*0.4),s2));M.setMatrixAt(n,m4);M.setColorAt(n,treeCol(k,a[4]));y0=Math.min(y0,a[1]);y1=Math.max(y1,a[1]);}
+      M.userData={k,n:N};M.boundingSphere=new THREE.Sphere(new THREE.Vector3(c.x,(y0+y1)/2+8,c.z),Math.hypot(TC*0.72,(y1-y0)/2+22));c.ms.push(M);TG.add(M);}
+    const key=ci*4096+cj,o=TKA.get(key);if(o)dropCell(o);TKA.set(key,c);nearDirty=true;}
+  // nächste fehlende oder veraltete Kachel; was weit hinter dem Umkreis liegt, fliegt raus
+  function nextCell(cp){let b=null,bd=1e9;const c0=Math.floor((cp.x-RAD)/TC),c1=Math.floor((cp.x+RAD)/TC),d0=Math.floor((cp.z-RAD)/TC),d1=Math.floor((cp.z+RAD)/TC);
+    for(let i=c0;i<=c1;i++)for(let j=d0;j<=d1;j++){const d=Math.hypot((i+0.5)*TC-cp.x,(j+0.5)*TC-cp.z);if(d>RAD||d>=bd)continue;const c=TKA.get(i*4096+j);if(c&&c.v===treeVer)continue;b=[i,j];bd=d;}return b;}
+  function nearFill(cp){nearC.set(cp.x,cp.z);nearDirty=false;const n=[0,0],R2=640*640;
+    for(const c of TKA.values()){if(Math.max(Math.abs(c.x-cp.x),Math.abs(c.z-cp.z))>TC/2+660)continue;
+      for(const m of c.ms){const k=m.userData.k,A=m.instanceMatrix.array,C=m.instanceColor.array,T=NEAR[k],TA=T.instanceMatrix.array,TK=T.instanceColor.array;
+        for(let i=0;i<m.userData.n&&n[k]<NCAP;i++){const dx=A[i*16+12]-cp.x,dz=A[i*16+14]-cp.z;if(dx*dx+dz*dz>R2)continue;const o=n[k]++;for(let e=0;e<16;e++)TA[o*16+e]=A[i*16+e];TK[o*3]=C[i*3];TK[o*3+1]=C[i*3+1];TK[o*3+2]=C[i*3+2];}}}
+    NEAR.forEach((T,k)=>{T.count=n[k];for(const [a,w] of [[T.instanceMatrix,16],[T.instanceColor,3]]){a.clearUpdateRanges();a.addUpdateRange(0,Math.max(1,n[k])*w);a.needsUpdate=true;}});}
+  W.treeLod=(agl,cp)=>{uTr.value=Math.max(0,Math.min(1,(2600-agl)/700));TG.visible=uTr.value>0.01;uNr.value=agl<430?Math.sqrt(450*450-agl*agl):0;if(!cp||!TG.visible)return;uTc.value.set(cp.x,cp.z);
+    const nr=uNr.value>0;NEAR.forEach(t=>t.visible=nr&&t.count>0);if(nr&&(nearDirty||Math.hypot(cp.x-nearC.x,cp.z-nearC.y)>180)){nearFill(cp);NEAR.forEach(t=>t.visible=t.count>0);}
+    for(const c of TKA.values()){const d=Math.hypot(Math.max(0,Math.abs(c.x-cp.x)-TC/2),Math.max(0,Math.abs(c.z-cp.z)-TC/2),agl),f=d<700?1:d<1500?0.7:d<2400?0.5:0.35;for(const m of c.ms)m.count=Math.ceil(m.userData.n*f);}};
+  W.treesDirty=()=>{treeVer++;gen=null;};W.treeStat=()=>({kacheln:TKA.size,nah:NEAR.map(t=>t.count)});
   W.updateTrees=(camPos,force)=>{W.updateTerrain(camPos,force);W.updateHouses(camPos,force);
-    if(force&&(fill||gen)){fill=null;gen=null;SETS[1-cur].forEach(t=>t.count=0);}
     if(!force&&uTr.value<0.01)return;// hoch oben: keine Bäume nachladen
-    if(fill){const r=fill.next();if(r.done||r.value==='swap'){swap();fill=null;}return;}
-    if(gen){const r=gen.next();if(r.done){fill=fillGen(r.value);gen=null;}return;}
-    if(force||Math.hypot(camPos.x-center.x,camPos.z-center.y)>RAD*0.3){center.set(camPos.x,camPos.z);gen=treeGen(camPos.x,camPos.z);
-      if(force){let r;do{r=gen.next();}while(!r.done);gen=null;const f=fillGen(r.value);let x;do{x=f.next();}while(!x.done&&x.value!=='swap');swap();}}
+    if(force){gen=null;let b;while((b=nextCell(camPos)))for(const _ of cellGen(b[0],b[1]));}
+    else if(gen){if(gen.next().done)gen=null;}
+    else{const b=nextCell(camPos);if(b)gen=cellGen(b[0],b[1]);}
+    for(const [k,c] of TKA)if(Math.hypot(c.x-camPos.x,c.z-camPos.z)>RAD+TC*0.8){dropCell(c);TKA.delete(k);}
   };
   progress(0.68,'Wälder werden gepflanzt');await tick();
   W.LK=LK;W.extras=buildExtras(scene,S,Q,W,airportNear);
   W.setWinter=on=>W.setSeason(on?'winter':'summer');
   // Jahreszeit: Gelände/Luftbild (ORU.orSea), Bäume werden neu eingefärbt
   W.season='summer';W.setSeason=s=>{s=s||'summer';const v=ORU.orSea.value;v.set(s==='winter'?1:0,s==='autumn'?1:0,s==='spring'?1:0,0);W.uWin.value=s==='winter'?1:0;
-    if(W.season!==s){W.season=s;center.set(1e9,1e9);}};
+    if(W.season!==s){W.season=s;W.treesDirty();}};
   return W;
 }
