@@ -854,6 +854,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 28o: Autopilot kostet 0,03–0,1 ms je Schritt (tools/dev/fps_profil.js), Ursache war die Landschaft: Bäume 2,4 Mio Dreiecke auf jeder Höhe → treeLod (einfache Formen ab 520 m, weg ab 2600 m); Strassen/Flüsse/Seen landesweit → tileBig/tileVis (24-km-Kacheln). 4,30 → 1,73 Mio. Geländeshader: Luftbild zuerst, gemalter Boden nur wo es nicht deckt.
 - 28m (tools/dev/ladezeit.mjs): 55 → 30 s. buildModel({ai:true}) für Parker/Verkehr ohne Cockpit-Innenwand und mit halber Scheibenmaske; roundPane mit Rechteck-Vorprüfung; botY aus Dreiecksraster statt Raycaster; airportNear mit Radius-Vorprüfung. js/dataload.js: alle Daten gleichzeitig, Cache API nach Prüfsumme. NACH JEDER ÄNDERUNG an data/*: `node tools/mkdata.mjs .`
 
+## Version 15.26 (17.12.2026) – 28s–28w
+- 28v world3d.js: Bäume in festen 900-m-Zellen (TKA, Gruppe «baeume»); volle Form nur bis 450 m um die Kamera (NEAR), fern einfache Form, mit der Entfernung ausgedünnt. osmhouses: ferne Häuser ohne Boden, nach Grösse ausgedünnt. gfx.js tinyCull/lampCull blenden Teile unter rund 1 Pixel aus. optimizeModel fasst auch in beweglichen Gruppen zusammen und die Haut der F/L-18D. Messung: fps_profil.js bei Zofingen, 411 m: 4,31 → 1,29 Mio Dreiecke, 673 → rund 420 Aufrufe.
+- 28w flight.js: Kampfjet ohne 33°-Grenze, bHold wird erst bei fast gestoppter Rollrate gemerkt; Lastvielfaches nach Querlage. Test tools/dev/querlage.js (nach dem Loslassen dreht sie noch 8–24° aus). Autopilot unverändert (Anflug Payerne und Autoland Zürich gleich wie 15.25). Die F/L-18D bremst nach der Landung nicht selbst.
+- 28s/28u aircraft.js: buildFighter → parts.fj (legs: Quaternion aus/ein, Rad eigene Drehung; br = Teleskopstrebe), fjSplit trennt Beine nach zusammenhängenden Stücken, fjDoors = Klappen mit Scharnier (bleiben bei ausgefahrenem Fahrwerk offen), fjAnimate bewegt alles inkl. Luftbremse (nach oben, 60°) und Vorflügel (Gelenk hinten). parts.gear ist beim Kampfjet leer.
+- 28t fighterMat «ps»: Bänder als Kurven in der Seitenansicht, Flügelober-/-unterseite über die Flächennormale aus dFdx/dFdy; Nummer J-5232 aus Canvas-Textur (fjNumber). Vorlagen ref/fl18.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

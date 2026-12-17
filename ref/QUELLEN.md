@@ -138,3 +138,9 @@ Wikimedia-Commons-Bilder: Urheber und Lizenz auf der verlinkten Dateiseite. «vo
 - `t12/2_front.jpg`: [PlaneSense_PC12.jpg](https://commons.wikimedia.org/wiki/File%3APlaneSense_PC12.jpg)
 - `t12/4_triebwerk.jpg`: von Luis geschickt
 - `t12/6_fahrwerk.jpg`: von Luis geschickt
+
+## fl18
+- `fl18/1_f5e_seite.jpg`: [Patrouille_Suisse_Northrop_F-5E_Tiger_II_ILA_Berlin_2016_13.jpg](https://commons.wikimedia.org/wiki/File:Patrouille_Suisse_Northrop_F-5E_Tiger_II_ILA_Berlin_2016_13.jpg)
+- `fl18/2_f5e_unten.jpg`: [Patrouille_Suisse_Northrop_F-5E_Tiger_II_ILA_Berlin_2016_07.jpg](https://commons.wikimedia.org/wiki/File:Patrouille_Suisse_Northrop_F-5E_Tiger_II_ILA_Berlin_2016_07.jpg)
+- `fl18/3_f5e_paar.jpg`: [2017,_F-5E_Tiger,_Fairford,_Patrouille_Suisse_-_3357_(53949021837).jpg](https://commons.wikimedia.org/wiki/File:2017,_F-5E_Tiger,_Fairford,_Patrouille_Suisse_-_3357_(53949021837).jpg)
+- `fl18/4_f5e_oben_unten.jpg`: Schweizer Armee, [Tiger F-5E](https://www.vtg.admin.ch/en/patrouille-suisse-tiger-en) (©VBS/DDPS)

@@ -37,7 +37,7 @@ function renderBadges(){const {$,career}=ctx;const C=career.C;
 // Lackier-Editor (Hangar und freier Flug)
 function livHTML(id){const {$,career}=ctx;const C=career.C,L=livSpec(id,C.liv[id]),named=!['alpina','saentis'].includes(id);
   const sw=(k,v)=>LIV_COL.map(c=>`<button class="sw ${v===c?'sel':''}" data-k="${k}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
-  if(PLANES[id]&&PLANES[id].fighter)return `<h4>Lackierung</h4><div class="chips">${[['lw','Luftwaffe grau'],['ps','Rot-Weiss (Stil Patrouille Suisse)']].map(([k,n])=>`<button class="chip ${(L.tpl==='ps'?'ps':'lw')===k?'sel':''}" data-k="tpl" data-v="${k}">${n}</button>`).join('')}</div>
+  if(PLANES[id]&&PLANES[id].fighter)return `<h4>Lackierung</h4><div class="chips">${[['lw','Luftwaffe grau'],['ps','Rot-Weiss (nach Patrouille Suisse)']].map(([k,n])=>`<button class="chip ${(L.tpl==='ps'?'ps':'lw')===k?'sel':''}" data-k="tpl" data-v="${k}">${n}</button>`).join('')}</div>
       <div class="btnrow"><button class="ghost small lvReset">Standard</button></div>`;/* Kampfjet: nur zwei feste Lackierungen */
   return `<h4>Lackierung · Vorlage</h4><div class="chips">${LIV_TPL.map(([k,n])=>`<button class="chip ${L.tpl===k?'sel':''}" data-k="tpl" data-v="${k}">${n}</button>`).join('')}</div>
       <h4>Hauptfarbe</h4><div class="sws">${sw('c1',L.c1)}</div><h4>Akzentfarbe</h4><div class="sws">${sw('c2',L.c2)}</div>
