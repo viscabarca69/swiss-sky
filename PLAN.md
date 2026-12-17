@@ -137,7 +137,7 @@ Aus Analysebericht 5 (Luis 15.12.: alle auf die Liste)
 51. [ ] Logbuch: Flugstunden, besuchte Flugplätze, Karte aller Strecken
 52. [ ] Passagier-Kamera (Blick aus dem Kabinenfenster)
 53. [ ] Kabinen-Ansagen (Begrüssung, Sinkflug, Landung), auf Wunsch Schweizerdeutsch
-54. [ ] Klang pro Flugzeug: Triebwerke/Propeller, Wind, Aufsetzen, Rollen
+54. [ ] Klang pro Flugzeug: Triebwerke/Propeller, Wind, Aufsetzen, Rollen – (Luis 17.12.: Flugzeuggeräusche sollen echter klingen; freie Aufnahmen mit GPL-verträglicher Lizenz prüfen)
 55. [ ] Wochen-Challenge: jede Woche eine schwierige Landung (z. B. Lugano Seitenwind) mit Bestenliste auf dem Gerät
 56. [ ] Flugschule erweitern: Bergflug, Instrumentenflug, Kunstflug mit der F/L-18D
 57. [ ] KI-Verkehr nach Fahrplan in Zürich und Genf
