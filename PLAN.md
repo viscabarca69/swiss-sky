@@ -60,11 +60,11 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 19. [ ] Bäume: Kugelbäume wirken wie Spielzeug – echte Nadel-/Laubbaumformen, natürliche Grösse und Verteilung
 20. [ ] Gebäude: weisse Klötze – Dachfarben, Fassaden/Fenster, Schatten
 21. [ ] Berghänge: einförmig grün – Luftbild/Fels/Wald-Struktur auch an Hängen und in der Ferne
-22. [ ] Weisse und rote Punkte an den Hängen bei Tag (Lichter/Glitzern) entfernen
+22. [~] (15.20 Häuser abgetönt; Rest = Luftbild) Weisse und rote Punkte an den Hängen bei Tag (Lichter/Glitzern) entfernen
 23. [ ] Piste und Umgebung: Asphalt mit Struktur, scharfe Markierungen, Luftbild neben der Piste nicht verschmiert
 24. [ ] Himmel und Tiefe: Dunst nach Distanz, Wolken, weicheres Licht
-25b. [ ] Auto fährt über die Piste (Strassenverkehr über Pisten sperren) – Screenshot 2026-12-14
-25c. [ ] Piste liegt teils auf Gebäuden (Gebäude unter Pisten/Rollwegen aussortieren) – Screenshot 2026-12-14
+25b. [x] (15.20) Auto fährt über die Piste (Strassenverkehr über Pisten sperren) – Screenshot 2026-12-14
+25c. [x] (15.20) Piste liegt teils auf Gebäuden (Gebäude unter Pisten/Rollwegen aussortieren) – Screenshot 2026-12-14
 25. [ ] Flugzeug wirkt flach beleuchtet – Licht und Schatten wie beim L-350-Look
 
 ## F. Neue Ideen (Luis 15.12.: alle auf die Liste)

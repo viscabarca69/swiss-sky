@@ -805,3 +805,8 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - audio.touch: zusätzlich Reifenquietschen (1250→650 Hz) und Federbein-Schlag (85→48 Hz); audio.nose.
 - Autoland: Vref·1,08 statt 1,15 (Aufsetzen mit ~3,5° statt 1,5° Nase), Ausrollen mit F.autobrake MED + F.revOn (Umkehrschub ohne Radbremse, neu in flight.js) bis 30 m/s, ctl.pitch −0.12. Test ZRH: 0,8 m/s, 546 m, Verzögerung ~2,5 m/s², Note S.
 - Start: tools/rottest.mjs (↓ ab 72 m/s, Klappen 1): A320 hebt bei ~85 m/s mit ~9° ab. ftest «ground» rotiert nicht (F.elev wird von main überschrieben) – dafür rottest.
+
+## Version 15.20 (17.12.2026) – Teil E: 25b, 25c, 22/20 (teilweise)
+- 25b: osmlines – Strassenpunkte merken, ob gezeichnet (oks); Autos nur auf Strassen mit sichtbarem Teil, auf ausgesparten Stücken (Flugplatz) unsichtbar (Skala 0, Scheinwerfer weg).
+- 25c: Ursache: OSM-Häuser wurden auf der ganzen Flugplatzfläche (airportNear flatW/flatL) weggelassen → Hangars/Tanklager nur flach im Luftbild («Piste liegt auf Gebäuden»). Neu: airports3d sammelt vor dem Backen die Grundrisse der eigenen Bauten (out.foot → world.apFoot); Häuser fallen nur noch auf dem Pistenstreifen (w/2+75, len/2+150) und auf diesen Grundrissen weg. Vor dem Bau der Flughäfen wie früher.
+- 22/20: osmhouses HFADE + distFade() (exportiert, auch für generierte Dörfer in world3d) und realcity: ab 1,2 km bis 7 km Farbe zu 60 % zum Luftbild (bzw. 25 % dunkler ohne Luftbild); ferne Klötze (R…RF) zu 85 %. Befund Sion: die meisten weissen Punkte am Hang sind das Luftbild selbst (Häuser im Foto, flach auf dem Hang) – 3D-Häuser decken nur einen Teil. Testskript tools/sionshot.mjs (TOP=dx,dy,dz,tx,tz für eigene Kamera, JS=… für Raycast).

@@ -50,6 +50,8 @@ function cityMaterial(){
   const m=new THREE.MeshStandardMaterial({roughness:0.86,metalness:0.0,side:THREE.DoubleSide,flatShading:true});
   m.onBeforeCompile=sh=>{
     sh.uniforms.uNight=nightU;Object.assign(sh.uniforms,ORU);
+    // 15.20 (Arbeitsliste 20/22): ab 1,2 km zur Luftbildfarbe hin abtönen – keine grellweissen Klötze an fernen Hängen
+    sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>','{float hk=smoothstep(1200.0,7000.0,distance(vWP.xz,cameraPosition.xz));vec4 h4=orthoAt(vWP.xz);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*0.75,h4.rgb*0.95,h4.a),hk*0.6);}\n#include <lights_physical_fragment>');
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aInfo;varying vec2 vInfo;varying vec3 vWP;')
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvInfo=aInfo;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>

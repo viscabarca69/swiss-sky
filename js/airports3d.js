@@ -417,6 +417,11 @@ export function buildAirports(scene,S,addParked,inReal){
   const lights=makeGlow(lp,lc,ls);scene.add(lights);out.lights=lights;
   out.setNight=n=>{for(const m of nightMats)m.emissive.setScalar(n*1.4);};
   // Gebäude, Fahrzeuge usw. je Flugplatz zusammenfassen (Windsäcke, Radarschirme, abgestellte Flugzeuge bleiben einzeln)
+  // 15.20 (Arbeitsliste 25c): Grundrisse der eigenen Flughafenbauten (Terminal, Hangar, Turm …) – dort keine OSM-Häuser; sonst stehen die echten
+  // Gebäude aus OSM jetzt auch auf dem Flugplatz (vorher war die ganze Flugplatzfläche leer und die Häuser nur als Luftbild flach am Boden)
+  {const bx=new THREE.Box3(),F=[];for(const k in AG){AG[k].updateMatrixWorld(true);AG[k].traverse(o=>{if(!o.isMesh||o.userData.parts)return;bx.setFromObject(o);
+     const w=bx.max.x-bx.min.x,d=bx.max.z-bx.min.z;if(bx.max.y-bx.min.y>2.5&&w<600&&d<600&&w*d>4)F.push(bx.min.x,bx.min.z,bx.max.x,bx.max.z);});}
+   out.foot=F;}
   {const rd=new Set(out.radars||[]),ws=new Set(out.windsocks);for(const k in AG)bakeStatic(AG[k],o=>!!(o.userData.parts||o.userData.baked||ws.has(o)||rd.has(o)));}
   out.update=(eye,t,glowScale,fogD)=>{
     for(const k in AG){const g=AG[k],c=g.userData.c;g.visible=Math.hypot(eye.x-c.x,eye.z-c.z)<24000+Math.max(0,eye.y-1500)*3;}

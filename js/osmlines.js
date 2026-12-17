@@ -106,16 +106,16 @@ export function createLines(scene,D,opt){
         const hw=KW[kn]*0.5,bri=fl&1;c3.setHex(KC[kn]);const dens=[];
         for(let i=0;i<n-1;i++){const ax=p[i*2],az=p[i*2+1],bx=p[i*2+2],bz=p[i*2+3],L=Math.hypot(bx-ax,bz-az),m=Math.max(1,Math.ceil(L/18));for(let k=0;k<m;k++){const u=k/m;dens.push(ax+(bx-ax)*u,az+(bz-az)*u);}}
         dens.push(p[n*2-2],p[n*2-1]);const m=dens.length/2;if(m<2)continue;
-        const ys=[];let prevOk=true;const ya=S.heightAt(dens[0],dens[1]),yb=S.heightAt(dens[m*2-2],dens[m*2-1]);let Ls=0;const cum=[0];for(let i=1;i<m;i++){Ls+=Math.hypot(dens[i*2]-dens[i*2-2],dens[i*2+1]-dens[i*2-1]);cum.push(Ls);}
+        const ys=[],oks=[];let prevOk=true;const ya=S.heightAt(dens[0],dens[1]),yb=S.heightAt(dens[m*2-2],dens[m*2-1]);let Ls=0;const cum=[0];for(let i=1;i<m;i++){Ls+=Math.hypot(dens[i*2]-dens[i*2-2],dens[i*2+1]-dens[i*2-1]);cum.push(Ls);}
         for(let i=0;i<m;i++){const a=Math.max(0,i-1),b=Math.min(m-1,i+1),dx=dens[b*2]-dens[a*2],dz=dens[b*2+1]-dens[a*2+1],L=Math.hypot(dx,dz)||1,nx=-dz/L*hw,nz=dx/L*hw,x=dens[i*2],z=dens[i*2+1];
           const y=bri?Math.max(S.heightAt(x,z),ya+(yb-ya)*(Ls?cum[i]/Ls:0))+0.5:S.heightAt(x,z)+0.12;
-          const ok=bri||!skip(x,z);ys.push(y);
+          const ok=bri||!skip(x,z);ys.push(y);oks.push(ok?1:0);
           pos.push(x+nx,bri?y:S.heightAt(x+nx,z+nz)+0.12,z+nz,x-nx,bri?y:S.heightAt(x-nx,z-nz)+0.12,z-nz);col.push(c3.r,c3.g,c3.b,c3.r,c3.g,c3.b);
           if(i>0&&ok&&prevOk)idx.push(vi-2,vi,vi-1,vi-1,vi,vi+1);vi+=2;prevOk=ok;if(!ok)continue;
           if(LAMP[kn]&&i%2===0&&(i*7+j)%3!==0)lamps.push(x+nx*1.6,y+7,z+nz*1.6);}
         // Autos auf grösseren Strassen (Einbahn: alle in Zeichenrichtung; Autobahnen sind in OSM je Richtung eine Einbahn)
-        const gap=CARGAP[kn];if(gap&&Ls>60){const cnt=Math.floor(Ls/gap+((j*0.618)%1));const ow=fl&2;
-          for(let k=0;k<cnt;k++){const dir=ow?1:(k%2?-1:1),lane=ow?((k%2)-0.5)*hw*0.9:dir*hw*0.42;cars.push({d:dens,ys,cum,len:Ls,s:(k+0.5)/cnt*Ls,dir,lane,sp:(SPD[kn]||14)*(0.85+0.3*((k*0.37+j*0.11)%1)),h:0});}}
+        const gap=CARGAP[kn];if(gap&&Ls>60&&oks.some(o=>o)){const cnt=Math.floor(Ls/gap+((j*0.618)%1));const ow=fl&2;
+          for(let k=0;k<cnt;k++){const dir=ow?1:(k%2?-1:1),lane=ow?((k%2)-0.5)*hw*0.9:dir*hw*0.42;cars.push({d:dens,ys,oks,cum,len:Ls,s:(k+0.5)/cnt*Ls,dir,lane,sp:(SPD[kn]||14)*(0.85+0.3*((k*0.37+j*0.11)%1)),h:0});}}
         continue;}
       if(kn==='power'){const drawPower=(p,n)=>{const vc=fl>>4,Ht=vc===4?52:vc===3?42:vc===2?30:16,arm=vc>=3?9:vc===2?6:2.2;
         const tops=[];for(let i=0;i<n;i++){const x=p[i*2],z=p[i*2+1],a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=p[b*2]-p[a*2],dz=p[b*2+1]-p[a*2+1],L=Math.hypot(dx,dz)||1,g=S.heightAt(x,z);
@@ -180,8 +180,8 @@ export function createLines(scene,D,opt){
         let k=Math.min(c.h,c.cum.length-2);while(k<c.cum.length-2&&c.cum[k+1]<c.s)k++;while(k>0&&c.cum[k]>c.s)k--;c.h=k;
         const d=c.d,ax=d[k*2],az=d[k*2+1],bx=d[k*2+2],bz=d[k*2+3],Lk=c.cum[k+1]-c.cum[k]||1,u=Math.min(1,Math.max(0,(c.s-c.cum[k])/Lk)),dx=(bx-ax)/Lk,dz=(bz-az)/Lk;
         const x=ax+(bx-ax)*u-dz*c.lane,z=az+(bz-az)*u+dx*c.lane,y=c.ys[k]+(c.ys[k+1]-c.ys[k])*u;
-        q.setFromAxisAngle(UP,Math.atan2(-dx*c.dir,-dz*c.dir));m4.compose(v.set(x,y-0.1,z),q,sc.set(1,1,1));L.car.M.setMatrixAt(i,m4);
-        const o=i*6,hx=dx*c.dir,hz=dz*c.dir;HP[o]=x+hx*2.3;HP[o+1]=y+0.6;HP[o+2]=z+hz*2.3;HP[o+3]=x-hx*2.3;HP[o+4]=y+0.7;HP[o+5]=z-hz*2.3;});
+        q.setFromAxisAngle(UP,Math.atan2(-dx*c.dir,-dz*c.dir));const vis=c.oks[k]&&c.oks[k+1];m4.compose(v.set(x,vis?y-0.1:y-50,z),q,vis?sc.set(1,1,1):sc.set(0,0,0));L.car.M.setMatrixAt(i,m4);/* 25b: wo die Strasse nicht gezeichnet ist (Flugplatz), fährt kein Auto */
+        const o=i*6,hx=dx*c.dir,hz=dz*c.dir;HP[o]=x+hx*2.3;HP[o+1]=y+0.6;HP[o+2]=z+hz*2.3;HP[o+3]=x-hx*2.3;HP[o+4]=y+0.7;HP[o+5]=z-hz*2.3;if(!vis)HP[o+1]=HP[o+4]=-1e4;});
       L.car.M.instanceMatrix.needsUpdate=true;if(night>0.05)L.car.HL.geometry.attributes.position.needsUpdate=true;}
     // Kabinen bewegen (nur nahe Blöcke)
     for(const L of live.values()){if(!L.cab)continue;if(Math.hypot(L.x0+BLK/2-cp.x,L.z0+BLK/2-cp.z)>5000){L.cab.M.visible=false;continue;}L.cab.M.visible=true;

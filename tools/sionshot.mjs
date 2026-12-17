@@ -1,0 +1,20 @@
+import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {chromium} from 'playwright';
+const ROOT=path.resolve(process.argv[2]),PORT=8771,OUT=process.argv[3]||'/tmp/sion.png';
+const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg'};
+const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const f=path.join(ROOT,u==='/'?'index.html':u);
+  if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':TYPES[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);}).listen(PORT);
+const b=await chromium.launch({executablePath:process.env.CHROME,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const pg=await b.newPage({viewport:{width:1280,height:690}});
+pg.on('pageerror',e=>console.log('ERR',String(e).slice(0,300)));
+await pg.route(/^https?:\/\/(?!localhost)/,r=>{const u=r.request().url();
+  if(u.includes('cdn.jsdelivr.net/npm/three@')){const f=path.join(process.env.THREE_DIR,u.split(/three@[^/]+\//)[1].split('?')[0]);return fs.existsSync(f)?r.fulfill({path:f,contentType:'text/javascript'}):r.abort();}return r.abort();});
+await pg.goto(`http://localhost:${PORT}/index.html${process.env.Q||''}`,{timeout:180000});
+await pg.waitForFunction('window.__af&&window.__af.state&&window.__af.state!=="load"',null,{timeout:600000});
+await pg.evaluate(()=>{const d=document.getElementById('desk');if(d)d.style.display='none';window.__deskPlay&&window.__deskPlay();});
+await pg.evaluate(c=>window.__af.startFlight({rev:false,weather:'clear',wind:'calm',hour:13,...c}),{plane:process.env.PLANE||'l32n',ap:process.env.AP||'SIO'});
+await pg.waitForTimeout(+(process.env.W||25000));
+if(process.env.JS){await pg.evaluate(process.env.JS);console.log('JS',await pg.title());}
+await pg.waitForTimeout(1500);
+if(process.env.TOP){const url=await pg.evaluate(h=>{const A=window.__af,T=A.THREE,F=A.G.F;const c=new T.PerspectiveCamera(50,1280/690,1,40000);c.layers.enableAll();
+  const [dx,dy,dz,tx,tz]=h.split(',').map(Number);c.position.set(F.pos.x+dx,F.pos.y+dy,F.pos.z+dz);c.lookAt(F.pos.x+tx,F.pos.y,F.pos.z+tz);A.renderer.render(A.scene,c);return A.renderer.domElement.toDataURL('image/png');},process.env.TOP);
+  fs.writeFileSync(OUT,Buffer.from(url.split(',')[1],'base64'));}else await pg.screenshot({path:OUT});console.log('ok',OUT);await b.close();srv.close();

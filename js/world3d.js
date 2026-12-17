@@ -8,7 +8,7 @@ import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
 import {WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineForest,rwObstacle} from './worldgen.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
 import {inOsmHall} from './airports3d.js';
-import {loadHouses,housesCover,createHouses,winterRoofs} from './osmhouses.js';
+import {loadHouses,housesCover,createHouses,winterRoofs,distFade} from './osmhouses.js';
 import {loadLines,createLines,eachLine} from './osmlines.js';
 
 const tick=()=>new Promise(r=>setTimeout(r,0));
@@ -365,7 +365,7 @@ ${ORTHO_GLSL_BODY}`)
   // Häuser in Kartenzellen (je eine Instanz-Gruppe), damit weit entfernte Zellen gar nicht erst gezeichnet werden
   const HC=Math.max(1,Math.round(WORLD/21000)),hcOf=(x,z)=>Math.min(HC-1,Math.max(0,Math.floor((z+HALF)/WORLD*HC)))*HC+Math.min(HC-1,Math.max(0,Math.floor((x+HALF)/WORLD*HC)));
   const cellH=Array.from({length:HC*HC},()=>({h:[],t:[]}));houses.forEach((hs,i)=>cellH[hcOf(hs.x,hs.z)].h.push(i));towers.forEach((t,k)=>cellH[hcOf(t.x,t.z)].t.push(k));
-  const wallMat=windowShader(new THREE.MeshStandardMaterial({roughness:0.9})),roofMat=winterRoofs(new THREE.MeshStandardMaterial({roughness:0.8,side:THREE.DoubleSide}),'genRoof');
+  const wallMat=distFade(windowShader(new THREE.MeshStandardMaterial({roughness:0.9}))),roofMat=distFade(winterRoofs(new THREE.MeshStandardMaterial({roughness:0.8,side:THREE.DoubleSide}),'genRoof'));/* 15.20: ferne Dörfer abtönen */
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),p=new THREE.Vector3(),col=new THREE.Color(),UP=new THREE.Vector3(0,1,0);
   const WALLS=[0xe9e2d4,0xf2ece0,0xd9cdb6,0xe6dccb,0xcfc6b8,0xf4f1ea,0xefe1b8,0xead2c4,0xdfe5e0,0xf6f4ee],ROOFS=[0x8c3b2a,0x7a3426,0x5a4a44,0x9a4a32,0x4b4b50,0x6e3a2c,0x8a4b35];
   const CHW=[0x9a6a42,0x8a5c38,0xa8784c,0x7e5634],CHR=[0x6b6660,0x5d5853,0x76706a,0x7a3c2c];
@@ -395,7 +395,11 @@ ${ORTHO_GLSL_BODY}`)
   let osm=null;if(HD){try{
     const apNear=(x0,z0,x1,z1)=>{for(const A of AIRPORTS){const r=A.len/2+4600;if(x1>A.x-r&&x0<A.x+r&&z1>A.z-r&&z0<A.z+r)return true;}
       for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)if(inReal(x0+(x1-x0)*i/4,z0+(z1-z0)*j/4))return true;return false;};
-    osm=createHouses(scene,HD,{S,radius:Q.houseR,near:apNear,skip:(x,z,r)=>inReal(x,z)||!!airportNear(x,z,12+r)||inOsmHall(x,z,4),
+    // Flugplatz: ohne Grundrisse der Flughafenbauten (noch nicht gebaut) wie früher die ganze Fläche frei; danach nur Pisten-Streifen und eigene Bauten
+    const apFootHit=(x,z,r)=>{const F=W.apFoot;for(let i=0;i<F.length;i+=4)if(x>F[i]-r-6&&x<F[i+2]+r+6&&z>F[i+1]-r-6&&z<F[i+3]+r+6)return true;return false;};
+    const rwStrip=(x,z,r)=>{for(const A of AIRPORTS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.w/2+75+r&&Math.abs(l.along)<A.len/2+150+r)return true;}return false;};
+    const apSkip=(x,z,r)=>{if(!airportNear(x,z,12+r))return false;if(!W.apFoot)return true;return rwStrip(x,z,r)||apFootHit(x,z,r);};
+    osm=createHouses(scene,HD,{S,radius:Q.houseR,near:apNear,skip:(x,z,r)=>inReal(x,z)||apSkip(x,z,r)||inOsmHall(x,z,4),
       obstacle:(x0,z0,x1,z1,top)=>!!rwObstacle(x0,z0,x1,z1,top,true)});
     osm.lights(lightsPos,LOWMEM?40:20,(x,z)=>inReal(x,z)||!!airportNear(x,z,0));W.osmHouses=osm;}catch(e){console.warn('Gebäude (OSM):',e);}}
   W.hitBuilding=(x,z,y,r)=>(osm&&osm.hit(x,z,y,r))||(real&&real.hit&&real.hit(x,z,y,r))||null;

@@ -64,6 +64,14 @@ function roofGeo(){// Satteldach, First entlang z; First-Ecken (aRid=1) werden j
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(t);
   g.setAttribute('aRid',new THREE.Float32BufferAttribute([0,0,0,0,1,1],1));const n=g.toNonIndexed();n.computeVertexNormals();return n;}
 
+// 15.20 (Arbeitsliste 20/22): Häuser ab etwa 1,2 km mit der Distanz zur Luftbildfarbe hin abtönen – keine grellweissen Punkte an den Hängen
+const HFADE=v=>`\n{float hk=smoothstep(1200.0,7000.0,distance(${v}.xz,cameraPosition.xz));vec4 h4=orthoAt(${v}.xz);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*0.75,h4.rgb*0.95,h4.a),hk*0.6);}\n`;
+// Gleiches Abtönen für beliebige Hausmaterialien (generierte Dörfer in world3d): eigene Weltposition, Einsatz vor der Beleuchtung
+export function distFade(m){const o=m.onBeforeCompile,key0=String(m.customProgramCacheKey());m.onBeforeCompile=(sh,r)=>{if(o)o(sh,r);Object.assign(sh.uniforms,ORU);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPd;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n#ifdef USE_INSTANCING\nvWPd=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;\n#else\nvWPd=(modelMatrix*vec4(transformed,1.0)).xyz;\n#endif');
+  const head=sh.fragmentShader.includes('uniform vec4 orSea;')?ORTHO_GLSL_HEAD.replace('uniform vec4 orSea;',''):ORTHO_GLSL_HEAD;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPd;\n'+head).replace('#include <lights_physical_fragment>',HFADE('vWPd')+'#include <lights_physical_fragment>');};
+  m.customProgramCacheKey=()=>key0+'_df';return m;}
 function wallMaterial(){
   const m=windowShader(new THREE.MeshStandardMaterial({roughness:0.9})),ob=m.onBeforeCompile;
   m.onBeforeCompile=sh=>{ob(sh);Object.assign(sh.uniforms,ORU);
@@ -72,6 +80,7 @@ function wallMaterial(){
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTop;varying float vFac;varying vec3 vRoof;varying vec3 vWPh;\n'+ORTHO_GLSL_HEAD)
       .replace('if(abs(vNo.y)<0.5){','if(abs(vNo.y)<0.5&&vFac<0.5||abs(vNo.y)<0.5&&vFac>1.5&&vFac<2.5){')
       .replace('float tall=step(16.0,vSz.y);','float tall=max(step(16.0,vSz.y),step(1.5,vFac));')
+      .replace('#include <lights_physical_fragment>',HFADE('vWPh')+'#include <lights_physical_fragment>')
       .replace('else if(vNo.y>0.5&&vSz.y>16.0){diffuseColor.rgb*=0.55;}',
         // Flachdach: Dachfarbe, wo ein Luftbild liegt dessen Farbe
         `else if(vTop>0.5){vec3 c=pow(vRoof,vec3(2.2));vec4 o4=orthoAt(vWPh.xz);c=mix(c,o4.rgb*0.82,o4.a*0.8);c=mix(c,vec3(0.80,0.83,0.87),orSea.x*0.6);diffuseColor.rgb=c;}`);
@@ -92,7 +101,7 @@ function roofMaterial(){
       .replace('#include <color_fragment>',`#include <color_fragment>
 {vec3 nW=normalize(cross(dFdx(vWPr),dFdy(vWPr)));if(nW.y<0.0)nW=-nW;
  if(nW.y>0.3){vec4 o4=orthoAt(vWPr.xz);diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.8,o4.a*0.75);}
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.85,0.88),orSea.x*smoothstep(0.1,0.42,nW.y)*0.9);}`);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.85,0.88),orSea.x*smoothstep(0.1,0.42,nW.y)*0.9);}`).replace('#include <lights_physical_fragment>',HFADE('vWPr')+'#include <lights_physical_fragment>');
   };
   m.customProgramCacheKey=()=>'osmRoof';return m;}
 
@@ -167,6 +176,12 @@ export function createHouses(scene,D,opt){
   // Ferne Häuser (R … RF): einfache Klötze in Dachfarbe, damit beim Näherkommen nichts aus dem Nichts auftaucht
   const RF=LOWMEM?0:Math.min(R*1.9,R+8000),far=new Map(),FG=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0);
   const farMat=new THREE.MeshLambertMaterial({color:0xffffff});winterRoofs(farMat,'osmFar');
+  // 15.20 (Arbeitsliste 22): ferne Häuser gehen mit der Distanz in die Farbe des Luftbilds über – sonst flimmern sie an den Hängen als weisse
+  // und rote Punkte (ein Haus ist auf 10 km kleiner als ein Pixel; das Luftbild zeigt das Dorf ohnehin)
+  {const o=farMat.onBeforeCompile,uR=new THREE.Vector2(R*0.8,RF);farMat.onBeforeCompile=(sh,r)=>{o(sh,r);Object.assign(sh.uniforms,ORU);sh.uniforms.uFarR={value:uR};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPf;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPf=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPf;uniform vec2 uFarR;\n'+ORTHO_GLSL_HEAD.replace('uniform vec4 orSea;','')).replace('#include <color_fragment>',`#include <color_fragment>
+{float fk=smoothstep(uFarR.x,uFarR.y,distance(vWPf.xz,cameraPosition.xz));vec4 o4=orthoAt(vWPf.xz);diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.9,fk*0.85*o4.a);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.8,fk*(1.0-o4.a));}`);};}
   function buildFar(id){const B=blocks.get(id);if(!B)return null;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
     const n=B.n,fm=new Float32Array(n*16),fc=new Float32Array(n*3);let nf=0,zq=0,e=B.e;
     for(let k=0;k<n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
