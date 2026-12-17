@@ -25,6 +25,9 @@ for(const f of flights){
   const st=await pg.evaluate(()=>{const A=window.__af,F=A.G&&A.G.F;return{state:A.state,pos:F?[F.pos.x|0,F.pos.y|0,F.pos.z|0]:null,crashed:F&&F.crashed,oops:window.__OOPS||null};});
   console.log(f.plane,f.ap,JSON.stringify(st));if(st.oops)errs.push(`${f.plane}: ${JSON.stringify(st.oops)}`);if(!st.pos||st.pos.some(v=>!Number.isFinite(v)))errs.push(`${f.plane}: keine gültige Position`);
 }
+// WebGL garantiert nur 16 Texturen je Shader (Mac, viele Handys) – der Testbrowser erlaubt 32 und merkt es nicht (15.27: Boden bei Luis unsichtbar)
+{const T=await pg.evaluate(()=>{const r=window.__af.renderer,gl=r.getContext(),o=[];for(const p of r.info.programs){const P=p.program,n=gl.getProgramParameter(P,gl.ACTIVE_UNIFORMS);let c=0;const L=[];for(let i=0;i<n;i++){const u=gl.getActiveUniform(P,i);if(u.type===gl.SAMPLER_2D||u.type===gl.SAMPLER_CUBE||u.type===gl.SAMPLER_2D_SHADOW||u.type===gl.SAMPLER_2D_ARRAY||u.type===gl.SAMPLER_3D){c+=u.size;L.push(u.name);}}o.push([c,L.join(' ')]);}return o.sort((a,b)=>b[0]-a[0]);});
+ console.log('Texturen je Shader: höchstens',T[0][0]);for(const [c,l] of T)if(c>16)errs.push(`Shader mit ${c} Texturen (erlaubt 16): ${l}`);}
 await b.close();srv.close();
 if(errs.length){console.error('FEHLER:\n'+errs.join('\n'));process.exit(1);}
 console.log('OK – keine Fehler,',((Date.now()-t0)/1000).toFixed(0),'s');

@@ -72,9 +72,8 @@ export {lv95ToXZ};
 
 const blank=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1);blank.needsUpdate=true;
 // Uniforms (werden vom Geländeshader übernommen)
-// Jahreszeit: orSea = (Winter, Herbst, Frühling, 0); orLaub = Laubholzanteil (LFI, 240 m; 1 = keine Daten → Höhe entscheidet), Fläche orLB (x0,z0,Breite)
-const blankL=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);blankL.needsUpdate=true;
-export const ORU={orSea:{value:new THREE.Vector4(0,0,0,0)},orLaub:{value:blankL},orLB:{value:new THREE.Vector3(0,0,1)},orA:{value:blank},orB:{value:blank},orH0:{value:blank},orH1:{value:blank},orH2:{value:blank},orH3:{value:blank},
+// Jahreszeit: orSea = (Winter, Herbst, Frühling, 0); orLb = Laubholzanteil (LFI; 1 = keine Daten → Höhe entscheidet)
+export const ORU={orSea:{value:new THREE.Vector4(0,0,0,0)},orA:{value:blank},orB:{value:blank},orH0:{value:blank},orH1:{value:blank},orH2:{value:blank},orH3:{value:blank},
   orAE:{value:new THREE.Vector3()},orAN:{value:new THREE.Vector3()},orBE:{value:new THREE.Vector3()},orBN:{value:new THREE.Vector3()},
   orABox:{value:new THREE.Vector4(0,0,1,1)},orBBox:{value:new THREE.Vector4(0,0,1,1)},orOn:{value:new THREE.Vector2(0,0)},
   orHT:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,0,0))},orGain:{value:0.92},...STU};
@@ -88,13 +87,13 @@ function setSlot(k,R){SLOT[k]=R;const P=k?['orB','orBE','orBN','orBBox']:['orA',
 // Abstand Kamera – Gebiet (m, 0 innerhalb)
 function regionDist(R,x,z){const [E,N]=toEN(R,x,z);return Math.hypot(Math.max(0,R.e0*1000-E,E-R.e1*1000),Math.max(0,R.n0*1000-N,N-R.n1*1000));}
 
-export const ORTHO_GLSL_HEAD=`uniform vec4 orSea;uniform sampler2D orLaub;uniform vec3 orLB;
+export const ORTHO_GLSL_HEAD=`uniform vec4 orSea;float orLb=1.0;// Laubanteil: setzt der Geländeshader aus lkMap.b
 float seaH(vec2 p){return fract(sin(dot(floor(p),vec2(12.9898,78.233)))*43758.5453);}
 // Luftbild (Sommer) je Jahreszeit umfärben: Vegetation an der Grün-Dominanz, Wald an der Dunkelheit erkannt; Laubanteil aus dem LFI
 vec3 seasonPhoto(vec3 c,vec3 wp,vec4 sea){
  if(sea.x+sea.y+sea.z<0.001)return c;
  float l=dot(c,vec3(0.3,0.59,0.11));float veg=clamp((c.g-max(c.r,c.b))*9.0+0.1,0.0,1.0);float dark=1.0-smoothstep(0.035,0.12,l);
- if(sea.y>0.0){vec2 lu=(wp.xz-orLB.xy)/orLB.z;float lb=texture2D(orLaub,lu).r;if(lb>0.99||lu.x<0.0||lu.y<0.0||lu.x>1.0||lu.y>1.0)lb=0.7-0.6*smoothstep(900.0,1500.0,wp.y);
+ if(sea.y>0.0){float lb=orLb;if(lb>0.99)lb=0.7-0.6*smoothstep(900.0,1500.0,wp.y);
   float n=seaH(wp.xz/14.0),n2=seaH(wp.xz/37.0+3.0);vec3 au=n<0.35?vec3(0.42,0.13,0.03):n<0.7?vec3(0.50,0.30,0.04):vec3(0.30,0.24,0.06);au*=0.55+0.9*n2;
   float laub=smoothstep(0.2,0.8,lb+(n2-0.5)*0.4);c=mix(c,au*(0.32+l*3.0),veg*dark*sea.y*laub*0.85);
   c=mix(c,c*vec3(1.18,1.0,0.55)+vec3(0.02,0.012,0.0),veg*(1.0-dark)*sea.y*0.75);}

@@ -8,7 +8,7 @@ import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
 import {WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineForest,rwObstacle} from './worldgen.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
 import {inOsmHall} from './airports3d.js';
-import {crownStep,onCrowns,streamCrown,forestFrac,forestKind,freeMap,WDU,WALD_GLSL,initWald,waldWindow,waldCanvas} from './wald.js';
+import {crownStep,onCrowns,streamCrown,forestFrac,forestKind,freeMap,WDU,WALD_GLSL,initWald,waldWindow,waldCanvas,far8} from './wald.js';
 import {loadHouses,housesCover,createHouses,winterRoofs,distFade} from './osmhouses.js';
 import {loadLines,createLines,eachLine} from './osmlines.js';
 
@@ -54,13 +54,12 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   const inCH=(x,z)=>{if(!CHM)return false;const N=CHM.N,i=Math.floor((x+HALF)/(2*HALF)*N),j=Math.floor((z+HALF)/(2*HALF)*N);return i>=0&&j>=0&&i<N&&j<N&&CHM.m[j*N+i]===1;};
   W.inCH=inCH;
   // Laubholzanteil für die Herbstfärbung (240 m): 0 Nadel … 255 Laub; 255 auch ohne Daten (Shader: Höhe entscheidet)
-  if(CHM){const N=1537,u8=new Uint8Array(N*N).fill(255),C2=2*HALF/(N-1),off=[-80,0,80];
+  let laubAt=null;if(CHM){const N=1537,u8=new Uint8Array(N*N).fill(255),C2=2*HALF/(N-1),off=[-80,0,80];
     for(let j=0;j<N;j++){const z=-HALF+j*C2;for(let i=0;i<N;i++){const x=-HALF+i*C2;if(!inCH(x,z))continue;let n=0,sum=0;
       for(const a of off)for(const b of off){const f=fineForest(x+a,z+b);if(f>0){n++;sum+=f===1?0:f===2?0.5:1;}}
       u8[j*N+i]=n?Math.round(sum/n*254):178;}
       if(j%192===0)await tick();}
-    const lt=new THREE.DataTexture(u8,N,N,THREE.RedFormat,THREE.UnsignedByteType);lt.unpackAlignment=1;lt.magFilter=lt.minFilter=THREE.LinearFilter;lt.needsUpdate=true;
-    ORU.orLaub.value=lt;ORU.orLB.value.set(-HALF,-HALF,2*HALF+C2);}
+    laubAt=(x,z)=>u8[Math.max(0,Math.min(N-1,Math.round((z+HALF)/C2)))*N+Math.max(0,Math.min(N-1,Math.round((x+HALF)/C2)))];}
   // Waldboden in der Schweiz: malt der Geländeshader aus den echten Daten (wald.js, 30 m um die Kamera); im Geländebild selbst steht dort keiner
   if(CHM){for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;if(!inCH(x,z))continue;
     FO[j*N1+i]=-5;}
@@ -128,11 +127,13 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   const cls=new Uint8Array(N1*N1*4);
   for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const k=j*N1+i,x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)*N1+i)*4,h=H[k],sl=SL[k];
     const wat=isWater(k),town=TW[k]>0.05,fo=!wat&&!town&&FO[k]-forestThr(h,sl)>0&&sl<=1.0&&h<2050;
-    cls[o]=(!wat&&!town&&!fo&&sl<0.16&&h<1150&&!airportNear(x,z,-40))?255:0;cls[o+1]=fo?255:0;cls[o+2]=town?Math.min(255,40+TW[k]*200):0;cls[o+3]=town&&(inReal(x,z)||inHouses(x,z))?0:255;}
+    cls[o]=(!wat&&!town&&!fo&&sl<0.16&&h<1150&&!airportNear(x,z,-40))?255:0;cls[o+1]=far8&&inCH(x,z)?far8[k]:fo?255:0;cls[o+2]=town?Math.min(255,40+TW[k]*200):0;cls[o+3]=town&&(inReal(x,z)||inHouses(x,z))?0:255;}
   const clsTex=new THREE.DataTexture(cls,N1,N1,THREE.RGBAFormat);clsTex.magFilter=THREE.LinearFilter;clsTex.minFilter=THREE.LinearFilter;clsTex.needsUpdate=true;
-  // Seespiegel je Gitterpunkt (auch 3 Punkte um den See herum) für den Uferstreifen: R/G = Höhe·16 (16 bit), B = 255 in Seenähe
+  // Seespiegel je Gitterpunkt (auch 3 Punkte um den See herum) für den Uferstreifen: R/G = Höhe·16 (16 bit), 0 = kein See
   const lkd=new Uint8Array(N1*N1*4);{const R=3;for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const id=LK[j*N1+i];if(!id)continue;const lv=Math.round(LAKES[id-1].level*16);
-    for(let b=-R;b<=R;b++)for(let a2=-R;a2<=R;a2++){const ii=i+a2,jj=j+b;if(ii<0||jj<0||ii>G||jj>G)continue;const o=((G-jj)*N1+ii)*4;if(lkd[o+2])continue;lkd[o]=lv>>8;lkd[o+1]=lv&255;lkd[o+2]=255;}}}
+    for(let b=-R;b<=R;b++)for(let a2=-R;a2<=R;a2++){const ii=i+a2,jj=j+b;if(ii<0||jj<0||ii>G||jj>G)continue;const o=((G-jj)*N1+ii)*4;if(lkd[o]|lkd[o+1])continue;lkd[o]=lv>>8;lkd[o+1]=lv&255;}}
+    // B = Laubholzanteil (255 = keine Daten), A = in der Schweiz: spart zwei Texturen
+    for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)*N1+i)*4;lkd[o+2]=laubAt?laubAt(x,z):255;lkd[o+3]=far8&&inCH(x,z)?255:0;}}
   const lkTex=new THREE.DataTexture(lkd,N1,N1,THREE.RGBAFormat);lkTex.magFilter=THREE.NearestFilter;lkTex.minFilter=THREE.NearestFilter;lkTex.needsUpdate=true;
   // Kartenbild
   const MW=T>=4096?4096:T>=2048?2048:1024,ls=MW/1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';m.drawImage(cv,0,0,MW,MW);{const w=waldCanvas();if(w)m.drawImage(w,0,0,MW,MW);}
@@ -172,7 +173,7 @@ float detH(vec2 p){return vn(p*0.07)+vn(p*0.31)*0.35;}`)
     .replace('#include <map_fragment>',`#include <map_fragment>
 float dCam=length(vWP-cameraPosition);float near=1.0-smoothstep(500.0,7000.0,dCam);float mpp=length(fwidth(vWP.xz));
 // 15.25 (28o): Luftbild zuerst – wo es ganz deckt, entfällt die ganze Berechnung des gemalten Bodens (rund 40 Rauschwerte je Pixel)
-vec4 o4P=orthoAt(vWP.xz);float oM=0.0;vec4 cl=texture2D(clsMap,vMapUv);
+vec4 o4P=orthoAt(vWP.xz);float oM=0.0;vec4 cl=texture2D(clsMap,vMapUv);vec4 lk=texture2D(lkMap,vMapUv);orLb=lk.b;
 if(o4P.a<0.998){
  float n=fbm3(vWP.xz*0.05);float n2=fbm3(vWP.xz*0.6);
  float m=vn(vWP.xz*0.0012)*0.5+vn(vWP.xz*0.004)*0.5;
@@ -197,10 +198,10 @@ if(o4P.a<0.998){
   // Feldwege (Kies) entlang mancher Feldränder
   if(h21(cell+9.3)<0.3){float tw=f.y*cs.y;float tr=(1.0-smoothstep(2.4,2.4+max(mpp,0.5),tw))*smoothstep(0.4,0.4+max(mpp,0.5),tw);pc=mix(pc,pow(vec3(0.62,0.58,0.5),vec3(2.2))*(0.9+0.2*n2),tr*(1.0-smoothstep(6.0,22.0,mpp)));}
   float aa=1.0-smoothstep(25.0,90.0,mpp);base=mix(base,mix(base,pc,aa*0.75),fW);}
- {float wf=waldAt(vWP.xz);wf=smoothstep(0.36,0.6,wf+(n2-0.5)*0.22)*(1.0-cl.b*0.0);if(wf>0.0){vec3 wc=pow(mix(vec3(0.155,0.23,0.12),vec3(0.115,0.18,0.115),smoothstep(800.0,1100.0,vWP.y)),vec3(2.2));base=mix(base,wc*(0.8+0.5*n),wf);cl.g=max(cl.g,wf);}}
+ {float wf=waldAt(vWP.xz,cl.g)*step(0.5,lk.a);cl.g*=step(lk.a,0.5);wf=smoothstep(0.36,0.6,wf+(n2-0.5)*0.22)*(1.0-cl.b*0.0);if(wf>0.0){vec3 wc=pow(mix(vec3(0.155,0.23,0.12),vec3(0.115,0.18,0.115),smoothstep(800.0,1100.0,vWP.y)),vec3(2.2));base=mix(base,wc*(0.8+0.5*n),wf);cl.g=max(cl.g,wf);}}
  if(cl.g>0.01){float c=vn(vWP.xz*0.11)*vn(vWP.xz*0.33+3.0);float c2=vn(vWP.xz*0.9);base*=mix(1.0,(0.5+1.05*c)*(0.85+0.3*c2),cl.g*(1.0-smoothstep(1500.0,9000.0,dCam)));}
  // Seeufer: schmaler Kies-/Sandstreifen knapp über dem Seespiegel, stellenweise Schilf
- {vec4 lk=texture2D(lkMap,vMapUv);if(lk.b>0.5){float lv=(lk.r*65280.0+lk.g*255.0)/16.0,dh=vWP.y-lv;float bch=(1.0-smoothstep(0.8,2.6,dh+(n-0.5)*1.6))*smoothstep(-1.0,0.1,dh)*(1.0-smoothstep(0.18,0.35,1.0-vWN.y));
+ {if(lk.r+lk.g>0.001){float lv=(lk.r*65280.0+lk.g*255.0)/16.0,dh=vWP.y-lv;float bch=(1.0-smoothstep(0.8,2.6,dh+(n-0.5)*1.6))*smoothstep(-1.0,0.1,dh)*(1.0-smoothstep(0.18,0.35,1.0-vWN.y));
   float reed=smoothstep(0.62,0.78,vn(vWP.xz*0.018))*(1.0-smoothstep(0.4,1.6,dh));vec3 sand=pow(mix(vec3(0.6,0.57,0.5),vec3(0.52,0.5,0.46),vn(vWP.xz*0.05)),vec3(2.2))*(0.85+0.3*n2);
   vec3 rc=pow(vec3(0.43,0.45,0.27),vec3(2.2))*(0.75+0.5*n2);base=mix(base,mix(sand,rc,reed),bch*(1.0-cl.b*0.7)*0.85);}}
  if(cl.b>0.01){// Siedlung: verzogenes, gedrehtes Strassennetz; Parzellen meist Gärten, im Zentrum mehr Plätze/Asphalt

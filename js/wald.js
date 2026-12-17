@@ -63,16 +63,17 @@ export function freeMap(LD,HD,x0,z0,size){const R=4,N=Math.ceil(size/R)+1,M=new 
 
 // ---------- Waldboden im gemalten Gelände (ohne Luftbild): Anteil je 120 m fürs ganze Land, 30 m im Fenster um die Kamera ----------
 const WN=768;
-export const WDU={foA:{value:null},foB:{value:null},foAB:{value:new THREE.Vector4(0,0,1,0)},foBB:{value:new THREE.Vector4(0,0,1,0)}};
+export const WDU={foB:{value:null},foBB:{value:new THREE.Vector4(0,0,1,0)}};
 const r8=(a,n)=>{const t=new THREE.DataTexture(a,n,n,THREE.RedFormat,THREE.UnsignedByteType);t.unpackAlignment=1;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};
-WDU.foA.value=r8(new Uint8Array(1),1);WDU.foB.value=r8(new Uint8Array(1),1);
-export const WALD_GLSL=`uniform sampler2D foA,foB;uniform vec4 foAB,foBB;
-float waldAt(vec2 p){if(foAB.w<0.5)return 0.0;float a=texture2D(foA,(p-foAB.xy)/foAB.z).r;if(foBB.w>0.5){vec2 u=(p-foBB.xy)/foBB.z,e=min(u,1.0-u);float k=smoothstep(0.0,0.06,min(e.x,e.y));if(k>0.0)a=mix(a,texture2D(foB,u).r,k);}return a;}`;
-let far8=null,win=null;
+WDU.foB.value=r8(new Uint8Array(1),1);
+// a = Anteil aus der 120-m-Karte; die steckt seit 15.29 in clsMap.g (Schweiz-Maske in lkMap.a) – der Geländeshader darf höchstens 16 Texturen haben
+export const WALD_GLSL=`uniform sampler2D foB;uniform vec4 foBB;
+float waldAt(vec2 p,float a){if(foBB.w>0.5){vec2 u=(p-foBB.xy)/foBB.z,e=min(u,1.0-u);float k=smoothstep(0.0,0.06,min(e.x,e.y));if(k>0.0)a=mix(a,texture2D(foB,u).r,k);}return a;}`;
+export let far8=null;let win=null;
 export async function initWald(inCH,tick){const a=new Uint8Array(N1*N1);
   for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;if(!inCH(x,z))continue;let n=0;for(let q=-2;q<2;q++)for(let p=-2;p<2;p++)if(fineForest(x+(p+0.5)*CF,z+(q+0.5)*CF)>0)n++;a[j*N1+i]=n*255/16;}
     if(j%256===0)await tick();}
-  far8=a;WDU.foA.value=r8(a,N1);WDU.foAB.value.set(-HALF-CELL/2,-HALF-CELL/2,N1*CELL,1);return a;}
+  far8=a;return a;}
 export function waldWindow(cam,inCH){if(!far8)return;const g=WN/8;const ci=Math.round((cam.x+HALF)/CF/g)*g,cj=Math.round((cam.z+HALF)/CF/g)*g;
   if(win&&!win.todo&&Math.max(Math.abs(win.ci-ci),Math.abs(win.cj-cj))<WN/6)return;
   if(!win||!win.todo)win={ci,cj,row:0,a:new Uint8Array(WN*WN),todo:true};
