@@ -168,7 +168,9 @@ vec3 fieldCol(float id){vec3 c=id<0.22?vec3(0.38,0.48,0.23):id<0.4?vec3(0.42,0.5
 float detH(vec2 p){return vn(p*0.07)+vn(p*0.31)*0.35;}`)
     .replace('#include <map_fragment>',`#include <map_fragment>
 float dCam=length(vWP-cameraPosition);float near=1.0-smoothstep(500.0,7000.0,dCam);float mpp=length(fwidth(vWP.xz));
-{vec4 cl=texture2D(clsMap,vMapUv);
+// 15.25 (28o): Luftbild zuerst – wo es ganz deckt, entfällt die ganze Berechnung des gemalten Bodens (rund 40 Rauschwerte je Pixel)
+vec4 o4P=orthoAt(vWP.xz);float oM=0.0;vec4 cl=texture2D(clsMap,vMapUv);
+if(o4P.a<0.998){
  float n=fbm3(vWP.xz*0.05);float n2=fbm3(vWP.xz*0.6);
  float m=vn(vWP.xz*0.0012)*0.5+vn(vWP.xz*0.004)*0.5;
  vec3 base=diffuseColor.rgb*mix(1.0,0.78+0.44*n,near)*mix(1.0,0.88+0.24*n2,1.0-smoothstep(150.0,1500.0,dCam))*(0.93+0.14*m);
@@ -423,7 +425,9 @@ ${ORTHO_GLSL_BODY}`)
   const dec=mergeGeometries([shade(lobe(3.2,0,5.8,0,0.8,0),crown(3,9.5)),shade(lobe(2.6,1.7,6.9,0.7,0.85,0.7),crown(3,9.5)),shade(lobe(2.4,-1.5,6.6,-1.1,0.8,1.9),crown(3,9.5)),
     shade(NI(new THREE.CylinderGeometry(0.26,0.38,3.6,5,1,true).translate(0,1.8,0)),bark)]);
   const tmatT=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});
-  tmatT.onBeforeCompile=sh=>{sh.uniforms.uWin=W.uWin;sh.fragmentShader='uniform float uWin;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.86,0.9),uWin*0.5);');};
+  tmatT.onBeforeCompile=sh=>{sh.uniforms.uWin=W.uWin;sh.uniforms.uTr=W.uTr;sh.vertexShader='uniform float uTr;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed*=uTr;');sh.fragmentShader='uniform float uWin;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.86,0.9),uWin*0.5);');};
+  // 15.25 (28o): vereinfachte Bäume für den Blick von oben (ab ~500 m über Grund: 10 bzw. 20 statt 56–70 Dreiecke); über 2600 m ganz weg
+  const conL=shade(NI(new THREE.ConeGeometry(2.1,12,5,1,true).translate(0,8,0)),crown(2,14)),decL=shade(lobe(3.9,0,6.4,0,0.95,0.4),crown(2.5,9.5));
   const CAP=Q.trees;
   // Zwei Sätze (sichtbar / im Aufbau), damit das Nachladen nicht ruckelt
   const SETS=[0,1].map(()=>[new THREE.InstancedMesh(con,tmatT,CAP),new THREE.InstancedMesh(dec,tmatT,CAP)]);let cur=0;
@@ -471,8 +475,11 @@ ${ORTHO_GLSL_BODY}`)
       M.count=n;}
     yield 'swap';}
   function swap(){SETS[cur].forEach(t=>t.visible=false);cur=1-cur;SETS[cur].forEach(t=>t.visible=true);SETS[1-cur].forEach(t=>t.count=0);}
+  let trLow=false;const uTr=W.uTr={value:1};W.treeLod=agl=>{const lo=trLow?agl>430:agl>520;if(lo!==trLow){trLow=lo;SETS.forEach(st=>{st[0].geometry=lo?conL:con;st[1].geometry=lo?decL:dec;});}
+    uTr.value=Math.max(0,Math.min(1,(2600-agl)/700));const v=uTr.value>0.01;SETS[cur].forEach(t=>t.visible=v);};
   W.updateTrees=(camPos,force)=>{W.updateTerrain(camPos,force);W.updateHouses(camPos,force);
     if(force&&(fill||gen)){fill=null;gen=null;SETS[1-cur].forEach(t=>t.count=0);}
+    if(!force&&uTr.value<0.01)return;// hoch oben: keine Bäume nachladen
     if(fill){const r=fill.next();if(r.done||r.value==='swap'){swap();fill=null;}return;}
     if(gen){const r=gen.next();if(r.done){fill=fillGen(r.value);gen=null;}return;}
     if(force||Math.hypot(camPos.x-center.x,camPos.z-center.y)>RAD*0.3){center.set(camPos.x,camPos.z);gen=treeGen(camPos.x,camPos.z);

@@ -118,7 +118,7 @@ vec4 orthoAt(vec2 wp){vec4 s=orthoStatic(wp);if(s.a>0.999)return s;vec4 t=stream
  float A=s.a+t.a*(1.0-s.a);return vec4((s.rgb*s.a+t.rgb*t.a*(1.0-s.a))/max(A,1e-4),A);}`;
 // nach der Grundfarbe des Geländes: Luftbild darüberlegen
 export const ORTHO_GLSL_BODY=`
-float oM=0.0;{vec4 o4=orthoAt(vWP.xz);oM=o4.a;if(orSea.y+orSea.z>0.0)diffuseColor.rgb=seasonPhoto(diffuseColor.rgb,vWP,vec4(0.0,orSea.y,orSea.z,0.0));// erfundener Boden (Winter hat er schon)
+oM=o4P.a;{vec4 o4=o4P;if(orSea.y+orSea.z>0.0)diffuseColor.rgb=seasonPhoto(diffuseColor.rgb,vWP,vec4(0.0,orSea.y,orSea.z,0.0));// erfundener Boden (Winter hat er schon)
  if(oM>0.0)diffuseColor.rgb=mix(diffuseColor.rgb,seasonPhoto(o4.rgb,vWP,orSea),oM);}
 `;
 

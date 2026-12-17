@@ -75,6 +75,18 @@ function ribbon(list,S,widthOf,yOff,skip,water){
   const nr=g.attributes.normal;for(let i=0;i<nr.count;i++)nr.setXYZ(i,0,1,0);return g;
 }
 
+// 15.25 (28o): Netze über die ganze Schweiz (Strassen, Flüsse, Seen: zusammen 1,2 Mio Dreiecke) in 24-km-Kacheln teilen, damit nur gezeichnet wird,
+// was im Bild liegt. Die Ecken bleiben gemeinsam, nur die Indizes werden aufgeteilt; das alte Netz bleibt als unsichtbarer Träger (visible/material).
+const TILES=[];/* Strassen und Flüsse sind ab 26 km nur noch Flimmern: weglassen (Seen weiter, 90 km) */
+export function tileVis(p){for(const t of TILES){const b=t.geometry.boundingSphere;t.visible=Math.hypot(b.center.x-p.x,b.center.z-p.z)-b.radius<t.userData.far;}}
+export function tileBig(scene,cell=24000){let n=0;for(const m of [...scene.children]){if(!m.isMesh||m.isInstancedMesh||!m.geometry.index||Array.isArray(m.material)||m.frustumCulled===false)continue;const g=m.geometry,I=g.index.array,P=g.attributes.position;
+    if(I.length<45000)continue;if(!g.boundingSphere)g.computeBoundingSphere();if(g.boundingSphere.radius<30000)continue;
+    const T=new Map();for(let i=0;i<I.length;i+=3){const a=I[i],k=Math.floor(P.getX(a)/cell)*1000+Math.floor(P.getZ(a)/cell);let l=T.get(k);if(!l)T.set(k,l=[]);l.push(a,I[i+1],I[i+2]);}
+    const bb=new THREE.Box3(),v=new THREE.Vector3();for(const l of T.values()){const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.Uint32BufferAttribute(l,1));
+      bb.makeEmpty();for(const i of l)bb.expandByPoint(v.fromBufferAttribute(P,i));q.boundingBox=bb.clone();q.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());
+      const t=new THREE.Mesh(q,m.material);t.renderOrder=m.renderOrder;t.castShadow=m.castShadow;t.receiveShadow=m.receiveShadow;t.name='kachel';t.userData.far=m.userData.far||26000;m.add(t);TILES.push(t);n++;}
+    m.layers.disableAll();g.setIndex(null);g.setDrawRange(0,0);}
+  return n;}
 export function buildExtras(scene,S,Q,W,airportNear){
   const X={};
   // ---------- Strassen & Flüsse ----------
