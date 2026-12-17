@@ -56,6 +56,9 @@ export function createEnv(renderer,scene,Q){
       }`});
   const sky=new THREE.Mesh(new THREE.SphereGeometry(1,48,24),skyMat);sky.scale.setScalar(140000);sky.frustumCulled=false;sky.renderOrder=-20;scene.add(sky);
   const envScene=new THREE.Scene(),sky2=new THREE.Mesh(sky.geometry,skyMat);sky2.scale.setScalar(900);envScene.add(sky2);
+  // 15.21 (Arbeitsliste 25): Boden in der Umgebungsspiegelung – vorher war unter dem Horizont nur heller Dunst, Bäuche und Unterseiten der
+  // Flugzeuge wurden von unten gleich hell beleuchtet wie von oben (wirkt flach). Jetzt: dunkle Landschaft unten, Himmel oben.
+  const envGround=new THREE.Mesh(new THREE.CircleGeometry(880,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x2a3020,fog:false}));envGround.position.y=-30;envScene.add(envGround);
   const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null;
   const sun=new THREE.DirectionalLight(0xffffff,3);scene.add(sun,sun.target);
   if(Q.shadows){sun.castShadow=true;const big=renderer.capabilities.maxTextureSize>=16384&&!/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);const ms=Q.shadowMap||(big?4096:2048);sun.shadow.mapSize.set(ms,ms);// schärfere Schatten auf dem Desktop
@@ -139,6 +142,7 @@ export function createEnv(renderer,scene,Q){
     if(cl)cc.multiplyScalar(st?0.32:sn?0.9:wet?0.55:0.8);cc.lerp(new THREE.Color(0.045,0.055,0.075),night);/* nachts dunkle, leicht bläuliche Wolken statt brauner Flecken */
     CU.uCC.value.copy(cc);CU.uCU.value.copy(cc).multiplyScalar(0.8).lerp(cu,0.35);cmat.opacity=(cl?0.95:0.9)*(E.cf??1);
     E.cOp=cl?0.95:0.9;if(smooth&&prevW!==weather&&CL.mesh){E.pendC={weather,seed:hour|0};}else{E.pendC=null;E.cf=1;buildClouds(weather,hour|0);}
+    envGround.material.color.setRGB(0.15,0.17,0.12).multiplyScalar((0.06+0.94*tDay)*(st?0.4:wet||fog?0.6:cl?0.75:1)).lerp(fc.clone().multiplyScalar(0.5),0.25);
     if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene,0,1,2000);scene.environment=envRT.texture;
   };
   // Blitz: kurzes Aufhellen des Himmelslichts
@@ -148,6 +152,9 @@ export function createEnv(renderer,scene,Q){
     sky.position.copy(camera.position);U.uHor.value.copy(scene.fog.color);fogSheet.position.x=Math.round(camera.position.x/3000)*3000;fogSheet.position.z=Math.round(camera.position.z/3000)*3000;
     if(E.fl>0.01){hemi.intensity=E.hemiBase+E.fl*3;E.fl*=0.82;if(E.fl<=0.01)hemi.intensity=E.hemiBase;}
     sun.target.position.copy(target);sun.position.copy(target).addScaledVector(E.sunDir.y>0.02?E.sunDir:new THREE.Vector3(0.3,1,0.2).normalize(),1500);
+    // 15.21 (Arbeitsliste 18): kleinere Schattenkarte (Grafik automatisch angepasst) → Ausschnitt mitverkleinern, damit der Schatten des eigenen
+    // Flugzeugs scharf bleibt (vorher 512 px auf 240 m = 47 cm je Pixel, treppig); fernere Schatten fallen dafür früher weg
+    if(Q.shadows)size*=Math.min(1,Math.max(0.35,sun.shadow.mapSize.x/2048));
     if(Q.shadows){const c=sun.shadow.camera;if(c.right!==size){c.left=c.bottom=-size;c.right=c.top=size;c.updateProjectionMatrix();}}
     E.stars.position.copy(camera.position);
     // Wolken öfter nach Abstand sortieren (vorher alle 250 m -> sichtbares Umspringen der Reihenfolge)

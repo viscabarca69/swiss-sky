@@ -56,8 +56,8 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 17. [ ] Offline-Datei bei jeder Runde neu bauen (15.2.4 fehlt noch)
 
 ## E. Gesamteindruck: sauberer und echter (Luis 14.12.: «sieht unclean und unecht aus», Screenshot ref/luis-bugs/2026-12-14-unecht-piste.png)
-18. [ ] Kanten und Flimmern: Treppenstufen an Pistenmarkierungen, Flügeln, Hausdächern (Kantenglättung / schärfere Texturen)
-19. [ ] Bäume: Kugelbäume wirken wie Spielzeug – echte Nadel-/Laubbaumformen, natürliche Grösse und Verteilung
+18. [~] (15.21 Schatten bei Sparstufen scharf) Kanten und Flimmern: Treppenstufen an Pistenmarkierungen, Flügeln, Hausdächern (Kantenglättung / schärfere Texturen)
+19. [x] (15.21) Bäume: Kugelbäume wirken wie Spielzeug – echte Nadel-/Laubbaumformen, natürliche Grösse und Verteilung
 20. [ ] Gebäude: weisse Klötze – Dachfarben, Fassaden/Fenster, Schatten
 21. [ ] Berghänge: einförmig grün – Luftbild/Fels/Wald-Struktur auch an Hängen und in der Ferne
 22. [~] (15.20 Häuser abgetönt; Rest = Luftbild) Weisse und rote Punkte an den Hängen bei Tag (Lichter/Glitzern) entfernen
@@ -65,7 +65,7 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 24. [ ] Himmel und Tiefe: Dunst nach Distanz, Wolken, weicheres Licht
 25b. [x] (15.20) Auto fährt über die Piste (Strassenverkehr über Pisten sperren) – Screenshot 2026-12-14
 25c. [x] (15.20) Piste liegt teils auf Gebäuden (Gebäude unter Pisten/Rollwegen aussortieren) – Screenshot 2026-12-14
-25. [ ] Flugzeug wirkt flach beleuchtet – Licht und Schatten wie beim L-350-Look
+25. [x] (15.21) Flugzeug wirkt flach beleuchtet – Licht und Schatten wie beim L-350-Look
 
 ## F. Neue Ideen (Luis 15.12.: alle auf die Liste)
 Fliegen

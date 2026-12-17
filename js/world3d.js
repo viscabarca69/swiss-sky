@@ -413,9 +413,16 @@ ${ORTHO_GLSL_BODY}`)
 
   // ---------- Bäume (dynamisch um die Kamera) ----------
   const NI=g=>{const n=g.index?g.toNonIndexed():g;n.deleteAttribute('uv');return n;};
-  const con=mergeGeometries([new THREE.ConeGeometry(2.6,7,7).translate(0,6,0),new THREE.ConeGeometry(1.9,5.5,7).translate(0,9.4,0),new THREE.CylinderGeometry(0.22,0.32,3,5).translate(0,1.5,0)].map(NI));
-  const dec=mergeGeometries([new THREE.IcosahedronGeometry(3.4,0).scale(1,0.85,1).translate(0,6,0),new THREE.CylinderGeometry(0.28,0.38,3.5,5).translate(0,1.7,0)].map(NI));
-  const tmatT=new THREE.MeshLambertMaterial({color:0xffffff});
+  // 15.21 (Arbeitsliste 19): Nadelbaum schlanker in drei Etagen, Laubbaum aus mehreren unregelmässigen Kronenteilen statt einer Kugel;
+  // Helligkeit je Ecke (Krone unten dunkler, oben heller, Stamm braun-dunkel) – die Instanzfarbe bleibt die Grundfarbe
+  const shade=(g,f)=>{const P=g.attributes.position,C=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const v=f(P.getX(i),P.getY(i),P.getZ(i));C[i*3]=v[0];C[i*3+1]=v[1];C[i*3+2]=v[2];}g.setAttribute('color',new THREE.BufferAttribute(C,3));return g;};
+  const crown=(y0,y1)=>(x,y)=>{const t=Math.min(1,Math.max(0,(y-y0)/(y1-y0))),k=0.62+0.48*t;return [k,k,k];},bark=()=>[0.42,0.3,0.24];
+  const con=mergeGeometries([shade(NI(new THREE.ConeGeometry(2.3,6.2,8,1,true).translate(0,5.4,0)),crown(2,14)),shade(NI(new THREE.ConeGeometry(1.75,5.2,8,1,true).translate(0,8.6,0)),crown(2,14)),
+    shade(NI(new THREE.ConeGeometry(1.1,4.2,7,1,true).translate(0,11.6,0)),crown(2,14)),shade(NI(new THREE.CylinderGeometry(0.2,0.3,3,5,1,true).translate(0,1.5,0)),bark)]);
+  const lobe=(r,x,y,z,sy,rot)=>NI(new THREE.IcosahedronGeometry(r,0).rotateY(rot).scale(1,sy,1).translate(x,y,z));
+  const dec=mergeGeometries([shade(lobe(3.2,0,5.8,0,0.8,0),crown(3,9.5)),shade(lobe(2.6,1.7,6.9,0.7,0.85,0.7),crown(3,9.5)),shade(lobe(2.4,-1.5,6.6,-1.1,0.8,1.9),crown(3,9.5)),
+    shade(NI(new THREE.CylinderGeometry(0.26,0.38,3.6,5,1,true).translate(0,1.8,0)),bark)]);
+  const tmatT=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});
   tmatT.onBeforeCompile=sh=>{sh.uniforms.uWin=W.uWin;sh.fragmentShader='uniform float uWin;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.86,0.9),uWin*0.5);');};
   const CAP=Q.trees;
   // Zwei Sätze (sichtbar / im Aufbau), damit das Nachladen nicht ruckelt
