@@ -1,6 +1,6 @@
 # Swiss Sky – Arbeitsliste (neu nummeriert 18.12.2026)
 
-Offene Punkte 1–54. In Klammern die frühere Nummer; Verweise auf andere Punkte im Text meinen noch die früheren Nummern. Erledigtes steht unten mit den früheren Nummern. Start erst auf Luis' Signal.
+Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkte im Text meinen noch die früheren Nummern. Erledigtes steht unten mit den früheren Nummern. Start erst auf Luis' Signal.
 
 ## A. Flugzeuge
 1. [ ] (früher 28aq) (Luis 18.12., Bild ref/luis-bugs/2026-12-18-nachtschwarz-titlis.png) Lackierung «Nachtschwarz» soll viel edler aussehen: Facetten aus verschiedenen Schwarz- und Anthrazittönen auf Leitwerk und Heck (Muster wie «Facetten», teils matt, teils glänzend) statt des grossen Edelweiss, das über die Finnenkante gezerrt und zerrissen wirkt. Titlis: Flügel, Höhenleitwerk, Winglets, Spinner, Auspuff und Bauchflossen sind noch weiss → schwarz (beim L-320 sind Flügel schon schwarz, Zeile dkL in aircraft.js). Alle Flugzeuge in Nachtschwarz durchsehen. Schrift (Luis 18.12.: «die weisse Schrift stört auch, es soll cooler aussehen»): kein Weiss mehr – Schriftzug, Signet, Kennung und Zierlinie dunkel Ton in Ton (glänzendes Schwarz auf mattem Schwarz bzw. dunkles Chrom/Anthrazit), nur bei Licht sichtbar; zwei, drei Varianten als Bild zeigen und Luis wählen lassen
@@ -51,6 +51,7 @@ Offene Punkte 1–54. In Klammern die frühere Nummer; Verweise auf andere Punkt
 38. [ ] (früher 31b) Wiederholungsmenü überarbeiten (Luis 15.12.) – zusammen mit 31 (Replay)
 39. [ ] (früher 32) Bodenbetrieb: Pushback, «Follow me»-Linien zum Gate, Andocken
 40. [ ] (früher 57) KI-Verkehr nach Fahrplan in Zürich und Genf
+55. [ ] WICHTIG (Luis 18.12., Mission «Lugano: Anflug zwischen den Bergen», Titlis): trotz «Landung frei» flog ein anderes Flugzeug in Luis hinein, ein zweites wollte auch landen. Befund (Code gelesen, noch nicht nachgestellt), js/traffic.js: KI-Verkehr beachtet die Freigabe des Spielers nicht. playerOn() erkennt ihn nur auf der verlängerten Pistenachse (±120 m) – beim gebogenen Anflug auf Lugano nie; Anflüge starten weiter (spawnArr, bis 2 je Platz, dazu spawnGA), und 'goaround' wird nur ausgelöst, wenn der Spieler schon am Boden ist. Ziel: ab Freigabe bzw. im Anflug (unter ca. 10 km) gehört die Piste dem Spieler: keine neuen Anflüge/Starts, KI im Endanflug vor ihm landet oder startet früh durch, hinter ihm hält Abstand; KI weicht dem Spieler in der Luft immer aus; gilt auch für Missionen (dort Verkehr am Zielplatz ganz aus). Test: alle Anflug-Missionen
 41. [ ] (früher 53) Kabinen-Ansagen (Begrüssung, Sinkflug, Landung), auf Wunsch Schweizerdeutsch
 42. [ ] (früher 58) Funk-Stimmen als vorgefertigte Sprachaufnahmen mit Funkeffekt (rauschig, gefiltert, Klick am Anfang/Ende): feste Sätze im Voraus erzeugt, variable Teile (Pisten, Höhen, Rufzeichen) aus einzelnen Wörtern zusammengesetzt; offline, in jedem Browser gleich, Tower und Pilot verschiedene Stimmen
 43. [ ] (früher 59) Funk auf Englisch wie in echt (Einstellung, Standard Englisch; Deutsch weiter wählbar)
