@@ -1,8 +1,78 @@
-# Swiss Sky – Arbeitsliste (Stand 11.12.2026)
+# Swiss Sky – Arbeitsliste (neu nummeriert 18.12.2026)
+
+Offene Punkte 1–53. In Klammern die frühere Nummer; Verweise auf andere Punkte im Text meinen noch die früheren Nummern. Erledigtes steht unten mit den früheren Nummern. Start erst auf Luis' Signal.
+
+## A. Flugzeuge
+1. [ ] (früher 28aq) (Luis 18.12., Bild ref/luis-bugs/2026-12-18-nachtschwarz-titlis.png) Lackierung «Nachtschwarz» soll viel edler aussehen: Facetten aus verschiedenen Schwarz- und Anthrazittönen auf Leitwerk und Heck (Muster wie «Facetten», teils matt, teils glänzend) statt des grossen Edelweiss, das über die Finnenkante gezerrt und zerrissen wirkt. Titlis: Flügel, Höhenleitwerk, Winglets, Spinner, Auspuff und Bauchflossen sind noch weiss → schwarz (beim L-320 sind Flügel schon schwarz, Zeile dkL in aircraft.js). Alle Flugzeuge in Nachtschwarz durchsehen. Schrift (Luis 18.12.: «die weisse Schrift stört auch, es soll cooler aussehen»): kein Weiss mehr – Schriftzug, Signet, Kennung und Zierlinie dunkel Ton in Ton (glänzendes Schwarz auf mattem Schwarz bzw. dunkles Chrom/Anthrazit), nur bei Licht sichtbar; zwei, drei Varianten als Bild zeigen und Luis wählen lassen
+    Ziel: Klappen aus der echten Haut geschnitten, an der echten Scharnierkante, bündig geschlossen; Schacht mit Wänden, Spanten und Leitungen; Referenzfotos je Flugzeug in ref/; Prüfung je Flugzeug in 8 Stellungen von unten, vorne und der Seite
+2. [ ] (früher 28an) (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-titlis-seite.png) Titlis (PC-12) so elegant machen wie der echte PC-12 NGX auf Luis' Vorlagefoto (liegt nicht im Repo, Herkunft/Lizenz unbekannt; Kennung darauf unleserlich, also Form mit echten Pilatus-Fotos abgleichen). Unterschiede: Nase schlanker und länger auslaufend mit Lufteinlauf unter dem Spinner; Spinner Metall; Cockpitfenster flach und fliessend mit schmalem Rahmen statt zwei schwarzer Blöcke; Kabinenfenster kleiner, dunkles Glas statt blauer Kissen; Winglets lang und geschwungen; Landeklappen-Verkleidungen unter dem Flügel; Leitwerk mit weichem Übergang; Propeller 5 Blätter mit hellen Spitzen; Lack glänzend mit Spiegelung. Bugfahrwerktor ist heute eine abstehende weisse Platte
+3. [ ] (früher 28am) (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-foehn-front.png) Föhn (Jumbolino) von vorne: Cockpitfenster und Triebwerke sehen komisch aus. Fenster: wirken wie eine dicke schwarze Brille, Seitenfenster mit hellem Kern statt Glas. Triebwerke: hängen an langen, dünnen Pylonen weit unter dem Flügel, Einlauf wie ein schwarzes Loch mit grosser weisser Kugel, keine Schaufeln. Mit Frontfotos des Avro RJ100 abgleichen (Fensterteilung, Gondelgrösse, Pylonhöhe, Fan). Zweiter Screenshot (ref/luis-bugs/2026-12-17-foehn-seite.png, im Flug, ohne Text von Luis): grauer, kantiger Fleck seitlich am Rumpf beim Hauptfahrwerk – vermutlich Fahrwerktor oder Schacht (28z, js/fahrwerk.js), Tor muss eingefahren bündig und in Rumpffarbe sein; Triebwerke hinten mit grossem schwarzem Kegel prüfen
+4. [ ] (früher 28ak) (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-a350-bugschacht.png) L-350: olivgrüne Teile ragen links und rechts aus der Nase, vermutlich die Wände des Bugfahrwerkschachts (seit 15.28, js/fahrwerk.js) – Schacht schmaler bzw. an die Rumpfform anpassen; alle Flugzeuge von vorne und von der Seite prüfen. Dazu: Scheinwerfer am Bugfahrwerk sind flache weisse Scheiben, die frei zu schweben scheinen
+5. [ ] (früher 28ag) (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-a380-klappenspalt.png) L-380: bei ausgefahrenen Klappen klafft zwischen Flügel und Klappe ein breiter schwarzer Spalt. In echt nur ein schmaler Schlitz – Klappe näher an die Flügelhinterkante, Klappenkasten innen hell statt schwarz; andere Airliner mitprüfen. Auch L-747 (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-b747-klappen.png): Klappen wirken wie abgesetzte Platten – Spalt am äusseren Klappenfeld, Stufe zwischen innerer und äusserer Klappe, offene Enden; Vorbild 747-8: innen Doppelspalt-, aussen Einfachspaltklappen, dicht an der Hinterkante
+6. [ ] (früher 28ah) (Befund Claude 17.12.) Räder sinken bei der Landung kurz ein: Alpina 10 cm, Segler 8 cm, Säntis 6 cm (tools/dev/raeder.js)
+7. [ ] (früher 54) Klang pro Flugzeug: Triebwerke/Propeller, Wind, Aufsetzen, Rollen – (Luis 17.12.: Flugzeuggeräusche sollen echter klingen; freie Aufnahmen mit GPL-verträglicher Lizenz prüfen)
+8. [ ] (früher 48) Gletscherlandung auf Schnee im Hochgebirge (z. B. Petersgrat) + Pilatus PC-6 Porter als neues Flugzeug
+9. [ ] (früher 49) Ju 52 als Oldtimer für Alpen-Rundflüge
+10. [ ] (früher 52) Passagier-Kamera (Blick aus dem Kabinenfenster)
+
+## B. Leistung und Technik
+11. [ ] (früher 28aj) DRINGEND (gleicher Screenshot): nur 9 FPS bei Stufe 10 (alle automatischen Sparstufen schon aktiv), 657 Zeichenaufrufe, 2,22 Mio Dreiecke, L-747 auf 9500 ft bei Zürich. Grafikkarte ist vermutlich die Grenze (hier nicht messbar): Geländeshader, Wolken, Auflösung einzeln abschalten und bei Luis messen; siehe auch 16 und 47
+12. [ ] (früher 16) Leistung: Zeichenaufrufe Zürich ~1400 → < 600
+13. [ ] (früher 46) Schnellerer Start (heute 1–2 min): Startansicht mit Ladebalken, Gebiete nachladen
+14. [ ] (früher 47) Grafik-Voreinstellungen «Laptop / Normal / Ultra»
+15. [ ] (früher 44) Als App installierbar über den GitHub-Link (Desktop-Symbol, offline) – ersetzt die Offline-Datei
+16. [ ] (früher 45) Speicherstand Export/Import zwischen Offline-Datei und GitHub
+17. [ ] (früher 33) Gamepad/Joystick (Xbox-Controller), Tasten frei belegbar
+
+## C. Landschaft
+18. [ ] (früher 28ai) (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-farben-9fps.png) Krasse Farbunterschiede im Luftbild: braune Wälder neben sattgrünen. Vermutung: swisstopo-Aufnahmen aus verschiedenen Jahreszeiten (laubfrei/Sommer). Ziel: Farben angleichen – Kacheln grossräumig auf einen gemeinsamen Farbton ziehen, braune Wälder über die Walddaten im Sommer grün einfärben
+19. [ ] (früher 28ap) (Luis 17.12.: «jetzt zu viele Bäume?», Screenshot ref/luis-bugs/2026-12-17-baeume-hang.png, FV-515 am Seeufer bei Buochs) Wald am Hang wirkt unecht: einzelne helle Kugeln und Kegel mit grossen Lücken auf fast schwarzem Boden. Prüfen, ob dort wirklich Wald ist (Walddaten/Luftbild). Ziel: geschlossenes Kronendach statt Einzelbäume (dichter bzw. grössere Kronen, Baumgruppen), Baumfarbe und Waldboden aneinander angleichen, Hang im Schatten aufhellen, an Felswänden keine Bäume; Leistung beachten (28aj)
+20. [ ] (früher 28al) (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-seilbahnen.png, Anflug Buochs) Seilbahnen sehen unecht aus: aus Kilometern Entfernung dicke, schwarze, schnurgerade Striche vom Gipfel ins Tal, ohne sichtbare Stützen. Ziel: dünne Seile, die mit der Distanz verblassen, Durchhang, Stützen, echter Verlauf und echte Stationen; gehört zu 36. Nebenbei prüfen: magenta Anfluglinie verschwindet rechts im Bild teilweise im Hang
+21. [ ] (früher 12) Seen «spinnen» manchmal (Wasserfläche flackert/springt) – Ursache suchen
+22. [ ] (früher 13) Häuser stehen teils im Wasser – Gebäude an Seeufern/Flüssen aussortieren
+23. [ ] (früher 14) Fotografierte Flugzeuge im Luftbild ausserhalb Zürich entfernen
+24. [ ] (früher 14b) Karte/Minikarte (Luis 15.12., Screenshot ref/luis-bugs/2026-12-15-karte.png): Flüsse viel zu dick, weisse Linien (Strassen) ergeben keinen Sinn. Lösung schon ausprobiert (world3d.js Kartenbild): Breiten in Metern statt pauschal 1,8·ls px (~650 m) – Flüsse R.w·1,6, Hauptstrassen 90 m dezent, Autobahnen 120 m orange mit dunklem Saum wie Landeskarte, Grenze 300/150 m
+25. [ ] (früher 21) Berghänge: einförmig grün – Luftbild/Fels/Wald-Struktur auch an Hängen und in der Ferne
+26. [~] (früher 23) (15.23 Piste selbst fertig, Umgebung offen) Piste und Umgebung: Asphalt mit Struktur, scharfe Markierungen, Luftbild neben der Piste nicht verschmiert
+27. [ ] (früher 24) Himmel und Tiefe: Dunst nach Distanz, Wolken, weicheres Licht
+28. [ ] (früher 10) Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
+29. [ ] (früher 11) 20 Stadtzentren halbe Auflösung: Basel, Bern, Genf, Lausanne, Luzern, St. Gallen, Winterthur, Lugano, Biel, Thun, Aarau, Olten, Baden, Zug, Schaffhausen, Chur, Freiburg, Neuenburg, Sitten, Solothurn
+30. [ ] (früher 34) Winter: Schnee auf Bergen/Dächern/Feldern je Jahreszeit, geräumte Pisten
+31. [ ] (früher 35) Seen: Wellen, Spiegelung, Kursschiffe (Vierwaldstättersee, Genfersee)
+32. [ ] (früher 36) Bahnen: SBB-Züge, Seilbahnen/Gondeln (Titlis, Jungfrau) mit Kabeln als Hindernis
+33. [ ] (früher 37) Wahrzeichen 3D: Jet d'eau, Kapellbrücke, Sphinx Jungfraujoch, Grande Dixence
+34. [ ] (früher 38) Städte bei Nacht: echte Lichtteppiche
+
+## D. Fliegen und Flughafen
+35. [ ] (früher 29) Echtes Wetter: Wind, Böen, Föhn-Turbulenzen, Gewitter, Hochnebel im Mittelland – optional aktuelles Schweizer Wetter
+36. [ ] (früher 30) ILS-Anflug mit Gleitpfad, Landung bei Nebel (CAT III)
+37. [ ] (früher 31) Landebewertung mit Wiederholung (Sinkrate, Mittellinie, Punkte, Replay mit Filmkameras)
+38. [ ] (früher 31b) Wiederholungsmenü überarbeiten (Luis 15.12.) – zusammen mit 31 (Replay)
+39. [ ] (früher 32) Bodenbetrieb: Pushback, «Follow me»-Linien zum Gate, Andocken
+40. [ ] (früher 57) KI-Verkehr nach Fahrplan in Zürich und Genf
+41. [ ] (früher 53) Kabinen-Ansagen (Begrüssung, Sinkflug, Landung), auf Wunsch Schweizerdeutsch
+42. [ ] (früher 58) Funk-Stimmen als vorgefertigte Sprachaufnahmen mit Funkeffekt (rauschig, gefiltert, Klick am Anfang/Ende): feste Sätze im Voraus erzeugt, variable Teile (Pisten, Höhen, Rufzeichen) aus einzelnen Wörtern zusammengesetzt; offline, in jedem Browser gleich, Tower und Pilot verschiedene Stimmen
+43. [ ] (früher 59) Funk auf Englisch wie in echt (Einstellung, Standard Englisch; Deutsch weiter wählbar)
+
+## E. Missionen und Karriere
+44. [ ] (früher 28ao) (Luis 17.12.: «ich weiss nicht, wie Wasser schöpfen») Feuervogel FV-515: Schöpfen geht heute nur in Missionen (Ziel type 'scoop', main.js ~1377), im freien Flug gar nicht, und ist nirgends erklärt. Ziel: im freien Flug auf jedem grossen See schöpfen und überall abwerfen; Schritt-für-Schritt-Hinweise beim Anflug auf einen See (Fahrwerk ein, Tempo, Sinkrate, Tankanzeige in %), Anzeige Tank voll/leer, Lektion in der Flugschule; gehört zu 40 und 56
+45. [ ] (früher 40) Löscheinsätze FV-515: Wasser aus dem See, Waldbrände
+46. [ ] (früher 39) Rega-Rettungen im Gebirge
+47. [ ] (früher 42) Rennen durch Tore in Alpentälern (Bestzeiten)
+48. [ ] (früher 55) Wochen-Challenge: jede Woche eine schwierige Landung (z. B. Lugano Seitenwind) mit Bestenliste auf dem Gerät
+49. [ ] (früher 56) Flugschule erweitern: Bergflug, Instrumentenflug, Kunstflug mit der F/L-18D
+50. [ ] (früher 41) Eigene Airline aufbauen (LUIS Airlines: Flotte, Routen, Gewinn)
+51. [ ] (früher 50) Rundflug-Führer: Namen von Gipfeln, Seen, Dörfern beim Überfliegen, optional mit Infos
+52. [ ] (früher 51) Logbuch: Flugstunden, besuchte Flugplätze, Karte aller Strecken
+53. [ ] (früher 43) Fotomodus
+
+---
+
+# Erledigt und Notizen (frühere Nummern)
 
 Vorlagen: `ref/<typ>/` (Fotos, Quellen in `ref/QUELLEN.md`), Masse aus den Hersteller-PDFs (nicht im Repo, zu gross).
 Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
-**Reihenfolge (Luis 17.12.): zuerst alle teilweise erledigten Punkte [~] fertig machen – 26 Autopilot, 27 Anflugplanung (mit 15), 18 Kanten/Flimmern, 22 Punkte an den Hängen –, danach wieder der Reihe nach: Rest E (20, 21, 23, 24) → D (16) → C Welt → F Neue Ideen.** Start erst auf Luis' Signal.
+**Überholt – Reihenfolge (Luis 17.12.): zuerst alle teilweise erledigten Punkte [~] fertig machen – 26 Autopilot, 27 Anflugplanung (mit 15), 18 Kanten/Flimmern, 22 Punkte an den Hängen –, danach wieder der Reihe nach: Rest E (20, 21, 23, 24) → D (16) → C Welt → F Neue Ideen.** Start erst auf Luis' Signal.
 (Früher, 15.12.: A Flugzeuge mit B → 0 Dringend → E + D → C → F; A, B und 0 sind bis auf 26/27 fertig.)
 
 ## 0. DRINGEND (Luis 14.12.) – direkt nach den Flugzeugen
@@ -39,18 +109,6 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 28ad. [x] (15.29: 18 → höchstens 16 Texturen im Geländeshader) (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-boden-durchsichtig.png) Boden durchsichtig: Geländeshader hatte seit 15.27 zu viele Texturen für Mac/Handy
 28ae. [x] (15.31: Ursache war ein Fehler bei allen Flugzeugen (Abheben galt sofort wieder als Aufsetzen); F/L-18D 77 m/s nach 341 m bei 7,8°) (Luis 17.12.) F/L-18D kommt beim Start fast nicht vom Boden, wirkt unecht. Befund Claude (gemessen, Emmen, 16,5 t, Klappen HALF): Ziehen ab Vr 72 m/s → hebt erst bei 96 m/s (345 km/h) nach 550 m ab, und erst wenn die Nase am Anschlag von 13° steht (tailStrike); mit 90 % Schub 85 m/s nach 800 m. Vorbild: etwa 75–80 m/s. Ziel: zügig drehen, bei 8–10° und rund 78 m/s abheben – CLa/CL0 und flapCL am Boden, rotRate, Kriterium ay > 0,2 in flight.js; danach Steigen weich aufbauen (heute 0,5 m Höhe, dann 25 m in 2 s)
 28af. [x] (15.31: Kameraversatz statt Weltpunkt geglättet, Abstand schwankte bei 280 m/s um bis zu 1,3 m je Bild, jetzt 0) (Luis 17.12.) «Das Bild bounced immer noch» – klären, wann (am Boden, beim Start, im Flug?) und mit welcher Kamera; Verdacht: Nicken aus der Federung (F.np) bzw. Kameranachführung
-28ag. [ ] (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-a380-klappenspalt.png) L-380: bei ausgefahrenen Klappen klafft zwischen Flügel und Klappe ein breiter schwarzer Spalt. In echt nur ein schmaler Schlitz – Klappe näher an die Flügelhinterkante, Klappenkasten innen hell statt schwarz; andere Airliner mitprüfen. Auch L-747 (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-b747-klappen.png): Klappen wirken wie abgesetzte Platten – Spalt am äusseren Klappenfeld, Stufe zwischen innerer und äusserer Klappe, offene Enden; Vorbild 747-8: innen Doppelspalt-, aussen Einfachspaltklappen, dicht an der Hinterkante
-28ah. [ ] (Befund Claude 17.12.) Räder sinken bei der Landung kurz ein: Alpina 10 cm, Segler 8 cm, Säntis 6 cm (tools/dev/raeder.js)
-28ai. [ ] (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-farben-9fps.png) Krasse Farbunterschiede im Luftbild: braune Wälder neben sattgrünen. Vermutung: swisstopo-Aufnahmen aus verschiedenen Jahreszeiten (laubfrei/Sommer). Ziel: Farben angleichen – Kacheln grossräumig auf einen gemeinsamen Farbton ziehen, braune Wälder über die Walddaten im Sommer grün einfärben
-28aj. [ ] DRINGEND (gleicher Screenshot): nur 9 FPS bei Stufe 10 (alle automatischen Sparstufen schon aktiv), 657 Zeichenaufrufe, 2,22 Mio Dreiecke, L-747 auf 9500 ft bei Zürich. Grafikkarte ist vermutlich die Grenze (hier nicht messbar): Geländeshader, Wolken, Auflösung einzeln abschalten und bei Luis messen; siehe auch 16 und 47
-28ak. [ ] (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-a350-bugschacht.png) L-350: olivgrüne Teile ragen links und rechts aus der Nase, vermutlich die Wände des Bugfahrwerkschachts (seit 15.28, js/fahrwerk.js) – Schacht schmaler bzw. an die Rumpfform anpassen; alle Flugzeuge von vorne und von der Seite prüfen. Dazu: Scheinwerfer am Bugfahrwerk sind flache weisse Scheiben, die frei zu schweben scheinen
-28al. [ ] (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-seilbahnen.png, Anflug Buochs) Seilbahnen sehen unecht aus: aus Kilometern Entfernung dicke, schwarze, schnurgerade Striche vom Gipfel ins Tal, ohne sichtbare Stützen. Ziel: dünne Seile, die mit der Distanz verblassen, Durchhang, Stützen, echter Verlauf und echte Stationen; gehört zu 36. Nebenbei prüfen: magenta Anfluglinie verschwindet rechts im Bild teilweise im Hang
-28am. [ ] (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-foehn-front.png) Föhn (Jumbolino) von vorne: Cockpitfenster und Triebwerke sehen komisch aus. Fenster: wirken wie eine dicke schwarze Brille, Seitenfenster mit hellem Kern statt Glas. Triebwerke: hängen an langen, dünnen Pylonen weit unter dem Flügel, Einlauf wie ein schwarzes Loch mit grosser weisser Kugel, keine Schaufeln. Mit Frontfotos des Avro RJ100 abgleichen (Fensterteilung, Gondelgrösse, Pylonhöhe, Fan). Zweiter Screenshot (ref/luis-bugs/2026-12-17-foehn-seite.png, im Flug, ohne Text von Luis): grauer, kantiger Fleck seitlich am Rumpf beim Hauptfahrwerk – vermutlich Fahrwerktor oder Schacht (28z, js/fahrwerk.js), Tor muss eingefahren bündig und in Rumpffarbe sein; Triebwerke hinten mit grossem schwarzem Kegel prüfen
-28an. [ ] (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-titlis-seite.png) Titlis (PC-12) so elegant machen wie der echte PC-12 NGX auf Luis' Vorlagefoto (liegt nicht im Repo, Herkunft/Lizenz unbekannt; Kennung darauf unleserlich, also Form mit echten Pilatus-Fotos abgleichen). Unterschiede: Nase schlanker und länger auslaufend mit Lufteinlauf unter dem Spinner; Spinner Metall; Cockpitfenster flach und fliessend mit schmalem Rahmen statt zwei schwarzer Blöcke; Kabinenfenster kleiner, dunkles Glas statt blauer Kissen; Winglets lang und geschwungen; Landeklappen-Verkleidungen unter dem Flügel; Leitwerk mit weichem Übergang; Propeller 5 Blätter mit hellen Spitzen; Lack glänzend mit Spiegelung. Bugfahrwerktor ist heute eine abstehende weisse Platte
-28ao. [ ] (Luis 17.12.: «ich weiss nicht, wie Wasser schöpfen») Feuervogel FV-515: Schöpfen geht heute nur in Missionen (Ziel type 'scoop', main.js ~1377), im freien Flug gar nicht, und ist nirgends erklärt. Ziel: im freien Flug auf jedem grossen See schöpfen und überall abwerfen; Schritt-für-Schritt-Hinweise beim Anflug auf einen See (Fahrwerk ein, Tempo, Sinkrate, Tankanzeige in %), Anzeige Tank voll/leer, Lektion in der Flugschule; gehört zu 40 und 56
-28ap. [ ] (Luis 17.12.: «jetzt zu viele Bäume?», Screenshot ref/luis-bugs/2026-12-17-baeume-hang.png, FV-515 am Seeufer bei Buochs) Wald am Hang wirkt unecht: einzelne helle Kugeln und Kegel mit grossen Lücken auf fast schwarzem Boden. Prüfen, ob dort wirklich Wald ist (Walddaten/Luftbild). Ziel: geschlossenes Kronendach statt Einzelbäume (dichter bzw. grössere Kronen, Baumgruppen), Baumfarbe und Waldboden aneinander angleichen, Hang im Schatten aufhellen, an Felswänden keine Bäume; Leistung beachten (28aj)
-28aq. [ ] (Luis 18.12., Bild ref/luis-bugs/2026-12-18-nachtschwarz-titlis.png) Lackierung «Nachtschwarz» soll viel edler aussehen: Facetten aus verschiedenen Schwarz- und Anthrazittönen auf Leitwerk und Heck (Muster wie «Facetten», teils matt, teils glänzend) statt des grossen Edelweiss, das über die Finnenkante gezerrt und zerrissen wirkt. Titlis: Flügel, Höhenleitwerk, Winglets, Spinner, Auspuff und Bauchflossen sind noch weiss → schwarz (beim L-320 sind Flügel schon schwarz, Zeile dkL in aircraft.js). Alle Flugzeuge in Nachtschwarz durchsehen. Schrift (Luis 18.12.: «die weisse Schrift stört auch, es soll cooler aussehen»): kein Weiss mehr – Schriftzug, Signet, Kennung und Zierlinie dunkel Ton in Ton (glänzendes Schwarz auf mattem Schwarz bzw. dunkles Chrom/Anthrazit), nur bei Licht sichtbar; zwei, drei Varianten als Bild zeigen und Luis wählen lassen
-    Ziel: Klappen aus der echten Haut geschnitten, an der echten Scharnierkante, bündig geschlossen; Schacht mit Wänden, Spanten und Leitungen; Referenzfotos je Flugzeug in ref/; Prüfung je Flugzeug in 8 Stellungen von unten, vorne und der Seite
 26. [x] (15.18 Autoland, 15.23 Luftbremse wirkt, frühere Konfiguration, Durchstarten) Autopilot überarbeiten
 27. [x] (15.23: L-320neo zu hoch 166 → rund 50 von 792 Fällen; Rest = Alpnach, für Jets nicht sinnvoll) (15.18 geprüft: grosse Plätze 95 % sauber; Rest = Grat vor dem Endanflug, Buochs 24/Sion 07) Flugrouten und Landeplanung: kommt der Anflug zu hoch an, einen grösseren Bogen fliegen (Abstiegskreis/Warteschleife, längerer Gegenanflug) statt zu steil oder zu hoch anzukommen – ersetzt Punkt 15
 28b. [x] (15.17) Start aus dem Stand: Bremse halten + Schub erhöhen, dann lösen (prüfen, ob es im Spiel geht; sonst realistisch einbauen – bei zu viel Schub rutschen die Räder, Airliner ~40–70 % auf der Bremse, Kleinflugzeuge/Jet Vollgas)
@@ -89,71 +147,22 @@ Ablauf: Runde für Runde, Luis schreibt jeweils nur «weiter».
 9d. [x] (15.16) Basislackierung je Flugzeug (Luis 16.12.): wenn 8–9c fertig sind, für jedes Flugzeug einzeln die Lackierung, die darauf am besten und saubersten aussieht, als Standard-Lackierung (Basislackierung) setzen
 
 ## C. Welt
-10. [ ] Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
-11. [ ] 20 Stadtzentren halbe Auflösung: Basel, Bern, Genf, Lausanne, Luzern, St. Gallen, Winterthur, Lugano, Biel, Thun, Aarau, Olten, Baden, Zug, Schaffhausen, Chur, Freiburg, Neuenburg, Sitten, Solothurn
-12. [ ] Seen «spinnen» manchmal (Wasserfläche flackert/springt) – Ursache suchen
-13. [ ] Häuser stehen teils im Wasser – Gebäude an Seeufern/Flüssen aussortieren
-14. [ ] Fotografierte Flugzeuge im Luftbild ausserhalb Zürich entfernen
-14b. [ ] Karte/Minikarte (Luis 15.12., Screenshot ref/luis-bugs/2026-12-15-karte.png): Flüsse viel zu dick, weisse Linien (Strassen) ergeben keinen Sinn. Lösung schon ausprobiert (world3d.js Kartenbild): Breiten in Metern statt pauschal 1,8·ls px (~650 m) – Flüsse R.w·1,6, Hauptstrassen 90 m dezent, Autobahnen 120 m orange mit dunklem Saum wie Landeskarte, Grenze 300/150 m
 
 ## D. Technik
 15. [x] (15.23, in 27 enthalten) Anflugplaner: Alpnach, Interlaken, Meiringen, Lugano, Samedan – Jets zu hoch (Ziel < 20/144, jetzt 42)
-16. [ ] Leistung: Zeichenaufrufe Zürich ~1400 → < 600
 17. [x] (seit 15.17 jede Runde) Offline-Datei bei jeder Runde neu bauen (15.2.4 fehlt noch)
 
 ## E. Gesamteindruck: sauberer und echter (Luis 14.12.: «sieht unclean und unecht aus», Screenshot ref/luis-bugs/2026-12-14-unecht-piste.png)
 18. [x] (15.21 Schatten bei Sparstufen scharf, 15.23 Pistenmarkierungen im Shader) Kanten und Flimmern: Treppenstufen an Pistenmarkierungen, Flügeln, Hausdächern (Kantenglättung / schärfere Texturen)
 19. [x] (15.21) Bäume: Kugelbäume wirken wie Spielzeug – echte Nadel-/Laubbaumformen, natürliche Grösse und Verteilung
 20. [x] (15.24) Gebäude: weisse Klötze – Dachfarben, Fassaden/Fenster, Schatten
-21. [ ] Berghänge: einförmig grün – Luftbild/Fels/Wald-Struktur auch an Hängen und in der Ferne
 22. [x] (15.20 Häuser abgetönt, 15.23 Schattenhang + stärker abgetönt) Weisse und rote Punkte an den Hängen bei Tag (Lichter/Glitzern) entfernen
-23. [~] (15.23 Piste selbst fertig, Umgebung offen) Piste und Umgebung: Asphalt mit Struktur, scharfe Markierungen, Luftbild neben der Piste nicht verschmiert
-24. [ ] Himmel und Tiefe: Dunst nach Distanz, Wolken, weicheres Licht
 25b. [x] (15.20) Auto fährt über die Piste (Strassenverkehr über Pisten sperren) – Screenshot 2026-12-14
 25c. [x] (15.20) Piste liegt teils auf Gebäuden (Gebäude unter Pisten/Rollwegen aussortieren) – Screenshot 2026-12-14
 25. [x] (15.21) Flugzeug wirkt flach beleuchtet – Licht und Schatten wie beim L-350-Look
 
 ## F. Neue Ideen (Luis 15.12.: alle auf die Liste)
-Fliegen
-29. [ ] Echtes Wetter: Wind, Böen, Föhn-Turbulenzen, Gewitter, Hochnebel im Mittelland – optional aktuelles Schweizer Wetter
-30. [ ] ILS-Anflug mit Gleitpfad, Landung bei Nebel (CAT III)
-31. [ ] Landebewertung mit Wiederholung (Sinkrate, Mittellinie, Punkte, Replay mit Filmkameras)
-31b. [ ] Wiederholungsmenü überarbeiten (Luis 15.12.) – zusammen mit 31 (Replay)
-32. [ ] Bodenbetrieb: Pushback, «Follow me»-Linien zum Gate, Andocken
-33. [ ] Gamepad/Joystick (Xbox-Controller), Tasten frei belegbar
-Welt
-34. [ ] Winter: Schnee auf Bergen/Dächern/Feldern je Jahreszeit, geräumte Pisten
-35. [ ] Seen: Wellen, Spiegelung, Kursschiffe (Vierwaldstättersee, Genfersee)
-36. [ ] Bahnen: SBB-Züge, Seilbahnen/Gondeln (Titlis, Jungfrau) mit Kabeln als Hindernis
-37. [ ] Wahrzeichen 3D: Jet d'eau, Kapellbrücke, Sphinx Jungfraujoch, Grande Dixence
-38. [ ] Städte bei Nacht: echte Lichtteppiche
-Missionen und Karriere
-39. [ ] Rega-Rettungen im Gebirge
-40. [ ] Löscheinsätze FV-515: Wasser aus dem See, Waldbrände
-41. [ ] Eigene Airline aufbauen (LUIS Airlines: Flotte, Routen, Gewinn)
-42. [ ] Rennen durch Tore in Alpentälern (Bestzeiten)
-43. [ ] Fotomodus
-Technik und Komfort
-44. [ ] Als App installierbar über den GitHub-Link (Desktop-Symbol, offline) – ersetzt die Offline-Datei
-45. [ ] Speicherstand Export/Import zwischen Offline-Datei und GitHub
-46. [ ] Schnellerer Start (heute 1–2 min): Startansicht mit Ladebalken, Gebiete nachladen
-47. [ ] Grafik-Voreinstellungen «Laptop / Normal / Ultra»
-
-Aus Analysebericht 5 (Luis 15.12.: alle auf die Liste)
-48. [ ] Gletscherlandung auf Schnee im Hochgebirge (z. B. Petersgrat) + Pilatus PC-6 Porter als neues Flugzeug
-49. [ ] Ju 52 als Oldtimer für Alpen-Rundflüge
-50. [ ] Rundflug-Führer: Namen von Gipfeln, Seen, Dörfern beim Überfliegen, optional mit Infos
-51. [ ] Logbuch: Flugstunden, besuchte Flugplätze, Karte aller Strecken
-52. [ ] Passagier-Kamera (Blick aus dem Kabinenfenster)
-53. [ ] Kabinen-Ansagen (Begrüssung, Sinkflug, Landung), auf Wunsch Schweizerdeutsch
-54. [ ] Klang pro Flugzeug: Triebwerke/Propeller, Wind, Aufsetzen, Rollen – (Luis 17.12.: Flugzeuggeräusche sollen echter klingen; freie Aufnahmen mit GPL-verträglicher Lizenz prüfen)
-55. [ ] Wochen-Challenge: jede Woche eine schwierige Landung (z. B. Lugano Seitenwind) mit Bestenliste auf dem Gerät
-56. [ ] Flugschule erweitern: Bergflug, Instrumentenflug, Kunstflug mit der F/L-18D
-57. [ ] KI-Verkehr nach Fahrplan in Zürich und Genf
-
-Stimmen (Luis 15.12.)
-58. [ ] Funk-Stimmen als vorgefertigte Sprachaufnahmen mit Funkeffekt (rauschig, gefiltert, Klick am Anfang/Ende): feste Sätze im Voraus erzeugt, variable Teile (Pisten, Höhen, Rufzeichen) aus einzelnen Wörtern zusammengesetzt; offline, in jedem Browser gleich, Tower und Pilot verschiedene Stimmen
-59. [ ] Funk auf Englisch wie in echt (Einstellung, Standard Englisch; Deutsch weiter wählbar)
+Alle oben eingeordnet (Punkte 7–53).
 
 ## Später / offen
 - Cockpitsicht (alle Jets mit FG-Modell): vorne unten ein rundes Loch in der Cockpit-Innenwand, man sieht den Boden (beim Bau von 15.5 bemerkt, Claude)
