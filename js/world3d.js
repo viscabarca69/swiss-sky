@@ -137,21 +137,25 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
     for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)*N1+i)*4;lkd[o+2]=laubAt?laubAt(x,z):255;lkd[o+3]=far8&&inCH(x,z)?255:0;}}
   const lkTex=new THREE.DataTexture(lkd,N1,N1,THREE.RGBAFormat);lkTex.magFilter=THREE.NearestFilter;lkTex.minFilter=THREE.NearestFilter;lkTex.needsUpdate=true;
   // Kartenbild
-  const MW=T>=4096?4096:T>=2048?2048:1024,ls=MW/1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';m.drawImage(cv,0,0,MW,MW);{const w=waldCanvas();if(w)m.drawImage(w,0,0,MW,MW);}
+  const MW=T>=4096?4096:T>=2048?2048:1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';m.drawImage(cv,0,0,MW,MW);{const w=waldCanvas();if(w)m.drawImage(w,0,0,MW,MW);}
     // Reliefschattierung (Licht aus Nordwesten) für eine plastische Karte
     {const hc=document.createElement('canvas');hc.width=hc.height=N1;const hx=hc.getContext('2d'),id=hx.createImageData(N1,N1),L=[-0.55,0.68,-0.48],ll=Math.hypot(...L),fl=L[1]/ll;
       for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const hl=H[j*N1+Math.max(0,i-1)],hr=H[j*N1+Math.min(N1-1,i+1)],hu=H[Math.max(0,j-1)*N1+i],hd=H[Math.min(N1-1,j+1)*N1+i];
         const dx=(hr-hl)/(2*CELL)*1.6,dz=(hd-hu)/(2*CELL)*1.6,nl=Math.hypot(dx,1,dz),sh=(-dx*L[0]+L[1]-dz*L[2])/nl/ll,v=Math.max(0,Math.min(255,128+190*(sh-fl))),o=(j*N1+i)*4;
         id.data[o]=id.data[o+1]=id.data[o+2]=v;id.data[o+3]=255;}
       hx.putImageData(id,0,0);m.save();m.globalCompositeOperation='soft-light';m.globalAlpha=0.85;m.drawImage(hc,0,0,MW,MW);m.restore();}const k=MW/WORLD,P=v=>(v+HALF)*k;m.lineCap=m.lineJoin='round';
-    const st=(pts)=>{m.beginPath();pts.forEach((p,i)=>i?m.lineTo(P(p[0]),P(p[1])):m.moveTo(P(p[0]),P(p[1])));m.stroke();};
-    for(const R of RIVERS){m.strokeStyle='rgb(70,120,150)';m.lineWidth=1.8*ls;st(R.pts);}
-    for(const R of ROADS){m.strokeStyle='rgba(240,228,205,0.8)';m.lineWidth=(R.w>2?1.8:1.1)*ls;st(R.pts);}
-    // Landesgrenze: Ausland abgedunkelt und entsättigt, Grenze als rote Linie mit weissem Saum
+    // Landesgrenze: Ausland abgedunkelt und entsättigt (Linie, Flüsse und Strassen zeichnet hud.js als Vektoren in jeder Zoomstufe scharf, siehe mc.vec)
     if(BORDER.length){const ring=(r)=>{for(let i=0;i<r.length;i+=2)i?m.lineTo(P(r[i]),P(r[i+1])):m.moveTo(P(r[i]),P(r[i+1]));m.closePath();};
       m.save();m.beginPath();m.rect(0,0,MW,MW);BORDER.forEach(ring);m.clip('evenodd');m.globalCompositeOperation='saturation';m.fillStyle='hsl(0,0%,50%)';m.globalAlpha=0.55;m.fillRect(0,0,MW,MW);
-      m.globalCompositeOperation='source-over';m.globalAlpha=1;m.fillStyle='rgba(18,26,40,0.32)';m.fillRect(0,0,MW,MW);m.restore();
-      m.beginPath();BORDER.forEach(ring);m.strokeStyle='rgba(255,255,255,0.8)';m.lineWidth=1.7*ls;m.stroke();m.strokeStyle='#d8232a';m.lineWidth=0.85*ls;m.stroke();}}
+      m.globalCompositeOperation='source-over';m.globalAlpha=1;m.fillStyle='rgba(18,26,40,0.32)';m.fillRect(0,0,MW,MW);m.restore();}}
+  // 15.38 (Punkt 24): Linien der Karte in Kacheln zu 16 km – vorher lagen Flüsse (~650 m breit) und grobe weisse Strassen fest im Kartenbild
+  {const C=16000,V={C,cells:new Map(),border:null},add=(cls,pts)=>{let pc=null,q=null;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],k=Math.floor((a[0]+b[0])/2/C)+','+Math.floor((a[1]+b[1])/2/C);
+        if(k!==pc){let c=V.cells.get(k);if(!c)V.cells.set(k,c={});q=c[cls]||(c[cls]=new Path2D());q.moveTo(a[0],a[1]);pc=k;}q.lineTo(b[0],b[1]);}};
+    for(const R of RIVERS)add(R.w>=70?'r3':R.w>=28?'r2':'r1',R.pts);
+    for(const R of ROADS){if(!LD||!CHM){add(R.w>2?'mot':'main',R.pts);continue;}let c=[];for(const p of R.pts){if(inCH(p[0],p[1])){if(c.length>1)add(R.w>2?'mot':'main',c);c=[];}else c.push(p);}if(c.length>1)add(R.w>2?'mot':'main',c);}
+    if(LD)eachLine(LD,['secondary','primary','trunk','motorway','rail'],(pts,k)=>add(k==='motorway'?'mot':k==='secondary'?'sec':k==='rail'?'rail':'main',pts));
+    if(BORDER.length){const b=V.border=new Path2D();for(const r of BORDER){for(let i=0;i<r.length;i+=2)i?b.lineTo(r[i],r[i+1]):b.moveTo(r[i],r[i+1]);b.closePath();}}
+    mc.vec=V;}
   W.mapCanvas=mc;
 
   // ---------- Gelände-Mesh ----------

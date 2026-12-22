@@ -119,12 +119,22 @@ export function createHUD(){
     tag(pl.iIF,`Eindrehen · ${Math.round(pl.yF)} m`,'#d65cff');tag(pl.iFAF,`Gleitpfad ab ${Math.round(pl.yF)} m`,'#ff8af0');
     if(lbl){let nx=st+Math.round(8000/40);for(let i=nx;i<Math.min(pl.iTOD>=0?pl.iTOD:pl.iIF,pts.length)-60;i+=Math.round(8000/40)){const q=P(pts[i].x,pts[i].z);c.font='700 11px Inter';c.fillStyle='#f3c9ff';c.strokeStyle='rgba(20,0,28,.9)';c.lineWidth=3;c.textAlign='center';c.strokeText(uTxt(Math.round(pts[i].y)+' m'),q[0],q[1]-8);c.fillText(uTxt(Math.round(pts[i].y)+' m'),q[0],q[1]-8);}}
     const e=pts[pts.length-1],q=P(e.x,e.z);c.fillStyle='#ff8af0';c.beginPath();c.arc(q[0],q[1],lbl?5:6,0,7);c.fill();};
+  // Flüsse, Strassen, Bahnen und Grenze als Vektoren (c steht in Weltmetern: x, z); k = Pixel je Meter, km = sichtbare Breite, f = Pixeldichte
+  function mapLines(c,map,x0,z0,x1,z1,k,km,f){const V=map.vec;if(!V)return;const L=[],C=V.C;for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++){const q=V.cells.get(i+','+j);if(q)L.push(q);}
+    c.save();c.lineCap=c.lineJoin='round';const st=(n,col,px,m)=>{c.strokeStyle=col;c.lineWidth=Math.max(px*f/k,m);for(const q of L)if(q[n])c.stroke(q[n]);};
+    if(km<130)st('r1','rgba(96,152,188,0.85)',0.7,22);st('r2','rgba(96,152,188,0.95)',km>200?0.6:1.0,45);st('r3','#6aa5cb',km>200?1.0:1.5,110);
+    if(km<45)st('rail','rgba(40,34,34,0.7)',0.9,14);if(km<32)st('sec','rgba(236,230,214,0.6)',0.8,18);
+    if(km<150)st('main','rgba(240,228,176,'+(km>80?0.5:0.8)+')',km>80?0.7:1.1,26);
+    const w=km>200?1.1:km>90?1.6:2.2;st('mot','rgba(74,42,8,0.9)',w+1.3,70);st('mot','#f2a23a',w,46);
+    if(V.border){c.strokeStyle='rgba(255,255,255,0.75)';c.lineWidth=3*f/k;c.stroke(V.border);c.strokeStyle='#d8232a';c.lineWidth=1.5*f/k;c.stroke(V.border);}
+    c.restore();}
   H.drawMini=(map,d,objs,oi,AIR)=>{
     const c=mctx,S=420,R=d.range||6000,k=S/(2*R);c.clearRect(0,0,S,S);c.save();c.beginPath();c.arc(S/2,S/2,S/2-2,0,7);c.clip();
     c.fillStyle='#1b2430';c.fillRect(0,0,S,S);
     c.translate(S/2,S/2);c.rotate(-d.heading*DEG);
     const mk=map.width/(2*d.half);const sx=(d.x+d.half-R*1.5)*mk,sz=(d.z+d.half-R*1.5)*mk;
     c.drawImage(map,sx,sz,3*R*mk,3*R*mk,-R*1.5*k,-R*1.5*k,3*R*k,3*R*k);
+    c.save();c.scale(k,k);c.translate(-d.x,-d.z);mapLines(c,map,d.x-R*1.42,d.z-R*1.42,d.x+R*1.42,d.z+R*1.42,k,Math.max(20,2*R/1000),2);c.restore();
     const P=(x,z)=>[(x-d.x)*k,(z-d.z)*k];
     for(const A of AIR){const a=P(A.x-A.sin*A.len/2,A.z+A.cos*A.len/2),b=P(A.x+A.sin*A.len/2,A.z-A.cos*A.len/2);c.strokeStyle='#fff';c.lineWidth=4;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();}
     if(d.fire){let p=P(d.fire.x,d.fire.z);const q=Math.hypot(p[0],p[1]),m=d.fireR||1e9;if(q>m)p=[p[0]/q*m,p[1]/q*m];c.fillStyle='#ff3b2f';c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(p[0],p[1],8,0,7);c.fill();c.stroke();}
@@ -149,10 +159,10 @@ export function createHUD(){
     c.fillStyle='#141a22';c.fillRect(0,0,S,Hc);
     const mk=map.width/(2*d.half),hw=d.half/z;c.imageSmoothingQuality='high';
     const hh=hw*Hc/S;c.drawImage(map,(v.cx-hw+d.half)*mk,(v.cz-hh+d.half)*mk,2*hw*mk,2*hh*mk,0,0,S,Hc);
+    c.save();c.translate(S/2,Hc/2);c.scale(T.k,T.k);c.translate(-v.cx,-v.cz);mapLines(c,map,v.cx-hw,v.cz-hh,v.cx+hw,v.cz+hh,T.k,2*hw/1000,Math.max(1,S/((cv.clientWidth)||S)));c.restore();
     c.textAlign='left';
     // Schrift in Bildschirm-Pixeln (die Karte ist hochauflösend und wird verkleinert angezeigt); sichtbare Breite in km
     const fs=Math.max(1,S/((cv.clientWidth)||S)),Wkm=2*hw/1000,F=(w,px)=>`${w} ${Math.round(px*fs)}px Inter`;
-    for(const L of EXTRA.lakes){c.fillStyle='rgba(190,225,255,0.95)';c.font=`italic 600 ${Math.round((11+Math.min(4,z*0.5))*fs)}px Inter`;c.textAlign='center';c.fillText(L.name,X(L.cx),Y(L.cz));}
     // Beschriftungen nach Zoom: weit draussen nur Städte und die höchsten Gipfel, je näher desto mehr; keine Überlappung
     const boxes=[],free=(x0,y0,w,h)=>{if(x0+w<0||y0+h<0||x0>S||y0>Hc)return false;for(const b of boxes)if(x0<b[0]+b[2]&&x0+w>b[0]&&y0<b[1]+b[3]&&y0+h>b[1])return false;boxes.push([x0,y0,w,h]);return true;};
     const minR=Wkm>200?2000:Wkm>100?900:Wkm>60?500:Wkm>35?300:0,minH=Wkm>200?4000:Wkm>100?3500:Wkm>60?3000:0;
@@ -165,6 +175,9 @@ export function createHUD(){
     if(!H._townSorted||H._townSorted.src!==TOWNS){H._townSorted=[...TOWNS].sort((a,b)=>(b.city?1e5:0)+b.r-(a.city?1e5:0)-a.r);H._townSorted.src=TOWNS;}
     for(const Tn of H._townSorted){const big=Tn.city||Tn.r>=900;if(!(Tn.city&&Wkm>200)&&Tn.r<minR)continue;const x=X(Tn.x),y=Y(Tn.z);c.font=big?F(700,14):F(600,12);
       if(!free(x-4*fs,y-(big?11:9)*fs,c.measureText(Tn.name).width+12*fs,(big?18:15)*fs))continue;c.fillStyle='rgba(0,0,0,0.55)';c.fillText(Tn.name,x+7*fs,y+5*fs);c.fillStyle='#fff';c.fillText(Tn.name,x+6*fs,y+4*fs);c.beginPath();c.arc(x,y,(big?3.5:2.2)*fs,0,7);c.fill();}
+    // Seenamen erst jetzt und nur, wo Platz ist – vorher lagen sie in der Übersicht kreuz und quer über Orten und Flugplätzen
+    for(const L of EXTRA.lakes){const px=(11+Math.min(4,z*0.5))*fs;c.font=`italic 600 ${Math.round(px)}px Inter`;const w=c.measureText(L.name).width,x=X(L.cx),y=Y(L.cz);if(!free(x-w/2-3*fs,y-px,w+6*fs,px*1.35))continue;c.fillStyle='rgba(190,225,255,0.95)';c.textAlign='center';c.fillText(L.name,x,y);}
+    c.textAlign='left';
     const seen={};
     for(const A of AIR){c.strokeStyle='#fff';c.lineWidth=(A.small?3:5)*Math.min(2,Math.sqrt(z));c.beginPath();c.moveTo(X(A.x-A.sin*A.len/2),Y(A.z+A.cos*A.len/2));c.lineTo(X(A.x+A.sin*A.len/2),Y(A.z-A.cos*A.len/2));c.stroke();
       if(seen[A.icao])continue;seen[A.icao]=1;if(!apLbl[A.icao])continue;const rw=AIR.filter(a=>a.icao===A.icao).map(a=>a.rwyA+'/'+a.rwyB).join(' · ');

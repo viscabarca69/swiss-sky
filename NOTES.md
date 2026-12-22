@@ -908,6 +908,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 15.37 (17.12.2026) – Seen und Ufer
 15.37 – 21 gfx.js/world3d.js: Reflector clipBias 0,5 → 0 (sonst greift der Schnitt am Spiegel nicht, Schürzen der Geländekacheln erscheinen als Balken); Seenetze haben jetzt aD (Tiefe), vorher war das Standardwasser auf Ultra überall «flach» = milchig. uK blendet die Spiegelung über dem immer sichtbaren Standardwasser ein und aus (Seewechsel mit 600 m Trägheit, ab 3500 m Höhe weg). W.LAKEZ = Tiefenversatz nach Entfernung; grösserer fester Wert überschwemmt flaches Ufer. 22 worldgen.js: shoreFix (≈ 0,4 s beim Laden, vor dem Geländebau), makeWet/W.wetAt; lakeId wie die gezeichnete Wasserfläche. Ohne Feindaten (Sparmodus) wird nur weggelassen. Bildtests der Spiegelung nur mit window.__noPerf vor dem Laden, sonst schaltet die Leistungsstufe sie ab.
 
+## Version 15.38 (17.12.2026) – Karte und Flughafen-Luftbilder
+15.38 – 23 tools/pipeline/ortho_planes.py + .json (Marken in Bildpixeln des Vorfeld-Ausschnitts mit Ursprung o=[E0,N1,px/m]); Kacheln direkt aus data/ortho überschrieben, nicht zweimal anwenden. 24: Kartenbild enthält keine Linien mehr; map.vec = {C,cells,border} mit Path2D je 16-km-Kachel und Klasse (r1–r3, rail, sec, main, mot) in Weltmetern.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
