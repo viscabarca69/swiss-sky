@@ -887,6 +887,11 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 11 main.js: PSTEP = Liste der Sparstufen, resDown richtet die Auflösung nach der Bildrate (Boden prFloor: 1,25 / 1 / 0,75 je nach FPS, bei «Möglichst flüssig» 0,6). perf.probe prüft nach 2 s, ob es mindestens 8 % gebracht hat, sonst zurück und noRes. Über 54 FPS langsam wieder hoch (höchstens viermal). W.uEco (Uniform, keine Neuübersetzung) lässt im Geländeshader Feinrelief weg. GT2 misst die Grafikkarte mit EXT_disjoint_timer_query_webgl2, nur wenn die Anzeige läuft. Test: __af.__perfTest. Zählen: tools/dev/dreiecke.js, tools/dev/bildlast.js (Zeiten im Software-Renderer rauschen stark).
 - 55 traffic.js: owns(A,F) (T.claim aus dem Funk, T.quiet = Zielplätze der Mission, sonst tiefer Anflug unter 7 km), leave/leaveTick (abdrehen, steigen, Gelände voraus), near (Treffen in 22 s). Messen: tools/dev/verkehr.js.
 
+## Version 15.33 (17.12.2026) – Klappen und Nachtschwarz
+- 5 aircraft.js: fgFlapNose = runde Nase an jeder FG-Klappe (Länge = Ausfahrweg + 12 cm, steckt eingefahren im Flügel), fgFlapCh = echte Klappentiefe aus Schnitten (vorher Umrisskasten mit Pfeilung und Schienenverkleidung → viel zu grosser Weg), userData.drop senkt die Klappe, damit die Nase unter der Hinterkante bleibt. cl415/pc12: Klappenkasten (Teil 'trous' ausserhalb des Rumpfs) grau statt schwarz.
+- 1 NACHT = Farben (name, sub, line, acc); facetPal('nacht'); Achtung: PT.fin[1] ist dann 'nacht', keine Farbe → solidMat fängt das ab. nachtAll färbt helle Materialien ohne Textur beim eigenen Bausatz um.
+- 4 FGKL.a350.well: vierter Wert dz kürzt den Schacht vorne.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
