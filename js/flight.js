@@ -112,7 +112,7 @@ export function stepFlight(F,ctl,dt,W){
       const lk=W.isLake(F.pos.x,F.pos.z);
       if(lk&&P.amphib){F.water=true;F.pos.y=W.waterLevel(F.pos.x,F.pos.z)+P.waterH;return;}
       if(F.water&&!lk&&F.gearPos<0.9)return crash(F,'Mit eingefahrenem Fahrwerk ans Ufer gerutscht.');
-      F.water=false;F.pos.y=W.heightAt(F.pos.x,F.pos.z)+gearDepth(F)+(F.susp?F.susp.y:0);/* 28x: auf den Rädern stehen, auch mit gehobener Nase */
+      F.water=false;F.pos.y=W.heightAt(F.pos.x,F.pos.z)+gearDepth(F)+(F.susp?F.susp.y*(P.fixedGear?0.1:1)+(P.fixedGear?Math.abs(F.susp.r)*(P.gearW||1.1):0):0);/* 15.35: feste Fahrwerke haben keine Federbeine im Modell – Räder sanken sonst bis 10 cm ein *//* 28x: auf den Rädern stehen, auch mit gehobener Nase */
       if(lk)return crash(F,'Im See versunken.');
       if(!W.airportZone(F.pos.x,F.pos.z)&&W.slopeAt(F.pos.x,F.pos.z)>0.18&&Math.abs(vl)>4)return crash(F,'Im unebenen Gelände verunglückt.');
       if(Math.abs(vl)>9&&W.isForest&&!W.runwayAt(F.pos.x,F.pos.z)&&!W.airportZone(F.pos.x,F.pos.z)&&W.isForest(F.pos.x,F.pos.z))return crash(F,'In den Wald gerollt.');

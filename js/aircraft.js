@@ -663,9 +663,11 @@ function bladeGeo(R){const k=R.toFixed(2);if(BLG[k])return BLG[k];const N=9,secs
   for(let i=0;i<p.count;i++){const xr=p.getX(i)/R,b=(62-46*xr)*Math.PI/180,yy=p.getY(i),zz=p.getZ(i),a=Math.PI/2-b;p.setY(i,yy*Math.cos(a)-zz*Math.sin(a));p.setZ(i,yy*Math.sin(a)+zz*Math.cos(a));}
   g.rotateZ(Math.PI/2);g.computeVertexNormals();return BLG[k]=g;}
 function bladeMat(){return BLM||(BLM=new THREE.MeshStandardMaterial({map:canvasTex(128,8,(x,w,h)=>{x.fillStyle='#202226';x.fillRect(0,0,w,h);x.fillStyle='#f2c200';x.fillRect(w*0.9,0,w*0.1,h);x.fillStyle='rgba(255,255,255,0.06)';x.fillRect(0,0,w,2);}),roughness:0.45,metalness:0.35,side:THREE.DoubleSide}));}
+// 15.35 PC-12 NGX: dunkle Verbundblätter mit weisser Spitze und feinem rotem Ring
+let BLW=null;function bladeMatW(){return BLW||(BLW=new THREE.MeshStandardMaterial({map:canvasTex(256,8,(x,w,h)=>{x.fillStyle='#1d1f23';x.fillRect(0,0,w,h);x.fillStyle='#b3202a';x.fillRect(w*0.9,0,w*0.02,h);x.fillStyle='#eceef0';x.fillRect(w*0.92,0,w*0.08,h);}),roughness:0.4,metalness:0.3,side:THREE.DoubleSide}));}
 function prop(parent,x,y,z,R,blades,col,spn){
   const g=new THREE.Group();g.position.set(x,y,z);const bl=new THREE.Group();
-  for(let i=0;i<blades;i++){const b=new THREE.Mesh(bladeGeo(R),bladeMat());b.rotation.z=i*Math.PI*2/blades;bl.add(b);}
+  for(let i=0;i<blades;i++){const b=new THREE.Mesh(bladeGeo(R),spn&&spn.tip?bladeMatW():bladeMat());b.rotation.z=i*Math.PI*2/blades;bl.add(b);}
   g.add(bl);const sm=col?col:paintMat({color:0xf3f4f5,roughness:0.3});
   // Spinner: Standard-Halbkugel oder vermessene Form (spn={r,f,b}: Radius, Länge vor und hinter der Blattebene)
   const spG=spn?(()=>{const pts=[];for(let i=0;i<=16;i++){const u=i/16,zz=-spn.f+(spn.f+spn.b)*u,q=(zz+spn.f)/(spn.f+spn.b);pts.push(new THREE.Vector2(Math.max(0.001,spn.r*(i===0?0:(spn.r0||0)+(1-(spn.r0||0))*Math.pow(q,spn.p||0.62))),zz));}return new THREE.LatheGeometry(pts,24).rotateX(Math.PI/2);})():new THREE.SphereGeometry(R*0.16,20,12,0,Math.PI*2,0,Math.PI/2).scale(1,1.9,1).rotateX(-Math.PI/2);
@@ -945,7 +947,9 @@ N9.part=(r,pos,idx)=>{const X=N9,k=r.k,n=pos.length/3;
 // Modelle: L-350 (A350-900), L-340 (A340-300), L-340 Stretch (gestreckt), L-330neo (umgeformt)
 const A350RIG={fin:'rudderfront',rud:'rudder',elev:['elevator.2','elevator.1'],ail:['aileron1','aileron2'],flaps:[['flap4','flap1'],['flap3','flap2'],['flap10','flap5'],['flap9','flap6'],['flap8','flap7']],spoil:Array.from({length:14},(_,i)=>'sb'+(i+1)),ndoorRe:'^lgdoor.*\\.2$'};
 let FGD=null;
-function fgData(id){if(!FGD){FGD={a350:{...A350FG,id:'a350',rig:A350RIG,fillDoor:1},a343:{...A343FG,id:'a343'},b748:{...B748FG,id:'b748'},a380:{...A380FG,id:'a380'},cl415:{...CL415FG,id:'cl415'},pc12:{...PC12FG,id:'pc12'},f18d:{...F18DFG,id:'f18d'}};
+// 15.35: Randbogen des PC-12 NGX – die Flügelspitze wird weich nach oben und hinten gezogen (das FG-Modell zeigt den älteren, kurzen Bogen)
+function pc12Tip(r,pos,idx){if(r.k==='wing'||r.k==='ail'||r.k==='nac')for(let v=0;v<pos.length/3;v++){const u=(Math.abs(pos[3*v])-7.55)/0.5;if(u>0){const q=Math.min(1.3,u);pos[3*v+1]+=0.42*Math.pow(q,1.5);pos[3*v+2]+=0.3*Math.pow(q,1.4);}}return[pos,idx,null];}
+function fgData(id){if(!FGD){FGD={a350:{...A350FG,id:'a350',rig:A350RIG,fillDoor:1},a343:{...A343FG,id:'a343'},b748:{...B748FG,id:'b748'},a380:{...A380FG,id:'a380'},cl415:{...CL415FG,id:'cl415'},pc12:{...PC12FG,id:'pc12',X:{part:pc12Tip}},f18d:{...F18DFG,id:'f18d'}};
     const L6=A343FG.L+S6.d1+S6.d2,inv=z=>{const s=S6.s;if(z<S6.z1-S6.d1+s)return z-s+S6.d1;if(z<S6.z1+s)return S6.z1;if(z<S6.z2+s)return z-s;if(z<S6.z2+S6.d2+s)return S6.z2;return z-s-S6.d2;};
     const yc3=z=>{const t=Math.min(A343FG.yc.length-1.001,Math.max(0,z+A343FG.L/2)),i=Math.floor(t);return A343FG.yc[i]+(A343FG.yc[i+1]-A343FG.yc[i])*(t-i);};
     // A320neo / A321neo: ein Modell, Rumpf je Variante (Präfix f0:/f1:), Leitwerk bei der A321 2,67 m weiter hinten
@@ -2189,10 +2193,10 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     {const g=new THREE.Group();g.position.copy(V(0,2.63,-1.008));body.add(g);strut(g,new THREE.Vector3(0,0,0),new THREE.Vector3(0,-0.83,-0.135),0.055);
       parts.wheels.push(wheel(0.2225,0.159,g,0,-0.8825,-0.116,0.36));/* 17.5x6.25-6 */parts.gear.push({g,axis:'x',dir:1});}
     // Fünfblatt-Verbundpropeller (2,67 m), Spinner wie gemessen
-    parts.props.push(prop(body,0,YY(-0.401),ZX(0.47),1.335,5,M.chromeSp||(M.chromeSp=new THREE.MeshStandardMaterial({color:0xc3c8ce,roughness:0.14,metalness:0.92,envMapIntensity:1.3})),{r:0.243,f:0.47,b:0.14,p:0.65,r0:0.23}));
+    parts.props.push(prop(body,0,YY(-0.401),ZX(0.47),1.335,5,M.chromeSp||(M.chromeSp=new THREE.MeshStandardMaterial({color:0xc3c8ce,roughness:0.14,metalness:0.92,envMapIntensity:1.3})),{r:0.243,f:0.47,b:0.14,p:0.65,r0:0.23,tip:1}));
     parts.eye=V(-0.38,3.85,0.25);
-    parts.lights=navLights(body,[{p:V(-8.1,6.3,0.05).toArray(),c:[1,0.05,0.05],s:0.8},{p:V(8.1,6.3,0.05).toArray(),c:[0.05,1,0.2],s:0.8},{p:V(0,14.4,2.0).toArray(),c:[1,1,1],s:0.7},
-      {p:V(0,13.3,2.1).toArray(),c:[1,0.1,0.05],beacon:1,s:0.7},{p:V(0,6.5,-1.2).toArray(),c:[1,0.1,0.05],beacon:1,s:0.7},{p:V(-8.12,6.5,0.05).toArray(),c:[0,0,0],strobe:1,s:1.3},{p:V(8.12,6.5,0.05).toArray(),c:[0,0,0],strobe:1,s:1.3}]);
+    parts.lights=navLights(body,[{p:V(-8.05,6.55,0.36).toArray(),c:[1,0.05,0.05],s:0.8},{p:V(8.05,6.55,0.36).toArray(),c:[0.05,1,0.2],s:0.8},{p:V(0,14.4,2.0).toArray(),c:[1,1,1],s:0.7},
+      {p:V(0,13.3,2.1).toArray(),c:[1,0.1,0.05],beacon:1,s:0.7},{p:V(0,6.5,-1.2).toArray(),c:[1,0.1,0.05],beacon:1,s:0.7},{p:V(-8.08,6.75,0.36).toArray(),c:[0,0,0],strobe:1,s:1.3},{p:V(8.08,6.75,0.36).toArray(),c:[0,0,0],strobe:1,s:1.3}]);
     parts.landing=V(0,1.4,-0.95);root.userData.cgShift=-ZX(5.6);body.position.z=-ZX(5.6);
   }
   if(id==='feuer'){

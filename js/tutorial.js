@@ -82,6 +82,15 @@ const LESSONS_ZS=[
    {t:'Klappen (F), Fahrt halten, gegen den Wind ausrichten. Kurz vor dem Boden mit ↓ sanft abfangen.',ok:c=>c.agl<40||c.F.onGround,info:c=>`${Math.round(c.agl)} m · ${kmh(c.V)} km/h`},
    {t:'Aufsetzen und ausrollen lassen (B bremst). Bewertet werden Sinkrate, Tempo, Querlage und Gelände.',land:true,ok:c=>c.F.onGround&&c.V<2.5&&c.G.lastTouch&&c.G.lastTouch.out,info:c=>`${kmh(c.V)} km/h`},
  ]},
+ {id:'l11',name:'Wasser schöpfen mit dem Feuervogel',plane:'feuer',ap:'EMM',rev:false,air:true,airAt:[6100,190],pos:{lat:47.172,lon:8.478,alt:640,hdg:178},hour:14,weather:'clear',
+  brief:'Der Feuervogel holt sein Löschwasser im Flug: Er gleitet über den See und füllt in drei Sekunden 6000 Liter in den Tank. Du bist über dem Zugersee.',
+  steps:[
+   {t:'Das Fahrwerk ist eingefahren und muss es bleiben: Mit Rädern draussen überschlägt sich das Flugzeug auf dem Wasser. Nimm jetzt den Schub weg (S), setze Klappen 2 (F) und werde langsamer als 190 km/h.',ok:c=>c.F.flaps>=2&&c.V<53,info:c=>`${kmh(c.V)} km/h · Klappen ${c.F.flaps}`},
+   {t:'Sinke flach auf den See zu, höchstens 3 m/s, Flügel waagrecht. Setze sanft auf dem Wasser auf.',ok:c=>c.F.water||c.G.tank,info:c=>`${Math.max(0,Math.round(c.agl))} m · ${c.vs.toFixed(1)} m/s`},
+   {t:'Jetzt Schub geben (W) und übers Wasser gleiten, bis der Tank voll ist.',ok:c=>!!c.G.tank,info:c=>`Tank ${Math.round(Math.min(1,(c.G.scoopT||0)/3)*100)} % · ${kmh(c.V)} km/h`},
+   {t:'Tank voll! Vollgas und mit ↓ abheben. Steige auf 80 m.',ok:c=>!c.F.onGround&&c.agl>80,info:c=>`${Math.max(0,Math.round(c.agl))} / 80 m`},
+   {t:'Wirf das Wasser mit der Leertaste ab. Bei einem echten Feuer: höchstens 150 m über Grund und kurz davor auslösen.',ok:c=>!c.G.tank,info:c=>`${Math.max(0,Math.round(c.agl))} m über Grund`},
+ ]},
  {id:'l9',name:'Prüfungsflug: Platzrunde',plane:'alpina',ap:'BIR',rev:false,air:false,hour:19.6,weather:'fair',exam:true,
   brief:'Die praktische Prüfung: Start, Platzrunde und Landung ohne Hilfe der Ringe. Mindestnote C.',
   steps:[

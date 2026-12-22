@@ -897,6 +897,11 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 3 polySD: Innen-Test war nur für konvexe Vielecke richtig → beim Föhn blieb die Scheibenmitte weiss. Jetzt gerade/ungerade-Regel. post > 0,05 = heller Mittelpfosten. foehnGear: Klappen receiveShadow aus, weil der Rumpf auch keine Schatten empfängt.
 - 54 A343-Teile winglet* für a339 herausgefiltert, fgWl.o überschreibt die Sharklet-Masse.
 
+## Version 15.35 (17.12.2026) – Waldbrände löschen
+- 44 main.js: mkFire (aus objSpecial herausgelöst), newFire (Wald laut isForest, See in 1,5–5 km), freeFireTick (G.ff), scoopHint = Text in der Zielanzeige. Schöpfen in stage3Tick für jeden See. «FAHRWERK AUSFAHREN» und Gleitpfadhinweis sind beim Feuervogel über Wasser unterdrückt, dafür Warnung bei ausgefahrenem Fahrwerk. Lektion darf pos {lat,lon,alt,hdg} haben. Test: tools/dev/schoepfen.js (fliegt die Lektion ganz durch).
+- 6 flight.js: Federung bei fixedGear nur 10 %, Restquerlage hebt den Rumpf an.
+- 2 pc12Tip verformt die Flügelspitze (D.X.part), bladeMatW über spn.tip.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
