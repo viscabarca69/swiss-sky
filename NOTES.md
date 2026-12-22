@@ -892,6 +892,11 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 1 NACHT = Farben (name, sub, line, acc); facetPal('nacht'); Achtung: PT.fin[1] ist dann 'nacht', keine Farbe → solidMat fängt das ab. nachtAll färbt helle Materialien ohne Textur beim eigenen Bausatz um.
 - 4 FGKL.a350.well: vierter Wert dz kürzt den Schacht vorne.
 
+## Version 15.34 (17.12.2026) – Titlis, Föhn und Winglets
+- 2 aircraft.js fgOpenGlass/FGWIN: pc12 und cl415 haben Fensteröffnungen in der FG-Haut (Randschleifen); sie werden mit Dichtung + Glas gefüllt, die gezeichneten Scheiben (fgCk, fgWinSpec) entfallen dort. Kabinenfenster pc12 als Superellipse um die ovale Öffnung. Teil vitrebaie weg. Dichtung nur Vorderseite, sonst Rahmen in der Cockpitsicht.
+- 3 polySD: Innen-Test war nur für konvexe Vielecke richtig → beim Föhn blieb die Scheibenmitte weiss. Jetzt gerade/ungerade-Regel. post > 0,05 = heller Mittelpfosten. foehnGear: Klappen receiveShadow aus, weil der Rumpf auch keine Schatten empfängt.
+- 54 A343-Teile winglet* für a339 herausgefiltert, fgWl.o überschreibt die Sharklet-Masse.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

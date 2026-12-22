@@ -746,9 +746,9 @@ function polyInset(P,d){const n=P.length;let A=0;for(let i=0;i<n;i++){const a=P[
   for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],ex=b[0]-a[0],ey=b[1]-a[1],l=Math.hypot(ex,ey)||1,nx=-ey/l*sg,ny=ex/l*sg;L.push([a[0]+nx*d,a[1]+ny*d,ex,ey]);}
   const out=[];for(let i=0;i<n;i++){const p=L[(i+n-1)%n],q=L[i],den=p[2]*q[3]-p[3]*q[2];if(Math.abs(den)<1e-9){out.push([q[0],q[1]]);continue;}const t=((q[0]-p[0])*q[3]-(q[1]-p[1])*q[2])/den;out.push([p[0]+p[2]*t,p[1]+p[3]*t]);}
   return out;}
-function polySD(P,x,y){const n=P.length;let d=1e9,s=0,A=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1];}
-  let inside=true;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],ex=b[0]-a[0],ey=b[1]-a[1],wx=x-a[0],wy=y-a[1],t=Math.max(0,Math.min(1,(wx*ex+wy*ey)/(ex*ex+ey*ey||1)));
-    d=Math.min(d,Math.hypot(wx-ex*t,wy-ey*t));if((ex*wy-ey*wx)*A<0)inside=false;}
+function polySD(P,x,y){const n=P.length;let d=1e9;
+  let inside=false;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],ex=b[0]-a[0],ey=b[1]-a[1],wx=x-a[0],wy=y-a[1],t=Math.max(0,Math.min(1,(wx*ex+wy*ey)/(ex*ex+ey*ey||1)));
+    d=Math.min(d,Math.hypot(wx-ex*t,wy-ey*t));if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])inside=!inside;}/* 15.34: gilt auch für nicht ganz konvexe Scheiben – vorher blieb beim Föhn die Mitte der Scheiben weiss und nur ein schwarzer Ring stand da */
   return inside?-d:d;}
 // 15.25 (28m): weit neben der Scheibe genügt der Abstand zum umschreibenden Rechteck (alle Schwellen liegen unter 0,25 m) – die Masken rechnen so
 // rund fünfmal schneller; vorher brauchten sie beim Laden über 9 s
@@ -829,7 +829,7 @@ function cockpitGlass(L,PR,R,C,key){const H=R*(C.sy||1),lay=paneLayout(C,PR,L,R,
       const pl=lay.pil,uP=pl.uB+(pl.uT-pl.uB)*Math.min(1,Math.max(0,(P[1]-pl.yob)/(pl.yot-pl.yob||1)));
       if(uu<uP+pl.g*0.5||(C.panes&&C.panes.fX!=null&&uu<C.panes.fX)){if(nz2<-0.05)for(const f of FP)d=Math.min(d,f(ax,P[1]));}
       if(uu>uP-pl.g*0.5){let ds=1e9;for(let i=0;i<SP.length;i++)if(!SS[i]||SS[i]*P[0]>0)ds=Math.min(ds,SP[i](uu,P[1]));d=Math.min(d,ds);}
-      if(PO&&uu<PO[1]&&Math.abs(P[0])<PO[0]+0.012)d=Math.max(d,Math.abs(P[0])<PO[0]?0.03:0.001);
+      if(PO&&uu<PO[1]&&Math.abs(P[0])<PO[0]+0.012)d=Math.max(d,PO[0]>0.05?PO[0]-Math.abs(P[0]):Math.abs(P[0])<PO[0]?0.03:0.001);
       if(d<0){const g0=lay.F[0]?lay.F[0][0][1]:lay.yg[0],g1=lay.F[0]?lay.F[0][1][1]:lay.yg[1],kk=Math.min(1,Math.max(0,(P[1]-g0)/(g1-g0+1e-6)));return[yC[0]*255+kk*(yR[0]-yC[0])*255,yC[1]*255+kk*(yR[1]-yC[1])*255,yC[2]*255+kk*(yR[2]-yC[2])*255];}
       // Rahmen in Rumpffarbe (durchsichtig -> Lack darunter), nur eine schmale dunkle Dichtung um jede Scheibe
       if(C.ws==='a320'||C.ws==='a330'||C.ws==='a350'){if(d<0.006*k0)return[24,27,31];if(d<0.019*k0)return[122,128,136];if(d<(C.ws==='a350'?0.075:C.mask&&!MP?0.12:0.05)*k0)return[13,15,18];if(MP&&MP(uu,P[1])<0)return[13,15,18];if(FM&&uu<uP+pl.g&&nz2<0.1&&FM(ax,P[1])<0)return[13,15,18];return null;}// schmaler schwarzer Rahmen, Pfosten schwarz, feine graue Linie an der Scheibe
@@ -888,7 +888,7 @@ function cabinGlass(L,PR,row,key,parts){
       const ex=row.list?row.list.reduce((b,z)=>Math.abs(zl-z)<Math.abs(zl-b)?z:b,1e9):row.extra&&row.extra.find(z=>Math.abs(zl-z)<row.pitch*0.5);
       if(ex!=null)xc=ex;else{if(xc<row.x0*L-0.01||xc>row.x1*L+0.01)return null;if(row.skip&&row.skip.some(([s0,s1])=>xc>s0*L&&xc<s1*L))return null;}
       const arc=(ph-phc)*r*(sx+sy)/2,dx=(zl-xc)/(row.ww/2),dy=arc/(row.wh/2),pw=row.pw||4,d=Math.pow(Math.pow(Math.abs(dx),pw)+Math.pow(Math.abs(dy),pw),1/pw);
-      if(d<1){const k2=(1-dy)/2;return[26+40*k2,40+52*k2,56+64*k2,1];}if(d<(row.fr||1.22))return[196,201,208,0];return null;},true);}
+      if(d<1){const k2=(1-dy)/2;if(row.dk)return[14+18*k2,18+22*k2,23+26*k2,1];return[26+40*k2,40+52*k2,56+64*k2,1];}if(d<(row.fr||1.22))return[196,201,208,0];return null;},true);}
   const [tex,em]=GC[key];
   for(const sd of (row.side?[row.side]:[1,-1])){const g=patchGeo(L,PR,ta,tb,t=>sd*(PC(t)+dph),t=>sd*(PC(t)-dph),Math.max(8,Math.ceil((tb-ta)*L/0.3)),8,0.015,true);
     const mat=glassMat(tex,em);const m=new THREE.Mesh(g,mat);m.castShadow=false;parts.body.add(m);(parts.cabin=parts.cabin||[]).push(mat);}
@@ -952,7 +952,7 @@ function fgData(id){if(!FGD){FGD={a350:{...A350FG,id:'a350',rig:A350RIG,fillDoor
     for(const [id,pf,tdz] of [['a20n','f0:',0],['a21n','f1:',2.67]]){const V=A32NFG.variants[id],z0=V.nose+V.L/2,TAIL=new Set(['stab','fin','rud','elev']);
       FGD[id]={...A32NFG,id,L:V.L,yc:V.yc,parts:A32NFG.parts.filter(r=>!/^f\d:/.test(r.n)||r.n.startsWith(pf)),mask:'auto',maskM:0.085,rig:{...A32NFG.rig,ndoor:[pf+'GearNAftDoorL',pf+'GearNAftDoorR']},
         X:{part:(r,pos,idx)=>{const dz=-z0+(TAIL.has(r.k)?tdz:0);for(let i=2;i<pos.length;i+=3)pos[i]+=dz;return [pos,idx,null];}}};}
-    FGD.a339={...A343FG,id:'a339',X:N9,rig:{...A343FG.rig,ndoor:['GearNAftDoorL','GearNAftDoorR']},mask:[[1.525,0.715],[1.695,0.705],[1.857,0.692],[2.011,0.676],[2.156,0.656],[2.294,0.634],[2.442,0.617],[2.601,0.606],[2.770,0.600],[2.950,0.600],[3.098,0.604],[3.213,0.611],[3.295,0.623],[3.345,0.637],[3.386,0.660],[3.419,0.690],[3.442,0.727],[3.458,0.773],[3.466,0.821],[3.467,0.874],[3.461,0.930],[3.449,0.990],[3.429,1.049],[3.401,1.108],[3.366,1.166],[3.324,1.224],[3.269,1.269],[3.203,1.303],[3.125,1.325],[3.035,1.335],[2.936,1.342],[2.829,1.347],[2.712,1.348],[2.587,1.347],[2.475,1.343],[2.375,1.337],[2.288,1.328],[2.212,1.317],[2.133,1.308],[2.048,1.301],[1.958,1.296],[1.863,1.294],[1.763,1.264],[1.659,1.206],[1.551,1.121],[1.439,1.009],[1.354,0.917],[1.298,0.848],[1.270,0.799],[1.270,0.771],[1.312,0.748],[1.397,0.729]]};
+    FGD.a339={...A343FG,parts:A343FG.parts.filter(r=>!/^winglet/.test(r.n)),/* 15.34: eigene, weich gebogene Flügelspitze */id:'a339',X:N9,rig:{...A343FG.rig,ndoor:['GearNAftDoorL','GearNAftDoorR']},mask:[[1.525,0.715],[1.695,0.705],[1.857,0.692],[2.011,0.676],[2.156,0.656],[2.294,0.634],[2.442,0.617],[2.601,0.606],[2.770,0.600],[2.950,0.600],[3.098,0.604],[3.213,0.611],[3.295,0.623],[3.345,0.637],[3.386,0.660],[3.419,0.690],[3.442,0.727],[3.458,0.773],[3.466,0.821],[3.467,0.874],[3.461,0.930],[3.449,0.990],[3.429,1.049],[3.401,1.108],[3.366,1.166],[3.324,1.224],[3.269,1.269],[3.203,1.303],[3.125,1.325],[3.035,1.335],[2.936,1.342],[2.829,1.347],[2.712,1.348],[2.587,1.347],[2.475,1.343],[2.375,1.337],[2.288,1.328],[2.212,1.317],[2.133,1.308],[2.048,1.301],[1.958,1.296],[1.863,1.294],[1.763,1.264],[1.659,1.206],[1.551,1.121],[1.439,1.009],[1.354,0.917],[1.298,0.848],[1.270,0.799],[1.270,0.771],[1.312,0.748],[1.397,0.729]]};
     FGD.a346={...A343FG,id:'a346',L:L6,X:S6,yc:Array.from({length:Math.floor(L6)+6},(_,i)=>+yc3(inv(i-L6/2)).toFixed(3))};}
   return FGD[id];}
 // Flügelschnitt der FG-Haut bei x = const: (z, unten, oben) aus den Dreiecken (ohne Verkleidungen, Klappenkanus, Winglets)
@@ -1046,7 +1046,7 @@ function foehnGear(K,F,S,body,parts,P,kf){gearMats();const V3=THREE.Vector3,Fg=p
       if(m===kf){const n=g.attributes.normal,I=[];for(let t=0;t<n.count;t+=3)if(n.getY(t)+n.getY(t+1)+n.getY(t+2)<0)I.push(t,t+1,t+2);g.setIndex(I);}/* obere Hälfte der Beule liegt im Schacht: weg */L.push([g,m]);}if(!L.length)return;const sd=poly.reduce((a,q)=>a+q[0],0)<0?-1:1,Q=[];
     for(const [g,m] of L){const p=g.attributes.position;for(let i=0;i<p.count;i++)Q.push(new V3(p.getX(i),p.getY(i),p.getZ(i)+m.position.z));}
     const xm=Math.max(...Q.map(q=>q.x*sd)),E=Q.filter(q=>q.x*sd>xm-0.03).sort((a,b)=>a.z-b.z),A=E[0],B=E[E.length-1],h=new THREE.Group();h.position.copy(A);body.add(h);const sm=[[],[]];
-    for(const [g,m] of L){const o=new THREE.Mesh(g,m.material);o.castShadow=o.receiveShadow=true;o.position.set(0,0,m.position.z).sub(A);h.add(o);const bk=klBack(g);[[seam,0],[inM,1]].forEach(([mt,k])=>{const u=new THREE.Mesh(bk,mt);u.position.copy(o.position);u.userData.nc=true;h.add(u);sm[k].push(u);});}
+    for(const [g,m] of L){const o=new THREE.Mesh(g,m.material);o.castShadow=true;o.receiveShadow=false;/* 15.34: wie der Rumpf – sonst liegt der Flügelschatten nur auf der Klappe (grauer, eckiger Fleck) */o.position.set(0,0,m.position.z).sub(A);h.add(o);const bk=klBack(g);[[seam,0],[inM,1]].forEach(([mt,k])=>{const u=new THREE.Mesh(bk,mt);u.position.copy(o.position);u.userData.nc=true;h.add(u);sm[k].push(u);});}
     const vis=k=>({set visible(v){for(const u of sm[k])u.visible=v;}});Fg.doors.push({g:h,ax:B.clone().sub(A).normalize(),d:d*Math.PI/180*sd,k,r:sd>0,sm:[vis(0),vis(1)]});return Q;};
   const well=(Q,x0,x1,z0,z1,dep)=>{const bot=(z,x)=>{let e=1e9,y=0;for(const q of Q){const k=(q.x-x)**2+(q.z-z)**2;if(k<e){e=k;y=q.y;}}return y+0.02;};const m=wellBox(body,x0,x1,z0,z1,bot,dep,M.wellIn);m.visible=false;Fg.wells.push(m);};
   for(const sd of [-1,1]){const c=F(sd*1.3,12.6,-2.5),ax=F(sd*2.04,12.71,-3.573).sub(c),r=0.495,G=leg(sd<0?'L':'R',c,ax,-sd*114,{r,a:new V3(0,0,1),off:sd>0?0.05:0.02}),n=ax.clone().normalize(),mid=n.clone().multiplyScalar(ax.length()*0.52);
@@ -1341,8 +1341,8 @@ function fgSmall(did,body,parts,PT,P0){const keep=new Set([...(parts.props||[]).
   for(const c of [...body.children])if(!keep.has(c))body.remove(c);parts.cabin=[];
   const D=fgData(did);const nb=LV&&LV.tpl==='schwarz';fgModel(D,body,parts,skin.material,PT&&PT.fin,nb?'#141518':LV&&LV.base);
   if(FGKL[did]){for(const g of parts.gear)body.remove(g.g);parts.gear=[];parts.wheels=[];fgGearBuild(D,body,parts,P0,FGKL[did].small,()=>0);}
-  const W=parts.fgWinSpec;if(W)fgWindows(body,parts,W.rows,W.L,W.PR,D,'fw'+did,W.dz);
-  if(CK){const inv=new THREE.Matrix4().copy(body.matrixWorld).invert(),L=[];CK.traverse(o=>{if(o.isMesh)L.push([o,new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld)]);});fgProject(body,parts,L,D,'ck'+did);}delete parts.fgWinSpec;delete parts.fgSkinG;}
+  fgOpenGlass(D,body,parts);const W=null;if(W)fgWindows(body,parts,W.rows,W.L,W.PR,D,'fw'+did,W.dz);
+  if(CK&&!FGWIN[did]){const inv=new THREE.Matrix4().copy(body.matrixWorld).invert(),L=[];CK.traverse(o=>{if(o.isMesh)L.push([o,new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld)]);});fgProject(body,parts,L,D,'ck'+did);}delete parts.fgWinSpec;delete parts.fgSkinG;}
 // 15.22 (28h, 28k): Aufbereitung je Modell, einmalig – kleine Löcher in Rumpf-/Flügelteilen schliessen und Normalen an den Teilegrenzen angleichen (sonst sichtbare Naht-Ringe)
 function fgFix(D){if(D.fixed)return;D.fixed=true;const near=new Map(),cell=(x,y,z)=>Math.round(x*2)+','+Math.round(y*2)+','+Math.round(z*2);
   for(const r of D.parts)if(r.k==='win'||r.k==='glass'||r.k==='mask'){const p=fgGeo(r,D,D.X).attributes.position;for(let i=0;i<p.count;i+=2)near.set(cell(p.getX(i),p.getY(i),p.getZ(i)),1);}
@@ -1369,6 +1369,29 @@ function fgFix(D){if(D.fixed)return;D.fixed=true;const near=new Map(),cell=(x,y,
 }
 // Spalten im Flügel (zwischen Kasten, Klappen und Rudern sah man durch): Schnitte alle 0,4 m, Lücken mit einem dünnen Körper schliessen
 // Scheiben aus den Öffnungen (747-8): jede Randschleife als Fächer, 1 cm nach innen
+// 15.34 (Punkt 2): Titlis und Feuervogel – die Modelle haben echte Fensteröffnungen in der Haut. Diese werden verglast (vorher lagen gezeichnete Scheiben ungenau darüber:
+// zackige Ränder, «zwei schwarze Blöcke»). ck/cab: welche Randschleifen Cockpit- bzw. Kabinenfenster sind (Umfang, Mitte x/y/z)
+const FGWIN={pc12:{ck:(u,x,y,z)=>y>0.4&&z<-3.4&&z>-4.3&&u<2.7,cab:(u,x,y)=>u>0.9&&u<1.3&&y>0.4&&y<0.6},cl415:{ck:(u,x,y,z)=>y>0.9&&z<-4.5&&u<3.2,cab:(u,x,y)=>u>1&&u<1.35&&y>0.5&&y<0.8}};
+function fgOpenGlass(D,body,parts){const W=FGWIN[D.id];if(!W)return;if(!D.owin){const O=[[],[]],seenC=[];
+    for(const r of D.parts){if(r.k!=='skin')continue;const g=fgGeo(r,D,D.X),p=g.attributes.position,n=p.count,id=new Map(),V=[],of=new Int32Array(n);
+      for(let i=0;i<n;i++){const k=Math.round(p.getX(i)*250)+','+Math.round(p.getY(i)*250)+','+Math.round(p.getZ(i)*250);let v=id.get(k);if(v===undefined){v=V.length;id.set(k,v);V.push([p.getX(i),p.getY(i),p.getZ(i)]);}of[i]=v;}
+      const ix=g.index?g.index.array:[...Array(n).keys()],E=new Map(),nx=new Map();for(let t=0;t<ix.length;t+=3)for(let e=0;e<3;e++){const a=of[ix[t+e]],b=of[ix[t+(e+1)%3]];if(a===b)continue;const k=a<b?a+'_'+b:b+'_'+a;E.set(k,E.has(k)?null:[a,b]);}
+      for(const e of E.values())if(e)nx.set(e[1],nx.has(e[1])?-1:e[0]);const seen=new Set();
+      for(const s0 of nx.keys()){if(seen.has(s0))continue;const L=[];let v=s0,ok=false;while(v!=null&&v>=0&&!seen.has(v)&&L.length<90){seen.add(v);L.push(V[v]);v=nx.get(v);if(v===s0){ok=true;break;}}if(!ok||L.length<6)continue;
+        let u=0;const c=[0,0,0];L.forEach((a,i)=>{const b=L[(i+1)%L.length];u+=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);for(let k=0;k<3;k++)c[k]+=a[k]/L.length;});if(seenC.some(q=>Math.hypot(q[0]-c[0],q[1]-c[1],q[2]-c[2])<0.1))continue;
+        const j=W.ck(u,...c)?0:W.cab(u,...c)?1:-1;if(j>=0){seenC.push(c);
+          // PC-12 NGX: hohe Fenster mit runden Ecken statt der ovalen des älteren Modells; das Rechteck umschreibt die Öffnung, Wölbung aus ihrem Rand
+          if(j===1&&D.id==='pc12'){let a=0,b=0;for(const q of L){a=Math.max(a,Math.abs(q[2]-c[2]));b=Math.max(b,Math.abs(q[1]-c[1]));}const sg=c[0]<0?-1:1,cv=L.map(q=>[q[1]-c[1],Math.abs(q[0])]).sort((x,y)=>x[0]-y[0]),X=y=>{let i=1;while(i<cv.length-1&&cv[i][0]<y)i++;const p=cv[i-1],q=cv[i],t=Math.min(1,Math.max(0,(y-p[0])/((q[0]-p[0])||1)));return p[1]+(q[1]-p[1])*t;},W2=[],pw=q=>Math.sign(q)*Math.pow(Math.abs(q),0.5),A0=(L[1][2]-c[2])*(L[0][1]-c[1])-(L[1][1]-c[1])*(L[0][2]-c[2])>0?-1:1;
+            for(let k=0;k<32;k++){const t=k/32*Math.PI*2*A0,y=b*1.02*pw(Math.sin(t));W2.push([sg*(X(y)+0.004),c[1]+y,c[2]+a*0.97*pw(Math.cos(t))]);}O[j].push([W2,c]);}
+          else O[j].push([L,c]);}}}
+    // Scheibe: Dichtung (2,5 cm) am Rand, innen Glas, Mitte leicht nach aussen gewölbt
+    D.owin=O.map(Q=>{const mk=()=>({p:[],i:[],n:[]}),S=mk(),G=mk();for(const [L,c] of Q){let N=[0,0,0];L.forEach((a,i)=>{const b=L[(i+1)%L.length],e=[a[0]-c[0],a[1]-c[1],a[2]-c[2]],f=[b[0]-c[0],b[1]-c[1],b[2]-c[2]];N[0]+=e[1]*f[2]-e[2]*f[1];N[1]+=e[2]*f[0]-e[0]*f[2];N[2]+=e[0]*f[1]-e[1]*f[0];});const l=Math.hypot(...N)||1;N=N.map(v=>v/l);
+        const I=L.map(a=>{const d=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],m=Math.hypot(...d)||1;return a.map((v,k)=>v+d[k]/m*0.022);}),m=L.length,s=S.p.length/3;for(const a of L)S.p.push(...a.map((v,k)=>v+N[k]*0.003));for(const a of I)S.p.push(...a.map((v,k)=>v+N[k]*0.004));for(let k=0;k<m;k++){const q=(k+1)%m;S.i.push(s+k,s+q,s+m+k,s+q,s+m+q,s+m+k);}
+        const b=G.p.length/3,R=Math.min(...I.map(a=>Math.hypot(a[0]-c[0],a[1]-c[1],a[2]-c[2])));for(const a of I)G.p.push(...a);G.p.push(...c.map((v,k)=>v+N[k]*R*0.035));for(let k=0;k<m;k++)G.i.push(b+k,b+(k+1)%m,b+m);}
+      const geo=q=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(q.p.length/3*2),2));g.setIndex(q.i);g.computeVertexNormals();return g;};return[geo(S),geo(G)];});}
+  if(!FGM.seal){FGM.seal=new THREE.MeshStandardMaterial({color:0x30343a,roughness:0.6})/* nur von aussen – sonst schweben die Rahmen in der Cockpitsicht */;FGM.ckW=new THREE.MeshStandardMaterial({color:0x141a21,roughness:0.05,metalness:0.55,envMapIntensity:1.3});}
+  const wm=new THREE.MeshStandardMaterial({color:0x161c24,roughness:0.1,metalness:0.55,envMapIntensity:1.2,emissive:new THREE.Color(1,0.78,0.5),emissiveIntensity:0});(parts.cabin=parts.cabin||[]).push(wm);
+  D.owin.forEach(([s,g],j)=>{const a=new THREE.Mesh(s,FGM.seal),b=new THREE.Mesh(g,j?wm:FGM.ckW);body.add(a,b);});}
 function fgGlassFromLoops(D){if(!D.ckLoops)return null;if(D.ckGlass)return D.ckGlass;const pos=[],idx=[];for(const L of D.ckLoops){const b=pos.length/3,c=[0,1,2].map(k=>L.reduce((a,q)=>a+q[k],0)/L.length);for(const q of L)pos.push(...q);pos.push(...c);for(let k=0;k<L.length;k++)idx.push(b+k,b+(k+1)%L.length,b+L.length);}
   const g=new THREE.BufferGeometry(),n=pos.length/3;g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(n*2),2));g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(n*3).fill(1),3));g.setIndex(idx);g.computeVertexNormals();return D.ckGlass=g;}
 function fgBridge(D){if(D.bridge!==undefined)return D.bridge;let hw=0;for(const r of D.parts)if(r.k==='wing'&&!/winglet/i.test(r.n)){const g=fgGeo(r,D,D.X);g.computeBoundingBox();hw=Math.max(hw,g.boundingBox.max.x);}
@@ -1402,9 +1425,9 @@ function fgModel(D,body,parts,skinMat,FS,base){if(D.rig&&D.rig.flaps&&D.parts.so
   if(D.fixed&&RG.flaps.length){const bg=fgBridge(D);if(bg){const o=new THREE.Mesh(bg,FGM.wingP||(FGM.wingP=new THREE.MeshStandardMaterial({color:0xd7dbe0,roughness:0.42,metalness:0.22,vertexColors:true,side:THREE.DoubleSide})));if(dk)o.material=WG;o.receiveShadow=true;body.add(o);}if(D.wellPatch){const o=new THREE.Mesh(D.wellPatch,WG);body.add(o);if(D.wellFix){const u=new THREE.Mesh(D.wellFix,WG);body.add(u);}if(FGKL[D.id])parts.fgPatch=o;else (parts.fgNdoor=parts.fgNdoor||[]).push(o);}}
   {const gg=fgGlassFromLoops(D);if(gg){const o=new THREE.Mesh(gg,FGM.glass);body.add(o);}}
   const ndoor=new Set(RG.ndoor||[]);
-  for(const r of D.parts){const k=r.k;if(/^door\dB#2$/.test(r.n))continue;/* 15.28: im A380-Modell doppelt – flimmerte und blieb beim Öffnen stehen */
+  for(const r of D.parts){const k=r.k;if(/^door\dB#2$/.test(r.n)||r.n==='vitrebaie')continue;/* 15.28: im A380-Modell doppelt – flimmerte und blieb beim Öffnen stehen */
     if(k==='skin'){const sm=fgSkinMat(skinMat,D),o=add(r.n,sm);parts.wellU=sm.userData.well.r.value;(parts.fgSk=parts.fgSk||{})[r.n]=o;(parts.fgSkinG=parts.fgSkinG||[]).push(o.geometry);if(!FGKL[D.id]&&(ndoor.has(r.n)||(ndRe&&ndRe.test(r.n)))){(parts.fgNdoor=parts.fgNdoor||[]).push(o);/* hintere Fahrwerksklappen: offen bei ausgefahrenem Fahrwerk, dahinter dunkler Schacht */
-      const key=D.id+'|'+r.n+'|well';let wg=FGG[key];if(!wg){wg=G(r.n).clone();wg.translate(0,0.35,0);FGG[key]=wg;}const w=new THREE.Mesh(wg,FGM.inner||(FGM.inner=new THREE.MeshBasicMaterial({color:0x14161a,side:THREE.DoubleSide})));body.add(w);}}else if(k==='mask')add(r.n,FGM.mask);else if(k==='glass')add(r.n,FGM.glass,false);else if(k==='grey')add(r.n,FGM.grey,false);else if(k==='win'){const wm=new THREE.MeshStandardMaterial({color:0x2a3a50,roughness:0.14,metalness:0.55,envMapIntensity:1.4,/* 15.11: bläuliches Glas wie bei den eigenen Fenstern (vorher fast schwarze Punkte) */emissive:new THREE.Color(1,0.78,0.5),emissiveIntensity:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});add(r.n,wm,false);(parts.cabin=parts.cabin||[]).push(wm);}
+      const key=D.id+'|'+r.n+'|well';let wg=FGG[key];if(!wg){wg=G(r.n).clone();wg.translate(0,0.35,0);FGG[key]=wg;}const w=new THREE.Mesh(wg,FGM.inner||(FGM.inner=new THREE.MeshBasicMaterial({color:0x14161a,side:THREE.DoubleSide})));body.add(w);}}else if(k==='mask')add(r.n,FGM.mask);else if(k==='glass')add(r.n,FGM.glass,false);else if(k==='grey')add(r.n,r.n==='echappe'?FGM.exh||(FGM.exh=new THREE.MeshStandardMaterial({color:0x5a4a3c,roughness:0.36,metalness:0.8,side:THREE.DoubleSide})):FGM.grey,false);/* Auspuff: angelaufenes Metall */else if(k==='win'){const wm=new THREE.MeshStandardMaterial({color:0x2a3a50,roughness:0.14,metalness:0.55,envMapIntensity:1.4,/* 15.11: bläuliches Glas wie bei den eigenen Fenstern (vorher fast schwarze Punkte) */emissive:new THREE.Color(1,0.78,0.5),emissiveIntensity:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});add(r.n,wm,false);(parts.cabin=parts.cabin||[]).push(wm);}
     else if(k==='wing'||k==='stab'){const o=add(r.n,WG);if(/door|Gear/i.test(r.n))(parts.fgSk=parts.fgSk||{})[r.n]=o;}
     else if(k==='nac')add(r.n,FGM['nac'+(base||'')]||(FGM['nac'+(base||'')]=fgVC(paintMat({color:new THREE.Color(base||'#f8f8f7'),roughness:0.3,metalness:0.08}))));/* Gondeln, Schwimmer: Grundfarbe */
     else if(k==='fincol')add(r.n,fgVC(solidMat(FS?FS[1]:'#0b2545',0.3)));/* Hilfsflossen in Leitwerksfarbe */else if(k==='inner'&&/Gear.*Well|gearbay/i.test(r.n)){const o=new THREE.Mesh(fgWellGeo(G(r.n)),(gearMats(),M.wellIn));o.receiveShadow=true;body.add(o);}else if(k==='inner'&&r.n==='trous'&&FGKL[D.id]){gearMats();const B=FGKL[D.id].bay,key=D.id+'|bay';let q=FGG[key];if(!q){const g=G(r.n).toNonIndexed(),p=g.attributes.position,a=[],b=[];for(let t=0;t<p.count;t+=3){const x=(p.getX(t)+p.getX(t+1)+p.getX(t+2))/3,z=(p.getZ(t)+p.getZ(t+1)+p.getZ(t+2))/3;(B.some(e=>(e[0]<0?x>e[0]:Math.abs(x)>e[0])&&Math.abs(x)<e[1]&&z>e[2]&&z<e[3])?a:b).push(t,t+1,t+2);}q=FGG[key]=[a,b].map(I=>{const h=g.clone();h.setIndex(I);return h;});q[0]=fgWellGeo(q[0]);}
@@ -1492,7 +1515,7 @@ export const AIRLINER={
     main:[{x:3.795,z:-0.995,ax:1}],ng:-13.635,eye:[-0.52,0.62,-16.55],cg:3.6,winX:[0.12,0.86],doors:[0.12,0.41,0.84],skip:[[0.105,0.135],[0.39,0.43],[0.82,0.86]]},
   // A330-900neo: Rumpf wie A330-300, Trent 7000 (Fan 2,84 m), neue Flügelspitze mit Sharklet (64 m), schwarze Cockpitmaske
   // ab 15.6: A340-300-Modell zur A330-900neo umgeformt (fg:'a339', siehe N9)
-  l330:{L:63.77,R:2.82,sy:0.98,nose:0.1304,tail:0.72,up:1,tailP:A33T,reg:'HB-LBA',mask:1,ws:'a330',noseK:'a330',fg:'a339',fgL:{wl:[30.4,1.0,8.8],tl:[0,2.15,31.1],bt:2.95,bb:[-3.3,-1]},
+  l330:{L:63.77,R:2.82,sy:0.98,nose:0.1304,tail:0.72,up:1,tailP:A33T,reg:'HB-LBA',mask:1,ws:'a330',noseK:'a330',fg:'a339',fgWl:{x:30.3,o:{h:2.75,cant:24,rb:1.75,sw:52,k1:0.2,tp:0.85,le:0.85}},fgL:{wl:[30.4,1.0,8.8],tl:[0,2.15,31.1],bt:2.95,bb:[-3.3,-1]},
     wing:{x0:2.7,span:27.4,root:10.35,tip:1.69,sweep:16.07,dih:5.5,y0:-1.75,z0:-8.39,tr:0.13,tt:0.1,kink:0.36,plan:A33W},winglet:'neo330',
     eng:[{x:9.37,len:5.6,r:1.65,k:0.8,zi:21.05,cy:-2.56,neo:1,t7k:1}],fin:{z:22.0,root:10,tip:4,h:9.4,sweep:8,y:2.4},stab:{x0:1.1,span:8.6,root:4.88,tip:1.98,sweep:5.7,dih:6,y:1.6,z:25.5},
     main:[{x:5.34,z:0.2,ax:2}],ng:-25.18,eye:[-0.55,0.95,-29.1],cg:5.0,winX:[0.1,0.87],doors:[0.1,0.3,0.6,0.85],skip:[]},
@@ -1765,7 +1788,7 @@ function buildAirliner(C,body,parts,root,P){
   // L-350: alles Bisherige (eigener Rumpf, Flügel, Leitwerk, Triebwerke) durch die FlightGear-Aussenhaut ersetzen – Cockpitwände und Kabinenfenster bleiben
   if(C.fg){const keep=new Set([...(parts.fgKeep||[]),...(parts.fgEng||[])]);delete parts.fgEng;for(const c of [...body.children])if(!keep.has(c))body.remove(c);delete parts.fgKeep;fgModel(fgData(C.fg===1?'a350':C.fg),body,parts,fus.material,FS,PT.cfg.base);if(C.fgWl){
     /* Sharklet (das FG-Modell hat nur die alten Wingtip-Fences). 15.25 (28p): Ansatz aus dem echten Flügelschnitt (vorher 0,6 m daneben); Spannweite bleibt 35,8 m */
-    const x0=C.fgWl.x,WP=fgWingProf(fgData(C.fg),x0-0.03),c=WP.zB-WP.zA,hm=WP.at(WP.zA+c*0.3),t=(hm[1]-hm[0])/c*1.05,o={h:2.43,cant:11,rb:1.22,sw:36,c0:c,c1:c*0.38,t0:t,t1:0.085,tp:0.9,le:0.7},g=wingletGeo({x:x0,y:(hm[0]+hm[1])/2-0.016*t*c,z:WP.zA},o);
+    const x0=C.fgWl.x,wo=C.fgWl.o||{},WP=fgWingProf(fgData(C.fg),x0-0.03),c=WP.zB-WP.zA,hm=WP.at(WP.zA+c*0.3),t=(hm[1]-hm[0])/c*1.05,o={h:2.43,cant:11,rb:1.22,sw:36,c0:c,c1:c*(wo.k1||0.38),t0:t,t1:0.085,tp:0.9,le:0.7,...wo},g=wingletGeo({x:x0,y:(hm[0]+hm[1])/2-0.016*t*c,z:WP.zA},o);
     for(const gg of [g,mirror(g)]){const m=new THREE.Mesh(gg,wlm);m.castShadow=true;body.add(m);}}if(C.fgWin)fgWindows(body,parts,win,L,PRF,fgData(C.fg),'fw'+C.fg);delete parts.fgSkinG;}
   const gearTop=-R*sy*0.72,botY0=(z,x)=>{const t=(z+L/2)/L,r=lerpProf(PRF,t,'r'),yc=yOff(PRF,t),h=r*lerpProf(PRF,t,'sy');return yc-h*Math.sqrt(Math.max(0.05,1-Math.pow(Math.min(0.98,Math.abs(x||0)/r),2)));};
   // echte Rumpfunterseite (inkl. Bauchverkleidung) per Strahl von unten – die Profilformel liegt dort bis 0,3 m zu hoch
@@ -1823,7 +1846,9 @@ function buildAirliner(C,body,parts,root,P){
         addWell(Math.min(sg*xi,sg*xo),Math.max(sg*xi,sg*xo),Mg.z-zL*0.49,Mg.z+zL*0.49,big?1.25:0.8);}}}
   // Bugfahrwerk: zwei Räder, lenkbar, klappt nach vorn; vordere Klappen nur beim Ein-/Ausfahren offen, hintere Klappen hängen am Bein
   if(FGG2){const N=parts.fg.legs.find(l=>l.nose);const lm=new THREE.MeshStandardMaterial({color:0xf4f6f8,emissive:0xfff4dd,emissiveIntensity:0,roughness:0.2,metalness:0.3});(parts.taxi||(parts.taxi=[])).push({material:lm});const ra=TR.n[0]*0.15;
-    for(const x of [-ra*2,ra*2]){const lp=new THREE.Mesh(new THREE.CylinderGeometry(ra*0.55,ra*0.65,ra*0.6,12).rotateX(Math.PI/2),lm);lp.position.set(x,-(P.gearH+N.c.y)*0.42,-ra*1.5);N.g.add(lp);}
+    // 15.34: Scheinwerfer mit Gehäuse an einem Querträger am Federbein (vorher schwebten zwei weisse Scheiben daneben)
+    {const y=-(P.gearH+N.c.y)*0.42,ho=(g,x,z)=>{const m=new THREE.Mesh(g,M.gearPaint);m.position.set(x,y,z);m.castShadow=true;N.g.add(m);};ho(new THREE.BoxGeometry(ra*3.2,ra*0.3,ra*0.3),0,-ra*1.15);ho(new THREE.BoxGeometry(ra*0.7,ra*0.5,ra*1.3),0,-ra*0.6);
+     for(const x of [-ra*1.35,ra*1.35]){ho(new THREE.CylinderGeometry(ra*0.62,ra*0.4,ra*0.7,16).rotateX(-Math.PI/2),x,-ra*1.45);const lp=new THREE.Mesh(new THREE.CircleGeometry(ra*0.52,18).rotateY(Math.PI),lm);lp.position.set(x,y,-ra*1.81);N.g.add(lp);}}
     {const zc=N.c.z+R*1.9;parts.gcam={p:new THREE.Vector3(0,botY(zc,0)-0.12,zc),t:new THREE.Vector3(0,-P.gearH*0.85,N.c.z-R*1.2)};}}
   else {const wr=TR?TR.n[0]/2:R*0.17,len=P.gearH+gearTop+0.2-wr,ww=TR?TR.n[1]:wr*0.72,ra=wr*0.3,rr=TR?TR.n[2]:0.64;const g=new THREE.Group();g.position.set(0,gearTop-0.2,C.ng);body.add(g);
     const lg=gearLeg(g,{len,ra,wr,ww,rr,ax:1,tw:TR?TR.nd/2:wr*0.62,tl:1,cyl:0.5,steer:1,brace:[0,0.1,-len*0.55]},parts);
@@ -1877,7 +1902,7 @@ function kit(o){const {X0,X1,zo,yo}=o,ZX=X=>X-zo,YY=Y=>Y+yo,L=X1-X0,zc=ZX((X0+X1
     af:yf=>t=>aOf(X0+t*L,yf(X0+t*L))[1],
     fus(body,G,LV,R,mo){const PT=paint(G,LV),m=new THREE.Mesh(fuselageGeo(L,PR,48),paintMat({map:livery(L,R,PT.cfg),roughness:0.3,metalness:0.08,...(mo||{})}));m.position.z=zc;m.castShadow=true;body.add(m);K._fus={m,PT,R};return PT;},
     // Scheiben als Polygone der Seitenansicht (X,Y)
-    glass(body,S,Xa,Xb,yg,key,op){const C={panes:{F:op&&op.F?op.F.map(q=>q.map(([x,Y])=>[x,YY(Y)])):[],fX:op&&op.fX!=null?op.fX-X0:null,post:op&&op.post?[op.post[0],op.post[1]-X0]:null,S:S.map(P=>{const q=P.p||P,m=q.map(([X,Y])=>[X-X0,YY(Y)]);return P.side?{p:m,side:P.side}:m;}),ta:tX(Xa),tb:tX(Xb),rc:op&&op.rc||0.035,yg:[YY(yg[0]),YY(yg[1])],pa:op&&op.pa||118,nt:op&&op.nt||120}};
+    glass(body,S,Xa,Xb,yg,key,op){const C={panes:{F:op&&op.F?op.F.map(q=>q.map(([x,Y])=>[x,YY(Y)])):[],fX:op&&op.fX!=null?op.fX-X0:null,post:op&&op.post?[op.post[0],op.post[1]-X0]:null,S:S.map(P=>{const q=op&&op.inset?polyInset(P.p||P,op.inset):P.p||P,m=q.map(([X,Y])=>[X-X0,YY(Y)]);return P.side?{p:m,side:P.side}:m;}),ta:tX(Xa),tb:tX(Xb),rc:op&&op.rc||0.035,yg:[YY(yg[0]),YY(yg[1])],pa:op&&op.pa||118,nt:op&&op.nt||120}};
       const g=cockpitGlass(L,PR,op&&op.R||0.6,C,key);g.position.z=zc;body.add(g);return g;},
     // Verkleidung aus Schnitten [X, oben, unten, halbe Breite] (Radschuhe, Hutzen)
     pant(st,xc){const g=new THREE.LatheGeometry(st.slice().reverse().map(([X])=>new THREE.Vector2(1,-ZX(X))),20),p=g.attributes.position;
@@ -1995,9 +2020,8 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     PT=K.fus(body,{bandAdj:{x:0.22,cap:0.55},R:1.78,a0:0.22,st:{a:0.3,t1:0.3,t2:0.1,da:0.03,x0:0.06,x1:0.97},tip:1.2,wb:0.6,nm:{a:K.aOf(10*S,-0.74*S)[1],x:0.34,size:0.9,max:0.36},reg:{str:'HB-IXS',a:0.205,x:0.86,size:0.36},
       belly:{col:'#e3e5e8',w:0.07,x0:0.05},swT:0.42,lines,af:K.af(()=>-2.05*S),doors:[{x:4.13/25.58,t:'I',a:0.25},{x:19.57/25.58,t:'I',a:0.25}]},LV,1.78,{roughness:0.28,metalness:0.12});parts.body=body;
     // Cockpit: zweiteilige Frontscheibe mit Mittelpfosten, zwei Seitenfenster
-    K.glass(body,[fl([[2.31,-1.14],[1.75,-1.56],[2.19,-1.52],[2.24,-1.51],[2.32,-1.46],[2.46,-1.32],[2.57,-1.19],[2.58,-1.15],[2.56,-1.14]]),
-      fl([[2.39,-1.57],[2.43,-1.6],[2.85,-1.61],[2.91,-1.59],[2.99,-1.4],[3.08,-1.18],[3.1,-1.11],[3.08,-1.1],[2.75,-1.12],[2.68,-1.19],[2.4,-1.51]]),
-      fl([[3.53,-1.13],[3.25,-1.1],[3.2,-1.12],[3.07,-1.56],[3.11,-1.61],[3.52,-1.53],[3.56,-1.44],[3.57,-1.16]])],1.55*S,3.75*S,[-1.65*S,-1.1*S],'cgFoehn',{R:1.78,pa:105,post:[0.03,2.3*S],rc:0.03});
+    // 15.34: vier einzelne Scheiben mit weissen Rahmen nach ref/rj100/2_front.jpg (vorher eine schwarze Brille mit weissen Löchern)
+    K.glass(body,[fl([[1.79,-1.535],[2.2,-1.51],[2.5,-1.19],[2.33,-1.165]]),fl([[2.46,-1.555],[2.84,-1.57],[3.02,-1.15],[2.77,-1.155]]),fl([[3.13,-1.545],[3.46,-1.49],[3.51,-1.2],[3.27,-1.15]])],1.55*S,3.75*S,[-1.65*S,-1.1*S],'cgFoehn',{R:1.78,pa:105,post:[0.085,2.75*S],rc:0.045});
     // Kabinenfenster (24 je Seite), Notausstiege unter dem Flügel; nachts beleuchtet
     {const xs=[];for(let X=5.05;X<18.9;X+=0.598){if(Math.abs(X-11.66)<0.25||Math.abs(X-12.84)<0.25)continue;xs.push(X*S);}xs.push(11.66*S,12.84*S);
       cabinGlass(K.L,K.PR,{list:xs,pitch:0.67,ww:0.25,wh:0.355,y:YY(-1.4*S),dph:0.3,pw:3,fr:1.15},'cwFoehn',parts);}
@@ -2022,7 +2046,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
         const du=new THREE.Mesh(new THREE.CylinderGeometry(0.5*S,0.47*S,0.85*S,32,1,true).rotateX(Math.PI/2),M.duct);du.position.z=0.45*S;g.add(du);
         const fan=new THREE.Mesh(new THREE.CircleGeometry(0.48*S,32).rotateY(Math.PI),M.fanBack);fan.position.z=0.86*S;g.add(fan);
         for(let i=0;i<22;i++){const bl=new THREE.Mesh(new THREE.BoxGeometry(0.06*S,0.38*S,0.015*S),M.bladeDk);bl.position.set(Math.sin(i/22*Math.PI*2)*0.27*S,Math.cos(i/22*Math.PI*2)*0.27*S,0.84*S);bl.rotation.z=-i/22*Math.PI*2;bl.rotation.y=0.5;g.add(bl);}
-        const sp=new THREE.Mesh(new THREE.SphereGeometry(0.13*S,20,12,0,Math.PI*2,0,Math.PI/2).rotateX(-Math.PI/2).scale(1,1,1.2),M.grey);sp.position.z=0.8*S;g.add(sp);
+        const sp=new THREE.Mesh(new THREE.SphereGeometry(0.13*S,20,12,0,Math.PI*2,0,Math.PI/2).rotateX(-Math.PI/2).scale(1,1,1.7),M.spinRJ||(M.spinRJ=new THREE.MeshStandardMaterial({color:0x4a4e54,roughness:0.5,metalness:0.5,envMapIntensity:0.5})));sp.position.z=0.8*S;g.add(sp);
         const core=new THREE.Mesh(new THREE.LatheGeometry([[1.55,0.52],[1.75,0.47],[2.05,0.42],[2.3,0.36]].map(([d,r])=>new THREE.Vector2(r*S,d*S)),24).rotateX(Math.PI/2),M.grey);g.add(core);
         const ex=new THREE.Mesh(new THREE.CircleGeometry(0.36*S,24),M.dark);ex.position.z=2.3*S;g.add(ex);
         const pl=new THREE.Mesh(new THREE.LatheGeometry([[2.2,0.25],[2.6,0.2],[2.9,0.1],[3.05,0.01]].map(([d,r])=>new THREE.Vector2(r*S,d*S)),16).rotateX(Math.PI/2),M.hot);g.add(pl);
@@ -2124,14 +2148,13 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
       af:K.af(X=>-0.32+0.5*Math.max(0,Math.min(1,(X-8.5)/3.8)))},LV,0.85,{roughness:0.25,metalness:0.1});parts.body=body;
     // Cockpit: zweiteilige Frontscheibe mit Mittelpfosten, Seitenfenster (links mit kleinem Klappfenster)
     parts.fgCk=K.glass(body,[[[3.53,0.44],[3.475,0.47],[2.845,0.135],[2.93,0.095],[3.055,0.095]],
-      {side:-1,p:[[3.275,0.175],[3.25,0.18],[3.105,0.07],[3.08,0.035],[3.09,0.01],[3.115,-0.005],[3.33,-0.005]]},
-      {side:-1,p:[[3.88,0.375],[3.79,0.435],[3.645,0.435],[3.56,0.4],[3.33,0.225],[3.33,0.195],[3.38,0.02],[3.415,0.0],[3.805,0.0],[3.86,0.025],[3.905,0.1],[3.905,0.335]]},
-      {side:1,p:[[3.905,0.335],[3.86,0.395],[3.79,0.435],[3.645,0.435],[3.56,0.4],[3.105,0.07],[3.08,0.03],[3.115,-0.005],[3.805,0.0],[3.86,0.025],[3.905,0.1]]}],2.7,4.1,[0.0,0.5],'cgTitlis2',{R:0.85,pa:100,post:[0.02,3.6],fX:3.56,F:[[[0.035,0.115],[0.035,0.445],[0.25,0.455],[0.46,0.43],[0.6,0.36],[0.66,0.24],[0.66,0.11],[0.5,0.1]]]});
+      /* 15.34: eine grosse, fliessende Seitenscheibe je Seite (vorher links zwei schwarze Blöcke) */
+      [[3.905,0.335],[3.86,0.395],[3.79,0.435],[3.645,0.435],[3.56,0.4],[3.14,0.085],[3.12,0.04],[3.15,0.0],[3.805,0.0],[3.86,0.025],[3.905,0.1]]],2.7,4.1,[0.0,0.5],'cgTitlis2',{R:0.85,pa:100,post:[0.02,3.6],fX:3.56,F:[[[0.035,0.115],[0.035,0.44],[0.25,0.45],[0.42,0.425],[0.5,0.35],[0.54,0.24],[0.55,0.12],[0.45,0.1]]]});
     // Kabinenfenster (abgerundete Rechtecke 0,33 x 0,37 m), links und rechts verschieden; nachts beleuchtet
     // 15.10 nach Foto (PC-12 NGX, rechte Seite): fünf gleichmässig verteilte, hohe Fenster (etwa 0,29 x 0,45 m)
     // 15.11: mit FG-Haut werden dieselben Fenster auf die Haut projiziert (fgSmall)
     parts.fgWinSpec={L:K.L,PR:K.PR,dz:K.zc,rows:[]};
-    for(const [sd,xs,k] of [[-1,[5.155,5.802,6.56,7.515],'L'],[1,[4.942,5.802,6.56,7.367,8.074],'R']]){const row={list:xs.map(X=>X-0.61),pitch:0.7,ww:0.34,wh:0.4,y:YY(0.085),dph:0.32,pw:4.5,fr:1.15,side:sd};
+    for(const [sd,xs,k] of [[-1,[5.155,5.802,6.56,7.515],'L'],[1,[4.942,5.802,6.56,7.367,8.074],'R']]){const row={list:xs.map(X=>X-0.61),pitch:0.7,ww:0.27,wh:0.38,y:YY(0.085),dph:0.32,pw:3.6,fr:1.13,dk:1,side:sd};
       parts.fgWinSpec.rows.push(row);cabinGlass(K.L,K.PR,row,'cwTitlis2'+k,parts);}
     // Haube: Kinn-Einlass unter dem Spinner, zwei Öffnungen neben dem Spinner, Auspuffstutzen beidseits
     {const dk=new THREE.MeshStandardMaterial({color:0x0b0c0e,roughness:0.85});
@@ -2166,7 +2189,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     {const g=new THREE.Group();g.position.copy(V(0,2.63,-1.008));body.add(g);strut(g,new THREE.Vector3(0,0,0),new THREE.Vector3(0,-0.83,-0.135),0.055);
       parts.wheels.push(wheel(0.2225,0.159,g,0,-0.8825,-0.116,0.36));/* 17.5x6.25-6 */parts.gear.push({g,axis:'x',dir:1});}
     // Fünfblatt-Verbundpropeller (2,67 m), Spinner wie gemessen
-    parts.props.push(prop(body,0,YY(-0.401),ZX(0.47),1.335,5,null,{r:0.243,f:0.47,b:0.14,p:0.65,r0:0.23}));
+    parts.props.push(prop(body,0,YY(-0.401),ZX(0.47),1.335,5,M.chromeSp||(M.chromeSp=new THREE.MeshStandardMaterial({color:0xc3c8ce,roughness:0.14,metalness:0.92,envMapIntensity:1.3})),{r:0.243,f:0.47,b:0.14,p:0.65,r0:0.23}));
     parts.eye=V(-0.38,3.85,0.25);
     parts.lights=navLights(body,[{p:V(-8.1,6.3,0.05).toArray(),c:[1,0.05,0.05],s:0.8},{p:V(8.1,6.3,0.05).toArray(),c:[0.05,1,0.2],s:0.8},{p:V(0,14.4,2.0).toArray(),c:[1,1,1],s:0.7},
       {p:V(0,13.3,2.1).toArray(),c:[1,0.1,0.05],beacon:1,s:0.7},{p:V(0,6.5,-1.2).toArray(),c:[1,0.1,0.05],beacon:1,s:0.7},{p:V(-8.12,6.5,0.05).toArray(),c:[0,0,0],strobe:1,s:1.3},{p:V(8.12,6.5,0.05).toArray(),c:[0,0,0],strobe:1,s:1.3}]);
