@@ -52,6 +52,24 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
       if(a.kind==='dep'&&a.phase==='roll')return'Verkehr startet gerade';
       if(a.kind==='ga'&&a.A.id===(R&&R.id)&&a.leg==='final')return'Kleinflugzeug im Endanflug';}
     return null;};
+  // 15.32 (Punkt 55): ab der Landefreigabe – oder im tiefen Anflug, auch auf gebogenem Weg – gehört der Platz dem Spieler. T.claim = icao aus dem Funk,
+  // T.quiet = Zielplätze einer Mission (dort gar kein Verkehr)
+  T.claim=null;T.quiet=new Set();
+  function owns(A,F){if(!F||F===MENU_F)return false;if(T.claim===A.icao||T.quiet.has(A.icao))return true;if(F.onGround||!F.vel)return false;
+    const dx=A.x-F.pos.x,dz=A.z-F.pos.z,d=Math.hypot(dx,dz),h=F.pos.y-A.elev;return d<7000&&h<Math.max(350,d*0.12+150)&&F.vel.y<0.5&&(d<2500||(dx*F.vel.x+dz*F.vel.z)>0.3*d*Math.hypot(F.vel.x,F.vel.z));}
+  // KI bricht ab: steigt weg, dreht vom Spieler ab, hält Abstand zum Gelände und verschwindet erst weit draussen
+  function leave(a){if(a.kind==='leave')return;if(a.kind==='ga')delete T.ga[a.A.id];a.was=a.kind;a.kind='leave';a.lt=0;a.yaw=a.m.rotation.y;a.v=Math.max(a.v||0,(a.P.Vref||40)*1.05);a.bank=0;}
+  function leaveTick(a,F,dt){a.lt+=dt;const dx=a.pos.x-F.pos.x,dz=a.pos.z-F.pos.z,d=Math.hypot(dx,dz)||1;
+    let e=Math.atan2(-dx,-dz)-a.yaw;e=Math.atan2(Math.sin(e),Math.cos(e));if(d>3500&&a.lt>25)e=0;const w=Math.max(-1,Math.min(1,e*2))*(d<900?0.16:0.07);a.yaw+=w*dt;a.bank+=(Math.atan(w*a.v/9.81)-a.bank)*Math.min(1,dt*1.5);
+    const vx=-Math.sin(a.yaw)*a.v,vz=-Math.cos(a.yaw)*a.v;let g=-1e9;for(const t of [0,6,14,25,40])g=Math.max(g,S.heightAt(a.pos.x+vx*t,a.pos.z+vz*t)-t*6);
+    const up=a.pos.y<g+300?Math.min(16,4+(g+300-a.pos.y)*0.06):4,low=S.heightAt(a.pos.x,a.pos.z)+(a.P.gearH||2);a.vy=(a.vy||0)+(up-(a.vy||0))*Math.min(1,dt*0.8);
+    a.pos.x+=vx*dt;a.pos.z+=vz*dt;a.pos.y=Math.max(low,a.pos.y+a.vy*dt);a.v+=((a.P.Vref||40)*1.35-a.v)*dt*0.1;a.pitch+=(Math.atan2(a.vy,a.v)+2*DEG-(a.pitch||0))*Math.min(1,dt);a.gear=Math.max(0,(a.gear??0)-dt/8);a.flap=Math.max(0,(a.flap||0)-dt/20);
+    return d>9000||a.lt>240;}
+  // Treffen in den nächsten 22 s näher als 260 m (seitlich) und 130 m (Höhe)?
+  const PV=new Map();
+  function near(a,F,dt){const q=PV.get(a);PV.set(a,{x:a.pos.x,y:a.pos.y,z:a.pos.z});if(!q||dt<=0||F.onGround||!F.vel)return false;const rx=a.pos.x-F.pos.x,ry=a.pos.y-F.pos.y,rz=a.pos.z-F.pos.z;if(rx*rx+rz*rz>36e6)return false;
+    const vx=(a.pos.x-q.x)/dt-F.vel.x,vy=(a.pos.y-q.y)/dt-F.vel.y,vz=(a.pos.z-q.z)/dt-F.vel.z,vv=vx*vx+vz*vz,t=vv>1?Math.max(0,Math.min(22,-(rx*vx+rz*vz)/vv)):0;
+    return Math.hypot(rx+vx*t,rz+vz*t)<260&&Math.abs(ry+vy*t)<130;}
   function playerOn(A,F){if(!F)return false;const l=toLocal(A,F.pos.x,F.pos.z);return Math.abs(l.across)<120&&Math.abs(l.along)<A.len/2+9000&&F.pos.y-A.elev<700;}
   // Geländeprüfung einer Bahn (Punkte mit Höhe): kleinster Abstand über Grund
   function clearance(pts){let m=1e9;for(const p of pts)m=Math.min(m,p.y-S.heightAt(p.x,p.z));return m;}
@@ -126,7 +144,7 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
   let spT=8;const SPARE=['l32n','foehn','titlis','l320','l330','alpina','l350'];
   const spare=(dt,F,menu)=>{if(!SPARE.length||!(menu||F.onGround&&F.vel&&F.vel.lengthSq()<1))return;spT-=dt;if(spT>0)return;spT=3;const id=SPARE.shift();if(!PLANES[id])return;const m=buildModel(id,{landingLight:true,ai:true});m.visible=false;(T.pool[id]=T.pool[id]||[]).push(m);};
   T.reset=()=>{for(const a of T.list)free(a);T.list.length=0;T.ga={};for(const H of T.hubs)H.t={arr:rnd(6,16),dep:rnd(25,45)};T.timer={ga:rnd(5,20),gl:rnd(10,30),rega:rnd(60,150),cruise:rnd(2,10)};};
-  function drop(i){free(T.list[i]);T.list.splice(i,1);}
+  function drop(i){PV.delete(T.list[i]);free(T.list[i]);T.list.splice(i,1);}
   let MENU_F=null;
   // weit weg (> 14 km) nur noch Positionslichter und Kondensstreifen zeichnen: spart je Flugzeug ~12 Zeichenaufrufe
   const FAR2=14000*14000;
@@ -143,21 +161,29 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
       if(!near){for(let i=T.list.length-1;i>=0;i--)if(T.list[i].hub===H)drop(i);continue;}
       H.t.arr-=dt;H.t.dep-=dt;
       if(H.t.arr<=0){H.t.arr=H.arrT[0]+Math.random()*H.arrT[1];const [id,sd]=H.arr[0],A=APM[id];
-        if(T.list.filter(a=>a.hub===H&&a.kind==='arr').length<2&&!playerOn(A,F)){const n0=T.list.length;spawnArr(H,A,sd);if(T.list.length>n0)T.list[T.list.length-1].hub=H;}}
+        if(T.list.filter(a=>a.hub===H&&a.kind==='arr').length<2&&!playerOn(A,F)&&!owns(A,F)){const n0=T.list.length;spawnArr(H,A,sd);if(T.list.length>n0)T.list[T.list.length-1].hub=H;}}
       if(H.t.dep<=0){H.t.dep=H.depT[0]+Math.random()*H.depT[1];let pick=H.dep[0];if(H.dep.length>1){let r=Math.random();for(const d of H.dep){r-=d[2]||1;if(r<=0){pick=d;break;}}}
         const A=APM[pick[0]],sd=pick[1];const pOnGround=F.onGround&&Math.hypot(F.pos.x-H.C.x,F.pos.z-H.C.z)<4500;
         // nicht starten, wenn ein Anflug auf derselben Piste kurz vor der Landung ist
         const conflict=T.list.some(a=>a.hub===H&&a.kind==='arr'&&a.A.id===A.id&&((a.phase==='final'&&a.s>-5000)||a.phase==='flare'||a.phase==='rollout'));
-        if(!T.list.some(a=>a.hub===H&&a.kind==='dep')&&!playerOn(A,F)&&!pOnGround&&!conflict){const n0=T.list.length;spawnDep(H,A,sd);if(T.list.length>n0)T.list[T.list.length-1].hub=H;}else H.t.dep=12;}}
+        if(!T.list.some(a=>a.hub===H&&a.kind==='dep')&&!playerOn(A,F)&&!owns(A,F)&&!pOnGround&&!conflict){const n0=T.list.length;spawnDep(H,A,sd);if(T.list.length>n0)T.list[T.list.length-1].hub=H;}else H.t.dep=12;}}
     // Platzrunden an kleinen Flugplätzen in der Nähe (tagsüber)
     T.timer.ga-=dt;T.timer.gl-=dt;T.timer.rega-=dt;T.timer.cruise-=dt;
     if(menu){T.timer.ga=T.timer.gl=T.timer.rega=T.timer.cruise=5;for(let i=T.list.length-1;i>=0;i--)if(!T.list[i].hub)drop(i);}
-    if(T.timer.ga<=0){T.timer.ga=rnd(25,60);if(day){const cand=AIRPORTS.filter(A=>(A.wasSmall||['BRN','GRE','ACH','BUO','SMV','LUG'].includes(A.id))&&!T.ga[A.id]&&Math.hypot(F.pos.x-A.x,F.pos.z-A.z)<22000&&!playerOn(A,F));
+    if(T.timer.ga<=0){T.timer.ga=rnd(25,60);if(day){const cand=AIRPORTS.filter(A=>(A.wasSmall||['BRN','GRE','ACH','BUO','SMV','LUG'].includes(A.id))&&!T.ga[A.id]&&Math.hypot(F.pos.x-A.x,F.pos.z-A.z)<22000&&!playerOn(A,F)&&!owns(A,F));
         if(cand.length&&T.list.filter(a=>a.kind==='ga').length<3){const A=cand[Math.floor(Math.random()*cand.length)];spawnGA(A);}}}
     if(T.timer.gl<=0){T.timer.gl=rnd(40,90);if(day&&T.list.filter(a=>a.kind==='glider').length<2&&F.pos.y<4500)spawnGlider(F);}
     if(T.timer.rega<=0){T.timer.rega=rnd(240,480);if(!T.list.some(a=>a.kind==='rega')&&F.pos.y<5000)spawnRega(F);}
     if(T.timer.cruise<=0){T.timer.cruise=rnd(45,110);if(T.list.filter(a=>a.kind==='cruise').length<3)spawnCruise(F);}
     for(let i=T.list.length-1;i>=0;i--){const a=T.list[i],P=a.P,A=a.A;a.t+=dt;
+      if(!menu&&dt>0){
+        if(A&&a.kind!=='leave'&&owns(A,F)){const dp=Math.hypot(A.x-F.pos.x,A.z-F.pos.z);
+          // wer deutlich vor dem Spieler aufsetzt, landet noch; alle anderen brechen früh ab. Wartende Starts verschwinden, solange sie noch stehen
+          if(a.kind==='arr'&&a.phase==='final'){const da=-a.s;if(T.quiet.has(A.icao)||da>1500&&da>dp-5000)leave(a);}
+          else if(a.kind==='ga'){if(a.air!==false&&!(a.leg==='final'&&a.pos.distanceTo(F.pos)>5000))leave(a);else if(a.air===false&&a.pos.distanceTo(F.pos)>1500){drop(i);delete T.ga[A.id];continue;}}
+          else if(a.kind==='dep'&&a.phase==='roll'&&a.v<25&&a.pos.distanceTo(F.pos)>1500){drop(i);continue;}}
+        if(near(a,F,dt)){if(a.kind==='cruise')a.y+=(a.pos.y>=F.pos.y?20:-20)*dt;else if(a.kind!=='leave'&&!(a.phase==='roll'||a.phase==='flare'||a.phase==='rollout'||a.phase==='exit')&&!a.landT&&a.air!==false)leave(a);}
+        if(a.kind==='leave'){if(leaveTick(a,F,dt)){drop(i);continue;}}}
       if(a.kind==='arr'){
         const tdz=-A.len/2+380;
         if(a.phase==='final'){a.v+=((P.Vref*1.08)-a.v)*dt*0.2;a.s+=a.v*dt;const dist=tdz-a.s;a.y=A.elev+P.gearH+Math.max(0,dist)*Math.tan(3*DEG);a.pitch=2.5*DEG;a.flap=Math.min(1,a.flap+dt*0.1);
@@ -188,6 +214,8 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
         pathPose(a,dt);if(a.kind==='ga'&&a.air===false)a.pos.y=Math.max(a.pos.y,S.heightAt(a.pos.x,a.pos.z)+P.gearH);
         a.m.position.copy(a.pos);a.m.rotation.order='YXZ';a.m.rotation.set(a.pitch,a.yaw,a.bank);
         animateModel(a.m,{flapPos:a.flap||0,gearPos:a.gear??1,rpm:a.kind==='rega'?(a.landT>8?0.25:0.85):0.7,groundSpeed:a.air?0:a.v,landingLight:night>0.2,night},t,dt);}
+      else if(a.kind==='leave'){a.m.position.copy(a.pos);a.m.rotation.order='YXZ';a.m.rotation.set(a.pitch||0,a.yaw,a.bank);
+        animateModel(a.m,{flapPos:a.flap||0,gearPos:a.gear??0,rpm:0.85,groundSpeed:0,landingLight:night>0.2,night},t,dt);}
       else if(a.kind==='glider'){if(a.t>a.life||Math.hypot(F.pos.x-a.cx,F.pos.z-a.cz)>26000){drop(i);continue;}
         const w=24/a.R;a.ph+=a.dir*w*dt;a.cx+=a.drift.x*dt;a.cz+=a.drift.y*dt;const y=a.base+Math.min(900,a.t*a.climb);
         a.pos.set(a.cx+Math.cos(a.ph)*a.R,y,a.cz+Math.sin(a.ph)*a.R);

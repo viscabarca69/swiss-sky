@@ -1,0 +1,11 @@
+// 55: KI-Verkehr gegen den Anflug des Spielers. Spieler fliegt Bahnen ab (Mission c4 Lugano, gerade und gebogene Anflüge), viele Läufe im Zeitraffer; zählt Zusammenstösse und den kleinsten Abstand. args: {n}
+async (cfg)=>{const A=window.__af,T=A.THREE,out={},n=cfg.n||30;const J=A.traffic;if(!J)return'kein Verkehr';window.requestAnimationFrame=()=>0;await new Promise(r=>setTimeout(r,300));
+ const run=(pts,v,claim,quiet,F)=>{const R={treffer:0,min:1e9,nah:0,neu:0,laeufe:n,err:0,unterBoden:0};for(let k=0;k<n;k++){J.reset();J.claim=null;J.quiet=new Set(quiet?[quiet]:[]);J.on=true;for(const H of J.hubs)H.t={arr:Math.random()*40,dep:Math.random()*40};J.timer.ga=2;J.timer.gl=5;
+   let s=0,i=0,hit=false,m=1e9;const p=pts[0].clone();let t=0;while(i<pts.length-1&&t<900){const a=pts[i],b=pts[i+1],L=a.distanceTo(b);s+=v*0.1;t+=0.1;if(s>L){s-=L;i++;continue;}p.lerpVectors(a,b,s/L);F.pos.copy(p);F.vel.copy(b).sub(a).normalize().multiplyScalar(v);F.onGround=false;
+     const d=p.distanceTo(pts[pts.length-1]);if('claim' in J)J.claim=claim&&d<12000?claim:null;const l0=J.list.length;try{J.update(0.1,F,t,0,{s:1,f:0},null);}catch(e){R.err++;R.fehler=String(e.stack).slice(0,200);break;}if(d<10000&&J.list.length>l0&&J.list[J.list.length-1].A&&J.list[J.list.length-1].A.icao===claim)R.neu++;
+     for(const a2 of J.list){const q=a2.pos.distanceTo(p);if(q<m)m=q;if(a2.kind==='leave'&&a2.pos.y<A.S.heightAt(a2.pos.x,a2.pos.z)-1)R.unterBoden++;}if(J.hit(F))hit=true;}
+   if(hit)R.treffer++;if(m<150)R.nah++;R.min=Math.min(R.min,m);}R.min=Math.round(R.min);return R;};
+ A.startFlight({mission:'c4'});A.sim(0.1,[]);let G=A.G;{const P=[G.F.pos.clone(),...G.obj.filter(o=>o.type==='ring').map(o=>new T.Vector3(o.x,o.y,o.z)),(o=>new T.Vector3(o.x,o.y+4,o.z))(G.obj.find(o=>o.type==='land'))];const ic=G.obj.find(o=>o.type==='land').ap.icao;out['c4 Mission']=run(P,62,ic,ic,G.F);out['c4 Weg, freier Flug']=run(P,62,ic,null,G.F);}
+ for(const [id,sd] of [['ZRH14',1],['BRN',1],['GRE',1],['BUO',1]]){const a=(A.AIRPORTS||[]).find(q=>q.id===id);const Z=a||null;if(!Z)continue;const at=(al,ac,h)=>{const u=sd*al,c=sd*ac;return new T.Vector3(Z.x+Z.sin*u+Z.cos*c,Z.elev+h,Z.z-Z.cos*u+Z.sin*c);};
+  out[id+' gebogen']=run([at(-9000,6000,1300),at(-7000,2500,900),at(-4500,500,480),at(-2500,0,200),at(-Z.len/2+300,0,6)],70,Z.icao,null,G.F);}
+ return JSON.stringify(out,null,0);}

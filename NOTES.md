@@ -883,6 +883,10 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 28ae flight.js: seit 28x (gearDepth mit Nickwinkel) lag das Hauptrad nach dem Abheben durch das Weiterdrehen unter dem Boden → sofort wieder onGround. Jetzt F.lifted: in den ersten 2 s bleiben die Räder auf dem Boden, bis das Flugzeug steigt; Drehrate wird beim Abheben mitgenommen (F.w.x). l320 hebt bei 83 statt 92 m/s ab, l350 80 statt 91. F/L-18D: Vr 68, rotRate 0,18, flapCL 0/0,45/0,65. Messen: tools/dev/start.js.
 - 28af camera.js: G.camOff (Versatz) geglättet + Rückstand −0,095·G.camVel; Boden vorausschauend (0/0,35/0,8 s) weich angehoben. Messen: tools/dev/kamera.js.
 
+## Version 15.32 (17.12.2026) – Freie Piste und mehr Bilder pro Sekunde
+- 11 main.js: PSTEP = Liste der Sparstufen, resDown richtet die Auflösung nach der Bildrate (Boden prFloor: 1,25 / 1 / 0,75 je nach FPS, bei «Möglichst flüssig» 0,6). perf.probe prüft nach 2 s, ob es mindestens 8 % gebracht hat, sonst zurück und noRes. Über 54 FPS langsam wieder hoch (höchstens viermal). W.uEco (Uniform, keine Neuübersetzung) lässt im Geländeshader Feinrelief weg. GT2 misst die Grafikkarte mit EXT_disjoint_timer_query_webgl2, nur wenn die Anzeige läuft. Test: __af.__perfTest. Zählen: tools/dev/dreiecke.js, tools/dev/bildlast.js (Zeiten im Software-Renderer rauschen stark).
+- 55 traffic.js: owns(A,F) (T.claim aus dem Funk, T.quiet = Zielplätze der Mission, sonst tiefer Anflug unter 7 km), leave/leaveTick (abdrehen, steigen, Gelände voraus), near (Treffen in 22 s). Messen: tools/dev/verkehr.js.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

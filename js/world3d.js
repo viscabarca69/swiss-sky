@@ -16,7 +16,7 @@ const tick=()=>new Promise(r=>setTimeout(r,0));
 const SF=makeSimplex(71),SV=makeSimplex(97);
 
 export async function buildWorld(scene,H,LK,S,Q,progress){
-  const W={uWin:{value:0},uSun:{value:new THREE.Vector3(0.3,0.8,0.3)}};
+  const W={uWin:{value:0},uEco:{value:0},uSun:{value:new THREE.Vector3(0.3,0.8,0.3)}};
   progress(0.01,'Echte Gebäude von swisstopo werden geladen');await tick();
   let RC=null;try{RC=await loadRealCity();}catch(e){console.warn('Echte Gebäude nicht geladen:',e.message);}
   const inReal=coverTest(RC);W.inReal=inReal;W.inRealAp=coverTest(RC,true);W.inOrtho=inOrtho;
@@ -156,13 +156,13 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   // ---------- Gelände-Mesh ----------
   const tmat=new THREE.MeshStandardMaterial({map:sat,roughness:0.97,metalness:0,envMapIntensity:0.55});
   tmat.onBeforeCompile=sh=>{
-    sh.uniforms.clsMap={value:clsTex};sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU,WDU);
+    sh.uniforms.clsMap={value:clsTex};sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uEco=W.uEco;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU,WDU);
     // Geomorphing: jede Ecke gleitet mit der Entfernung auf die Höhe der nächstgröberen Stufe (aM.x) – beim Stufenwechsel springt nichts
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;attribute vec2 aM;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\n{float dd=distance(cameraPosition,transformed);transformed.y=mix(transformed.y,aM.x,smoothstep(aM.y*0.55,aM.y,dd));}')
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform sampler2D clsMap;uniform sampler2D lkMap;uniform float uWin;uniform vec3 uSun;varying vec3 vWP;varying vec3 vWN;
+uniform sampler2D clsMap;uniform sampler2D lkMap;uniform float uWin,uEco;uniform vec3 uSun;varying vec3 vWP;varying vec3 vWN;
 ${ORTHO_GLSL_HEAD}
 ${WALD_GLSL}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -174,7 +174,7 @@ float detH(vec2 p){return vn(p*0.07)+vn(p*0.31)*0.35;}`)
 float dCam=length(vWP-cameraPosition);float near=1.0-smoothstep(500.0,7000.0,dCam);float mpp=length(fwidth(vWP.xz));
 // 15.25 (28o): Luftbild zuerst – wo es ganz deckt, entfällt die ganze Berechnung des gemalten Bodens (rund 40 Rauschwerte je Pixel)
 vec4 o4P=orthoAt(vWP.xz);float oM=0.0;vec4 cl=texture2D(clsMap,vMapUv);vec4 lk=texture2D(lkMap,vMapUv);orLb=lk.b;
-if(o4P.a<0.998){
+if(o4P.a<0.998-uEco*0.6){
  float n=fbm3(vWP.xz*0.05);float n2=fbm3(vWP.xz*0.6);
  float m=vn(vWP.xz*0.0012)*0.5+vn(vWP.xz*0.004)*0.5;
  vec3 base=diffuseColor.rgb*mix(1.0,0.78+0.44*n,near)*mix(1.0,0.88+0.24*n2,1.0-smoothstep(150.0,1500.0,dCam))*(0.93+0.14*m);
@@ -245,10 +245,10 @@ if(o4P.a<0.998){
  diffuseColor.rgb=base;}
 ${ORTHO_GLSL_BODY}`)
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-{float e=1.2;float s=(1.0-smoothstep(300.0,2500.0,dCam))*0.55*(1.0-oM*0.85);if(s>0.01){vec2 p=vWP.xz;float h0=detH(p),hx=detH(p+vec2(e,0.0)),hz=detH(p+vec2(0.0,e));
+{float e=1.2;float s=(1.0-smoothstep(300.0,2500.0,dCam))*0.55*(1.0-oM*0.85)*(1.0-uEco);if(s>0.01){vec2 p=vWP.xz;float h0=detH(p),hx=detH(p+vec2(e,0.0)),hz=detH(p+vec2(0.0,e));
  vec3 dW=vec3(-(hx-h0)/e,0.0,-(hz-h0)/e)*6.0;normal=normalize(normal+(viewMatrix*vec4(dW,0.0)).xyz*s);}}
 // Grat- und Rinnenrelief in Fels/Schnee: zerklüftete Berge auch aus der Ferne (nur Schattierung, keine Geometrie)
-{float sl2=1.0-vWN.y;float k=smoothstep(0.1,0.22,sl2)*smoothstep(1100.0,1600.0,vWP.y)*(1.0-smoothstep(14000.0,30000.0,dCam))*(1.0-smoothstep(40.0,120.0,mpp));
+{float sl2=1.0-vWN.y;float k=smoothstep(0.1,0.22,sl2)*smoothstep(1100.0,1600.0,vWP.y)*(1.0-smoothstep(14000.0,30000.0,dCam))*(1.0-smoothstep(40.0,120.0,mpp))*(1.0-uEco);
  if(k>0.01){vec2 p=vWP.xz;float e=6.0;
   #define RG(p) (1.0-abs(vn((p)*0.0055)*2.0-1.0))*0.7+(1.0-abs(vn((p)*0.017+4.0)*2.0-1.0))*0.3
   float h0=RG(p),hx=RG(p+vec2(e,0.0)),hz=RG(p+vec2(0.0,e));
