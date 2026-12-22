@@ -176,7 +176,7 @@ async function boot(){
   airports=buildAirports(scene,S,addParked,world&&world.inRealAp);finalizeParked();if(world&&airports.foot)world.apFoot=airports.foot;
   try{helipads=buildHelipads(scene,S,world.heavy);}catch(e){console.warn('Landeplätze',e);}
   traffic=createTraffic(scene,S,buildModel,animateModel,PLANES,helipads);traffic.prewarm();
-  attr=createAttractions(scene,S,{collected:ewIds(),area:AREA_ID,realCover:world.inReal});
+  attr=createAttractions(scene,S,{collected:ewIds(),area:AREA_ID,realCover:world.inReal,osm:!!world.osmLines});
   try{groundT=createGround(scene,S,Q,world);}catch(e){console.warn('Bodenverkehr',e);}
   {const cl=world.cityLights,n=cl.length/3,col=[],sz=[];for(let i=0;i<n;i++){const r=Math.random();col.push(1,0.72+r*0.2,0.38+r*0.25);sz.push(4+r*4);}cityGlow=makeGlow(cl,col,sz,cityU);scene.add(cityGlow);}
   // Landeplattformen (Spitaldach, Hütte) zählen als Boden

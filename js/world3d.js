@@ -173,7 +173,7 @@ float detH(vec2 p){return vn(p*0.07)+vn(p*0.31)*0.35;}`)
     .replace('#include <map_fragment>',`#include <map_fragment>
 float dCam=length(vWP-cameraPosition);float near=1.0-smoothstep(500.0,7000.0,dCam);float mpp=length(fwidth(vWP.xz));
 // 15.25 (28o): Luftbild zuerst – wo es ganz deckt, entfällt die ganze Berechnung des gemalten Bodens (rund 40 Rauschwerte je Pixel)
-vec4 o4P=orthoAt(vWP.xz);float oM=0.0;vec4 cl=texture2D(clsMap,vMapUv);vec4 lk=texture2D(lkMap,vMapUv);orLb=lk.b;
+vec4 o4P=orthoAt(vWP.xz);float oM=0.0;vec4 cl=texture2D(clsMap,vMapUv);float wRaw=cl.g;vec4 lk=texture2D(lkMap,vMapUv);orLb=lk.b;
 if(o4P.a<0.998-uEco*0.6){
  float n=fbm3(vWP.xz*0.05);float n2=fbm3(vWP.xz*0.6);
  float m=vn(vWP.xz*0.0012)*0.5+vn(vWP.xz*0.004)*0.5;
@@ -198,7 +198,7 @@ if(o4P.a<0.998-uEco*0.6){
   // Feldwege (Kies) entlang mancher Feldränder
   if(h21(cell+9.3)<0.3){float tw=f.y*cs.y;float tr=(1.0-smoothstep(2.4,2.4+max(mpp,0.5),tw))*smoothstep(0.4,0.4+max(mpp,0.5),tw);pc=mix(pc,pow(vec3(0.62,0.58,0.5),vec3(2.2))*(0.9+0.2*n2),tr*(1.0-smoothstep(6.0,22.0,mpp)));}
   float aa=1.0-smoothstep(25.0,90.0,mpp);base=mix(base,mix(base,pc,aa*0.75),fW);}
- {float wf=waldAt(vWP.xz,cl.g)*step(0.5,lk.a);cl.g*=step(lk.a,0.5);wf=smoothstep(0.36,0.6,wf+(n2-0.5)*0.22)*(1.0-cl.b*0.0);if(wf>0.0){vec3 wc=pow(mix(vec3(0.155,0.23,0.12),vec3(0.115,0.18,0.115),smoothstep(800.0,1100.0,vWP.y)),vec3(2.2));base=mix(base,wc*(0.8+0.5*n),wf);cl.g=max(cl.g,wf);}}
+ {float wf=waldAt(vWP.xz,cl.g)*step(0.5,lk.a);cl.g*=step(lk.a,0.5);wf=smoothstep(0.36,0.6,wf+(n2-0.5)*0.22)*(1.0-cl.b*0.0);if(wf>0.0){vec3 wc=pow(mix(vec3(0.19,0.275,0.135),vec3(0.15,0.225,0.135),smoothstep(800.0,1100.0,vWP.y)),vec3(2.2));base=mix(base,wc*(0.8+0.5*n),wf);cl.g=max(cl.g,wf);}}
  if(cl.g>0.01){float c=vn(vWP.xz*0.11)*vn(vWP.xz*0.33+3.0);float c2=vn(vWP.xz*0.9);base*=mix(1.0,(0.5+1.05*c)*(0.85+0.3*c2),cl.g*(1.0-smoothstep(1500.0,9000.0,dCam)));}
  // Seeufer: schmaler Kies-/Sandstreifen knapp über dem Seespiegel, stellenweise Schilf
  {if(lk.r+lk.g>0.001){float lv=(lk.r*65280.0+lk.g*255.0)/16.0,dh=vWP.y-lv;float bch=(1.0-smoothstep(0.8,2.6,dh+(n-0.5)*1.6))*smoothstep(-1.0,0.1,dh)*(1.0-smoothstep(0.18,0.35,1.0-vWN.y));
@@ -436,13 +436,17 @@ ${ORTHO_GLSL_BODY}`)
   // 15.26 (28v): Detail nach Entfernung je Baum: uNr = Umkreis (m) um die Kamera uTc mit vollen Bäumen; das ferne Netz blendet dort aus, das nahe ausserhalb
   const uTr=W.uTr={value:1},uTc={value:new THREE.Vector2()},uNr={value:450};const tmatN=tmatT.clone();
   const treeSh=near=>sh=>{Object.assign(sh.uniforms,{uWin:W.uWin,uTr,uTc,uNr});sh.vertexShader='uniform float uTr,uNr;uniform vec2 uTc;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed*=uTr*step('+(near?'distance(instanceMatrix[3].xz,uTc),uNr':'uNr,distance(instanceMatrix[3].xz,uTc)')+');');sh.fragmentShader='uniform float uWin;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.86,0.9),uWin*0.5);');};
-  tmatT.onBeforeCompile=treeSh(false);tmatT.customProgramCacheKey=()=>'baum-fern';tmatN.onBeforeCompile=treeSh(true);tmatN.customProgramCacheKey=()=>'baum-nah';
+  // 15.36 (Punkt 19): Hangneigung je Baum in zwei freien Feldern der Instanzmatrix (Zeile 4): der Baum wird wie der Hang beleuchtet, auf dem er steht –
+  // vorher leuchteten die Kronen auf Schattenhängen hell vor fast schwarzem Boden
+  const slopeSh=f=>sh=>{f(sh);sh.vertexShader=sh.vertexShader.replace('void main() {','mat4 imF;vec2 tSl;void loadIM(){imF=instanceMatrix;tSl=vec2(imF[0][3],imF[1][3]);imF[0][3]=0.0;imF[1][3]=0.0;}\n#define instanceMatrix imF\nvoid main() {loadIM();')
+    .replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\n transformedNormal=normalize(mix(normalize(transformedNormal),normalize((viewMatrix*vec4(tSl.x,sqrt(max(0.05,1.0-dot(tSl,tSl))),tSl.y,0.0)).xyz),0.62));');};
+  tmatT.onBeforeCompile=slopeSh(treeSh(false));tmatT.customProgramCacheKey=()=>'baum-fern';tmatN.onBeforeCompile=slopeSh(treeSh(true));tmatN.customProgramCacheKey=()=>'baum-nah';
   // 15.25 (28o): vereinfachte Bäume für den Blick von oben (ab ~500 m über Grund: 10 bzw. 20 statt 56–70 Dreiecke); über 2600 m ganz weg
   const conL=shade(NI(new THREE.ConeGeometry(2.1,12,5,1,true).translate(0,8,0)),crown(2,14)),decL=shade(lobe(3.9,0,6.4,0,0.95,0.4),crown(2.5,9.5));
   // 15.26 (28v): Bäume in festen 900-m-Kacheln. Es entsteht immer nur die nächste fehlende Kachel (vorher alles neu, sobald man 1 km flog), was nicht im Bild
   // liegt, entfällt; ferne Kacheln zeigen einfache Formen und nur einen Teil der Bäume (der Waldboden darunter ist schon dunkel). Volle Bäume nur im Umkreis uNr.
   const SP=Q.treeSpacing,RAD=Q.treeRadius,TC=900,TG=new THREE.Group(),TKA=new Map();TG.name='baeume';scene.add(TG);
-  const NCAP=Math.ceil(Math.PI*680*680/SP/SP*1.1),NEAR=[con,dec].map(g=>{const t=new THREE.InstancedMesh(g,tmatN,NCAP);t.count=0;t.frustumCulled=false;t.setColorAt(0,col.set(0x335522));t.instanceMatrix.setUsage(THREE.DynamicDrawUsage);t.instanceColor.setUsage(THREE.DynamicDrawUsage);TG.add(t);return t;});
+  const NCAP=Math.ceil(Math.PI*680*680/SP/SP*1.1),NEAR=[con,dec].map(g=>{const t=new THREE.InstancedMesh(g,tmatN,NCAP);t.count=0;t.userData.noAO=1;t.frustumCulled=false;t.setColorAt(0,col.set(0x335522));t.instanceMatrix.setUsage(THREE.DynamicDrawUsage);t.instanceColor.setUsage(THREE.DynamicDrawUsage);TG.add(t);return t;});
   W.heavy=[TG,...wallMs,...roofMs,...(real?real.meshes:[])];W.blockers=[...wallMs,...roofMs];
   let gen=null,treeVer=0,nearDirty=true;const nearC=new THREE.Vector2(1e9,1e9);
   const rwFree=(x,z)=>!rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+30,true);// echte Bäume: wie echte Gebäude nur in der kurzen Schneise weg
@@ -458,8 +462,9 @@ ${ORTHO_GLSL_BODY}`)
   const judge=(c,x,z,inC,fine)=>{const t=c&3,w=inC?forestFrac(x,z):t?0.5:0;if(c&4)return 0;if(w>0.55)return 10+(t===2?1:forestKind(x,z));if(!t||!fine&&w<0.25)return 0;return t===2?11:13;};
   function treeAt(i,j,out,free){for(let a=0;a<3;a++){const x=(i+hash2(i+a*31,j*3+1))*SP,z=(j+hash2(i*5+2,j+a*17))*SP;if(Math.abs(x)>HALF||Math.abs(z)>HALF)return;
     if(!free(x,z))continue;const t=crownKind(x,z);if(!t)continue;if(S.isLake(x,z)||airportNear(x,z,30)||!rwFree(x,z)||inOsmHall(x,z,8)||inOrtho(x,z,-150)&&rwNear(x,z,180))return;
+    if(Math.hypot(S.heightAt(x+12,z)-S.heightAt(x-12,z),S.heightAt(x,z+12)-S.heightAt(x,z-12))>30)return;// Felswand (steiler als ~51°): kein Baum
     const hv=hash2(i+11,j-7),pc=t===2?0.85:t===1?0.35:t===11?0.93:t===12?0.5:0.08,wald=t<10||forestFrac(x,z)>0.4;
-    out[hv<pc?0:1].push([x,S.heightAt(x,z)-0.3,z,(wald?0.8:0.6)+hash2(i-3,j+9)*(wald?0.65:0.45),hv,hash2(i*7+3,j*5-9),PH?0.68:1]);return;}}
+    out[hv<pc?0:1].push([x,S.heightAt(x,z)-0.3,z,(wald?0.8:0.6)+hash2(i-3,j+9)*(wald?0.65:0.45),hv,hash2(i*7+3,j*5-9),(PH?0.68:1)*(wald?0.62:0.8)/* Kronen im Ton des Waldbodens */,wald]);return;}}
   const treeCol=(k,hv)=>{const sea=W.season;
     if(k===0){col.setRGB(0.12+hv*0.05,0.2+hv*0.07,0.11);if(sea==='spring')col.setRGB(0.13+hv*0.05,0.23+hv*0.07,0.11);}
     else if(sea==='autumn'){const q=(hv*7.31)%1;if(q<0.3)col.setRGB(0.62,0.22+q*0.3,0.06);else if(q<0.62)col.setRGB(0.70,0.52,0.10);else if(q<0.85)col.setRGB(0.48,0.32,0.12);else col.setRGB(0.22,0.30,0.10);}
@@ -472,8 +477,8 @@ ${ORTHO_GLSL_BODY}`)
     const c={ci,cj,v,x:(ci+0.5)*TC,z:(cj+0.5)*TC,ms:[]};
     for(let k=0;k<2;k++){const L=out[k],N=L.length;if(!N)continue;yield;L.sort((a,b)=>a[5]-b[5]);yield;// zufällige Reihenfolge: count kürzen dünnt gleichmässig aus
       const M=new THREE.InstancedMesh(k?decL:conL,tmatT,N);let y0=1e9,y1=-1e9;
-      for(let n=0;n<N;n++){if(n%250===249)yield;const a=L[n],s2=a[3];q.setFromAxisAngle(UP,a[4]*6.28);m4.compose(p.set(a[0],a[1],a[2]),q,sc.set(s2,s2*(0.85+a[4]*0.4),s2));M.setMatrixAt(n,m4);M.setColorAt(n,treeCol(k,a[4]).multiplyScalar(a[6]));y0=Math.min(y0,a[1]);y1=Math.max(y1,a[1]);}
-      M.userData={k,n:N};M.boundingSphere=new THREE.Sphere(new THREE.Vector3(c.x,(y0+y1)/2+8,c.z),Math.hypot(TC*0.72,(y1-y0)/2+22));c.ms.push(M);}
+      for(let n=0;n<N;n++){if(n%250===249)yield;const a=L[n],s2=a[3];q.setFromAxisAngle(UP,a[4]*6.28);const br=a[7]?1.28:1;/* im Wald breitere Kronen: geschlossenes Dach statt einzelner Kugeln */m4.compose(p.set(a[0],a[1],a[2]),q,sc.set(s2*br,s2*(0.85+a[4]*0.4),s2*br));{const gx=(S.heightAt(a[0]+20,a[2])-S.heightAt(a[0]-20,a[2]))/40,gz=(S.heightAt(a[0],a[2]+20)-S.heightAt(a[0],a[2]-20))/40,l=Math.hypot(gx,1,gz);m4.elements[3]=-gx/l;m4.elements[7]=-gz/l;}M.setMatrixAt(n,m4);M.setColorAt(n,treeCol(k,a[4]).multiplyScalar(a[6]));y0=Math.min(y0,a[1]);y1=Math.max(y1,a[1]);}
+      M.userData={k,n:N,noAO:1};M.boundingSphere=new THREE.Sphere(new THREE.Vector3(c.x,(y0+y1)/2+8,c.z),Math.hypot(TC*0.72,(y1-y0)/2+22));c.ms.push(M);}
     for(const M of c.ms)TG.add(M);const key=ci*4096+cj,o=TKA.get(key);if(o)dropCell(o);TKA.set(key,c);nearDirty=true;}
   // nächste fehlende oder veraltete Kachel; was weit hinter dem Umkreis liegt, fliegt raus
   // neue Luftbild-Kachel: betroffene Baumkacheln neu, aber erst, wenn 1,5 s lang nichts mehr nachkommt

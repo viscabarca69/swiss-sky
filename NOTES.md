@@ -902,6 +902,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - 6 flight.js: Federung bei fixedGear nur 10 %, Restquerlage hebt den Rumpf an.
 - 2 pc12Tip verformt die Flügelspitze (D.X.part), bladeMatW über spn.tip.
 
+## Version 15.36 (17.12.2026) – Landschaft: Waldfarben, Wald am Hang, Seilbahnen
+15.36 – 18: ortho.js ORTHO_GLSL_BODY, waldAt(wRaw) + lk.a (Schweiz) → gemeinsamer Sommerton für dunkle, bräunliche Waldpixel; wRaw = clsMap.g vor der Übermalung. Test: Kopie von data/ortho mit braun gefärbten 1-km-Spalten. 19: Hangneigung (Normale x/z) steckt in instanceMatrix[0][3] und [1][3] der Bäume, der Shader setzt sie vor Gebrauch auf 0 – Bäume deshalb nie mit fremdem Material (Schatten, AO: userData.noAO) zeichnen. 20: mkLift in attractions.js nur noch ohne world.osmLines; Kabinen in osmlines.js mit Farbattribut (merge übernimmt color).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

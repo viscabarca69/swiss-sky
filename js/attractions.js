@@ -167,8 +167,9 @@ export function createAttractions(scene,S,opts){
       const win=new THREE.Mesh(new THREE.BoxGeometry(3.3,1.0,3.7),std(0x1e3346,{metalness:0.9,roughness:0.05}));win.position.y=-3.1;c.add(win);
       const h=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,2.4,4),std(0x333333));h.position.y=-1.2;c.add(h);grp.add(c);cabs.push(c);}
     lifts.push({pa,pb,len,cabs,sp:8,ph:r()});};
-  if(BOon){mkLift([46.559,7.892],[46.5577,7.8355],2,0xd7263d);mkLift([46.62,8.03],[46.613,7.94],3,0xe8e8e8);mkLift([46.624,8.041],[46.659,8.054],3,0xffd23f);mkLift([46.674,7.665],[46.645,7.651],2,0xd7263d);mkLift([46.66,7.55],[46.694,7.54],2,0xe8e8e8);}
-  if(ZSon){mkLift([46.996,8.271],[46.9795,8.2565],2,0xd7263d);     // Pilatus Luftseilbahn
+  // 15.36 (Punkt 20): Mit den echten Seilbahnen aus OpenStreetMap (osmlines.js: Verlauf, Stützen, Durchhang, Stationen) entfallen diese alten, schnurgeraden Seile
+  if(BOon&&!opts.osm){mkLift([46.559,7.892],[46.5577,7.8355],2,0xd7263d);mkLift([46.62,8.03],[46.613,7.94],3,0xe8e8e8);mkLift([46.624,8.041],[46.659,8.054],3,0xffd23f);mkLift([46.674,7.665],[46.645,7.651],2,0xd7263d);mkLift([46.66,7.55],[46.694,7.54],2,0xe8e8e8);}
+  if(ZSon&&!opts.osm){mkLift([46.996,8.271],[46.9795,8.2565],2,0xd7263d);     // Pilatus Luftseilbahn
   mkLift([46.9568,8.3536],[46.9295,8.3405],2,0xd7263d);   // Stanserhorn CabriO
   mkLift([47.0305,8.442],[47.044,8.466],2,0xe8e8e8);      // Weggis – Rigi Kaltbad
   mkLift([46.986,8.454],[46.975,8.47],2,0x2b6cb0);}        // Beckenried – Klewenalp

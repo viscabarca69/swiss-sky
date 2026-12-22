@@ -119,7 +119,13 @@ vec4 orthoAt(vec2 wp){vec4 s=orthoStatic(wp);if(s.a>0.999)return s;vec4 t=stream
 // nach der Grundfarbe des Geländes: Luftbild darüberlegen
 export const ORTHO_GLSL_BODY=`
 oM=o4P.a;{vec4 o4=o4P;if(orSea.y+orSea.z>0.0)diffuseColor.rgb=seasonPhoto(diffuseColor.rgb,vWP,vec4(0.0,orSea.y,orSea.z,0.0));// erfundener Boden (Winter hat er schon)
- if(oM>0.0)diffuseColor.rgb=mix(diffuseColor.rgb,seasonPhoto(o4.rgb,vWP,orSea),oM);}
+ if(oM>0.0){vec3 ph=o4.rgb;
+  // 15.36 (Punkt 18): Die Aufnahmen stammen aus verschiedenen Jahreszeiten – kahle, braune Wälder lagen neben sattgrünen. Wo laut Walddaten Wald steht, bekommt das Bild
+  // einen gemeinsamen Sommerton; Struktur (Kronen, Wege, Schatten) bleibt. Im Winter nicht.
+  if(orSea.x<0.5){float wf=smoothstep(0.3,0.65,waldAt(vWP.xz,wRaw))*step(0.5,lk.a);if(wf>0.0){float l=dot(ph,vec3(0.3,0.59,0.11)),br=smoothstep(-0.14,0.06,(ph.r-ph.g)/max(l,0.004));
+   float lb=orLb>0.99?0.5:orLb,op=1.0-smoothstep(0.10,0.2,l);vec3 tgt=mix(vec3(0.62,1.12,0.55),vec3(0.80,1.18,0.42),lb);float l2=0.030*pow(max(l,0.0008)/0.030,0.72);
+   ph=mix(ph,tgt*l2,wf*op*(0.35+0.6*br));}}
+  diffuseColor.rgb=mix(diffuseColor.rgb,seasonPhoto(ph,vWP,orSea),oM);}}
 `;
 
 // Baumkronen im Luftbild (Übersichtsbild): Code wie crownAt in wald.js, -1 = noch kein Bild

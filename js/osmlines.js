@@ -53,9 +53,9 @@ function towerGeo(){// Gittermast vereinfacht: vier gespreizte Eckstiele, Querri
   const a2=new THREE.BoxGeometry(0.36,0.012,0.018);a2.translate(0,0.88,0);parts.push(a2);
   const tp=new THREE.ConeGeometry(0.03,0.08,4);tp.translate(0,1.0,0);parts.push(tp);
   return merge(parts);}
-function merge(gs){const pos=[],idx=[];let o=0;for(const g0 of gs){const g=g0.index?g0:g0;const p=g.attributes.position.array;for(let i=0;i<p.length;i++)pos.push(p[i]);
+function merge(gs){const pos=[],idx=[],cl=[];let o=0;for(const g0 of gs){if(g0.attributes.color)cl.push(...g0.attributes.color.array);const g=g0.index?g0:g0;const p=g.attributes.position.array;for(let i=0;i<p.length;i++)pos.push(p[i]);
     if(g.index)for(const i of g.index.array)idx.push(i+o);else for(let i=0;i<p.length/3;i++)idx.push(i+o);o+=p.length/3;}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));if(cl.length)g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));g.setIndex(idx);g.computeVertexNormals();return g;}
 
 export function createLines(scene,D,opt){
   const {H,kind,flag,nv,pt,ofs,blocks,NB}=D,S=opt.S,Q=H.q,BLK=H.blk,HALF=H.half,KN=H.kinds;
@@ -73,7 +73,8 @@ export function createLines(scene,D,opt){
   const wireMat=fadeLine(new THREE.LineBasicMaterial({color:0x34383d,transparent:true,opacity:0.85,depthWrite:false}),250,1300);
   const cableMat=fadeLine(new THREE.LineBasicMaterial({color:0x26282b,transparent:true,depthWrite:false}),500,2400);
   const stG=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0),stMat=new THREE.MeshStandardMaterial({color:0xb9b4aa,roughness:0.8});
-  const cabG=new THREE.BoxGeometry(1,1,1).translate(0,-0.5,0),cabMat=new THREE.MeshStandardMaterial({color:0xc8102e,roughness:0.5,metalness:0.2});
+  const cabG=(()=>{// Kabine mit dunklem Fensterband, Dach und Gehänge (Einheitswürfel, Farbe je Bahn)
+    const P=[[1,0.42,1,-0.79,1],[0.97,0.36,1.0,-0.42,0.12],[1,0.14,1,-0.18,1],[0.06,0.55,0.12,0.12,0.25]].map(([w,h,d,y,c])=>{const g=new THREE.BoxGeometry(w,h,d).translate(0,y,0),n=g.attributes.position.count;g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(n*3).fill(c),3));return g;});return merge(P);})(),cabMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:0.45,metalness:0.2}),CABC=[0xc8102e,0xf2f3f4,0x1f5fa8,0xf0b429,0xc8102e];
   const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,230,170,1)');g.addColorStop(0.25,'rgba(255,200,120,0.55)');g.addColorStop(1,'rgba(255,180,90,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
   const lampMat=new THREE.PointsMaterial({map:glowTex,size:15,color:0xffc890,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0});
   const carG=(()=>{const a=new THREE.BoxGeometry(1.8,1.2,4.4).translate(0,0.72,0),b=new THREE.BoxGeometry(1.6,0.6,2.3).translate(0,1.62,0.2);return merge([a,b]);})(),carMat=new THREE.MeshStandardMaterial({roughness:0.35,metalness:0.5}),cc=new THREE.Color();
@@ -151,7 +152,7 @@ export function createLines(scene,D,opt){
       for(let i=0;i<nS;i++){const o=i*4;q.setFromAxisAngle(UP,stations[o+3]);m4.compose(v.set(stations[o],stations[o+1],stations[o+2]),q,s);M.setMatrixAt(i,m4);}M.computeBoundingSphere();M.castShadow=true;ms.push(M);}
     let cab=null;if(cabins.length){// Kabinen: Gondeln alle 70 m, Sessel alle 35 m, Pendelbahn eine Kabine je Abschnitt
       const list=[];for(const c of cabins){const sp=c.ty===1?c.len:c.ty===3?35:70,cnt=c.ty===1?1:Math.max(1,Math.floor(c.len/sp));for(let k=0;k<cnt;k++)list.push({c,o:k/cnt});}
-      const M=new THREE.InstancedMesh(cabG,cabMat,list.length);M.frustumCulled=false;M.instanceMatrix.setUsage(THREE.DynamicDrawUsage);cab={M,list};ms.push(M);}
+      const M=new THREE.InstancedMesh(cabG,cabMat,list.length);M.frustumCulled=false;M.instanceMatrix.setUsage(THREE.DynamicDrawUsage);for(let i=0;i<list.length;i++){const B=list[i].c.B;M.setColorAt(i,cc.set(CABC[Math.abs(Math.round(B[0]*0.7+B[2]*1.3))%CABC.length]));}cab={M,list};ms.push(M);}
     let car=null;if(cars.length){const M=new THREE.InstancedMesh(carG,carMat,cars.length);M.frustumCulled=false;M.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       for(let i=0;i<cars.length;i++){const r=(i*0.6180339)%1,h=(i*0.379)%1;cc.setHSL(r<0.4?0:h,r<0.4?0:0.3+0.4*r,r<0.4?0.08+r*1.9:0.25+0.3*h);M.setColorAt(i,cc);}
       const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(cars.length*6),3));const hc=[];for(let i=0;i<cars.length;i++)hc.push(1,0.93,0.78,1,0.12,0.05);hg.setAttribute('color',new THREE.Float32BufferAttribute(hc,3));
