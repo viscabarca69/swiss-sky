@@ -191,7 +191,7 @@ export function buildRealCity(scene,RC,S,lights){
     const pl=k=>data.subarray(o+k*NV,o+(k+1)*NV);const lo=[pl(0),pl(1),pl(2)],hi=[pl(3),pl(4),pl(5)];o+=6*NV;
     const clo=data.subarray(o,o+NI),chi=data.subarray(o+NI,o+2*NI);
     const pos=new Float32Array(NV*3),info=new Uint8Array(NV*2),idx=NV>65535?new Uint32Array(NI):new Uint16Array(NI);
-    const acc=[0,0,0];let v=0,ii=0;
+    const acc=[0,0,0],BL=[];let v=0,ii=0;
     for(let b=0;b<NB;b++){
       const nv=bh.getUint16(b*6,true),nt=bh.getUint16(b*6+2,true),tint=bh.getUint8(b*6+4),ty=bh.getUint8(b*6+5);
       let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y0=1e9,y1=-1e9,gone=false;const v0=v;
@@ -217,6 +217,7 @@ export function buildRealCity(scene,RC,S,lights){
       if(lights&&!gone&&(nb%3===0)&&nv>14)lights.push(gx+(x0+x1)/2,g+3,gz+(z0+z1)/2);
       const ii0=ii;let hw=0;for(let j=0;j<nt*3;j++,ii++){const code=clo[ii]|(chi[ii]<<8);let l;if(code===0)l=hw++;else l=hw-code;idx[ii]=v0+l;}
       if(gone){nb++;continue;}
+      BL.push([ii0,ii,Math.sqrt((x1-x0)*(z1-z0))+(y1-y0)*0.8]);
       {const wx=gx+(x0+x1)/2,wz=gz+(z0+z1)/2;if(y1-y0>2.5&&!inAirportArea(wx,wz)&&!apFlat(wx,wz)){let sx=0,sz=0,m=0;for(let j=v0;j<v;j++){sx+=pos[j*3];sz+=pos[j*3+2];m++;}
         const mx=sx/m,mz=sz/m;let cxx=0,czz=0,cxz=0;for(let j=v0;j<v;j++){const dx=pos[j*3]-mx,dz=pos[j*3+2]-mz;cxx+=dx*dx;czz+=dz*dz;cxz+=dx*dz;}
         const a=-0.5*Math.atan2(2*cxz,cxx-czz),ca=Math.cos(a),sa=Math.sin(a);let u0=1e9,u1=-1e9,w0=1e9,w1=-1e9;
@@ -238,11 +239,13 @@ export function buildRealCity(scene,RC,S,lights){
           roofBoxes.add(gx+px,ry+sy/2,gz+pz,sx,sy,sz,ang,rnd());}}
       nb++;}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('aInfo',new THREE.BufferAttribute(info,2));
-    geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
+    // 15.39 (Punkt 11): Gebäude nach Grösse ordnen – aus der Ferne wird nur der Anfang gezeichnet (ein Einfamilienhaus ist auf 9 km kleiner als ein Bildpunkt)
+    BL.sort((a,b)=>b[2]-a[2]);const ix=new idx.constructor(BL.reduce((n,q)=>n+q[1]-q[0],0)),lod=[0,0];let oo=0;for(const [a,b,g] of BL){ix.set(idx.subarray(a,b),oo);oo+=b-a;if(g>24)lod[0]=oo;if(g>42)lod[1]=oo;}
+    geo.setIndex(new THREE.BufferAttribute(ix,1));geo.computeBoundingSphere();
     const m=new THREE.Mesh(geo,mat);m.position.set(C.cx,0,C.cz);m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();
-    scene.add(m);meshes.push({m,cx:C.cx,cz:C.cz});}
+    scene.add(m);meshes.push({m,cx:C.cx,cz:C.cz,r:geo.boundingSphere.radius,n:ix.length,lod});}
   if(roofBoxes.n){roofBoxes.im.instanceMatrix.needsUpdate=true;if(roofBoxes.im.instanceColor)roofBoxes.im.instanceColor.needsUpdate=true;roofBoxes.im.computeBoundingSphere();scene.add(roofBoxes.im);}
   // Kacheln weiter als ~25 km ausblenden
-  const update=cp=>{for(const c of meshes){const d=Math.hypot(cp.x-c.cx,cp.z-c.cz);c.m.visible=d<25000+Math.max(0,cp.y-1500)*4;}};
+  const update=cp=>{for(const c of meshes){const d=Math.hypot(cp.x-c.cx,cp.z-c.cz);c.m.visible=d<25000+Math.max(0,cp.y-1500)*4;const e=Math.hypot(Math.max(0,d-c.r),Math.max(0,cp.y-600)),n=e<7000?c.n:e<13000?c.lod[0]:c.lod[1];if(n!==c.k){c.k=n;c.m.geometry.setDrawRange(0,n);if(!n)c.m.visible=false;}else if(!n)c.m.visible=false;}};
   return {meshes:meshes.map(c=>c.m),update,count:nb,hit:(x,z,y,r)=>HI.hit(x,z,y,r)};
 }

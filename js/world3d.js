@@ -8,7 +8,7 @@ import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
 import {WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineForest,rwObstacle,shoreFix,makeWet} from './worldgen.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
 import {inOsmHall} from './airports3d.js';
-import {crownStep,onCrowns,streamCrown,forestFrac,forestKind,freeMap,WDU,WALD_GLSL,initWald,waldWindow,waldCanvas,far8} from './wald.js';
+import {crownStep,onCrowns,streamCrown,forestFrac,forestKind,freeMap,WDU,WALD_GLSL,initWald,waldWindow,waldCanvas,far8,setForestClear} from './wald.js';
 import {loadHouses,housesCover,createHouses,winterRoofs,distFade} from './osmhouses.js';
 import {loadLines,createLines,eachLine} from './osmlines.js';
 
@@ -64,6 +64,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   // Waldboden in der Schweiz: malt der Geländeshader aus den echten Daten (wald.js, 30 m um die Kamera); im Geländebild selbst steht dort keiner
   if(CHM){for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;if(!inCH(x,z))continue;
     FO[j*N1+i]=-5;}
+  setForestClear((x,z)=>!!airportNear(x,z,30)||!!rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+30,true));
     if(j%256===0)await tick();}await initWald(inCH,tick);}
   // Rückgabe: 0 kein Wald; erfunden 1 (Laub-betont) / 2 (Nadel-betont); echt 11 Nadel, 12 Misch, 13 Laub (LFI: Laubholzanteil)
   function isForest(x,z,jit){
@@ -174,6 +175,9 @@ float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm3(vec2 p){return vn(p)*0.62+vn(p*2.7+7.1)*0.38;}
 vec3 fieldCol(float id){vec3 c=id<0.22?vec3(0.38,0.48,0.23):id<0.4?vec3(0.42,0.52,0.25):id<0.52?vec3(0.35,0.45,0.21):id<0.62?vec3(0.47,0.53,0.28):id<0.72?vec3(0.58,0.56,0.33):id<0.8?vec3(0.64,0.6,0.39):id<0.88?vec3(0.5,0.42,0.3):vec3(0.45,0.5,0.27);return pow(c,vec3(2.2));}
+// Rauschen mit sauberer Streuung in x und z (h21 wird bei feinem Raster streifig)
+float gh(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gh(i),gh(i+vec2(1.0,0.0)),f.x),mix(gh(i+vec2(0.0,1.0)),gh(i+vec2(1.0,1.0)),f.x),f.y);}
 float detH(vec2 p){return vn(p*0.07)+vn(p*0.31)*0.35;}`)
     .replace('#include <map_fragment>',`#include <map_fragment>
 float dCam=length(vWP-cameraPosition);float near=1.0-smoothstep(500.0,7000.0,dCam);float mpp=length(fwidth(vWP.xz));
@@ -248,7 +252,13 @@ if(o4P.a<0.998-uEco*0.6){
  // Relief betonen: Hänge zur Sonne heller, abgewandte dunkler (stärker im Schnee)
  {float ndl=clamp(dot(normalize(vWN),normalize(uSun)),0.0,1.0)*smoothstep(-0.05,0.25,uSun.y);base*=mix(mix(0.8,0.62,snow),1.04,ndl);}
  diffuseColor.rgb=base;}
-${ORTHO_GLSL_BODY}`)
+${ORTHO_GLSL_BODY}
+// 15.39 (Punkt 26): Körnung von Gras und Boden nahe der Kamera – ein Luftbildpunkt ist 0,5 m gross und sah neben der Piste verschmiert aus
+{float dn=1.0-smoothstep(70.0,300.0,dCam);if(dn>0.01){vec2 p=mod(vWP.xz,400.0);float mq=mpp*0.45,a=1.0-smoothstep(0.06,0.22,mq),b=1.0-smoothstep(0.2,0.8,mq);vec3 c0=diffuseColor.rgb;
+ float veg=smoothstep(-0.02,0.14,(c0.g-c0.r)/max(c0.g,0.004));vec2 w=vec2(gn(p*0.37),gn(p*0.37+11.0))*3.0;// Gitter der Rauschfunktion brechen: gedreht und verzogen
+ float k1=a>0.01?(gn(mat2(0.86,-0.51,0.51,0.86)*p*4.1+w*2.0)+gn(mat2(0.42,-0.91,0.91,0.42)*p*7.3-w))*0.5:0.5,k2=(gn(mat2(0.64,-0.77,0.77,0.64)*p*0.93+w)+gn(mat2(0.95,0.31,-0.31,0.95)*p*1.61+w.yx*1.4))*0.5,k3=gn(mat2(0.77,0.64,-0.64,0.77)*p*0.21+w*0.3);
+ float g=(k1-0.5)*a*1.3+(k2-0.5)*b*0.9+(k3-0.5)*0.45;
+ diffuseColor.rgb*=1.0+g*dn*mix(0.3,0.85,veg);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.2,1.06,0.74),dn*veg*b*smoothstep(0.5,0.75,k3*0.6+k2*0.4)*0.5);}}`)
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {float e=1.2;float s=(1.0-smoothstep(300.0,2500.0,dCam))*0.55*(1.0-oM*0.85)*(1.0-uEco);if(s>0.01){vec2 p=vWP.xz;float h0=detH(p),hx=detH(p+vec2(e,0.0)),hz=detH(p+vec2(0.0,e));
  vec3 dW=vec3(-(hx-h0)/e,0.0,-(hz-h0)/e)*6.0;normal=normalize(normal+(viewMatrix*vec4(dW,0.0)).xyz*s);}}

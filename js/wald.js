@@ -65,6 +65,8 @@ export function* freeMap(LD,HD,x0,z0,size){const R=4,N=Math.ceil(size/R)+1,M=new
 
 // ---------- Waldboden im gemalten Gelände (ohne Luftbild): Anteil je 120 m fürs ganze Land, 30 m im Fenster um die Kamera ----------
 const WN=768;
+// 15.39 (Punkt 26): In der hindernisfreien Zone der Pisten stehen keine Bäume – dort auch keinen dunklen Waldboden malen (vorher leere dunkle Flecken neben der Piste)
+let clr=null;export const setForestClear=f=>{clr=f;};const isF=(x,z)=>fineForest(x,z)>0&&!(clr&&clr(x,z));
 export const WDU={foB:{value:null},foBB:{value:new THREE.Vector4(0,0,1,0)}};
 const r8=(a,n)=>{const t=new THREE.DataTexture(a,n,n,THREE.RedFormat,THREE.UnsignedByteType);t.unpackAlignment=1;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};
 WDU.foB.value=r8(new Uint8Array(1),1);
@@ -73,13 +75,13 @@ export const WALD_GLSL=`uniform sampler2D foB;uniform vec4 foBB;
 float waldAt(vec2 p,float a){if(foBB.w>0.5){vec2 u=(p-foBB.xy)/foBB.z,e=min(u,1.0-u);float k=smoothstep(0.0,0.06,min(e.x,e.y));if(k>0.0)a=mix(a,texture2D(foB,u).r,k);}return a;}`;
 export let far8=null;let win=null;
 export async function initWald(inCH,tick){const a=new Uint8Array(N1*N1);
-  for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;if(!inCH(x,z))continue;let n=0;for(let q=-2;q<2;q++)for(let p=-2;p<2;p++)if(fineForest(x+(p+0.5)*CF,z+(q+0.5)*CF)>0)n++;a[j*N1+i]=n*255/16;}
+  for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;if(!inCH(x,z))continue;let n=0;for(let q=-2;q<2;q++)for(let p=-2;p<2;p++)if(isF(x+(p+0.5)*CF,z+(q+0.5)*CF))n++;a[j*N1+i]=n*255/16;}
     if(j%256===0)await tick();}
   far8=a;return a;}
 export function waldWindow(cam,inCH,go){if(!far8)return;const g=WN/8;const ci=Math.round((cam.x+HALF)/CF/g)*g,cj=Math.round((cam.z+HALF)/CF/g)*g;
   if(win&&!win.todo&&Math.max(Math.abs(win.ci-ci),Math.abs(win.cj-cj))<WN/6)return;
   if(!win||!win.todo)win={ci,cj,row:0,a:new Uint8Array(WN*WN),todo:true};
-  const X=-HALF+(win.ci-WN/2)*CF,Z=-HALF+(win.cj-WN/2)*CF;for(let q=0;q<64&&win.row<WN&&(!go||q<2||go());q++,win.row++){const z=Z+win.row*CF;for(let i=0;i<WN;i++){const x=X+i*CF;if(fineForest(x,z)>0&&inCH(x,z))win.a[win.row*WN+i]=255;}}
+  const X=-HALF+(win.ci-WN/2)*CF,Z=-HALF+(win.cj-WN/2)*CF;for(let q=0;q<64&&win.row<WN&&(!go||q<2||go());q++,win.row++){const z=Z+win.row*CF;for(let i=0;i<WN;i++){const x=X+i*CF;if(isF(x,z)&&inCH(x,z))win.a[win.row*WN+i]=255;}}
   if(win.row>=WN){win.todo=false;const o=WDU.foB.value;WDU.foB.value=r8(win.a,WN);WDU.foBB.value.set(X-CF/2,Z-CF/2,WN*CF,1);o.dispose();}}
 // Wald in die Karte malen (das Geländebild selbst enthält in der Schweiz keinen Wald mehr)
 export function waldCanvas(){if(!far8)return null;const c=document.createElement('canvas');c.width=c.height=N1;const x=c.getContext('2d'),d=x.createImageData(N1,N1);

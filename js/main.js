@@ -638,7 +638,7 @@ function updateHUD(dt){
   const o=G.obj[G.oi];let title,txt,dist='';
   if(G.appr&&G.apprG&&!G.lesson&&(!G.mission||!o||o.type==='land')){const g=G.apprG;title=`ANFLUG PISTE ${G.appr.rwy} · ${G.appr.name.toUpperCase()}`;txt=(g.lines.slice(0,2).join(' · ')||'Folge der violetten Bahn')+(G.ap?' · Autopilot fliegt den Anflug':'');dist=fmtD(g.toGo);}
   else if(!G.mission&&G.wp&&!G.lesson){const dd=Math.hypot(F.pos.x-G.wp.x,F.pos.z-G.wp.z),eta=dd/Math.max(20,Math.hypot(F.vel.x,F.vel.z));title='EIGENES ZIEL · '+(G.wp.name||'Kartenpunkt').toUpperCase();txt=`Kurs ${String(Math.round(wpBrg(F))).padStart(3,'0')}° · ca. ${Math.max(1,Math.round(eta/60))} min · Folge der türkisen Linie${G.ap?' · Autopilot fliegt hin':' · Autopilot (U) fliegt hin'}`;dist=fmtD(dd);}
-  else if(!G.mission&&G.P.amphib&&!G.lesson){const f=G.ff&&G.ff.o;title=f&&!f.out?'WALDBRAND LÖSCHEN':'FREIER FLUG · FEUERVOGEL';txt=F.onGround&&!F.water?'Start frei – ein Waldbrand wartet auf dich (rot auf der Karte)':scoopHint(F);if(f&&!f.out)dist=fmtD(Math.hypot(F.pos.x-f.x,F.pos.z-f.z));}
+  else if(!G.mission&&G.P.amphib&&!G.lesson){const f=G.ff&&G.ff.o;title=f&&!f.out?`WALDBRAND LÖSCHEN${G.ff.fs.length>1?` · NOCH ${G.ff.fs.filter(q=>!q.out).length} VON ${G.ff.fs.length}`:''}${G.ff.pts?` · ${G.ff.pts} PUNKTE`:''}`:`FREIER FLUG · FEUERVOGEL${G.ff&&G.ff.pts?` · ${G.ff.pts} PUNKTE`:''}`;txt=F.onGround&&!F.water?'Start frei – ein Waldbrand wartet auf dich (rot auf der Karte)':scoopHint(F);if(f&&!f.out)dist=fmtD(Math.hypot(F.pos.x-f.x,F.pos.z-f.z));}
   else if(!G.mission){title='FREIER FLUG';txt=`Erkunde die ganze Schweiz – von Genf bis ins Engadin · Goldene Edelweiss: ${ewIds().length} / ${attr?attr.edelweissTotal:72} · Karte (M): Ziel antippen`;}
   else if(!o){title='GESCHAFFT';txt='';}
   else{const same=G.obj.filter(x=>x.type===o.type),k=same.indexOf(o)+1;
@@ -685,11 +685,11 @@ function updateHUD(dt){
     if(off){const cx=Wd/2,cy=Hd/2;let dx=x-cx,dy=y-cy;if(Math.abs(dx)<1&&Math.abs(dy)<1)dy=1;const k=Math.min((cx-m)/Math.max(Math.abs(dx),1e-6),(cy-m)/Math.max(Math.abs(dy),1e-6));x=cx+dx*k;y=cy+dy*k;mk.querySelector('.arr').style.transform=`rotate(${Math.atan2(dy,dx)}rad)`;}
     mk.classList.toggle('off',off);mk.style.display='block';mk.style.transform=`translate(${x}px,${y}px)`;setTxt('mdist',fmtD(F.pos.distanceTo(tp)));}
   else mk.style.display='none';
-  G.miniT=(G.miniT||0)+1;if(G.miniT%2===0||G.cam===1)hud.drawMini(world.mapCanvas,{fire:G.ff&&G.ff.o&&!G.ff.o.out?G.ff.o:null,gold:attr&&!G.lesson?attr.dots():[],traffic:traffic?traffic.dots():[],half:HALF,x:F.pos.x,z:F.pos.z,heading:hdg,range:P.heli?5000:P.prop?(P.id==='titlis'?10000:7000):P.mass>150000?16000:12000,wp:G.wp,appr:G.appr,path:G.path},G.obj,G.oi,AIRPORTS);
+  G.miniT=(G.miniT||0)+1;if(G.miniT%2===0||G.cam===1)hud.drawMini(world.mapCanvas,{fire:G.ff?G.ff.fs.filter(q=>!q.out):null,gold:attr&&!G.lesson?attr.dots():[],traffic:traffic?traffic.dots():[],half:HALF,x:F.pos.x,z:F.pos.z,heading:hdg,range:P.heli?5000:P.prop?(P.id==='titlis'?10000:7000):P.mass>150000?16000:12000,wp:G.wp,appr:G.appr,path:G.path},G.obj,G.oi,AIRPORTS);
   if(G.wp)G.wp.lbl=(G.wp.name||'Eigenes Ziel')+' · '+fmtD(Math.hypot(F.pos.x-G.wp.x,F.pos.z-G.wp.z));
   apprTick(F);wpHud(F,cam);
   if(state==='map'){if(MV.cur){const p=poiNear(MV.cur.x,MV.cur.z,26/mapXf().k);MV.cur.lbl=(p?p.name+' · ':'')+fmtD(Math.hypot(F.pos.x-(p?p.x:MV.cur.x),F.pos.z-(p?p.z:MV.cur.z)))+(runwayAt(MV.cur.x,MV.cur.z,Math.max(350,24/mapXf().k))?(MV.padCur?'  ✕ Anflug':'  · Klick: Landeanflug wählen'):MV.padCur?'  ✕ setzen':'');}
-    hud.drawMap($('mapc'),world.mapCanvas,{half:HALF,x:F.pos.x,z:F.pos.z,heading:hdg,view:MV,wp:G.wp,plan:G.plan,cur:MV.cur,path:G.path},G.obj,G.oi,AIRPORTS,TOWNS,G.trail,{vors:VORS,lakes:LAKES,peaks:PEAKS,fire:G.ff&&G.ff.o&&!G.ff.o.out?G.ff.o:null,gold:attr?attr.dots():[],traffic:traffic?traffic.dots():[],appr:G.appr});}
+    hud.drawMap($('mapc'),world.mapCanvas,{half:HALF,x:F.pos.x,z:F.pos.z,heading:hdg,view:MV,wp:G.wp,plan:G.plan,cur:MV.cur,path:G.path},G.obj,G.oi,AIRPORTS,TOWNS,G.trail,{vors:VORS,lakes:LAKES,peaks:PEAKS,fire:G.ff?G.ff.fs.filter(q=>!q.out):null,gold:attr?attr.dots():[],traffic:traffic?traffic.dots():[],appr:G.appr});}
 }
 function computeGlide(F){const P=F.P;if(P.heli||P.glider&&!G.obj.some(o=>o.type==='land'))return null;const la=G.obj.find((x,i)=>i>=G.oi&&x.type==='land')?.ap||(G.lesson?nearestAP(F.pos,G.lesson.ap):!G.mission?nearestAP(F.pos):null);
   if(!la||F.onGround)return null;const l=toLocal(la,F.pos.x,F.pos.z);const fw=new THREE.Vector3(0,0,-1).applyQuaternion(F.q);const sd=(fw.x*la.sin-fw.z*la.cos)>=0?1:-1;
@@ -1384,20 +1384,33 @@ function scoopHint(F){const lk=S.isLake(F.pos.x,F.pos.z),h=lk?F.pos.y-S.waterLev
   if(F.water||h<4)return V>F.P.Vref*0.6?`Schub geben und übers Wasser gleiten · Tank ${scoopPct()} %`:'Mehr Schub – zum Schöpfen zu langsam';
   if(V>F.P.Vref*1.45)return'Schub weg (S), Klappen setzen (F) – aufsetzen mit rund 150 km/h';
   return F.vel.y<-3.5?'Etwas flacher – sanft aufs Wasser setzen':'Flach weiter sinken und sanft auf dem Wasser aufsetzen';}
-function newFire(F){for(let k=0;k<400;k++){const a=Math.random()*Math.PI*2,d=3500+Math.random()*(k<200?6500:14000),x=F.pos.x+Math.sin(a)*d,z=F.pos.z-Math.cos(a)*d;if(Math.abs(x)>HALF-3000||Math.abs(z)>HALF-3000||!world.isForest||!(world.isForest(x,z,0)>0))continue;
-    const y=S.groundAt(x,z);if(y>1500||S.slopeAt(x,z)>0.7)continue;let lk=false;for(let i=0;i<24&&!lk;i++){const b=i/8*Math.PI*2,r=1500*(1+Math.floor(i/8));lk=S.isLake(x+Math.sin(b)*r,z+Math.cos(b)*r)&&S.isLake(x+Math.sin(b)*(r+700),z+Math.cos(b)*(r+700));}if(!lk)continue;
-    const o={type:'fire',x,z,y,r:85,name:'Wald',free:true};mkFire(o);return o;}return null;}
-function freeFireTick(F,dt){if(G.mission||G.lesson||!G.P.amphib||F.crashed)return;const W=G.ff||(G.ff={o:null,t:3,n:0});
-  if(W.o&&(W.o.out?G.t-W.o.outT>14:Math.hypot(W.o.x-F.pos.x,W.o.z-F.pos.z)>26000)){scene.remove(W.o.mesh);W.o=null;W.t=4;}
-  if(!W.o&&(W.t-=dt)<0){W.t=20;W.o=newFire(F);if(W.o)toast(`Waldbrand ${fmtD(Math.hypot(W.o.x-F.pos.x,W.o.z-F.pos.z))} entfernt – auf der Karte rot markiert. Wasser vom See holen und löschen!`,5000);}}
+const nearLake=(x,z)=>{for(let i=0;i<24;i++){const b=i/8*Math.PI*2,r=1500*(1+Math.floor(i/8));if(S.isLake(x+Math.sin(b)*r,z+Math.cos(b)*r)&&S.isLake(x+Math.sin(b)*(r+700),z+Math.cos(b)*(r+700)))return true;}return false;};
+const burns=(x,z)=>Math.abs(x)<HALF-3000&&Math.abs(z)<HALF-3000&&world.isForest&&world.isForest(x,z,0)>0&&S.groundAt(x,z)<1500&&S.slopeAt(x,z)<=0.7;
+const mkFree=(x,z)=>{const o={type:'fire',x,z,y:S.groundAt(x,z),r:85,name:'Wald',free:true,t0:G.t};mkFire(o);return o;};
+function newFire(F){for(let k=0;k<400;k++){const a=Math.random()*Math.PI*2,d=3500+Math.random()*(k<200?6500:14000),x=F.pos.x+Math.sin(a)*d,z=F.pos.z-Math.cos(a)*d;if(burns(x,z)&&nearLake(x,z))return mkFree(x,z);}return null;}
+// 15.39 (Punkt 45): Ein Einsatz = mehrere Brandherde nahe beieinander. Bleibt einer zu lange liegen, greift er über. Punkte je Treffer (Genauigkeit, Tempo), am Schluss Lohn.
+const FMAX=5,FSPREAD=170;
+function spread(W,from){for(let k=0;k<60;k++){const a=Math.random()*Math.PI*2,d=230+Math.random()*(k<30?200:450),x=from.x+Math.sin(a)*d,z=from.z+Math.cos(a)*d;if(!burns(x,z)||W.fs.some(q=>Math.hypot(q.x-x,q.z-z)<200))continue;const o=mkFree(x,z);W.fs.push(o);return o;}return null;}
+function freeFireTick(F,dt){if(G.mission||G.lesson||!G.P.amphib||F.crashed)return;const W=G.ff||(G.ff={o:null,fs:[],t:3,n:0,pts:0,lvl:0});
+  for(const q of W.fs)if(q.out&&!q.gone&&G.t-q.outT>14){scene.remove(q.mesh);q.gone=true;}
+  const act=W.fs.filter(q=>!q.out);
+  if(W.fs.length&&!act.length&&!W.done&&W.fs.every(q=>q.outT!=null)){W.done=true;W.t=16;W.lvl++;const T=G.t-W.t0,par=150+170*W.fs.length,tb=Math.round(Math.max(0,1-T/par/1.6)*150),sum=W.ep+tb,lohn=Math.round(sum*12/50)*50,best=(save.fire||{}).best||0;W.pts+=tb;
+    save.fire={best:Math.max(best,sum),n:((save.fire||{}).n||0)+1};career.add(lohn);persist();toast(`Einsatz beendet: ${W.fs.length} Brandherde in ${fmtT(T)} · ${sum} Punkte${tb?` (Tempo +${tb})`:''}${sum>best?' – Rekord!':` · Rekord ${best}`} · +${lohn} Fr.`,7000);if(W.fs.length>=3)award('loesch');}
+  if(act.length&&act.every(q=>Math.hypot(q.x-F.pos.x,q.z-F.pos.z)>26000)){for(const q of W.fs)if(!q.gone)scene.remove(q.mesh);W.fs=[];W.o=null;W.t=4;return;}
+  // übergreifen: nur, solange der Einsatz überschaubar bleibt
+  if(act.length&&W.fs.length<FMAX&&G.t-W.ts>FSPREAD){W.ts=G.t;const o=spread(W,act[Math.floor(Math.random()*act.length)]);if(o)toast('Achtung: Der Brand greift über – ein neuer Brandherd!',3500);}
+  // Ziel = nächster Brandherd; bleibt beim bisherigen, solange der andere nicht deutlich näher ist
+  let b=null,bd=1e9;for(const q of act){const d=Math.hypot(q.x-F.pos.x,q.z-F.pos.z)-(q===W.o?250:0);if(d<bd){bd=d;b=q;}}W.o=b||(W.fs.length?W.fs[W.fs.length-1]:null);
+  if((!W.fs.length||W.done)&&(W.t-=dt)<0){W.t=20;const o=newFire(F);if(o){for(const q of W.fs)if(!q.gone)scene.remove(q.mesh);W.fs=[o];W.o=o;W.done=false;W.ep=0;W.t0=W.ts=G.t;const m=Math.min(3,1+W.lvl);for(let i=1;i<m;i++)spread(W,o);
+    toast(`Waldbrand ${fmtD(Math.hypot(o.x-F.pos.x,o.z-F.pos.z))} entfernt${W.fs.length>1?` – ${W.fs.length} Brandherde`:''}, auf der Karte rot markiert. Wasser vom See holen und löschen!`,5000);}}}
 function stage3Tick(F,dt){
   const o=G.obj[G.oi];freeFireTick(F,dt);
   if(G.P.amphib&&!G.tank&&!F.crashed){const lk=S.isLake(F.pos.x,F.pos.z),skim=lk&&(F.water||F.pos.y-S.waterLevel(F.pos.x,F.pos.z)<(F.P.waterH||1)+4);
     if(skim&&F.vel.length()>F.P.Vref*0.6&&F.gearPos<=0.1){G.scoopT+=dt;if(G.t-(G.splT||0)>0.45){G.splT=G.t;audio.splash(0.6);}
       if(G.scoopT>=3){G.tank=1;G.scoopT=0;if(o&&o.type==='scoop'){G.oi++;refreshRings();}audio.chime();pad.rumble(0.3,0.4,250);toast('Tank voll – 6000 Liter Wasser an Bord! Jetzt abheben.',2800);}}}
-  for(const q of G.ff&&G.ff.o?[...G.obj,G.ff.o]:G.obj){if(q.type!=='fire'||!q.mesh)continue;const a=q.sm.geometry.attributes.position,arr=a.array;const steam=q.out?(G.t-q.outT):0;
+  for(const q of G.ff?[...G.obj,...G.ff.fs]:G.obj){if(q.type!=='fire'||!q.mesh||q.gone)continue;const a=q.sm.geometry.attributes.position,arr=a.array;const steam=q.outT!=null?(G.t-q.outT):0;
     for(let i=0;i<arr.length;i+=3){arr[i+1]+=dt*(14+i%7);arr[i]+=dt*((WF.wind?WF.wind.x:0)*0.6+Math.sin(i+G.t*0.3)*2);arr[i+2]+=dt*((WF.wind?WF.wind.z:0)*0.6);if(arr[i+1]>720){arr[i+1]=0;arr[i]=(Math.random()-0.5)*50;arr[i+2]=(Math.random()-0.5)*50;}}
-    a.needsUpdate=true;if(q.out){q.sm.material.opacity=Math.max(0,0.45-steam*0.04);if(q.sm.material.opacity<=0)q.sm.visible=false;}else q.fl.scale.setScalar(1+0.1*Math.sin(G.t*11+q.x));}
+    a.needsUpdate=true;if(q.outT!=null){q.sm.material.opacity=Math.max(0,0.45-steam*0.04);if(q.sm.material.opacity<=0)q.sm.visible=false;}else q.fl.scale.setScalar(1+0.1*Math.sin(G.t*11+q.x));}
   if(G.fxw){const W=G.fxw;W.t+=dt;const a=W.p.geometry.attributes.position,arr=a.array;for(let i=0;i<arr.length;i+=3){W.v[i+1]-=9.81*dt*0.8;arr[i]+=W.v[i]*dt;arr[i+1]+=W.v[i+1]*dt;arr[i+2]+=W.v[i+2]*dt;const gh=S.groundAt(arr[i],arr[i+2]);if(arr[i+1]<gh)arr[i+1]=gh;}
     a.needsUpdate=true;W.p.material.opacity=Math.max(0,0.8-W.t*0.12);if(W.t>7){scene.remove(W.p);G.fxw=null;}}
 }
@@ -1408,10 +1421,10 @@ function dropWater(){const F=G.F;if(F.onGround){toast('Am Boden nicht möglich')
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const p=new THREE.Points(g,new THREE.PointsMaterial({map:smokeTex,color:0xdff2ff,size:9,transparent:true,opacity:0.8,depthWrite:false}));p.frustumCulled=false;scene.add(p);
   if(G.fxw)scene.remove(G.fxw.p);G.fxw={p,v,t:0};G.dyn.push(p);
   const agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z),tf=Math.sqrt(2*Math.max(5,agl)/9.81),ix=F.pos.x+F.vel.x*tf*0.75,iz=F.pos.z+F.vel.z*tf*0.75;
-  let o=G.obj[G.oi];if(!o||o.type!=='fire')o=G.ff&&G.ff.o&&!G.ff.o.out?G.ff.o:null;if(!o||o.free&&Math.hypot(ix-o.x,iz-o.z)>1500){toast('Wasser abgeworfen.');return;}
+  let o=G.obj[G.oi];if((!o||o.type!=='fire')&&G.ff){let bd=1e9;o=null;for(const q of G.ff.fs){const d=Math.hypot(ix-q.x,iz-q.z);if(!q.out&&d<bd){bd=d;o=q;}}}if(!o||o.free&&Math.hypot(ix-o.x,iz-o.z)>1500){toast('Wasser abgeworfen.');return;}
   const d=Math.hypot(ix-o.x,iz-o.z);
   if(agl>170){toast('Zu hoch – das Wasser zerstäubt, bevor es ankommt. Höchstens 150 m über Grund!',3200);return;}
-  if(d<o.r){if(!o.free){G.oi++;refreshRings();}else G.ff.n++;const g2=G;setTimeout(()=>{if(G!==g2)return;o.out=true;o.outT=G.t;o.fl.visible=false;o.tg.material.color.set(0x3ddc6a);o.sm.material.color.set(0xd8dde2);audio.chime();toast(o.free?`Volltreffer! Brand gelöscht (${G.ff.n}). Der nächste Einsatz kommt gleich.`:`Volltreffer! Das Feuer am ${o.name} ist gelöscht.`,3500);if(d<20)award('treffer');},tf*900);}
+  if(d<o.r){if(!o.free){G.oi++;refreshRings();}else{G.ff.n++;o.out=true;o.hit=60+Math.round(60*(1-d/o.r));G.ff.ep+=o.hit;G.ff.pts+=o.hit;G.ff.ts=G.t;}const g2=G;setTimeout(()=>{if(G!==g2)return;o.out=true;o.outT=G.t;o.fl.visible=false;o.tg.material.color.set(0x3ddc6a);o.sm.material.color.set(0xd8dde2);audio.chime();toast(o.free?`${d<25?'Volltreffer':'Gelöscht'}! +${o.hit} Punkte${G.ff.fs.some(q=>!q.out)?` · noch ${G.ff.fs.filter(q=>!q.out).length} – wieder Wasser holen`:''}`:`Volltreffer! Das Feuer am ${o.name} ist gelöscht.`,3500);if(d<20)award('treffer');},tf*900);}
   else toast(`Daneben – ${Math.round(d)} m vom Feuer. Wieder Wasser schöpfen!`,2800),o.free||(G.oi=Math.max(0,G.obj.lastIndexOf(G.obj.slice(0,G.oi).filter(q=>q.type==='scoop').pop())),refreshRings());}
 // ---------- Geisterflugzeug ----------
 const _gq1=new THREE.Quaternion(),_gq2=new THREE.Quaternion(),GHM=new THREE.MeshBasicMaterial({color:0x9fdcff,transparent:true,opacity:0.32,depthWrite:false});
@@ -1512,10 +1525,20 @@ function fpsTick(raw){GT2.t0=performance.now();if(FPSM.rec)FPSM.rec.push(raw);if
   if(!FPSM.el){FPSM.el=document.createElement('div');FPSM.el.style.cssText='position:fixed;left:8px;top:8px;z-index:99;padding:4px 8px;border-radius:6px;background:rgba(10,14,22,.72);color:#9fe6a8;font:600 12px/1.3 ui-monospace,Menlo,monospace;pointer-events:none';document.body.appendChild(FPSM.el);}
   const f=FPSM.n/FPSM.t,I=renderer.info.render;FPSM.el.textContent=`${f.toFixed(0)} FPS · ${I.calls} Draw Calls · ${(I.triangles/1e6).toFixed(2)} Mio △ · Stufe ${perf.lvl} · Auflösung ${renderer.getPixelRatio().toFixed(2)} · ${gtTxt()}`;FPSM.t=0;FPSM.n=0;}
 function fpsToggle(v){FPSM.on=v==null?!FPSM.on:!!v;save.settings.fps=FPSM.on;persist();if(FPSM.el)FPSM.el.style.display=FPSM.on?'':'none';const b=$('sFps');if(b)b.classList.toggle('sel',FPSM.on);}
-function messflug(){if(FPSM.rec)return;const st=()=>{FPSM.rec=[];const lv0=perf.lvl;window.__noPerf=true;const t0=performance.now();toast('Messflug läuft – 45 Sekunden nichts drücken …',4000);
-  setTimeout(()=>{const r=FPSM.rec.filter(x=>x>0&&x<1);FPSM.rec=null;window.__noPerf=false;if(!r.length)return;const fps=r.map(x=>1/x).sort((a,b)=>a-b),avg=r.length/r.reduce((a,b)=>a+b,0),low=fps[Math.floor(fps.length*0.01)],I=renderer.info.render;
+// 15.39 (Punkt 11): am Schluss des Messflugs jeden Teil der Szene kurz weglassen – zeigt auf Luis' Gerät, was wirklich bremst
+async function messTeile(){const X=world.extras||{},W=ms=>new Promise(r=>setTimeout(r,ms)),out=[];
+  const mess=async()=>{await W(500);FPSM.rec=[];GT2.ms=0;await W(1500);const a=FPSM.rec.filter(x=>x>0&&x<1).sort((p,q)=>p-q);return a.length?[a[a.length>>1]*1000,GT2.ms]:[0,0];};
+  const weg=L=>()=>{const S0=[];for(const o of L())o&&o.traverse(q=>{S0.push([q,q.layers.mask]);q.layers.mask=0;});return()=>S0.forEach(([q,m])=>{q.layers.mask=m;});};
+  const nm=n=>scene.children.filter(o=>o.name===n),hv=world.heavy||[];
+  const P=[['Bäume',weg(()=>nm('baeume'))],['Häuser',weg(()=>[...hv.filter(o=>o.name!=='baeume'),...scene.children.filter(o=>o.isInstancedMesh)])],['Flughäfen',weg(()=>scene.children.filter(o=>o.isGroup&&o.userData.c))],['Wolken',weg(()=>env.clouds?[env.clouds]:[])],['Wasser',weg(()=>[world.water,X.reflector])],
+    ['Gelände-Feinheiten',()=>{const v=world.uEco.value;world.uEco.value=1;return()=>{world.uEco.value=v;};}],['Nachbearbeitung',()=>{const c=composer;composer=null;return()=>{composer=c;};}],['halbe Auflösung',()=>{const v=renderer.getPixelRatio();prSet(v*0.7);return()=>prSet(v);}]];
+  const f=([a,g])=>`${a.toFixed(1)}${g?` (GPU ${g.toFixed(1)})`:''}`,b0=await mess();out.push(`  alles an: ${f(b0)}`);
+  for(const [n,fn] of P){let z=null;try{z=fn();const m=await mess();out.push(`  ${n}: ${f(m)}`);}catch(e){out.push(`  ${n}: –`);}if(z)z();}
+  return out;}
+function messflug(){if(FPSM.rec)return;const st=()=>{FPSM.rec=[];const lv0=perf.lvl;window.__noPerf=true;const t0=performance.now();toast('Messflug läuft – rund 65 Sekunden nichts drücken …',4000);
+  setTimeout(async()=>{const r=FPSM.rec.filter(x=>x>0&&x<1),teile=await messTeile();FPSM.rec=null;window.__noPerf=false;if(!r.length)return;const fps=r.map(x=>1/x).sort((a,b)=>a-b),avg=r.length/r.reduce((a,b)=>a+b,0),low=fps[Math.floor(fps.length*0.01)],I=renderer.info.render;
     const txt=[`Swiss Sky Messflug ${new Date().toLocaleString('de-CH')}`,`Gerät: ${navigator.userAgent.replace(/^Mozilla\/5\.0 /,'')}`,`Grafik: ${gpuName()}`,`Fenster: ${innerWidth}×${innerHeight} · Pixelverhältnis ${renderer.getPixelRatio().toFixed(2)} (Gerät ${(devicePixelRatio||1).toFixed(2)})`,
-      `Qualität: ${save.settings.quality||'auto'} · Sparmodus ${LOWMEM?'an':'aus'} · Stufe vorher ${lv0}`,`Bilder/s: Mittel ${avg.toFixed(1)} · 1 % tief ${low.toFixed(1)} · Minimum ${fps[0].toFixed(1)} · ${r.length} Bilder in ${((performance.now()-t0)/1000).toFixed(0)} s`,`Draw Calls ${I.calls} · Dreiecke ${(I.triangles/1e6).toFixed(2)} Mio`,gtTxt()+' je Bild'].join('\n');
+      `Qualität: ${save.settings.quality||'auto'} · Sparmodus ${LOWMEM?'an':'aus'} · Stufe vorher ${lv0}`,`Bilder/s: Mittel ${avg.toFixed(1)} · 1 % tief ${low.toFixed(1)} · Minimum ${fps[0].toFixed(1)} · ${r.length} Bilder in ${((performance.now()-t0)/1000).toFixed(0)} s`,`Draw Calls ${I.calls} · Dreiecke ${(I.triangles/1e6).toFixed(2)} Mio`,gtTxt()+' je Bild','Ohne … (ms je Bild):',...teile].join('\n');
     const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.6)';
     d.innerHTML=`<div style="background:#101826;color:#e8edf5;border-radius:14px;padding:20px 22px;max-width:640px;width:92%;font:14px/1.45 Inter,system-ui,sans-serif"><b style="font-size:18px">Messflug fertig</b><textarea readonly style="width:100%;height:170px;margin:12px 0;background:#0a0f18;color:#cfe;border:1px solid #2a3446;border-radius:8px;padding:8px;font:12px ui-monospace,monospace">${txt}</textarea><div style="display:flex;gap:8px"><button class="primary" id="mfCopy">Kopieren</button><button class="ghost" id="mfClose">Schliessen</button></div></div>`;
     document.body.appendChild(d);const ta=d.querySelector('textarea');d.querySelector('#mfCopy').onclick=()=>{ta.select();try{navigator.clipboard.writeText(txt).catch(()=>document.execCommand('copy'));}catch(e){document.execCommand('copy');}toast('Kopiert – einfach an Claude schicken',2500);};d.querySelector('#mfClose').onclick=()=>d.remove();},45000);};

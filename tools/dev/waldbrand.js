@@ -1,0 +1,6 @@
+// 45: Löscheinsatz im freien Flug: mehrere Brandherde, Übergreifen, Punkte, Lohn. args {}
+async()=>{const A=window.__af,T=A.THREE,S=A.S,o={};A.startFlight({plane:'feuer',ap:'BUO',air:true,hour:13,weather:'clear',wind:'calm'});const G=A.G,F=G.F,wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const park=()=>{F.pos.y=Math.max(F.pos.y,S.groundAt(F.pos.x,F.pos.z)+600);F.vel.set(0,0,-60);F.onGround=false;F.crashed=false;};const tick=s=>{const p=F.pos.clone();for(let i=0;i<s*2;i++){F.pos.copy(p);park();A.sim(0.5,[]);}F.pos.copy(p);};
+ tick(6);const W=G.ff;o.start=[W.fs.length,!!W.o];const drop=f=>{const v=60,yaw=0.7;F.pos.set(f.x,f.y+90,f.z);const agl=F.pos.y-S.groundAt(f.x,f.z),t=Math.sqrt(2*agl/9.81)*0.75;F.vel.set(-Math.sin(yaw)*v,0,-Math.cos(yaw)*v);F.pos.x+=Math.sin(yaw)*v*t;F.pos.z+=Math.cos(yaw)*v*t;F.onGround=false;F.crashed=false;G.tank=1;window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));};
+ const runde=async n=>{const L=[];for(let k=0;k<8;k++){const f=W.fs.find(q=>!q.out);if(!f)break;drop(f);await wait(6500);tick(1);L.push([f.out,f.hit]);}o['runde'+n]={herde:L,pts:W.pts,done:W.done,fertig:W.fs.every(q=>q.outT!=null)};};
+ await runde(1);const m0=1;tick(20);o.zwei=[W.fs.length,W.done];tick(360);o.uebergriff=W.fs.length;await runde(2);tick(1);o.gleich=[W.pts,W.lvl,W.done];tick(20);o.drei=W.fs.length;return JSON.stringify(o);}

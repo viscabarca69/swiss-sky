@@ -85,7 +85,7 @@ export function createEnv(renderer,scene,Q){
     sh.fragmentShader='uniform vec3 uCC;uniform vec3 uCU;varying float vLo;\n'+sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = vec4( mix(uCC,uCU,vLo), opacity );');};
   cmat.customProgramCacheKey=()=>'cloudsInst';
   const CL={n:0,off:null,scl:null,tile:null,lo:null,mesh:null,last:new THREE.Vector3(1e9,0,0),t:0};
-  const cloudGroup=new THREE.Group();scene.add(cloudGroup);
+  const cloudGroup=new THREE.Group();scene.add(cloudGroup);E.clouds=cloudGroup;
   // Nebelmeer
   const fogT=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),r=mulberry(77);x.fillStyle='#ffffff';x.fillRect(0,0,512,512);
     for(let i=0;i<400;i++){const px=r()*512,py=r()*512,rad=20+r()*70,g=x.createRadialGradient(px,py,0,px,py,rad);const v=200+r()*40|0;g.addColorStop(0,`rgba(${v},${v+4},${v+10},0.35)`);g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(px-rad,py-rad,rad*2,rad*2);}

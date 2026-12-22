@@ -17,7 +17,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 10. [ ] (früher 52) Passagier-Kamera (Blick aus dem Kabinenfenster)
 
 ## B. Leistung und Technik
-11. [~] (15.32: Auflösung war bei «Immer scharf» nach unten gesperrt; neu nach Bildrate geregelt, Gelände-Sparmodus uEco, Anzeige Grafikkarte/Prozessor. Bestätigung von Luis' Gerät fehlt) (früher 28aj) DRINGEND (gleicher Screenshot): nur 9 FPS bei Stufe 10 (alle automatischen Sparstufen schon aktiv), 657 Zeichenaufrufe, 2,22 Mio Dreiecke, L-747 auf 9500 ft bei Zürich. Grafikkarte ist vermutlich die Grenze (hier nicht messbar): Geländeshader, Wolken, Auflösung einzeln abschalten und bei Luis messen; siehe auch 16 und 47
+11. [~] (15.32: Auflösung nach Bildrate, Gelände-Sparmodus; 15.39: Stadthäuser nach Grösse und Entfernung (−25 % Dreiecke der Stadt), Messflug prüft jeden Teil einzeln. Wartet auf Luis' Messflug) (früher 28aj) DRINGEND (gleicher Screenshot): nur 9 FPS bei Stufe 10 (alle automatischen Sparstufen schon aktiv), 657 Zeichenaufrufe, 2,22 Mio Dreiecke, L-747 auf 9500 ft bei Zürich. Grafikkarte ist vermutlich die Grenze (hier nicht messbar): Geländeshader, Wolken, Auflösung einzeln abschalten und bei Luis messen; siehe auch 16 und 47
 12. [ ] (früher 16) Leistung: Zeichenaufrufe Zürich ~1400 → < 600
 13. [ ] (früher 46) Schnellerer Start (heute 1–2 min): Startansicht mit Ladebalken, Gebiete nachladen
 14. [ ] (früher 47) Grafik-Voreinstellungen «Laptop / Normal / Ultra»
@@ -34,7 +34,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 23. [x] (15.38: 80 Stellen in LFSB, LSZB, LSZA, LSZG, LSZR, LSGS von Hand markiert; auf Flugplätzen ohne mitgeliefertes Bild (swisstopo live) nicht möglich) (früher 14) Fotografierte Flugzeuge im Luftbild ausserhalb Zürich entfernen
 24. [x] (15.38: Linien als Vektoren (mc.vec, hud.js mapLines), Breite nach Zoom, Seenamen ohne Überlappung) (früher 14b) Karte/Minikarte (Luis 15.12., Screenshot ref/luis-bugs/2026-12-15-karte.png): Flüsse viel zu dick, weisse Linien (Strassen) ergeben keinen Sinn. Lösung schon ausprobiert (world3d.js Kartenbild): Breiten in Metern statt pauschal 1,8·ls px (~650 m) – Flüsse R.w·1,6, Hauptstrassen 90 m dezent, Autobahnen 120 m orange mit dunklem Saum wie Landeskarte, Grenze 300/150 m
 25. [ ] (früher 21) Berghänge: einförmig grün – Luftbild/Fels/Wald-Struktur auch an Hängen und in der Ferne
-26. [~] (früher 23) (15.23 Piste selbst fertig, Umgebung offen) Piste und Umgebung: Asphalt mit Struktur, scharfe Markierungen, Luftbild neben der Piste nicht verschmiert
+26. [x] (15.39: Körnung nahe der Kamera, kein Waldboden in der baumfreien Zone) (früher 23) (15.23 Piste selbst fertig, Umgebung offen) Piste und Umgebung: Asphalt mit Struktur, scharfe Markierungen, Luftbild neben der Piste nicht verschmiert
 27. [ ] (früher 24) Himmel und Tiefe: Dunst nach Distanz, Wolken, weicheres Licht
 28. [ ] (früher 10) Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
 29. [ ] (früher 11) 20 Stadtzentren halbe Auflösung: Basel, Bern, Genf, Lausanne, Luzern, St. Gallen, Winterthur, Lugano, Biel, Thun, Aarau, Olten, Baden, Zug, Schaffhausen, Chur, Freiburg, Neuenburg, Sitten, Solothurn
@@ -58,7 +58,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 
 ## E. Missionen und Karriere
 44. [x] (15.35: jeder See, freier Flug mit Waldbränden, Lektion l11) (früher 28ao) (Luis 17.12.: «ich weiss nicht, wie Wasser schöpfen») Feuervogel FV-515: Schöpfen geht heute nur in Missionen (Ziel type 'scoop', main.js ~1377), im freien Flug gar nicht, und ist nirgends erklärt. Ziel: im freien Flug auf jedem grossen See schöpfen und überall abwerfen; Schritt-für-Schritt-Hinweise beim Anflug auf einen See (Fahrwerk ein, Tempo, Sinkrate, Tankanzeige in %), Anzeige Tank voll/leer, Lektion in der Flugschule; gehört zu 40 und 56
-45. [~] (15.35: Waldbrände im freien Flug; mehrere Feuer, Wertung und Punkte noch offen) (früher 40) Löscheinsätze FV-515: Wasser aus dem See, Waldbrände
+45. [x] (15.39: 1–5 Brandherde, Übergreifen, Punkte, Rekord, Lohn) (früher 40) Löscheinsätze FV-515: Wasser aus dem See, Waldbrände
 46. [ ] (früher 39) Rega-Rettungen im Gebirge
 47. [ ] (früher 42) Rennen durch Tore in Alpentälern (Bestzeiten)
 48. [ ] (früher 55) Wochen-Challenge: jede Woche eine schwierige Landung (z. B. Lugano Seitenwind) mit Bestenliste auf dem Gerät
