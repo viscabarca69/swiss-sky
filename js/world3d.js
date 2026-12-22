@@ -5,7 +5,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildExtras,windowShader} from './gfx.js';
 import {loadRealCity,coverTest,buildRealCity} from './realcity.js';
 import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
-import {WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineForest,rwObstacle} from './worldgen.js';
+import {WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineForest,rwObstacle,shoreFix,makeWet} from './worldgen.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
 import {inOsmHall} from './airports3d.js';
 import {crownStep,onCrowns,streamCrown,forestFrac,forestKind,freeMap,WDU,WALD_GLSL,initWald,waldWindow,waldCanvas,far8} from './wald.js';
@@ -24,6 +24,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   progress(0.015,'Gebäude der ganzen Schweiz werden geladen');await tick();
   let HD=null;if(!(Q.house===0)){try{HD=await loadHouses();}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}}
   const inHouses=housesCover(HD);W.inHouses=inHouses;
+  progress(0.018,'Ufer werden angepasst');try{W.shoreN=await shoreFix(HD,H,LK,S,tick);}catch(e){console.warn('Ufer:',e);}W.wetAt=makeWet(S);
   // Strassen, Bahn, Leitungen, Seilbahnen (OpenStreetMap)
   let LD=null;if(!(Q.house===0)){try{LD=await loadLines();W.railChains=LD.chains;W.hasLines=true;}catch(e){console.warn('Linien (OSM) nicht geladen:',e.message);}}
   const RWS=AIRPORTS.filter(a=>inOrtho(a.x,a.z,-2000)).map(a=>({x:a.x,z:a.z,dx:Math.sin(a.a),dz:-Math.cos(a.a),h:a.len/2}));
@@ -332,21 +333,25 @@ ${ORTHO_GLSL_BODY}`)
     const H2=(x,y)=>hf[((y+256)%256)*256+((x+256)%256)];
     for(let y=0;y<256;y++)for(let x=0;x<256;x++){const dx=H2(x+1,y)-H2(x-1,y),dy=H2(x,y+1)-H2(x,y-1);const n=new THREE.Vector3(-dx*2.2,-dy*2.2,1).normalize();const o=(y*256+x)*4;id.data[o]=(n.x*0.5+0.5)*255;id.data[o+1]=(n.y*0.5+0.5)*255;id.data[o+2]=(n.z*0.5+0.5)*255;id.data[o+3]=255;}c.putImageData(id,0,0);}
   const wnt=new THREE.CanvasTexture(wn);wnt.wrapS=wnt.wrapT=THREE.RepeatWrapping;
+  // 15.37 (Punkt 21): Wasser in der Tiefe minim nach vorne ziehen (so viel, wie der Tiefenpuffer dort ungenau ist: 10 km ~ 18 m, 1 km ~ 0,2 m) – sonst kämpfen Seefläche und flacher Seegrund in der Ferne um jedes Pixel
+  W.LAKEZ='{vec4 zq=projectionMatrix*vec4(mvPosition.xyz*(1.0-min(0.006,-mvPosition.z*1.8e-7)),1.0);gl_Position.z=zq.z/zq.w*gl_Position.w;}';
   const wp=[],wuv=[],wi=[],wd=[];
   for(let j=0;j<G;j++)for(let i=0;i<G;i++){const k=j*N1+i;const id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)continue;
     const lv=LAKES[id-1].level+0.05,x0=-HALF+i*CELL,z0=-HALF+j*CELL,n=wp.length/3;
     wp.push(x0,lv,z0,x0+CELL,lv,z0,x0,lv,z0+CELL,x0+CELL,lv,z0+CELL);for(const [a,b] of [[x0,z0],[x0+CELL,z0],[x0,z0+CELL],[x0+CELL,z0+CELL]])wuv.push(a/65,b/65);
-    for(const kk of [k,k+1,k+N1,k+N1+1])wd.push(lv-H[kk]);
+    for(const kk of [k,k+1,k+N1,k+N1+1])wd.push(lv-S.heightAt(-HALF+(kk%N1)*CELL,-HALF+Math.floor(kk/N1)*CELL));
     wi.push(n,n+2,n+1,n+1,n+2,n+3);}
   const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));wg.setAttribute('uv',new THREE.Float32BufferAttribute(wuv,2));wg.setIndex(wi);wg.computeVertexNormals();
   wg.setAttribute('aD',new THREE.Float32BufferAttribute(wd,1));
   // Seefarbe nach Tiefe: türkis im Flachwasser, dunkel in der Tiefe, weicher Uferrand
   const wmat=new THREE.MeshStandardMaterial({color:0x15363f,roughness:0.06,metalness:0.05,normalMap:wnt,normalScale:new THREE.Vector2(0.28,0.28),envMapIntensity:1.15,transparent:true,opacity:0.94});
-  wmat.onBeforeCompile=sh=>{sh.vertexShader='attribute float aD;varying float vD;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvD=aD;');
+  wmat.onBeforeCompile=sh=>{sh.vertexShader='attribute float aD;varying float vD;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvD=aD;').replace('#include <project_vertex>','#include <project_vertex>\n'+W.LAKEZ);
     sh.fragmentShader='varying float vD;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  {float sh=1.0-smoothstep(0.0,14.0,vD);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.07,0.2,0.19),sh*0.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.22,0.32,0.27),(1.0-smoothstep(0.0,3.0,vD))*0.6);
   diffuseColor.a*=smoothstep(-1.0,1.6,vD);}`);};
-  const water=new THREE.Mesh(wg,wmat);
+  // Wellen mit der Entfernung glätten: sonst funkeln einzelne Pixel im Gegenlicht
+  {const o=wmat.onBeforeCompile;wmat.onBeforeCompile=(sh,r)=>{o(sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','vec3 n0w=normal;\n#include <normal_fragment_maps>\n{float dw=length(vViewPosition);normal=normalize(mix(normal,n0w,smoothstep(250.0,5000.0,dw)*0.9));}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.17,smoothstep(250.0,6000.0,length(vViewPosition)));');};}
+  const water=new THREE.Mesh(wg,wmat);water.renderOrder=-1;
   scene.add(water);W.water=water;W.waterTex=wnt;
 
   // ---------- Häuser ----------
@@ -409,7 +414,7 @@ ${ORTHO_GLSL_BODY}`)
     const apFootHit=(x,z,r)=>{const F=W.apFoot;for(let i=0;i<F.length;i+=4)if(x>F[i]-r-6&&x<F[i+2]+r+6&&z>F[i+1]-r-6&&z<F[i+3]+r+6)return true;return false;};
     const rwStrip=(x,z,r)=>{for(const A of AIRPORTS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.w/2+75+r&&Math.abs(l.along)<A.len/2+150+r)return true;}return false;};
     const apSkip=(x,z,r)=>{if(!airportNear(x,z,12+r))return false;if(!W.apFoot)return true;return rwStrip(x,z,r)||apFootHit(x,z,r);};
-    osm=createHouses(scene,HD,{S,radius:Q.houseR,near:apNear,skip:(x,z,r)=>inReal(x,z)||apSkip(x,z,r)||inOsmHall(x,z,4),
+    osm=createHouses(scene,HD,{S,wet:W.wetAt,radius:Q.houseR,near:apNear,skip:(x,z,r)=>inReal(x,z)||apSkip(x,z,r)||inOsmHall(x,z,4),
       obstacle:(x0,z0,x1,z1,top)=>!!rwObstacle(x0,z0,x1,z1,top,true)});
     osm.lights(lightsPos,LOWMEM?40:20,(x,z)=>inReal(x,z)||!!airportNear(x,z,0));W.osmHouses=osm;}catch(e){console.warn('Gebäude (OSM):',e);}}
   W.hitBuilding=(x,z,y,r)=>(osm&&osm.hit(x,z,y,r))||(real&&real.hit&&real.hit(x,z,y,r))||null;

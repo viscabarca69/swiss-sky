@@ -104,7 +104,8 @@ export function makeSampler(H,LK){
     return c+(b-c)*(1-fx)+(d-c)*(1-fz);
   }
   const heightAt=FINE.T?(x,z)=>baseAt(x,z)+detailAt(x,z):baseAt;
-  function lakeId(x,z){const i=clamp(Math.round((x+HALF)/CELL),0,G),j=clamp(Math.round((z+HALF)/CELL),0,G);return LK[j*N1+i];}
+  // wie die gezeichnete Wasserfläche (15.37): eine Zelle hat Wasser, wenn eine ihrer vier Ecken zum See gehört – vorher zählte nur die nächste Ecke, am Ufer fehlte ein Streifen
+  function lakeId(x,z){const gx=clamp((x+HALF)/CELL,0,G-0.0001),gz=clamp((z+HALF)/CELL,0,G-0.0001),i=gx|0,j=gz|0,k=j*N1+i;return LK[k+(gx-i>0.5?1:0)+(gz-j>0.5?N1:0)]||LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];}
   function waterLevel(x,z){const id=lakeId(x,z);return id?LAKES[id-1].level:-1e9;}
   function slopeAt(x,z){const e=CELL;const hx=heightAt(x+e,z)-heightAt(x-e,z),hz=heightAt(x,z+e)-heightAt(x,z-e);return Math.hypot(hx,hz)/(2*e);}
   function isLake(x,z){const w=waterLevel(x,z);return w>-1e8&&heightAt(x,z)<w;}
@@ -113,6 +114,38 @@ export function makeSampler(H,LK){
   const nodeH=(fi,fj)=>{fi=Math.max(0,Math.min(NF,fi));fj=Math.max(0,Math.min(NF,fj));return baseAt(-HALF+fi*CF,-HALF+fj*CF)+fineD(fi,fj);};
   return{heightAt,slopeAt,isLake,waterLevel,groundAt,lakeId,nodeH,baseAt};
 }
+// ---------- 15.37 (Punkt 22): Häuser im Wasser ----------
+// Die Seeflächen stammen aus einem 120-m-Raster und reichen stellenweise über das echte Ufer hinaus: rund 30 000 echte Gebäude standen im Wasser. Die Gebäude liegen
+// genau, also wird dort, wo sie stehen, das Ufer korrigiert: Feinknoten (30 m) unter und neben Gebäuden auf Pegel + 1,3 m anheben. Was danach allein im See steht
+// (Badehäuser, Stege), wird beim Bauen weggelassen (wetAt). D = Gebäudedaten aus osmhouses.js.
+const LIFT=1.3;
+export async function shoreFix(D,H,LK,S,tick){const T=FINE.T;if(!T||!D)return 0;const {H:hd,P,blocks}=D,Q=hd.q,B=hd.blk,h=hd.half,M=new Map(),W1=NF+1;let t0=performance.now();
+  for(const b of blocks.values()){const x0=b.bx*B-h,z0=b.bz*B-h,i0=clamp(Math.floor((x0+HALF)/CELL)-1,0,G),i1=clamp(Math.ceil((x0+B+HALF)/CELL)+1,0,G),j0=clamp(Math.floor((z0+HALF)/CELL)-1,0,G),j1=clamp(Math.ceil((z0+B+HALF)/CELL)+1,0,G);
+    let any=false;for(let j=j0;j<=j1&&!any;j++)for(let i=i0;i<=i1;i++)if(LK[j*N1+i]){any=true;break;}if(!any)continue;
+    let zq=0;for(let k=0;k<b.n;k++){const j=b.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const x=x0+(P.x0l[j]|(P.x0h[j]<<8))*Q,z=z0+zq*Q,lv=S.waterLevel(x,z);if(lv<-1e8||S.heightAt(x,z)>lv+0.6)continue;
+      const w=P.w[j],d=P.d[j],r=22+Math.min(90,Math.max(w<128?w*0.25:w-96,d<128?d*0.25:d-96)*0.5);
+      for(let a=Math.floor((x-r+HALF)/CF);a<=Math.ceil((x+r+HALF)/CF);a++)for(let c=Math.floor((z-r+HALF)/CF);c<=Math.ceil((z+r+HALF)/CF);c++){if(a<4||c<4||a>NF-4||c>NF-4)continue;const q=c*W1+a,o=M.get(q);if(o)o.n++;else M.set(q,{n:1,lv});}}
+    if(tick&&performance.now()-t0>40){await tick();t0=performance.now();}}
+  // Lücken zwischen den Häusern schliessen: Knoten mit mindestens drei angehobenen Nachbarn
+  for(let it=0;it<2;it++){const add=new Map();for(const [q,o] of M)for(const dq of [1,-1,W1,-W1]){const p=q+dq;if(M.has(p))continue;const e=add.get(p);if(e)e.n++;else add.set(p,{n:1,lv:o.lv});}for(const [q,o] of add)if(o.n>=3)M.set(q,{n:0,lv:o.lv});}
+  const nx=q=>-HALF+(q%W1)*CF,nz=q=>-HALF+Math.floor(q/W1)*CF;
+  // zusammenhängende Gruppen: ohne Verbindung zum trockenen Land und mit wenigen Gebäuden → keine künstliche Insel
+  const seen=new Set();for(const q0 of [...M.keys()]){if(seen.has(q0))continue;const st=[q0],g=[];let land=false,n=0;seen.add(q0);while(st.length){const q=st.pop(),o=M.get(q);g.push(q);n+=o.n;if(!land&&S.heightAt(nx(q),nz(q))>o.lv)land=true;
+      for(const dq of [1,-1,W1,-W1]){const p=q+dq;if(M.has(p)){if(!seen.has(p)){seen.add(p);st.push(p);}}else if(!land&&S.heightAt(nx(p),nz(p))>o.lv)land=true;}}
+    if(!land&&n<60)for(const q of g)M.delete(q);}
+  if(tick)await tick();
+  // zuerst die Grundknoten (120 m), dann die Abweichung der Feinknoten
+  for(const [q,o] of M){const a=q%W1,c=Math.floor(q/W1);if(a%FF||c%FF)continue;const k=(c/FF)*N1+a/FF;if(H[k]<o.lv+LIFT)H[k]=o.lv+LIFT;}
+  let n=0;for(const [q,o] of M){const a=q%W1,c=Math.floor(q/W1),base=S.baseAt(nx(q),nz(q)),ti=(c>>8)*T.NT+(a>>8);if(base+fineD(a,c)>=o.lv+LIFT)continue;
+    let t=T.tiles[ti];if(!t){t=T.tiles[ti]=new Uint8Array(65536);if(T.zero)t.fill(T.zero);}t[((c&255)<<8)|(a&255)]=T.enc(o.lv+LIFT+0.1-base);n++;}
+  return n;}
+// steht hier sichtbares Wasser? (See wie gezeichnet, Fluss = Band entlang der Linie)
+export function makeWet(S){const C=200,K=new Map(),key=(a,b)=>(a+5000)*10000+b+5000;
+  for(const R of RIVERS){const hw=(R.osm?R.w:Math.max(18,R.w))/2-1;for(let i=0;i<R.pts.length-1;i++){const [ax,az]=R.pts[i],[bx,bz]=R.pts[i+1],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/100)),s=[ax,az,bx-ax,bz-az,hw];let last=-1;
+    for(let q=0;q<=n;q++){const k=key(Math.floor((ax+(bx-ax)*q/n)/C),Math.floor((az+(bz-az)*q/n)/C));if(k===last)continue;last=k;const l=K.get(k);if(l)l.push(s);else K.set(k,[s]);}}}
+  return(x,z)=>{const lv=S.waterLevel(x,z);if(lv>-1e8&&S.heightAt(x,z)<lv+0.15)return true;const a=Math.floor(x/C),b=Math.floor(z/C);
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=K.get(key(a+i,b+j));if(l)for(const s of l){const t=clamp(((x-s[0])*s[2]+(z-s[1])*s[3])/(s[2]*s[2]+s[3]*s[3]||1),0,1);if(Math.hypot(x-s[0]-s[2]*t,z-s[1]-s[3]*t)<s[4])return true;}}
+    return false;};}
 // Umrechnung von Koordinaten der früheren Einzelkarten (zs/bo) in die grosse Karte
 const OLDG={zs:{lat0:47.2,lon0:8.5,kx:75635.40599039201,kz:111132},bo:{lat0:46.6,lon0:7.88,kx:76486.58170274837,kz:111132}};
 export const oldXZ=(area,x,z)=>{const g=OLDG[area];return toXZ(g.lat0-z/g.kz,g.lon0+x/g.kx);};

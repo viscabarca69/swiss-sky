@@ -137,17 +137,18 @@ export function buildExtras(scene,S,Q,W,airportNear){
     {const per={};const LK=W.LK;
       for(let j=0;j<G;j++)for(let i=0;i<G;i++){const k=j*N1+i;const id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)continue;
         (per[id]=per[id]||[]).push(i,j);}
-      for(const id in per){const a=per[id],P=[],I=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
-        for(let o=0;o<a.length;o+=2){const x=-HALF+a[o]*CELL,z=-HALF+a[o+1]*CELL,n=P.length/3;P.push(x,0,z,x+CELL,0,z,x,0,z+CELL,x+CELL,0,z+CELL);I.push(n,n+2,n+1,n+1,n+2,n+3);
+      for(const id in per){const a=per[id],P=[],I=[],AD=[],lv=LAKES[id-1].level;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+        for(let o=0;o<a.length;o+=2){const x=-HALF+a[o]*CELL,z=-HALF+a[o+1]*CELL,n=P.length/3;P.push(x,0,z,x+CELL,0,z,x,0,z+CELL,x+CELL,0,z+CELL);I.push(n,n+2,n+1,n+1,n+2,n+3);for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]])AD.push(lv-S.heightAt(x+u*CELL,z+v*CELL));
           x0=Math.min(x0,x);x1=Math.max(x1,x+CELL);z0=Math.min(z0,z);z1=Math.max(z1,z+CELL);}
-        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.rotateX(Math.PI/2);lakeGeo[id]=g;bb[id]=[x0,x1,z0,z1,(x1-x0)*(z1-z0)];}}
-    const shader={uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{color:{value:new THREE.Color(0x0a2328)},tDiffuse:{value:null},textureMatrix:{value:null},tNormal:{value:W.waterTex},uTime:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color(0.5,0.6,0.7)}}]),
-      vertexShader:`uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 vWP;
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aD',new THREE.Float32BufferAttribute(AD,1));g.setIndex(I);g.rotateX(Math.PI/2);lakeGeo[id]=g;bb[id]=[x0,x1,z0,z1,(x1-x0)*(z1-z0)];}}
+    const shader={uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{color:{value:new THREE.Color(0x0a2328)},tDiffuse:{value:null},textureMatrix:{value:null},tNormal:{value:W.waterTex},uTime:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color(0.5,0.6,0.7)},uK:{value:0}}]),
+      vertexShader:`uniform mat4 textureMatrix;attribute float aD;varying float vD;varying vec4 vUv;varying vec3 vWP;
 #include <fog_pars_vertex>
-void main(){vUv=textureMatrix*vec4(position,1.0);vWP=(modelMatrix*vec4(position,1.0)).xyz;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mvPosition;
+void main(){vD=aD;vUv=textureMatrix*vec4(position,1.0);vWP=(modelMatrix*vec4(position,1.0)).xyz;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mvPosition;
+${W.LAKEZ.replace('1.8e-7','2.4e-7').replace('0.006','0.008')}
 #include <fog_vertex>
 }`,
-      fragmentShader:`uniform vec3 color;uniform sampler2D tDiffuse;uniform sampler2D tNormal;uniform float uTime;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uSky;varying vec4 vUv;varying vec3 vWP;
+      fragmentShader:`uniform float uK;varying float vD;uniform vec3 color;uniform sampler2D tDiffuse;uniform sampler2D tNormal;uniform float uTime;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uSky;varying vec4 vUv;varying vec3 vWP;
 #include <fog_pars_fragment>
 void main(){vec2 p=vWP.xz;vec3 n1=texture2D(tNormal,p/65.0+vec2(uTime*0.006,uTime*0.004)).xyz*2.0-1.0;vec3 n2=texture2D(tNormal,p/23.0-vec2(uTime*0.011,-uTime*0.007)).xyz*2.0-1.0;
  vec3 n3=texture2D(tNormal,mat2(0.8,-0.6,0.6,0.8)*p/210.0+vec2(uTime*0.002,-uTime*0.003)).xyz*2.0-1.0;vec3 nt=normalize(n1+n2*0.55+n3*0.7);vec3 N=normalize(vec3(nt.x*0.16,1.0,nt.y*0.16));
@@ -157,26 +158,28 @@ void main(){vec2 p=vWP.xz;vec3 n1=texture2D(tNormal,p/65.0+vec2(uTime*0.006,uTim
  float ndv=max(dot(N,V),0.0);float fr=0.04+0.96*pow(1.0-ndv,5.0);fr=clamp(fr*1.3+0.12,0.0,1.0);
  vec3 col=mix(color,refl,fr);
  vec3 R=reflect(-V,N);float sp=pow(max(dot(R,uSun),0.0),600.0)*6.0+pow(max(dot(R,uSun),0.0),60.0)*0.25;col+=uSunC*sp;
- gl_FragColor=vec4(col,0.97);
+ gl_FragColor=vec4(col,0.97*uK*smoothstep(-0.5,5.0,vD));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`};
     const pr=Math.min(window.devicePixelRatio||1,1.25);
-    const ref=new Reflector(lakeGeo[Object.keys(lakeGeo)[0]],{shader,textureWidth:Math.round(innerWidth*pr*0.5),textureHeight:Math.round(innerHeight*pr*0.5),clipBias:0.5,multisample:0});
+    const ref=new Reflector(lakeGeo[Object.keys(lakeGeo)[0]],{shader,textureWidth:Math.round(innerWidth*pr*0.5),textureHeight:Math.round(innerHeight*pr*0.5),clipBias:0,/* 0,5 war ein Vielfaches des Üblichen: der Schnitt am Wasserspiegel griff nicht, dunkle Balken (Ränder der Geländekacheln unter Wasser) lagen auf dem See */multisample:0});
     ref.material.fog=true;ref.material.transparent=true;
-    {const ob=ref.onBeforeRender;ref.onBeforeRender=(r,sc,c,...a)=>{const hide=(W.heavy||[]).filter(o=>o.visible);hide.forEach(o=>o.visible=false);ob.call(ref,r,sc,c,...a);hide.forEach(o=>o.visible=true);};}ref.rotation.x=-Math.PI/2;ref.renderOrder=1;scene.add(ref);X.reflector=ref;
+    {const ob=ref.onBeforeRender;ref.onBeforeRender=(r,sc,c,...a)=>{const hide=(W.heavy||[]).filter(o=>o.visible);hide.forEach(o=>o.visible=false);ob.call(ref,r,sc,c,...a);hide.forEach(o=>o.visible=true);};}ref.rotation.x=-Math.PI/2;ref.renderOrder=-0.5;/* vor den Wolken – mit gleicher Reihenfolge verschwanden sie über dem See */scene.add(ref);X.reflector=ref;
     // pro See eigenes Standard-Mesh, damit der aktuelle See ersetzt werden kann
-    W.water.visible=false;const stdM={};
+    W.water.visible=false;W.water.material.depthWrite=false;/* die Spiegelung liegt genau auf der normalen Fläche: ohne eigene Tiefe kämpfen die beiden nicht */const stdM={};
     for(const id in lakeGeo){const g=lakeGeo[id].clone();g.rotateX(-Math.PI/2);const uv=[];const p=g.attributes.position;for(let i=0;i<p.count;i++)uv.push(p.getX(i)/65,p.getZ(i)/65);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();
-      const m=new THREE.Mesh(g,W.water.material);m.position.y=LAKES[id-1].level+0.05;scene.add(m);stdM[id]=m;}
-    let cur=null;
-    X.disableReflect=()=>{ref.visible=false;scene.remove(ref);if(cur)stdM[cur].visible=true;X.updateWater=null;};
+      const m=new THREE.Mesh(g,W.water.material);m.position.y=LAKES[id-1].level+0.05;m.renderOrder=-1;scene.add(m);stdM[id]=m;}
+    let cur=null,k=0,tL=0;
+    X.disableReflect=()=>{ref.visible=false;scene.remove(ref);X.updateWater=null;};
     X.updateWater=(cam,T,env)=>{
-      let best=null,bd=1e18;for(const id in bb){const b=bb[id];const dx=Math.max(b[0]-cam.position.x,0,cam.position.x-b[1]),dz=Math.max(b[2]-cam.position.z,0,cam.position.z-b[3]);const d=Math.hypot(dx,dz)-Math.sqrt(b[4])*0.15;if(d<bd){bd=d;best=id;}}
-      if(best!==cur){if(cur)stdM[cur].visible=true;cur=best;stdM[cur].visible=false;ref.geometry=lakeGeo[cur];ref.position.y=LAKES[cur-1].level+0.06;}
-      const u=ref.material.uniforms;u.uTime.value=T;if(env){u.uSun.value.copy(env.sunDir);u.uSunC.value.copy(env.sun.color).multiplyScalar(env.sun.intensity/3.4);u.color.value.setRGB(0.012,0.04,0.045).multiplyScalar(0.25+0.75*(1-env.night));}
-      ref.visible=cam.position.y-ref.position.y<9000;
+      let best=null,bd=1e18;for(const id in bb){const b=bb[id];const dx=Math.max(b[0]-cam.position.x,0,cam.position.x-b[1]),dz=Math.max(b[2]-cam.position.z,0,cam.position.z-b[3]);const d=Math.hypot(dx,dz)-Math.sqrt(b[4])*0.15-(id===cur?600:0);if(d<bd){bd=d;best=id;}}
+      // weich ein- und ausblenden (15.37): vorher sprang die Seefarbe beim Wechsel des nächsten Sees, und über 9000 m verschwand der See ganz
+      const dt=Math.min(0.2,Math.max(0,T-tL));tL=T;const h=cam.position.y-ref.position.y,goal=best===cur?Math.max(0,Math.min(1,(5200-h)/1700)):0;k+=Math.max(-dt/1.2,Math.min(dt/1.2,goal-k));
+      if(best!==cur&&(k<=0||!cur)){k=0;cur=best;ref.geometry=lakeGeo[cur];ref.position.y=LAKES[cur-1].level+0.06;}
+      const u=ref.material.uniforms;u.uTime.value=T;u.uK.value=k*k*(3-2*k);if(env){u.uSun.value.copy(env.sunDir);u.uSunC.value.copy(env.sun.color).multiplyScalar(env.sun.intensity/3.4);u.color.value.setRGB(0.012,0.04,0.045).multiplyScalar(0.25+0.75*(1-env.night));}
+      ref.visible=k>0.004;
     };
   }
 

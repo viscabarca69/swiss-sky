@@ -175,7 +175,7 @@ export function createHouses(scene,D,opt){
       // Sockel und Mindesthöhe: GWR zählt nur Vollgeschosse – Wohnhäuser stehen auf einem Sockel, Bauernhäuser haben hohe Wände unter dem Dach
       const he=fac===0?Math.max(he0+0.6,w*d>60?3.9:3):fac===1&&w*d>120?Math.max(he0,4.2):he0;
       const hr=sh===0?(w*d>60?0.5:0.3):sh===3?w*SPK[pc]:Math.min(fac===3?11:7.5,w*0.5*PITCH[pc]);
-      if(check&&opt.skip(x,z,Math.max(w,d)*0.5))continue;
+      if(opt.wet&&opt.wet(x,z)||check&&opt.skip(x,z,Math.max(w,d)*0.5))continue;
       const ca=Math.cos(a),sa=Math.sin(a),hx=w*0.5,hz=d*0.5;
       // Ecken: lokale x (w) → (cos a, −sin a), lokale z (d) → (sin a, cos a)
       let y0=1e9,y1=-1e9;
@@ -224,7 +224,7 @@ export function createHouses(scene,D,opt){
     const n=B.n,fm=new Float32Array(n*16),fc=new Float32Array(n*3),fsl=new Float32Array(n*2);let nf=0,zq=0,e=B.e;
     for(let k=0;k<n;k++){const j=B.s+k;if(k%120===119)yield;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
       let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
-      if(w*d<45)continue;const x=x0+xq*Q,z=z0+zq*Q;if(check&&opt.skip(x,z,Math.max(w,d)*0.5))continue;
+      if(w*d<45)continue;const x=x0+xq*Q,z=z0+zq*Q;if(opt.wet&&opt.wet(x,z)||check&&opt.skip(x,z,Math.max(w,d)*0.5))continue;
       const hc=P.he[j],kc=P.k[j],sh=kc&7,fac=(kc>>5)&3,he=Math.max(hc<=200?hc*0.25:50+(hc-200)*2.5,3.5),y=S.heightAt(x,z),h2=((j*40503+zq*131+xq*7)>>>0)%9973;
       q.setFromAxisAngle(UP,P.ang[j]/128*Math.PI);m4.compose(p.set(x,y-1.5,z),q,sc.set(w,he+1.5+(sh?Math.min(5,w*0.3):0.3),d));m4.toArray(fm,nf*16);
       const RPl=sh===0?FLAT:sh===3?SPIRE:ROOFS[fac],WP=WALLS[fac];col.copy(RPl[(h2>>3)%RPl.length]).lerp(WP[h2%WP.length],sh?0.3:0.55);col.toArray(fc,nf*3);fsl.set(slopeOf(S,x,z),nf*2);nf++;}
