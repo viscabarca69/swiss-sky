@@ -456,3 +456,12 @@ body.chud #tr{top:calc(76px + env(safe-area-inset-top))}
 #guide small{display:block;font-size:11px;color:var(--txt);opacity:.8;font-weight:600}
 #guide b{display:block;font-size:18px;line-height:1.25;font-weight:800}
 #guide i{display:block;font-style:normal;font-size:12px;opacity:.9}
+/* 15.48: Wiederholung, Wochen-Challenge, Joystick */
+#replay .rpt em{margin-left:auto;font-style:normal;font-size:14px;font-variant-numeric:tabular-nums;opacity:.9}
+#replay .rpb{position:relative}#rpMk i{position:absolute;top:-4px;width:3px;height:16px;margin-left:-1px;border-radius:2px;background:#fff;pointer-events:none}
+.rpr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.rpr button{background:rgba(255,255,255,.14);color:#fff;padding:8px 13px;font-size:13px;font-weight:600;border-radius:8px}.rpr button:hover{background:rgba(255,255,255,.26)}.rpr button.sel{background:var(--acc);color:#16181d}
+.rps{display:inline-flex;align-items:center;gap:4px}.rps i{font-style:normal;min-width:52px;text-align:center;font-weight:700;font-size:13px}#rpX{margin-left:auto}#rpPlay{min-width:46px}
+#replay.mini{opacity:0;pointer-events:none}
+.dcard ol{margin:6px 0 0;padding-left:20px;font-size:12px;color:var(--mut)}.dcard ol b{display:inline;color:var(--txt)}#daily{display:grid;gap:8px}
+.joy{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 12px;align-items:center;margin-top:8px;font-size:13px}.joy b{font-weight:600;color:var(--mut)}
+@media (max-height:500px){#replay{padding:8px 12px}#replay .rpr button{padding:6px 9px;font-size:12px}}

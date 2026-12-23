@@ -936,7 +936,15 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 15.46 – gfx.js buildShips: LINES (Anlegestellen ungefähr, auf nächsten Wasserpunkt gelegt), shipPath (A* auf 120-m-Raster, ein Abschnitt je Bild), Position nur aus der Zeit T (kein Zustand), Kollision über W.hitBuilding. Wasser: W.uWd (Wind 0…1), W.uWt; Wellen, die nach unten spiegeln würden, werden aufgerichtet (vorher dunkle Flecken). Neue Dateien im Artifact gehen nicht (Grenze 512), darum alles in gfx.js. camera.js G.cam===5 mit Ebene #pax (css). Tests mit Bedienung: renderer.render stilllegen, sonst laufen Playwright-Aktionen in die Zeitgrenze.
 
 ## Version 15.47 (23.12.2026) – Triebwerksklang, Rundflug-Führer, Grande Dixence
-['audio.js voice(id,kind): JET (n = U/s des Bläsers, b = Schaufeln, buzz, roar, c = Kernton), PROP (f = Blattfrequenz); Bus → Tiefpass (Kabine/Entfernung) → Ausgang → Kompressor. Neues Flugzeug = eine Zeile in JET oder PROP', 'tools/dev/klang.mjs: Klangprobe offline (Pegel, Spitze, stärkste Töne, WAV)', 'Säntis (SR22) war fälschlich «turboprop», jetzt «piston»', 'camSound() liefert Entfernung und Doppler nur für cam 2', 'attractions.js createGuide(): INFO = Kurztexte, 7 s Anzeige, frühestens alle 13 s, jeder Name höchstens alle 15 min; im Anflug, in Rennen und unter 150 m still', 'Grande Dixence: Mauer in buildBO (nur area ch), See per Flutfüllung aus heightAt; Kollision in A.hit (A.dam)']
+- audio.js voice(id,kind): JET (n = U/s des Bläsers, b = Schaufeln, buzz, roar, c = Kernton), PROP (f = Blattfrequenz); Bus → Tiefpass (Kabine/Entfernung) → Ausgang → Kompressor. Neues Flugzeug = eine Zeile in JET oder PROP
+- tools/dev/klang.mjs: Klangprobe offline (Pegel, Spitze, stärkste Töne, WAV)
+- Säntis (SR22) war fälschlich «turboprop», jetzt «piston»
+- camSound() liefert Entfernung und Doppler nur für cam 2
+- attractions.js createGuide(): INFO = Kurztexte, 7 s Anzeige, frühestens alle 13 s, jeder Name höchstens alle 15 min; im Anflug, in Rennen und unter 150 m still
+- Grande Dixence: Mauer in buildBO (nur area ch), See per Flutfüllung aus heightAt; Kollision in A.hit (A.dam)
+
+## Version 15.48 (23.12.2026) – Wiederholung, dichter Nebel, Wochen-Challenge, Joystick
+15.48 – Wiederholung: G.rec max. 12000 Bilder (dann die ältesten 3000 weg, G.recTd/G.recTo mitverschieben), Spalte 14 = Bits Spoiler 1, Umkehrschub 2, Luftbremse 4, Boden 8. env.cat3: Wetter bleibt intern «fog», Dichte aus catDens (Höhe über env.gy, wird vor env.update gesetzt), nebelfarbene Kugel (5 km) verdeckt Himmel und Horizont. Wochen-Challenge: career.js WEEKS/weekKey/weekJob, gespeichert in career.C.week[Jahr-Wxx] (5 beste, 10 Wochen). Joystick: gamepad.js P.maps (save.settings.joy je Geräte-ID), P.ax, learnStart/learnTick.
 
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.

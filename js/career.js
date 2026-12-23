@@ -269,6 +269,26 @@ export function dailyJob(S,key){
   return null;
 }
 
+// ---------- 15.48 (Punkt 48): Wochen-Challenge – jede Woche eine schwierige Landung, für alle gleich ----------
+// [Titel, Flugzeug, Piste, Gegenrichtung, Entfernung, Höhe über Platz, Stunde, Wetter, Wind (kt-frei: m/s, Winkel relativ zur Landerichtung), Text, Jahreszeit]
+const WEEKS=[
+  ['Null Sicht in Zürich','l350','ZRH14',false,12000,900,6.9,'cat3',[2,1,0.1,30],'Dichter Bodennebel, Sicht rund 300 Meter. Nur die Instrumente führen dich zur Piste.'],
+  ['Föhnlandung Buochs','l320','BUO',true,11000,800,16.5,'foehn',[12,6,0.6,60],'Föhn von der Seite, Berge auf beiden Seiten – halte die Flügel ruhig.'],
+  ['Seitenwind auf 620 Metern','alpina','ZOF',false,3500,260,17.5,'fair',[6,3,0.35,85],'Heimatplatz Zofingen: kurze Piste und Wind genau von der Seite.'],
+  ['Schneesturm über Bern','l32n','BRN',false,10000,800,15.5,'snow',[9,4,0.45,70],'Schneetreiben, nasse Piste, Seitenwind. Tempo genau halten.','winter'],
+  ['Gewitter am Genfersee','l380','GVA',false,13000,950,18.5,'storm',[10,6,0.6,50],'Das grösste Flugzeug der Flotte mitten im Gewitter.'],
+  ['Engadin im Sturm','titlis','SMV',false,6000,500,15,'clear',[11,6,0.6,40],'1700 Meter über Meer, dünne Luft und böiger Talwind.'],
+  ['Basel bei Nacht und Regen','l747','BSL',false,12000,900,22.5,'rain',[9,4,0.4,75],'Nachtlandung mit der Königin der Lüfte bei Regen und Seitenwind.'],
+  ['Jet im Rhonetal','fl18','SIO',true,9000,800,17,'foehn',[12,6,0.6,55],'Schneller Anflug im engen Wallis bei starkem Föhn.'],
+  ['Bodensee-Böen','foehn','ACH',false,8000,600,19.6,'cloudy',[10,6,0.5,80],'Kurze Piste am Bodensee, Böen von der Seite.'],
+  ['Schwerer Vierstrahler auf Piste 28','l346','ZRH10',true,13000,900,20,'rain',[9,5,0.4,65],'Die kürzeste Piste von Zürich mit dem längsten Flugzeug.'],
+  ['Nebelmeer über Payerne','l330','PAY',false,11000,850,8.5,'fog',[3,1,0.1,60],'Aus der Sonne durch die Wolkendecke auf die Militärpiste.'],
+  ['Lugano mit Seitenwind','feuer','LUG',false,7000,750,14,'fair',[9,5,0.5,75],'Kurze Piste zwischen den Bergen, Wind von der Seite.']];
+export function weekKey(d){d=new Date(d||Date.now());const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const y=t.getUTCFullYear();return`${y}-W${String(Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7)).padStart(2,'0')}`;}
+export function weekJob(key,idx){key=key||weekKey();const n=+key.slice(0,4)*52+ +key.slice(6),q=WEEKS[(idx??n)%WEEKS.length],[name,plane,ap,rev,dist,agl,hour,weather,w,brief,season]=q,A=APM[ap],r=rng(hashStr('WK'+key)),side=r()<0.5?-1:1;
+  return{id:'week',week:key,dyn:true,name,plane,start:[ap,rev,{dist,agl}],hour,weather,season,wind:{spd:w[0]+Math.round(r()*2),gust:w[1],turb:w[2],dir:(+(rev?A.rwyB:A.rwyA)*10+side*w[3]+360)%360},brief:brief+' Bis 1000 Punkte: 70 % für das Aufsetzen, 30 % für den Anflug.',
+    tip:'Früh auf Anfluggeschwindigkeit gehen und den Gleitpfad halten. Nach dem Flug «Landung ansehen» zeigt dir, was besser geht.',obj:({L})=>[L(ap,rev)]};}
+
 // ---------- Abzeichen ----------
 export const BADGES=[
   ['erster','Erster Flug','Einen Flug erfolgreich beenden','🛫'],['schein','Pilotenschein','Die Flugschul-Prüfung bestehen','🎓'],['butter','Butterweich','Eine Landung mit Note S','🧈'],

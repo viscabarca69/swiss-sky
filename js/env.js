@@ -122,6 +122,8 @@ export function createEnv(renderer,scene,Q){
     const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(60,60);t.colorSpace=THREE.SRGBColorSpace;return t;})();
   const fogSheet=new THREE.Mesh(new THREE.PlaneGeometry(180000,180000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({map:fogT,color:0xffffff,emissive:0x9a9ea6,transparent:true,opacity:0.96,depthWrite:false,side:THREE.DoubleSide}));
   fogSheet.position.y=980;fogSheet.visible=false;fogSheet.renderOrder=2;scene.add(fogSheet);E.fogSheet=fogSheet;
+  // 15.48: im dichten Nebel (CAT III) verdeckt eine nebelfarbene Kugel Himmel, Sonne und Horizont
+  const wall=new THREE.Mesh(new THREE.SphereGeometry(5000,24,12),new THREE.MeshBasicMaterial({side:THREE.BackSide}));wall.visible=false;wall.frustumCulled=false;scene.add(wall);
   // gegen Flackern (Tiefenpuffer zu ungenau, wo Hügel knapp an die Nebeldecke reichen): Decke minimal zur Kamera hin verschieben
   fogSheet.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.z-=5e-7*gl_Position.w;');};
   E.sheetA=0;E.sheetT=0;
@@ -144,7 +146,8 @@ export function createEnv(renderer,scene,Q){
     o.sort((a,b)=>d[b]-d[a]);const A=CL.off.array,B=CL.scl.array,T=CL.tile.array,Lo=CL.lo.array;
     for(let k=0;k<n;k++){const c=L[o[k]];A[k*3]=c[0];A[k*3+1]=c[1];A[k*3+2]=c[2];B[k*2]=c[3];B[k*2+1]=c[4];T[k*2]=c[5];T[k*2+1]=c[6];Lo[k]=c[7];}
     for(const a of [CL.off,CL.scl,CL.tile,CL.lo])a.needsUpdate=true;CL.last.copy(cp);}
-  E.setTime=(hour,weather,smooth)=>{const prevW=E.weather;
+  E.gy=430;const catDens=a=>{const h=a-(E.gy??430),k=h<=55?1:h>=190?0:1-(h-55)/135;return 0.0016+0.0042*k*k;};/* Bodensicht rund 300 m */
+  E.setTime=(hour,weather,smooth)=>{const prevW=E.weather;E.cat3=weather==='cat3';if(E.cat3)weather='fog';/* 15.48: dichter Bodennebel, sonst wie Nebelmeer */
     const el=Math.sin(Math.PI*(hour-6)/14.5)*62,az=(90+180*(hour-6)/14.5)*Math.PI/180,er=el*Math.PI/180;
     const d=new THREE.Vector3(Math.sin(az)*Math.cos(er),Math.sin(er),-Math.cos(az)*Math.cos(er));E.sunDir.copy(d);E.elev=el;
     U.uSun.value.copy(d);if(E.onSun)E.onSun(d,el);
@@ -196,7 +199,7 @@ export function createEnv(renderer,scene,Q){
       E.sheetA+=(E.sheetT-E.sheetA)*k;fogSheet.visible=E.sheetA>0.002;fogSheet.material.opacity=0.96*E.sheetA;
       if(E.pendC){E.cf=Math.max(0,(E.cf??1)-dt/2.5);if(E.cf<=0){buildClouds(E.pendC.weather,E.pendC.seed);E.pendC=null;}}else if((E.cf??1)<1)E.cf=Math.min(1,E.cf+dt/2.5);
       cmat.opacity=(E.cOp??0.9)*(E.cf??1);}
-    if(E.fogBase){const a=camera.position.y,FB=E.fbCur??E.fogBase;scene.fog.color.copy(E.fcCur||E.fogColor);if(E.weather==='fog'&&E.fogColor){const k=sstep(900,1250,a);scene.fog.color.copy(E.fcCur||E.fogColor).lerp(new THREE.Color(0.72,0.8,0.9).multiplyScalar(0.25+0.75*(1-E.night)),k);}scene.fog.density=E.weather==='fog'?FB*(1-0.88*sstep(850,1350,a)):FB*(1.35-0.6*sstep(500,4200,a));glowU.uFogD.value=scene.fog.density;}
+    if(E.fogBase){const a=camera.position.y,FB=E.fbCur??E.fogBase;scene.fog.color.copy(E.fcCur||E.fogColor);if(E.weather==='fog'&&E.fogColor){const k=sstep(900,1250,a);scene.fog.color.copy(E.fcCur||E.fogColor).lerp(new THREE.Color(0.72,0.8,0.9).multiplyScalar(0.25+0.75*(1-E.night)),k);}scene.fog.density=E.weather==='fog'?(E.cat3?catDens(a):FB)*(1-0.88*sstep(850,1350,a)):FB*(1.35-0.6*sstep(500,4200,a));wall.visible=E.weather==='fog'&&!!E.cat3&&a<960;if(wall.visible){wall.position.copy(camera.position);wall.material.color.copy(scene.fog.color);}glowU.uFogD.value=scene.fog.density*(E.cat3?0.62:1);/* Pistenlichter sieht man im Nebel weiter als den Boden */}
     glowU.uScale.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
     E.starU.uScale.value=0;
   };

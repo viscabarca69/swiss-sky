@@ -15,6 +15,8 @@ export function createGamepad(onConnect){
     if(P.idx>=0)g=pads[P.idx];if(!g)for(const q of pads)if(q&&q.connected){g=q;P.idx=q.index;P.name=q.id;break;}
     if(!g){P.connected=false;P.lx=P.ly=P.rx=P.ry=P.l2=P.r2=0;P.down.clear();return P;}
     if(!P.connected){P.connected=true;P.isPS=/dualsense|dualshock|054c|playstation|wireless controller/i.test(g.id);}
+    // 15.48 (Punkt 17): eigene Belegung für Joystick, Schubhebel und Ruderpedale
+    P.g=g;const M=P.maps&&P.maps[g.id];P.map=M&&M.on?M:null;P.ax=null;if(P.map){const v=k=>{const m=M[k];if(!m||g.axes[m.i]==null)return null;let x=g.axes[m.i];if(m.inv)x=-x;return k==='thr'?Math.max(0,Math.min(1,(x+1)/2)):Math.abs(x)<0.04?0:Math.sign(x)*(Math.abs(x)-0.04)/0.96;};P.ax={roll:v('roll'),pitch:v('pitch'),yaw:v('yaw'),thr:v('thr')};}
     const a=g.axes;P.lx=dz(a[0]||0);P.ly=dz(a[1]||0);P.rx=dz(a[2]||0);P.ry=dz(a[3]||0);
     const b=g.buttons,val=i=>b[i]?(typeof b[i]==='object'?b[i].value:b[i]):0,pr=i=>b[i]?(typeof b[i]==='object'?b[i].pressed:b[i]===1):false;
     P.l2=val(BTN.L2);P.r2=val(BTN.R2);
@@ -25,8 +27,18 @@ export function createGamepad(onConnect){
     // linker Stick als Steuerkreuz (für Menüs)
     P.stickDir=null;const m=Math.max(Math.abs(P.lx),Math.abs(P.ly));
     if(m>0.6){const d=Math.abs(P.lx)>Math.abs(P.ly)?(P.lx>0?BTN.RIGHT:BTN.LEFT):(P.ly>0?BTN.DOWN:BTN.UP);if(P.lastStick!==d||(P.stickT-=dt)<=0){P.stickDir=d;P.stickT=P.lastStick===d?0.14:0.4;}P.lastStick=d;}else P.lastStick=null;
+    if(P.map){P.stickDir=null;P.lx=P.ax.roll??0;P.ly=P.ax.pitch??0;P.rx=P.ry=P.l2=P.r2=0;for(const k of [BTN.L1,BTN.R1])P.down.delete(k);}
     P.g=g;return P;
   };
+  // Zuordnen: Achse mit dem grössten Ausschlag bzw. nächster gedrückter Knopf
+  P.learnStart=k=>{P.learn=P.g?{k,a:[...P.g.axes],t:performance.now()}:null;return !!P.learn;};
+  P.learnTick=()=>{const L=P.learn,g=P.g;if(!L||!g)return false;if(performance.now()-L.t>8000){P.learn=null;return true;}
+    const M=P.maps[g.id]||(P.maps[g.id]={on:true,btn:{}});
+    if(L.k.startsWith('btn:')){if(performance.now()-L.t<250||!P.edges.length)return false;const c=L.k.slice(4);for(const b in M.btn)if(M.btn[b]===c)delete M.btn[b];M.btn[P.edges[0]]=c;}
+    else{let bi=-1,bd=0.45;g.axes.forEach((v,i)=>{const d=Math.abs(v-(L.a[i]??0));if(d>bd){bd=d;bi=i;}});if(bi<0)return false;for(const k of ['roll','pitch','yaw','thr'])if(M[k]&&M[k].i===bi&&k!==L.k)delete M[k];const v=g.axes[bi]-(L.a[bi]??0);
+      // verlangt wird: nach rechts, zu dir ziehen, rechtes Pedal, Schub nach vorne – so ergibt sich die Richtung von selbst
+      M[L.k]={i:bi,inv:v<0};}
+    M.on=true;P.learn=null;if(P.onMap)P.onMap();return true;};
   P.rumble=(strong,weak,ms)=>{const g=P.g;if(!g)return;try{const v=g.vibrationActuator;if(v&&v.playEffect)v.playEffect('dual-rumble',{startDelay:0,duration:ms||200,strongMagnitude:Math.min(1,strong),weakMagnitude:Math.min(1,weak)});}catch(e){}};
   return P;
 }

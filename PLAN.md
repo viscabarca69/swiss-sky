@@ -24,7 +24,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 14. [x] (15.46: sPre in den Optionen) (früher 47) Grafik-Voreinstellungen «Laptop / Normal / Ultra»
 15. [ ] (früher 44) Als App installierbar über den GitHub-Link (Desktop-Symbol, offline) – ersetzt die Offline-Datei
 16. [x] (15.46: sExp/sImp in den Optionen) (früher 45) Speicherstand Export/Import zwischen Offline-Datei und GitHub
-17. [~] (15.46: Xbox-Beschriftung; Controller und frei belegbare Tastatur gab es schon. Fehlt: Joystick mit eigener Achsenbelegung) (früher 33) Gamepad/Joystick (Xbox-Controller), Tasten frei belegbar
+17. [x] (15.48: Achsen und Knöpfe frei zuordnen, je Gerät gespeichert; mit nachgestelltem Joystick geprüft, nicht mit echtem) (früher 33) Gamepad/Joystick (Xbox-Controller), Tasten frei belegbar
 
 ## C. Landschaft
 18. [x] (15.36: brauner Wald laut Walddaten sommergrün; geprüft mit künstlich braunen Aufnahmen in Emmen, echte swisstopo-Kacheln im Spiel noch von Luis anschauen lassen) (früher 28ai) (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-farben-9fps.png) Krasse Farbunterschiede im Luftbild: braune Wälder neben sattgrünen. Vermutung: swisstopo-Aufnahmen aus verschiedenen Jahreszeiten (laubfrei/Sommer). Ziel: Farben angleichen – Kacheln grossräumig auf einen gemeinsamen Farbton ziehen, braune Wälder über die Walddaten im Sommer grün einfärben
@@ -46,11 +46,11 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 34. [ ] (früher 38) Städte bei Nacht: echte Lichtteppiche
 
 ## D. Fliegen und Flughafen
-35. [ ] (früher 29) Echtes Wetter: Wind, Böen, Föhn-Turbulenzen, Gewitter, Hochnebel im Mittelland – optional aktuelles Schweizer Wetter
-36. [ ] (früher 30) ILS-Anflug mit Gleitpfad, Landung bei Nebel (CAT III)
-37. [ ] (früher 31) Landebewertung mit Wiederholung (Sinkrate, Mittellinie, Punkte, Replay mit Filmkameras)
-38. [ ] (früher 31b) Wiederholungsmenü überarbeiten (Luis 15.12.) – zusammen mit 31 (Replay)
-39. [ ] (früher 32) Bodenbetrieb: Pushback, «Follow me»-Linien zum Gate, Andocken
+35. [x] (schon vorhanden: Echtwetter, Böen, Föhn mit Leewirbeln, Gewitter, Nebelmeer (geprüft 15.48)) (früher 29) Echtes Wetter: Wind, Böen, Föhn-Turbulenzen, Gewitter, Hochnebel im Mittelland – optional aktuelles Schweizer Wetter
+36. [x] (15.48: Wetter CAT III; ILS-Anzeige und Autoland gab es schon) (früher 30) ILS-Anflug mit Gleitpfad, Landung bei Nebel (CAT III)
+37. [x] (15.48: Bewertung gab es schon, neu «Landung ansehen») (früher 31) Landebewertung mit Wiederholung (Sinkrate, Mittellinie, Punkte, Replay mit Filmkameras)
+38. [x] (15.48) (früher 31b) Wiederholungsmenü überarbeiten (Luis 15.12.) – zusammen mit 31 (Replay)
+39. [~] (Pushback und Linie zum Standplatz gab es schon. Fehlt: Andockhilfe am Gate) (früher 32) Bodenbetrieb: Pushback, «Follow me»-Linien zum Gate, Andocken
 40. [ ] (früher 57) KI-Verkehr nach Fahrplan in Zürich und Genf
 55. [x] (15.32: nachgestellt (9 von 30 Anflügen unter 150 m) und behoben (0 von 30)) WICHTIG (Luis 18.12., Mission «Lugano: Anflug zwischen den Bergen», Titlis): trotz «Landung frei» flog ein anderes Flugzeug in Luis hinein, ein zweites wollte auch landen. Befund (Code gelesen, noch nicht nachgestellt), js/traffic.js: KI-Verkehr beachtet die Freigabe des Spielers nicht. playerOn() erkennt ihn nur auf der verlängerten Pistenachse (±120 m) – beim gebogenen Anflug auf Lugano nie; Anflüge starten weiter (spawnArr, bis 2 je Platz, dazu spawnGA), und 'goaround' wird nur ausgelöst, wenn der Spieler schon am Boden ist. Ziel: ab Freigabe bzw. im Anflug (unter ca. 10 km) gehört die Piste dem Spieler: keine neuen Anflüge/Starts, KI im Endanflug vor ihm landet oder startet früh durch, hinter ihm hält Abstand; KI weicht dem Spieler in der Luft immer aus; gilt auch für Missionen (dort Verkehr am Zielplatz ganz aus). Test: alle Anflug-Missionen
 41. [x] (15.47: Ansagen waren schon da, neu wahlweise Schweizerdeutsch) (früher 53) Kabinen-Ansagen (Begrüssung, Sinkflug, Landung), auf Wunsch Schweizerdeutsch
@@ -60,9 +60,9 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 ## E. Missionen und Karriere
 44. [x] (15.35: jeder See, freier Flug mit Waldbränden, Lektion l11) (früher 28ao) (Luis 17.12.: «ich weiss nicht, wie Wasser schöpfen») Feuervogel FV-515: Schöpfen geht heute nur in Missionen (Ziel type 'scoop', main.js ~1377), im freien Flug gar nicht, und ist nirgends erklärt. Ziel: im freien Flug auf jedem grossen See schöpfen und überall abwerfen; Schritt-für-Schritt-Hinweise beim Anflug auf einen See (Fahrwerk ein, Tempo, Sinkrate, Tankanzeige in %), Anzeige Tank voll/leer, Lektion in der Flugschule; gehört zu 40 und 56
 45. [x] (15.39: 1–5 Brandherde, Übergreifen, Punkte, Rekord, Lohn) (früher 40) Löscheinsätze FV-515: Wasser aus dem See, Waldbrände
-46. [ ] (früher 39) Rega-Rettungen im Gebirge
-47. [ ] (früher 42) Rennen durch Tore in Alpentälern (Bestzeiten)
-48. [ ] (früher 55) Wochen-Challenge: jede Woche eine schwierige Landung (z. B. Lugano Seitenwind) mit Bestenliste auf dem Gerät
+46. [x] (schon vorhanden: 6 Rega-Einsätze, davon 3 im Gebirge (geprüft 15.48)) (früher 39) Rega-Rettungen im Gebirge
+47. [x] (schon vorhanden: 3 Rennen mit Bestzeit und Geisterflugzeug (geprüft 15.48)) (früher 42) Rennen durch Tore in Alpentälern (Bestzeiten)
+48. [x] (15.48) (früher 55) Wochen-Challenge: jede Woche eine schwierige Landung (z. B. Lugano Seitenwind) mit Bestenliste auf dem Gerät
 49. [ ] (früher 56) Flugschule erweitern: Bergflug, Instrumentenflug, Kunstflug mit der F/L-18D
 50. [ ] (früher 41) Eigene Airline aufbauen (LUIS Airlines: Flotte, Routen, Gewinn)
 51. [x] (15.47) (früher 50) Rundflug-Führer: Namen von Gipfeln, Seen, Dörfern beim Überfliegen, optional mit Infos

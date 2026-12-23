@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {buildGrid,makeSampler,AIRPORTS,APM,ICAOS,TOWNS,PEAKS,LAKES,HALF,WORLD,toLocal,fromLocal,toXZ,AREA_ID,AREA_NAME,MAIN_AP,GEO,oldXZ} from './worldgen.js';
 import {PLANES,AIRLINER,buildModel,bakeModel,animateModel,LIV_TPL,LIV_COL,LIV_BASE,LIV_FIX,livSpec} from './aircraft.js';
-import {createCareer,PRICE,ORDER,fmtCHF,jobMission,dailyJob,freeJobs,BADGES,encodeShare,decodeShare,todayKey} from './career.js';
+import {createCareer,PRICE,ORDER,fmtCHF,jobMission,dailyJob,freeJobs,BADGES,encodeShare,decodeShare,todayKey,weekJob} from './career.js';
 import {MISSIONS as ALL_MISSIONS,buildObjectives,objPath,turnRadius} from './missions.js';
 import {runwayAt,approachOptions,planApproach,approachGuide,finalSlope} from './approach.js';
 import {initOrtho,onOrthoReady,orthoPaved} from './ortho.js';
@@ -24,6 +24,8 @@ function renderCareer(){const {$,S,audio,career,hourName,showBrief}=ctx;const C=
   $('cHead').innerHTML=`<div class="money"><small>Kontostand</small><b>${fmtCHF(C.money)}</b></div><div class="cstat"><span>${Object.keys(C.badges).length} / ${BADGES.length} Abzeichen</span><span>${C.owned.length} / ${ORDER.length} Flugzeuge</span></div>`;
   const dj=getDaily(),dn=dj&&C.daily[dj.daily];const d=new Date();
   $('daily').innerHTML=dj?`<div class="dcard ${dn?'done':''}" id="dCard"><div class="dl"><small>TAGESAUFGABE · ${d.getDate()}.${d.getMonth()+1}.</small><b>${esc(dj.title)}</b><span>${PLANES[dj.plane].name} · ${hourName(dj.hour)} · ${dn?'erfüllt ✓':"CHF 5'000 + Abzeichen"}</span></div><button class="small" id="dGo">${dn?'Nochmal':'Los'}</button></div>`:'';
+  // 15.48 (Punkt 48): Wochen-Challenge mit Bestenliste auf dem Gerät
+  {const w=weekJob(),L=(C.week||{})[w.week]||[];$('daily').innerHTML+=`<div class="dcard wk" id="wCard"><div class="dl"><small>WOCHEN-CHALLENGE · WOCHE ${+w.week.slice(6)}</small><b>${esc(w.name)}</b><span>${PLANES[w.plane].name} · ${hourName(w.hour)}${L.length?'':' · noch kein Ergebnis'}</span>${L.length?`<ol>${L.map(q=>`<li><b>${q.p}</b> Punkte · Note ${q.l} · ${new Date(q.d).toLocaleDateString('de-CH')}</li>`).join('')}</ol>`:''}</div><button class="small" id="wGo">Los</button></div>`;$('wGo').onclick=()=>{audio.init();showBrief(w);};}
   if(dj)$('dGo').onclick=()=>{audio.init();showBrief(dj.mis);};
   setSub(CSUB);}
 function renderJobs(){const {$,S,audio,career,hourName,showBrief,toast}=ctx;const C=career.C;const ic={arr:'🛬',dep:'🛫',rund:'📸',flug:'✈︎'};
@@ -181,7 +183,7 @@ function renderFree(){const {$,AP,fmtH,liveWeather,persist,save}=ctx;
   {const P=PLANES[f.plane];$('fSum').textContent=`${P?P.name:''} · ${cur?cur.name:''} · ${f.air?'im Anflug':PLANES[f.plane]&&PLANES[f.plane].glider?(f.hold?'Windenstart':'Schleppstart'):f.hold?'am Rollhalt':f.gate?(cur&&cur.icao==='LSZH'?'am Gate':'am Standplatz'):'auf der Piste'}`;}
   $('fTime').innerHTML=[[7.2,'Morgen'],[12.5,'Mittag'],[17,'Nachmittag'],[20.1,'Abendrot'],[22.8,'Nacht']].map(([h,n])=>`<button class="chip ${Math.abs(f.hour-h)<0.01?'sel':''}" data-h="${h}">${n}<small>${fmtH(h)}</small></button>`).join('');
   $('fTime').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{f.hour=+el.dataset.h;persist();renderFree();});
-  $('fWx').innerHTML=[['clear','Klar'],['fair','Schönwetterwolken'],['cloudy','Bewölkt'],['rain','Regen'],['storm','Gewitter'],['snow','Schneefall'],['fog','Nebelmeer'],['foehn','Föhn (klar)']].map(([k,n])=>`<button class="chip ${f.weather===k?'sel':''}" data-w="${k}">${n}</button>`).join('');
+  $('fWx').innerHTML=[['clear','Klar'],['fair','Schönwetterwolken'],['cloudy','Bewölkt'],['rain','Regen'],['storm','Gewitter'],['snow','Schneefall'],['fog','Nebelmeer'],['cat3','Dichter Nebel (CAT III)'],['foehn','Föhn (klar)']].map(([k,n])=>`<button class="chip ${f.weather===k?'sel':''}" data-w="${k}">${n}</button>`).join('');
   $('fWx').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{f.weather=el.dataset.w;f.live=null;f.liveCH=false;if(f.weather==='foehn'&&f.wind!=='foehn')f.wind='foehn';persist();renderFree();});
   $('fLive').innerHTML=`<button class="chip ${f.live?'sel':''}" id="fLiveB">☁ Echtwetter Schweiz${f.liveCH&&f.live?' ✓':' laden'}<small>${f.live?esc(f.live):'aktuelles Wetter an 40 Orten – unterwegs immer das Wetter der Gegend'}</small></button>`;$('fLiveB').onclick=liveWeather;
   {const P0=PLANES[f.plane],lk=save.settings.load||'n',ok=P0&&!P0.heli&&!P0.glider;$('fLoadH').style.display=$('fLoad').style.display=$('fLoadI').style.display=ok?'':'none';
@@ -212,6 +214,15 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   opt('sTouch',[['auto','Touch: automatisch'],['on','immer'],['off','aus']],'touch');
   opt('sTraffic',[[true,'KI-Verkehr an'],[false,'Kein Verkehr']],'traffic');
   opt('sPad',[['0.7','Sanft'],['1','Normal'],['1.3','Direkt']],'padSensS');
+  // 15.48 (Punkt 17): Joystick, Schubhebel und Pedale selbst belegen
+  {const pad=ctx.pad,g=pad&&pad.connected?pad.g:null,box=$('sJoy');if(!st.joy)st.joy={};if(pad){pad.maps=st.joy;pad.onMap=persist;}
+    if(!g)box.innerHTML='<div class="tip">Kein Gerät erkannt. Joystick oder Controller anschliessen und einen Knopf drücken.</div>';
+    else{const M=st.joy[g.id],L=pad.learn,ax=[['roll','Querruder','Hebel nach rechts'],['pitch','Höhenruder','Hebel zu dir ziehen'],['yaw','Seitenruder','rechtes Pedal treten oder nach rechts drehen'],['thr','Schub','Schubhebel nach vorne']],bt=[['KeyG','Fahrwerk'],['KeyF','Klappen +'],['KeyV','Klappen −'],['KeyC','Kamera'],['KeyU','Autopilot'],['KeyT','Funk'],['KeyM','Karte'],['Space','Abwurf']];
+      box.innerHTML=`<div class="tip">${esc(g.id.slice(0,60))} · ${g.axes.length} Achsen, ${g.buttons.length} Knöpfe</div><div class="chips"><button class="chip ${!M||!M.on?'sel':''}" data-on="0">Controller-Standard</button><button class="chip ${M&&M.on?'sel':''}" data-on="1">Eigene Belegung</button></div>`+
+        (M&&M.on?`<div class="joy">${ax.map(([k,n,h])=>`<span>${n}</span><b>${L&&L.k===k?h+' …':M[k]?'Achse '+(M[k].i+1)+(M[k].inv?' (umgekehrt)':''):'–'}</b><button class="chip" data-l="${k}">Zuordnen</button><button class="chip" data-i="${k}" ${M[k]?'':'disabled'}>Umkehren</button>`).join('')}${bt.map(([c,n])=>{const b=Object.keys(M.btn||{}).find(q=>M.btn[q]===c);return`<span>${n}</span><b>${L&&L.k==='btn:'+c?'Knopf drücken …':b!=null?'Knopf '+(+b+1):'–'}</b><button class="chip" data-l="btn:${c}">Zuordnen</button><i></i>`;}).join('')}</div>`:'');
+      box.querySelectorAll('[data-on]').forEach(e=>e.onclick=()=>{const q=st.joy[g.id]||(st.joy[g.id]={btn:{}});q.on=e.dataset.on==='1';persist();renderSettings();});
+      box.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{const q=M[e.dataset.i];if(q){q.inv=!q.inv;persist();renderSettings();}});
+      box.querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{pad.learnStart(e.dataset.l);renderSettings();});}}
   // 15.46 (Punkt 14): drei fertige Pakete; einzeln bleibt darunter alles verstellbar
   {const PRE={laptop:{quality:'medium',ao:'off',sharp:'off'},normal:{quality:'high',ao:'auto',sharp:'on'},ultra:{quality:'ultra',ao:'on',sharp:'on'}},is=k=>Object.keys(PRE[k]).every(q=>(st[q]||{ao:'auto',sharp:'on'}[q])===PRE[k][q]);
     $('sPre').innerHTML=[['laptop','Laptop (flüssig)'],['normal','Normal'],['ultra','Ultra (starke Grafikkarte)']].map(([k,n])=>`<button class="chip ${is(k)?'sel':''}" data-v="${k}">${n}</button>`).join('');
