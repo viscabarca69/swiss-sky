@@ -377,12 +377,17 @@ ${ORTHO_GLSL_BODY}
   wg.setAttribute('aD',new THREE.Float32BufferAttribute(wd,1));
   // Seefarbe nach Tiefe: türkis im Flachwasser, dunkel in der Tiefe, weicher Uferrand
   const wmat=new THREE.MeshStandardMaterial({color:0x15363f,roughness:0.06,metalness:0.05,normalMap:wnt,normalScale:new THREE.Vector2(0.28,0.28),envMapIntensity:1.15,transparent:true,opacity:0.94});
-  wmat.onBeforeCompile=sh=>{sh.vertexShader='attribute float aD;varying float vD;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvD=aD;').replace('#include <project_vertex>','#include <project_vertex>\n'+W.LAKEZ);
-    sh.fragmentShader='varying float vD;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  W.uWd={value:0};W.uWt={value:0};/* 15.46: Wind (0…1) und Zeit für Schaumkronen */
+  wmat.onBeforeCompile=sh=>{sh.uniforms.uWd=W.uWd;sh.uniforms.uWt=W.uWt;sh.uniforms.uWn={value:wnt};sh.vertexShader='attribute float aD;varying float vD;varying vec2 vWx;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvD=aD;vWx=position.xz;').replace('#include <project_vertex>','#include <project_vertex>\n'+W.LAKEZ);
+    sh.fragmentShader='varying float vD;varying vec2 vWx;uniform float uWd,uWt;uniform sampler2D uWn;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  {float sh=1.0-smoothstep(0.0,14.0,vD);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.07,0.2,0.19),sh*0.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.22,0.32,0.27),(1.0-smoothstep(0.0,3.0,vD))*0.6);
   diffuseColor.a*=smoothstep(-1.0,1.6,vD);}`);};
+  // Schaumkronen ab etwa 6 m/s: wo mehrere Wellenzüge zusammentreffen
+  const FOAM=`{float dw=length(vViewPosition);if(uWd>0.35&&dw<5000.0){vec2 p=vWx;vec2 w=texture2D(uWn,p/47.0+vec2(uWt*0.013,uWt*0.009)).xy+texture2D(uWn,mat2(0.6,-0.8,0.8,0.6)*p/113.0+vec2(uWt*0.008,-uWt*0.004)).yx-1.0;
+ float br=texture2D(uWn,p/vec2(9.0,5.0)+uWt*0.02).x,cr=w.x*0.62+w.y*0.38+(br-0.5)*0.5,th=mix(0.80,0.17,uWd),fo=smoothstep(th,th+0.16,cr)*smoothstep(0.42,0.62,br)*(1.0-smoothstep(1500.0,5000.0,dw))*0.8;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.62,0.66,0.68),fo);roughnessFactor=mix(roughnessFactor,0.9,fo);normal=normalize(mix(normal,n0w,fo));}}`;
   // Wellen mit der Entfernung glätten: sonst funkeln einzelne Pixel im Gegenlicht
-  {const o=wmat.onBeforeCompile;wmat.onBeforeCompile=(sh,r)=>{o(sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','vec3 n0w=normal;\n#include <normal_fragment_maps>\n{float dw=length(vViewPosition);normal=normalize(mix(normal,n0w,smoothstep(250.0,5000.0,dw)*0.9));}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.17,smoothstep(250.0,6000.0,length(vViewPosition)));');};}
+  {const o=wmat.onBeforeCompile;wmat.onBeforeCompile=(sh,r)=>{o(sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','vec3 n0w=normal;\n#include <normal_fragment_maps>\n{float dw=length(vViewPosition);normal=normalize(mix(normal,n0w,smoothstep(250.0,5000.0,dw)*0.9));\n// 15.46: Wellen, die nach unten spiegeln würden, gerade so weit aufrichten, dass sie den Horizont spiegeln – sie zeigten scharf umrandete dunkle Flecken\nvec3 up=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);for(int i=0;i<5;i++){float ry=dot(reflect(-normalize(vViewPosition),normal),up);normal=normalize(normal+up*max(0.0,0.06-ry)*0.9);}}\n'+FOAM).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.17,smoothstep(250.0,6000.0,length(vViewPosition)));');};}
   const water=new THREE.Mesh(wg,wmat);water.renderOrder=-1;
   scene.add(water);W.water=water;W.waterTex=wnt;
 
@@ -455,7 +460,7 @@ ${ORTHO_GLSL_BODY}
     try{const D=await loadRealCity(),api={};await fr();const g=realCityJob(scene,D,S,L,api);let r;for(;;){const t=performance.now();do r=g.next();while(!r.done&&performance.now()-t<5);if(api.update&&!real)real=api;if(r.done)break;await fr();}
       real=r.value;W.realCount=real.count;W.heavy.push(...real.meshes);}catch(e){console.warn('Echte Gebäude nicht geladen:',e.message);}
     return L;};
-  W.hitBuilding=(x,z,y,r)=>(osm&&osm.hit(x,z,y,r))||(real&&real.hit&&real.hit(x,z,y,r))||null;
+  W.hitBuilding=(x,z,y,r)=>(osm&&osm.hit(x,z,y,r))||(real&&real.hit&&real.hit(x,z,y,r))||(W.extras&&W.extras.ships&&W.extras.ships.hit(x,z,y,r))||null;
   let lines=null;if(LD){try{lines=createLines(scene,LD,{S,radius:Math.max(4000,Math.min(9000,(Q.houseR||6000)*1.1)),photo:(x,z)=>inOrtho(x,z,-150)&&!airportNear(x,z,0),skip:(x,z)=>S.isLake(x,z)||!!airportNear(x,z,0),
     // Stromleitungen am Flugplatz (Piste, Vorfeld, An- und Abflugbereich) weglassen – sie standen den Flugzeugen im Weg
     noPower:(x,z)=>{const A=airportNear(x,z,350);if(A)return true;for(const B of FLATS){const l=toLocal(B,x,z);if(Math.abs(l.across)<B.flatW+250&&Math.abs(l.along)<B.flatL+1500)return true;}return false;}});W.osmLines=lines;}catch(e){console.warn('Linien (OSM):',e);}}

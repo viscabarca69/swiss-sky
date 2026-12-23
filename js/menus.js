@@ -210,6 +210,15 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   opt('sTouch',[['auto','Touch: automatisch'],['on','immer'],['off','aus']],'touch');
   opt('sTraffic',[[true,'KI-Verkehr an'],[false,'Kein Verkehr']],'traffic');
   opt('sPad',[['0.7','Sanft'],['1','Normal'],['1.3','Direkt']],'padSensS');
+  // 15.46 (Punkt 14): drei fertige Pakete; einzeln bleibt darunter alles verstellbar
+  {const PRE={laptop:{quality:'medium',ao:'off',sharp:'off'},normal:{quality:'high',ao:'auto',sharp:'on'},ultra:{quality:'ultra',ao:'on',sharp:'on'}},is=k=>Object.keys(PRE[k]).every(q=>(st[q]||{ao:'auto',sharp:'on'}[q])===PRE[k][q]);
+    $('sPre').innerHTML=[['laptop','Laptop (flüssig)'],['normal','Normal'],['ultra','Ultra (starke Grafikkarte)']].map(([k,n])=>`<button class="chip ${is(k)?'sel':''}" data-v="${k}">${n}</button>`).join('');
+    $('sPre').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{Object.assign(st,PRE[el.dataset.v]);persist();renderSettings();$('qHint').style.display='';if(env)buildComposer();});}
+  // 15.46 (Punkt 16): Speicherstand als Datei – für den Wechsel zwischen GitHub, Artefakt und Offline-Datei
+  {const KEY=k=>/^(alpenflug-|ss_seat)/.test(k)&&!/thumb/i.test(k);$('sExp').onclick=()=>{try{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(KEY(k))o[k]=localStorage.getItem(k);}
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({swissSky:1,datum:new Date().toISOString(),daten:o})],{type:'application/json'}));a.download='Swiss Sky Speicherstand '+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('sSaveI').textContent='Gespeichert – die Datei liegt bei deinen Downloads.';}catch(e){$('sSaveI').textContent='Speichern nicht möglich: '+e.message;}};
+    $('sImp').onclick=()=>$('sFile').click();$('sFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.swissSky!==1||!j.daten||typeof j.daten!=='object')throw new Error('Das ist kein Swiss-Sky-Speicherstand.');const L=Object.entries(j.daten).filter(([k,v])=>KEY(k)&&typeof v==='string');if(!L.length)throw new Error('Die Datei ist leer.');for(const [,v] of L)if(v[0]==='{'||v[0]==='[')JSON.parse(v);
+        const b=$('sSaveI');b.innerHTML=`Speicherstand vom ${new Date(j.datum).toLocaleDateString('de-CH')} laden? Dein jetziger Stand wird ersetzt. <button class="chip" id="sImpOk">Ja, laden</button>`;$('sImpOk').onclick=()=>{for(const [k,v] of L)localStorage.setItem(k,v);location.reload();};}catch(x){$('sSaveI').textContent='Laden nicht möglich: '+x.message;}};}
   opt('sQual',[['ultra','Ultra'],['high','Hoch'],['medium','Mittel'],['low','Niedrig']],'quality');
   if(!st.lite)st.lite='auto';opt('sLite',[['auto','Automatisch'],['on','Immer an'],['off','Aus']],'lite');
   $('liteInfo').textContent=LOWMEM?`Sparmodus ist aktiv (${LOWMEM_WHY}): halb so grosse Texturen, Qualität «Niedrig», weniger abgestellte Flugzeuge und Luftbild-Kacheln.`:'Sparmodus ist aus. «Automatisch» schaltet ihn auf Handys, Tablets und nach einem Absturz ein.';

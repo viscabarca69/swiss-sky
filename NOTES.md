@@ -932,6 +932,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 15.45 (23.12.2026) – Echter Winter
 15.45 – Winter: treeSh mischt Schnee nach Normale (vSn.x) und Meereshöhe (vSn.y); seasonPhoto erkennt graue, unbunte Bildpunkte als Belag (pav) und lässt dort nur 2–16 % Schnee; Schnee im gemalten Wald ·(1−0,72 Wald). treeAt prüft W.wetAt (Flüsse). Fehler aus 15.44: freeMap kannte die nachgeladenen Häuser nicht – W.late setzt jetzt HD und ruft treesDirty().
 
+## Version 15.46 (23.12.2026) – Kursschiffe und Fensterplatz
+15.46 – gfx.js buildShips: LINES (Anlegestellen ungefähr, auf nächsten Wasserpunkt gelegt), shipPath (A* auf 120-m-Raster, ein Abschnitt je Bild), Position nur aus der Zeit T (kein Zustand), Kollision über W.hitBuilding. Wasser: W.uWd (Wind 0…1), W.uWt; Wellen, die nach unten spiegeln würden, werden aufgerichtet (vorher dunkle Flecken). Neue Dateien im Artifact gehen nicht (Grenze 512), darum alles in gfx.js. camera.js G.cam===5 mit Ebene #pax (css). Tests mit Bedienung: renderer.render stilllegen, sonst laufen Playwright-Aktionen in die Zeitgrenze.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

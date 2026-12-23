@@ -150,7 +150,7 @@ const hud=createHUD(),audio=createAudio();audio.setVolume(save.settings.vol);
 const wx=createWeather(scene);
 const atc=createATC(audio,{voice:()=>save.settings.voice!==false,onPenalty:t=>{toast('Regelverstoss: '+t,5000);pad.rumble(0.3,0.6,250);},onInfo:t=>toast(t,6500)});
 const nav=createMenuNav();
-const pad=createGamepad((on,P)=>{toast(on?`Controller verbunden${P.isPS?' (PlayStation)':''} – los geht's!`:'Controller getrennt',3500);document.body.classList.toggle('haspad',on);if(state==='menu')renderSettings();});
+const pad=createGamepad((on,P)=>{toast(on?`Controller verbunden${P.isPS?' (PlayStation)':''} – los geht's!`:'Controller getrennt',3500);document.body.classList.toggle('haspad',on);{const k=$('padkeys');if(k){k.dataset.ps=k.dataset.ps||k.textContent;k.textContent=on&&!P.isPS?k.dataset.ps.replace(/R2/g,'RT').replace(/L2/g,'LT').replace(/L1/g,'LB').replace(/R1/g,'RB').replace('✕','A').replace('○','B').replace('□','X').replace('△','Y'):k.dataset.ps;}}if(state==='menu')renderSettings();});
 // 15.41 (Punkte 28/29): Gebiete mit doppelt so weit reichendem scharfem Luftbild – Region Zofingen und die grossen Stadtzentren (Mitte, Radius in m)
 const FOCUS=[[47.288,7.945,3200],[47.283,7.920,2200],[47.314,7.925,2400],[47.305,7.892,2200],[47.321,7.902,1800],[47.256,7.948,2000],
   [47.374,8.541,3600],[47.557,7.590,2600],[46.948,7.445,2600],[46.203,6.145,2600],[46.520,6.633,2400],[47.051,8.307,2200],[47.425,9.376,2200],[47.500,8.727,2000],[46.005,8.952,2200],[47.138,7.246,1800],
@@ -290,14 +290,14 @@ function keyAction(code){
   if(G.apAsk){if(code==='KeyU'||code==='Digit1'||code==='Numpad1'||code==='Enter'){apEngage(false);return;}if(code==='KeyH'||code==='Digit2'||code==='Numpad2'){apEngage(true);return;}if(code==='Escape'||code==='Backspace'){apAskClose();return;}}
   if(CK.open&&/^(Digit|Numpad)[1-9]$/.test(code)&&CK.key(F,+code.slice(-1)))return;
   switch(code){
-    case'KeyX':CK.toggle();audio.click();break;
+    case'KeyX':if(G.cam===5){G.paxS=-(G.paxS||1);G.look.set(0,0);audio.click();break;}CK.toggle();audio.click();break;
     case'KeyR':if(G.tow&&G.tow.attached){G.tow.release();audio.click();}break;
     case'KeyZ':{if(G.lesson||(G.mission&&!G.mission.contract)){toast('Zeitraffer gibt es im Freiflug und bei Aufträgen');break;}const agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(F.onGround||agl<300){toast('Zeitraffer nur in der Luft, ab 300 m über Grund');break;}const w=(G.warp||1)>=4?1:(G.warp||1)*2;audio.click();setWarp(w,w>1?`Zeitraffer ${w}× – Z schaltet weiter`:'Zeitraffer aus');break;}
     case'KeyG':if(G.gearStuck){G.pump=(G.pump||0)+1;audio.click();pad.rumble(0.15,0.3,90);if(G.pump>=6){G.gearStuck=false;F.gear=true;audio.gear();toast('Fahrwerk ausgefahren und verriegelt ✓',2600);hideEmerg();}else toast(`Handpumpe: ${G.pump} / 6`,900);break;}
       if(F.P.fixedGear)toast('Festes Fahrwerk – immer ausgefahren');else if(F.onGround)toast('Am Boden bleibt das Fahrwerk unten');else{F.gear=!F.gear;audio.gear();toast(F.gear?'Fahrwerk wird ausgefahren':'Fahrwerk wird eingefahren');}break;
     case'KeyF':if(F.flaps<3){F.flaps++;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
     case'KeyV':if(F.flaps>0){F.flaps--;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
-    case'KeyC':G.cam=(G.cam+1)%5;if(G.cam===4&&!G.model.userData.parts.gcam)G.cam=0;G.camSnap=true;G.look.set(0,0);toast(['Verfolgerkamera','Cockpit','Vorbeiflug-Kamera','Weitwinkel-Kamera','Fahrwerkskamera (Bauch, Blick aufs Bugrad)'][G.cam]);break;
+    case'KeyC':G.cam=(G.cam+1)%6;if(G.cam===4&&!G.model.userData.parts.gcam)G.cam=5;if(G.cam===5&&!AIRLINER[G.P.id])G.cam=0;G.camSnap=true;G.look.set(0,0);toast(['Verfolgerkamera','Cockpit','Vorbeiflug-Kamera','Weitwinkel-Kamera','Fahrwerkskamera (Bauch, Blick aufs Bugrad)','Fensterplatz – Ziehen: umschauen, X: Seite wechseln'][G.cam]);break;
     case'KeyM':toggleMap();break;
     case'KeyP':case'Escape':case'Tab':togglePause();break;
     case'Space':dropCrate();break;
@@ -1070,6 +1070,8 @@ function wpHud(F,cam){const el=$('wpmk'),info=$('wpInfo');if(!G.wp||F.crashed||G
 
 $('pResume').onclick=togglePause;$('pDesk').onclick=toDesktop;$('mDesk').onclick=toDesktop;$('pMap').onclick=()=>{togglePause();toggleMap();};
 $('pVol').oninput=e=>{save.settings.vol=parseFloat(e.target.value);audio.setVolume(save.settings.vol);persist();};
+// Xbox- und andere Controller: Tasten so beschriften, wie sie auf dem Gerät stehen
+const padN=s=>pad.isPS?s:s.replace('Touchpad','–').replace('Options','Menü').replace('Create','Ansicht').replace(/R(\d)/g,(m,d)=>['','RB','RT','R-Stick drücken'][d]).replace(/L(\d)/g,(m,d)=>['','LB','LT','L-Stick drücken'][d]).replace('✕','A').replace('○','B').replace('□','X').replace('△','Y');
 const PADK={thrUp:'R2',thrDn:'L2',pUp:'L-Stick ↓',pDn:'L-Stick ↑',rL:'L-Stick ←',rR:'L-Stick →',yL:'L1',yR:'R1',fDn:'□',fUp:'△',gear:'○',brk:'✕',drop:'▼',cam:'R3',map:'▲ / Touchpad',pause:'Options',assist:'▶',ap:'◀',radio:'L3 / Create',photo:'–',push:'–'};
 // Grafik im Pausenmenü: Auflösung, Leuchten und Umgebungsschatten sofort, Bäume/Texturen/Schatten ab dem nächsten Start
 function applyQuality(q){if(!QUAL[q])return;const was=save.settings.quality||'high';save.settings.quality=q;persist();
@@ -1095,7 +1097,7 @@ function renderPause(){if(!G)return;const o=G.obj[G.oi];$('pEye').textContent='P
   chips('pQual',[['lite','Sparmodus'],['low','Niedrig'],['medium','Mittel'],['high','Hoch'],['ultra','Ultra']],qualPend||(LOWMEM?'lite':save.settings.quality||'high'),setQualPause);
   $('pVol').value=save.settings.vol??0.7;
   const k=save.settings.keys||{},gp=pad.connected,skip=gp?['photo','push']:[];
-  $('pKeys').innerHTML=(gp?'<p class="hint">Controller</p>':'')+'<div class="kgrid">'+ACTS.filter(a=>!skip.includes(a[0])&&!(a[0]==='drop'&&!G.crates&&!G.P.amphib)&&!(a[0]==='push'&&!G.atGate)).map(([a,n,d])=>`<span>${n}</span><kbd>${gp?PADK[a]:keyName(k[a]||d)}</kbd>`).join('')+'</div>';}
+  $('pKeys').innerHTML=(gp?'<p class="hint">Controller</p>':'')+'<div class="kgrid">'+ACTS.filter(a=>!skip.includes(a[0])&&!(a[0]==='drop'&&!G.crates&&!G.P.amphib)&&!(a[0]==='push'&&!G.atGate)).map(([a,n,d])=>`<span>${n}</span><kbd>${gp?padN(PADK[a]):keyName(k[a]||d)}</kbd>`).join('')+'</div>';}
 $('pPhoto').onclick=()=>togglePhoto();$('pReplay').onclick=startReplay;$('pRestart').onclick=()=>startFlight(G.cfg);$('pMenu').onclick=showMenu;
 function finish(ok,reason){
   if(!G||G.done)return;G.done=true;state='result';$('hud').classList.add('hidden');$('mapov').classList.add('hidden');atc.stop();
@@ -1657,7 +1659,7 @@ function loop(now){
   nightU.value=env.night;litU.value=litFrac(G&&G.hour!=null?G.hour:20);
   FX.update(now/1000,dt,G&&G.F?WF.wind:null,renderer.domElement.height);
   if((fxChimT-=dt)<0){fxChimT=2.5;FX.chimneys(world&&world.season==='winter'&&world.osmHouses?world.osmHouses.chimneys(cam.position,LOWMEM?80:220,1600):[]);}
-  setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T);}
+  setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){X.windSpd=wx.cfg.spd;if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T,cam.position,wx.cfg.spd);}
   if(window.__camHold){const h=window.__camHold;cam.position.set(h[0],h[1],h[2]);cam.up.set(0,1,0);cam.lookAt(h[3],h[4],h[5]);cam.fov=h[6]||50;cam.near=1;cam.updateProjectionMatrix();}
   if(window.__dbgCam){const d=window.__dbgCam;cam.position.set(d[0],d[1],d[2]);cam.up.set(0,1,0);cam.lookAt(d[3],d[4],d[5]);cam.fov=d[6]||50;cam.near=0.5;cam.updateProjectionMatrix();}// Testkamera (nur für Bild-Tests)
   safe('Scheinwerfer',landLight);safe('Cockpit-Ebene',ckSync);

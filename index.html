@@ -40,7 +40,7 @@
   <div id="win" class="hidden">
     <div class="wbar"><div class="wapp"><div class="appic xs"></div><span class="wtitle">Swiss Sky – Info</span></div><div class="caps"><button id="wMin" title="Minimieren"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 5h10" stroke="currentColor" stroke-width="1"/></svg></button><button id="wMax" title="Maximieren"><svg viewBox="0 0 10 10" width="10" height="10"><rect x=".5" y=".5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1"/></svg></button><button id="wClose" class="cx" title="Schliessen"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1"/></svg></button></div></div>
     <div class="wbody">
-      <div class="whead"><div class="appic huge"></div><div><h1>Swiss Sky</h1><p class="sub">Flugsimulator · die ganze Schweiz</p><p class="ver">Version 15.45 · Dezember 2026 · früher «Alpenflug»</p></div></div>
+      <div class="whead"><div class="appic huge"></div><div><h1>Swiss Sky</h1><p class="sub">Flugsimulator · die ganze Schweiz</p><p class="ver">Version 15.46 · Dezember 2026 · früher «Alpenflug»</p></div></div>
       <p class="lead">Fliege über die ganze Schweiz – mit echten Höhendaten, 27 Seen, rund 300 Orten und 21 Flugplätzen auf einer einzigen, durchgehenden Karte: vom Genfersee und dem Matterhorn über Bern, Zürich und Strengelbach bis nach St. Gallen, ins Engadin und ins Tessin. Lerne in der Flugschule fliegen, verdiene Geld in der Karriere oder erkunde alles im freien Flug.</p>
       <div class="cards">
         <div class="card"><b>🗺️ Die ganze Schweiz</b><span>Rund 370 × 370 km ohne Ladepausen: von Genf bis ins Engadin, von Basel bis Chiasso – mit Grenzgebieten bis zum Mont Blanc, Comersee und Bodensee.</span></div>
@@ -58,6 +58,8 @@
         <div><h4>Tastatur</h4><dl><dt>W / S</dt><dd>Schub</dd><dt>↓ / ↑</dt><dd>Nase hoch / runter</dd><dt>A / D</dt><dd>Kurve</dd><dt>Q / E</dt><dd>Seitenruder</dd><dt>F / V</dt><dd>Klappen</dd><dt>G</dt><dd>Fahrwerk</dd><dt>B</dt><dd>Bremse / Luftbremse</dd><dt>C</dt><dd>Kamera</dd><dt>T</dt><dd>Funk</dd><dt>U · H</dt><dd>Autopilot · Flughilfe</dd><dt>M · P</dt><dd>Karte (mit Anflugplaner) · Pause</dd><dt>K · J</dt><dd>Fotomodus · Pushback</dd></dl></div>
         <div><h4>PS5-Controller</h4><dl><dt>Linker Stick</dt><dd>Steuern</dd><dt>R2 / L2</dt><dd>Schub</dd><dt>L1 / R1</dt><dd>Seitenruder</dd><dt>✕</dt><dd>Bremse / Luftbremse</dd><dt>○</dt><dd>Fahrwerk</dd><dt>□ / △</dt><dd>Klappen</dd><dt>R3</dt><dd>Kamera</dd><dt>L3</dt><dd>Funk</dd><dt>◀ / ▶</dt><dd>Autopilot / Flughilfe</dd><dt>Options</dt><dd>Pause</dd></dl></div>
       </div>
+      <h3>Neu in Version 15.46 – Kursschiffe und Fensterplatz</h3>
+      <ul class="news"><li>Kursschiffe auf 12 Seen: 22 Motorschiffe, Raddampfer und Autofähren fahren von Anlegestelle zu Anlegestelle, nachts mit beleuchteten Fenstern</li><li>Wellen richten sich nach dem Wind, ab etwa 6 m/s mit Schaumkronen</li><li>Neue Kamera «Fensterplatz» in allen Jets (C): Blick über den Flügel, X wechselt die Seite</li><li>Optionen: Voreinstellungen Laptop, Normal und Ultra</li><li>Optionen: Speicherstand als Datei speichern und laden – für den Wechsel zwischen GitHub, Artefakt und Offline-Datei</li><li>Xbox-Controller: Tasten sind richtig beschriftet (A, B, X, Y, LB, RB, LT, RT)</li></ul>
       <h3>Neu in Version 15.45 – Echter Winter</h3>
       <ul class="news"><li>Winter: Nadelbäume bleiben dunkel mit Schnee auf den Ästen, Laubbäume sind kahl – vorher war der ganze Wald cremefarben</li><li>Winter: Strassen, Rollwege und Vorfelder sind auch in den Luftbild-Gebieten geräumt (Zürich, Zofingen …)</li><li>In Flüssen wie Aare und Inn stehen keine Bäume mehr</li><li>Bäume weichen auch den Häusern aus, die erst nach dem Start geladen werden</li></ul>
       <h3>Neu in Version 15.44 – Viel schneller im Menü</h3>
@@ -363,7 +365,7 @@
         <kbd>G</kbd><span>Fahrwerk ein / aus</span>
         <kbd>B</kbd><span>Am Boden: Radbremse · In der Luft: Luftbremse (Spoiler) – zum Langsamer-Werden und Sinken</span>
         <kbd>Leertaste</kbd><span>Kiste abwerfen (Versorgungsflüge)</span>
-        <kbd>C</kbd><span>Kamera: Verfolger · Cockpit · Vorbeiflug · Weit · Fahrwerk</span>
+        <kbd>C</kbd><span>Kamera: Verfolger · Cockpit · Vorbeiflug · Weit · Fahrwerk · Fensterplatz (X: Seite wechseln)</span>
         <kbd>Bild↑ / Bild↓</kbd><span>Sitzhöhe im Cockpit</span>
         <kbd>Maus ziehen</kbd><span>Umschauen · Mausrad: Zoom</span>
         <kbd>M · P · H</kbd><span>Karte · Pause · Flughilfe an/aus</span>
@@ -404,10 +406,12 @@
       <h4>Touch-Steuerung (Tablet / Handy)</h4><div id="sTouch" class="chips"></div>
       <h4>Anzeige im Flug</h4><div id="sHud" class="chips"></div>
       <h4>Bildschärfe</h4><div id="sSharp" class="chips"></div>
+      <h4>Grafik-Voreinstellung</h4><div id="sPre" class="chips"></div>
       <h4>Grafikqualität</h4><div id="sQual" class="chips"></div>
       <h4>Umgebungsschatten (AO)</h4><div id="sAO" class="chips"></div>
       <h4>Luftbilder für die ganze Schweiz (live von swisstopo, braucht Internet)</h4><div id="sStream" class="chips"></div>
       <h4>Sparmodus (Handy, schwache Geräte)</h4><div id="sLite" class="chips"></div><div id="liteInfo" class="tip"></div>
+      <h4>Speicherstand (Karriere, Missionen, Logbuch, Einstellungen)</h4><div class="chips"><button class="chip" id="sExp">Als Datei speichern</button><button class="chip" id="sImp">Aus Datei laden</button><input type="file" id="sFile" accept=".json,application/json" style="display:none"></div><div class="tip" id="sSaveI">Für den Wechsel zwischen GitHub, Artefakt und Offline-Datei oder auf ein anderes Gerät.</div>
       <h4>Leistung messen</h4><div class="chips"><button class="chip" id="sFps">FPS-Anzeige</button><button class="chip" id="sMess">Messflug Zürich (65 s)</button></div><div class="tip">Misst Bilder pro Sekunde, Draw Calls und Grafikkarte auf deinem Gerät. Ergebnis kopieren und an Claude schicken – so lässt sich die Grafik gezielt für dein Gerät verbessern.</div>
       <div id="qHint" class="tip" style="display:none">Wird nach dem Neuladen übernommen. <button class="ghost small" id="qReload">Jetzt neu laden</button></div>
     </div>
@@ -428,6 +432,7 @@
     <div><span>Einheiten</span><div class="chips" id="pUnits"></div></div><div><span>Grafik</span><div class="chips" id="pQual"></div></div><div class="pqh" id="pQualH"></div></div>
   <details class="pkeys" id="pKeysBox"><summary>Steuerung anzeigen</summary><div id="pKeys"></div></details></div></div>
 <div id="replay" class="hidden"><div class="rpt"><b>WIEDERHOLUNG</b><span id="rpCam">Verfolger</span></div><div class="rpb"><div id="rpBar"></div></div><div class="rph">Kamera wechseln: Leertaste / ✕ (bleibt dann) · automatisch: A / △ · spulen: ← → / ◀ ▶ oder Zeitleiste antippen · Tempo: E / R1 schneller, Q / L1 langsamer · Beenden: Esc / ○</div></div>
+<div id="pax" class="hidden"><i></i><b></b></div>
 <div id="photo" class="hidden"><div class="phbar"><b>📷 FOTOMODUS</b><span>Ziehen / Pfeile / Stick: Kamera drehen · W/S, Mausrad, L2/R2: Zoom · F / □: Filter <em id="phFilt">Normal</em> · H / △: Hinweise · Enter / ✕: Foto · Esc / ○: zurück</span></div><div id="phFlash"></div></div>
 <div id="phOv" class="ov hidden"><div class="panel phpanel"><img id="phImg" alt="Foto"><div class="btnrow"><button id="phDl">Foto speichern</button><button class="ghost" id="phClose">Weiter fotografieren</button></div><p class="hint">Falls das Speichern blockiert ist: Rechtsklick bzw. lange auf das Bild drücken und «Bild sichern» wählen.</p></div></div>
 <div id="result" class="ov hidden"><div class="panel" id="resbody"></div></div>

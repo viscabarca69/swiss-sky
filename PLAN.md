@@ -15,16 +15,16 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 7. [ ] (früher 54) Klang pro Flugzeug: Triebwerke/Propeller, Wind, Aufsetzen, Rollen – (Luis 17.12.: Flugzeuggeräusche sollen echter klingen; freie Aufnahmen mit GPL-verträglicher Lizenz prüfen)
 8. [ ] (früher 48) Gletscherlandung auf Schnee im Hochgebirge (z. B. Petersgrat) + Pilatus PC-6 Porter als neues Flugzeug
 9. [ ] (früher 49) Ju 52 als Oldtimer für Alpen-Rundflüge
-10. [ ] (früher 52) Passagier-Kamera (Blick aus dem Kabinenfenster)
+10. [x] (15.46: Kamera 5, nur Jets mit Kabine) (früher 52) Passagier-Kamera (Blick aus dem Kabinenfenster)
 
 ## B. Leistung und Technik
 11. [~] (15.32: Auflösung nach Bildrate, Gelände-Sparmodus; 15.39: Stadthäuser nach Grösse und Entfernung, Messflug; 15.42: Luftbild feinste Ebene zuerst, matte Beleuchtung, Zeichnen von vorne nach hinten, tiefere Auflösungsstufe unter 11 FPS – im Software-Renderer kein messbarer Gewinn (1665 → 1719 ms, Streuung ±100). Wartet auf Luis' Messflug), Messflug prüft jeden Teil einzeln. Wartet auf Luis' Messflug) (früher 28aj) DRINGEND (gleicher Screenshot): nur 9 FPS bei Stufe 10 (alle automatischen Sparstufen schon aktiv), 657 Zeichenaufrufe, 2,22 Mio Dreiecke, L-747 auf 9500 ft bei Zürich. Grafikkarte ist vermutlich die Grenze (hier nicht messbar): Geländeshader, Wolken, Auflösung einzeln abschalten und bei Luis messen; siehe auch 16 und 47
 12. [ ] (früher 16) Leistung: Zeichenaufrufe Zürich ~1400 → < 600
 13. [x] (15.44: 71 → 28 s im Test (25 Mbit/s: 88 → 41 s), 97 → 60 MB bis zum Menü; Häuser, Parkflugzeuge und Verkehrsmodelle nach dem Start) (Luis 23.12.: «GitHub lädt extrem langsam» – beim ersten Besuch werden rund 105 MB Kartendaten geladen, danach kommen sie aus dem Browser-Speicher; Ziel: zuerst nur das Nötige, Rest im Hintergrund, kleinere Dateien) (früher 46) Schnellerer Start (heute 1–2 min): Startansicht mit Ladebalken, Gebiete nachladen
-14. [ ] (früher 47) Grafik-Voreinstellungen «Laptop / Normal / Ultra»
+14. [x] (15.46: sPre in den Optionen) (früher 47) Grafik-Voreinstellungen «Laptop / Normal / Ultra»
 15. [ ] (früher 44) Als App installierbar über den GitHub-Link (Desktop-Symbol, offline) – ersetzt die Offline-Datei
-16. [ ] (früher 45) Speicherstand Export/Import zwischen Offline-Datei und GitHub
-17. [ ] (früher 33) Gamepad/Joystick (Xbox-Controller), Tasten frei belegbar
+16. [x] (15.46: sExp/sImp in den Optionen) (früher 45) Speicherstand Export/Import zwischen Offline-Datei und GitHub
+17. [~] (15.46: Xbox-Beschriftung; Controller und frei belegbare Tastatur gab es schon. Fehlt: Joystick mit eigener Achsenbelegung) (früher 33) Gamepad/Joystick (Xbox-Controller), Tasten frei belegbar
 
 ## C. Landschaft
 18. [x] (15.36: brauner Wald laut Walddaten sommergrün; geprüft mit künstlich braunen Aufnahmen in Emmen, echte swisstopo-Kacheln im Spiel noch von Luis anschauen lassen) (früher 28ai) (Luis 17.12., Screenshot ref/luis-bugs/2026-12-17-farben-9fps.png) Krasse Farbunterschiede im Luftbild: braune Wälder neben sattgrünen. Vermutung: swisstopo-Aufnahmen aus verschiedenen Jahreszeiten (laubfrei/Sommer). Ziel: Farben angleichen – Kacheln grossräumig auf einen gemeinsamen Farbton ziehen, braune Wälder über die Walddaten im Sommer grün einfärben
@@ -40,7 +40,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 28. [x] (15.41: scharfes Live-Luftbild; 15.42: swissBUILDINGS3D für die ganze Region, 13 070 Gebäude) für Oftringen, Rothrist, Aarburg, Brittnau fehlen – data.geo.admin.ch ist aus der Arbeitsumgebung nicht erreichbar, Häuser dort weiterhin nach OSM-Grundriss) (früher 10) Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
 29. [x] (15.41: Live-Luftbild 0,5 m/px über 2 × 2 km statt mitgelieferter Bilder (Dateigrenze 512)) (früher 11) 20 Stadtzentren halbe Auflösung: Basel, Bern, Genf, Lausanne, Luzern, St. Gallen, Winterthur, Lugano, Biel, Thun, Aarau, Olten, Baden, Zug, Schaffhausen, Chur, Freiburg, Neuenburg, Sitten, Solothurn
 30. [x] (15.45: Schnee auf den Ästen statt Einheitsweiss, Waldboden dunkel, graue Flächen im Luftbild geräumt; Schnee auf Bergen, Dächern, Feldern und geräumte Pisten gab es schon) (früher 34) Winter: Schnee auf Bergen/Dächern/Feldern je Jahreszeit, geräumte Pisten
-31. [ ] (früher 35) Seen: Wellen, Spiegelung, Kursschiffe (Vierwaldstättersee, Genfersee)
+31. [x] (15.46: Fahrplan-Schiffe auf 12 Seen (Weg per A* über das Wasser), Wellen und Schaumkronen nach Wind; Spiegelung gab es schon bei «Ultra») (früher 35) Seen: Wellen, Spiegelung, Kursschiffe (Vierwaldstättersee, Genfersee)
 32. [ ] (früher 36) Bahnen: SBB-Züge, Seilbahnen/Gondeln (Titlis, Jungfrau) mit Kabeln als Hindernis
 33. [ ] (früher 37) Wahrzeichen 3D: Jet d'eau, Kapellbrücke, Sphinx Jungfraujoch, Grande Dixence
 34. [ ] (früher 38) Städte bei Nacht: echte Lichtteppiche
@@ -66,8 +66,8 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 49. [ ] (früher 56) Flugschule erweitern: Bergflug, Instrumentenflug, Kunstflug mit der F/L-18D
 50. [ ] (früher 41) Eigene Airline aufbauen (LUIS Airlines: Flotte, Routen, Gewinn)
 51. [ ] (früher 50) Rundflug-Führer: Namen von Gipfeln, Seen, Dörfern beim Überfliegen, optional mit Infos
-52. [ ] (früher 51) Logbuch: Flugstunden, besuchte Flugplätze, Karte aller Strecken
-53. [ ] (früher 43) Fotomodus
+52. [x] (schon vorhanden: Karriere → Logbuch mit Stunden, Flugplätzen und Streckenkarte (geprüft 15.46)) (früher 51) Logbuch: Flugstunden, besuchte Flugplätze, Karte aller Strecken
+53. [x] (schon vorhanden: Taste K (geprüft 15.46)) (früher 43) Fotomodus
 
 ---
 
