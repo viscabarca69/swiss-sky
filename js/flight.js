@@ -21,6 +21,7 @@ export function createFlight(P,pos,heading,opt={}){
     m:P.mass,fuel:P.load?P.load.fuel0:null,alpha:0,beta:0,stalled:false,airTime:0,groundTime:0,ail:0,elev:0,rud:0,crashed:false,events:[],CL:0,qbar:0,tailStrike:false};
   if(opt.air){const sp=opt.speed||P.Vref*1.35;F.onGround=false;F.vel.set(0,0,-sp).applyQuaternion(F.q);F.thr=F.eng=opt.thr??0.55;
     if(!P.fixedGear){F.gear=false;F.gearPos=0;}F.airTime=10;}
+  else if(P.tail)F.q.setFromEuler(new THREE.Euler(P.tail*DEG,heading,0,'YXZ'));/* 15.52: Spornrad – steht mit der Nase nach oben */
   return F;
 }
 export function stallSpeed(F){if(F.P.heli)return 0;const P=F.P,rho=1.225*Math.exp(-F.pos.y/8500);const CLmax=P.CL0+interp(P.flapCL,F.flapPos)+P.CLa*(P.alphaStall-2*F.flapPos)*DEG;return Math.sqrt(2*F.m*G/(rho*P.S*CLmax));}
@@ -78,9 +79,11 @@ export function stepFlight(F,ctl,dt,W){
     // 15.18 (Arbeitsliste 28c): Bugrad senken wie im Video – mit neutralem Höhenruder sinkt die Nase zuerst langsam (Höhenruder trägt noch),
     // mit abnehmendem Tempo schneller; Drücken senkt sie zügig. Vorher: Nase blieb bis 0,65·Vr oben und fiel dann mit 5,7°/s.
     else if(pitch>0){const vr=P.Vr*0.75;dnR=F.elev<-0.1?0.05+(-F.elev)*0.07:(Vs>vr?0.6:0.6+(vr-Vs)/vr*4)*DEG;pitch-=dnR*dt;}
+    // 15.52: Spornradflugzeug – langsam liegt der Sporn auf, ab etwa 55 % von Vr hebt sich das Heck von selbst; Ziehen hält es unten
+    if(P.tail){const rest=P.tail*DEG,k=clamp((Vs/P.Vr-0.5)/0.25,0,1)*(F.elev>0.25?0.25:1),tg=rest*(1-k);if(!(F.elev>0.12&&rotOK)){const d=tg-(_e.x-(F.npS||0));pitch=(_e.x-(F.npS||0))+(F.groundTime<0.3&&Vs<2?d:clamp(d,-0.16*dt,0.12*dt));}}
     pitch=clamp(pitch,0,P.tailStrike*DEG);
-    if(pitch>0.6*DEG)F.noseUp=true;else if(F.noseUp&&pitch<=0.0005){F.noseUp=false;F.npv=(F.npv||0)-clamp(dnR*1.6,0.02,0.09);F.events.push({type:'nosedown',v:Vs,rate:dnR});}
-    F.tailStrike=pitch>=P.tailStrike*DEG-0.002;
+    if(P.tail)F.noseUp=false;else if(pitch>0.6*DEG)F.noseUp=true;else if(F.noseUp&&pitch<=0.0005){F.noseUp=false;F.npv=(F.npv||0)-clamp(dnR*1.6,0.02,0.09);F.events.push({type:'nosedown',v:Vs,rate:dnR});}
+    F.tailStrike=!P.tail&&pitch>=P.tailStrike*DEG-0.002;
     // Federbeine: nach dem Aufsetzen federt der Rumpf weich ein und aus, eine Restquerlage legt sich sanft
     const SU=F.susp;if(SU){const om=P.cls==='jet'?6:P.cls==='regional'?7.5:9,ze=0.62;SU.v+=(-om*om*SU.y-2*ze*om*SU.v)*dt;SU.y+=SU.v*dt;SU.r*=Math.exp(-dt*7);
       if(Math.abs(SU.y)<0.002&&Math.abs(SU.v)<0.01&&Math.abs(SU.r)<0.001)F.susp=null;}
@@ -114,7 +117,7 @@ export function stepFlight(F,ctl,dt,W){
       if(F.water&&!lk&&F.gearPos<0.9)return crash(F,'Mit eingefahrenem Fahrwerk ans Ufer gerutscht.');
       F.water=false;F.pos.y=W.heightAt(F.pos.x,F.pos.z)+gearDepth(F)+(F.susp?F.susp.y*(P.fixedGear?0.1:1)+(P.fixedGear?Math.abs(F.susp.r)*(P.gearW||1.1):0):0);/* 15.35: feste Fahrwerke haben keine Federbeine im Modell – Räder sanken sonst bis 10 cm ein *//* 28x: auf den Rädern stehen, auch mit gehobener Nase */
       if(lk)return crash(F,'Im See versunken.');
-      if(!W.airportZone(F.pos.x,F.pos.z)&&W.slopeAt(F.pos.x,F.pos.z)>0.18&&Math.abs(vl)>4)return crash(F,'Im unebenen Gelände verunglückt.');
+      if(!W.airportZone(F.pos.x,F.pos.z)&&W.slopeAt(F.pos.x,F.pos.z)>(P.id==='porter'?0.27:0.18)&&Math.abs(vl)>4)return crash(F,'Im unebenen Gelände verunglückt.');
       if(Math.abs(vl)>9&&W.isForest&&!W.runwayAt(F.pos.x,F.pos.z)&&!W.airportZone(F.pos.x,F.pos.z)&&W.isForest(F.pos.x,F.pos.z))return crash(F,'In den Wald gerollt.');
     }
     return;
@@ -196,7 +199,7 @@ export function stepFlight(F,ctl,dt,W){
     // Aussenlandung: überall möglich, wo kein Wasser, Wald oder Steilhang ist (Häuser: Kollision in main.js)
     if(!rw&&!zone){const sl=W.slopeAt(F.pos.x,F.pos.z);
       if(W.isForest&&W.isForest(F.pos.x,F.pos.z))return crash(F,'In den Wald gestürzt – zwischen den Bäumen kann man nicht landen.');
-      if(sl>0.16)return crash(F,'Am steilen Hang aufgeschlagen.');
+      if(sl>(P.id==='porter'?0.25:0.16))return crash(F,'Am steilen Hang aufgeschlagen.');
       if(sink>P.ldgSink*1.8)return crash(F,`Zu harter Aufprall im Gelände (Sinkrate ${sink.toFixed(1)} m/s).`);
       F.events.push({type:'outlanding',sink,bank,pitch});}
     F.onGround=true;F.lifted=false;const y0=clamp(F.pos.y-gh-gd,-0.05,0.5);F.pos.y=gh+gd+y0;F.vel.y=0;F.susp={y:y0,v:-Math.min(sink,4.5),r:clamp(_e.z,-0.2,0.2)};F.np=F.npv=F.npS=0;F.noseUp=_e.x>0.6*DEG;if(F.autobrake)F.abOn=true;

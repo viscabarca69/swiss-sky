@@ -7,7 +7,7 @@ export function createChecklist(ctx){
   function coldInit(F,P){const ne=Math.max(1,P.engines||1);F.cold={bat:false,pump:false,bcn:false,av:false,eng:new Array(ne).fill(0),k:-1,tk:0,spin:0,ok:false};F.thr=F.eng=0;}
   // Anlassen: ein Triebwerk nach dem anderen, Kolben ~4 s, Turboprop ~8 s, Jet ~14 s bis Leerlauf
   function stepCold(F,dt){const C=F.cold;if(!C||C.ok)return;const P=F.P;
-    if(C.k>=0){C.tk+=dt;const dur=P.prop?(P.id==='alpina'?4:8):14;C.spin=Math.min(0.06,0.06*C.tk/dur)*(C.k+1)/C.eng.length;
+    if(C.k>=0){C.tk+=dt;const dur=P.prop?(P.id==='alpina'?4:P.id==='ju52'?6:8):14;C.spin=Math.min(0.06,0.06*C.tk/dur)*(C.k+1)/C.eng.length;
       if(C.tk>=dur){C.eng[C.k]=2;ctx.toast(`Triebwerk ${C.eng.length>1?C.k+1+' ':''}läuft ✓`,1800);ctx.audio.click();const nx=C.eng.indexOf(0);
         if(nx>=0){C.k=nx;C.eng[nx]=1;C.tk=0;}else{C.k=-1;C.ok=true;C.spin=0;}}}}
   function act(F,id){const C=F.cold;if(!C)return;ctx.audio.click();

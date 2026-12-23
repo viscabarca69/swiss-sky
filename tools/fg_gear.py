@@ -117,6 +117,6 @@ build('cl415',(0,-2.21,-2.31),{'S':S},[
  {'id':'N','s':'S','c':(-8.260,0,-3.081),'a':Y,'d':-75,'lo':{'s':['^axeA$']},'ax':[ctr(S,'^roueA$')]}])
 s=json.dumps(OUT,separators=(',',':'))
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','js','fahrwerk.js'),'w').write('''// Fahrwerke (Beine, Streben, Drehpunkte) aus den FlightGear-Modellen A320-family, A340-313X, A350XWB, 747-8i, A380-omega, PC-12, Bombardier-415 (FGMEMBERS, GPL v2 – Autoren und Lizenzen
-// wie bei den Aussenhäuten: LICENSE-A32NFG/A340FG/A350FG/B748FG/A380FG/PC12FG/CL415FG.txt). Umgerechnet mit tools/fg_gear.py (Spielkoordinaten, 16 Bit je Netz, nur linke Seite).
+// wie bei den Aussenhäuten: LICENSE-FLIGHTGEAR.txt). Umgerechnet mit tools/fg_gear.py (Spielkoordinaten, 16 Bit je Netz, nur linke Seite).
 export const GEARFG=%s;
 '''%s);print('kB',len(s)//1000)

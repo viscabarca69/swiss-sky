@@ -10,7 +10,7 @@ await pg.route(/^https?:\/\/(?!localhost)/,r=>{const u=r.request().url();
 await pg.goto(`http://localhost:${PORT}/index.html?nothumbs`,{timeout:180000});
 await pg.waitForFunction('window.__af&&window.__af.state&&window.__af.state!=="load"',null,{timeout:600000});
 await pg.evaluate(()=>{const d=document.getElementById('desk');if(d)d.style.display='none';window.__deskPlay&&window.__deskPlay();});
-await pg.waitForFunction(()=>{const im=document.querySelectorAll('#fPlanes .pc[data-id] .pimg img');return im.length>=15&&!document.querySelector('#fPlanes .pimg .ld');},null,{timeout:900000,polling:2000});
+await pg.waitForFunction(()=>{const im=document.querySelectorAll('#fPlanes .pc[data-id] .pimg img');return im.length>=17&&!document.querySelector('#fPlanes .pimg .ld');},null,{timeout:900000,polling:2000});
 const out=await pg.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#fPlanes .pc[data-id]')].map(e=>[e.dataset.id+'|{}',e.querySelector('.pimg img').src])));
 fs.writeFileSync(path.join(ROOT,'js/thumbs.js'),'// Vorgerenderte Flugzeugbilder (Standard-Lackierung), erzeugt mit tools/mkthumbs.mjs – spart beim Start das Rendern im Menü\nexport const THUMBS='+JSON.stringify(out)+';\n');
 console.log(Object.keys(out).length, Object.values(out).reduce((a,s)=>a+s.length,0));await b.close();srv.close();

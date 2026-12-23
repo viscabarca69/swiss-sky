@@ -52,5 +52,5 @@ src=os.path.join(os.path.dirname(sys.argv[1] if len(sys.argv)>1 else '/tmp/fga/A
 im=Image.open(src).convert('RGBA');bg=Image.new('RGBA',im.size,(205,210,216,255));bg.alpha_composite(im);bio=io.BytesIO();bg.convert('RGB').save(bio,'JPEG',quality=80,optimize=True)
 out['wingTex']='data:image/jpeg;base64,'+base64.b64encode(bio.getvalue()).decode()  # Flügel-Blechfelder (ohne Marken)
 s=json.dumps(out,separators=(',',':'))
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','js','a350fg.js'),'w').write('// L-350: Aussenhaut des A350-900 aus dem FlightGear-Modell A350XWB (github.com/FGMEMBERS/A350XWB, Autor «vezza»),\n// Lizenz GNU GPL v2 – siehe LICENSE-A350FG.txt. Umgerechnet mit tools/fg_a350.py (Spielkoordinaten, Positionen 16 Bit je Teil).\nexport const A350FG='+s+';\n')
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','js','a350fg.js'),'w').write('// L-350: Aussenhaut des A350-900 aus dem FlightGear-Modell A350XWB (github.com/FGMEMBERS/A350XWB, Autor «vezza»),\n// Lizenz GNU GPL v2 – siehe LICENSE-FLIGHTGEAR.txt. Umgerechnet mit tools/fg_a350.py (Spielkoordinaten, Positionen 16 Bit je Teil).\nexport const A350FG='+s+';\n')
 print('Teile',len(out['parts']),'kB',len(s)//1000)

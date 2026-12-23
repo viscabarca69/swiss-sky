@@ -1,7 +1,7 @@
 // Gewicht und Treibstoff (15.0): Beladung wählen, Verbrauch im Flug, Masse wirkt auf Flugmodell und V-Geschwindigkeiten.
 // Tabelle je Flugzeug: [Treibstoff max kg, Zuladung max kg, Verbrauch bei Vollgas kg/h]. Werte nach öffentlichen Angaben
 // der Vorbilder gerundet. Die Masse in PLANES (P.mass) ist die «Normal»-Beladung (35 % Treibstoff, 70 % Zuladung).
-export const FUEL={alpina:[145,330,38],saentis:[230,400,55],titlis:[1200,1100,260],foehn:[9300,11000,2700],feuer:[4600,2000,1600],
+export const FUEL={alpina:[145,330,38],saentis:[230,400,55],titlis:[1200,1100,260],porter:[480,900,150],ju52:[1800,1700,330],foehn:[9300,11000,2700],feuer:[4600,2000,1600],
   l320:[26000,25000,3600],l32n:[19000,20000,3000],l330:[111000,45000,7500],l340:[114000,48000,9000],l346:[155000,60000,11500],
   l350:[110000,53000,7800],l747:[193000,76000,13500],l380:[254000,84000,15500],fl18:[4900,800,9000]};
 // Schalter «Treibstoffverbrauch» (Freiflug): aus = Tank bleibt voll, keine Anzeige, Masse fest

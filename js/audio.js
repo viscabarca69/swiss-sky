@@ -41,7 +41,7 @@ export function createAudio(){
     l346:{n:65,b:26,roar:1.1,w:0.95,buzz:0.7,c:3000,e:4},l350:{n:45,b:22,roar:0.85,w:0.6,buzz:0.75,c:2500,e:2},l747:{n:43,b:18,roar:1.15,w:0.75,buzz:0.85,c:2600,e:4},l380:{n:48,b:24,roar:1.1,w:0.65,buzz:0.7,c:2400,e:4},
     foehn:{n:98,b:40,roar:0.6,w:1.3,buzz:0.15,c:4300,e:4,heul:1},fl18:{n:210,b:28,roar:1.5,w:0.7,buzz:0.2,c:5200,e:2,rau:1}};
   // Propeller: f = Blattfrequenz bei Reisedrehzahl (Hz), e = Motoren, t = Turbinenton (Hz, 0 = Kolbenmotor), z = Zündungen/s
-  const PROP={alpina:{f:80,e:1,t:0,z:80,rau:1},saentis:{f:128,e:1,t:0,z:128,rau:0.75},titlis:{f:142,e:1,t:4600,z:0},feuer:{f:80,e:2,t:3800,z:0}};
+  const PROP={alpina:{f:80,e:1,t:0,z:80,rau:1},saentis:{f:128,e:1,t:0,z:128,rau:0.75},titlis:{f:142,e:1,t:4600,z:0},porter:{f:133,e:1,t:4300,z:0},ju52:{f:66,e:3,t:0,z:145,rau:1.15},feuer:{f:80,e:2,t:3800,z:0}};
   function voice(id,kind){const V={},nodes=[],b=eng.bus,osc=(type,f)=>{const o=ctx.createOscillator();if(typeof type==='string')o.type=type;else o.setPeriodicWave(type);o.frequency.value=f;o.start();nodes.push(o);return o;},gn=(v,to)=>{const g=ctx.createGain();g.gain.value=v;g.connect(to||b);return g;},
       nz=(type,f,q,to)=>{const n=ctx.createBufferSource();n.buffer=noiseBuf;n.loop=true;n.playbackRate.value=0.93+0.14*Math.random();const F=ctx.createBiquadFilter();F.type=type;F.frequency.value=f;F.Q.value=q;const g=gn(0,to);n.connect(F);F.connect(g);n.start(0,Math.random());nodes.push(n);return{f:F.frequency,g:g.gain};},
       wave=(n,k)=>{const re=new Float32Array(n+1),im=new Float32Array(n+1);for(let i=1;i<=n;i++){const a=k(i),p=(i*i*1.7)%6.28;re[i]=a*Math.cos(p);im[i]=a*Math.sin(p);}return ctx.createPeriodicWave(re,im);},S=(p,v,t,k)=>p.setTargetAtTime(v,t,k||0.15);
@@ -68,6 +68,17 @@ export function createAudio(){
     g.gain.setValueAtTime(vol||0.15,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.05);}
   function burst(dur,freq,vol){if(!A.on)return;const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),t=ctx.currentTime;s.buffer=noiseBuf;f.type='lowpass';f.frequency.value=freq;
     g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur);}
+  // ---------- 15.52 (Punkt 42): Funkstimmen – Bausteine aneinander, durch einen Funkkanal (300–3000 Hz, leicht übersteuert, Rauschen, Klick beim Drücken und Loslassen der Taste) ----------
+  const FB={},FS={end:0,live:[]};let fch=null;
+  A.funkLoad=l=>{if(!A.on||FB[l])return;FB[l]='lädt';const O=typeof window!=='undefined'&&window.__OFF,src=O?O['funk_'+l]:`data/funk_${l}.mp3`;if(!src){FB[l]=null;return;}
+    (O?Promise.resolve(Uint8Array.from(atob(src),c=>c.charCodeAt(0)).buffer):fetch(src).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();})).then(b=>ctx.decodeAudioData(b)).then(b=>{FB[l]=b;}).catch(e=>{console.warn('Funkstimmen:',e.message);FB[l]='fehlt';});};
+  A.funkStop=()=>{for(const s of FS.live)try{s.stop();}catch(e){/* schon aus */}FS.live=[];FS.end=0;};
+  // gibt false zurück, wenn die Aufnahmen (noch) nicht da sind
+  A.funk=(l,U,me)=>{if(!A.on||!U)return false;const B=FB[l];if(!B)A.funkLoad(l);if(!B||typeof B==='string')return false;
+    if(!fch){const i=ctx.createGain(),h=ctx.createBiquadFilter(),t=ctx.createBiquadFilter(),m=ctx.createBiquadFilter(),w=ctx.createWaveShaper(),o=ctx.createGain(),c=new Float32Array(257);for(let k=0;k<257;k++){const x=(k-128)/128;c[k]=Math.tanh(x*2.6)/Math.tanh(2.6);}w.curve=c;h.type='highpass';h.frequency.value=380;t.type='lowpass';t.frequency.value=3000;m.type='peaking';m.frequency.value=1700;m.gain.value=5;m.Q.value=0.8;i.gain.value=1.5;o.gain.value=0.5;i.connect(h);h.connect(m);m.connect(w);w.connect(t);t.connect(o);o.connect(master);fch=i;}
+    const t0=Math.max(ctx.currentTime+0.12,FS.end+0.35),g=ctx.createGain();g.gain.value=me?0.8:1;g.connect(fch);let t=t0+0.12;FS.live=FS.live.filter(s=>!s.aus);
+    const keep=s=>{s.onended=()=>{s.aus=true;};FS.live.push(s);};for(const [o,d,p] of U){const s=ctx.createBufferSource();s.buffer=B;s.connect(g);s.start(t,o,d);keep(s);t+=Math.max(0.05,d-0.03)+p;}
+    t+=0.1;const n=ctx.createBufferSource(),ng=ctx.createGain();n.buffer=noiseBuf;n.loop=true;ng.gain.setValueAtTime(0,t0);ng.gain.setValueAtTime(0.10,t0+0.005);ng.gain.setTargetAtTime(0.022,t0+0.02,0.02);ng.gain.setValueAtTime(0.022,t);ng.gain.linearRampToValueAtTime(0.13,t+0.02);ng.gain.linearRampToValueAtTime(0,t+0.11);n.connect(ng);ng.connect(g);n.start(t0);n.stop(t+0.13);keep(n);FS.end=t+0.12;return true;};
   A.radio=()=>{if(!A.on)return;const s2=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),t=ctx.currentTime;s2.buffer=noiseBuf;f.type='bandpass';f.frequency.value=2200;f.Q.value=1.2;
     g.gain.setValueAtTime(0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);s2.connect(f);f.connect(g);g.connect(master);s2.start(t);s2.stop(t+0.2);blip(1450,1450,0.06,'sine',0.05);};
   let rainG=null;A.setRain=v=>{if(!A.on)return;if(!rainG){const r=ctx.createBufferSource();r.buffer=noiseBuf;r.loop=true;const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=1800;rainG=ctx.createGain();rainG.gain.value=0;r.connect(f);f.connect(rainG);rainG.connect(master);r.start();}

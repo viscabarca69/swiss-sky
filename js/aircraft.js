@@ -10,7 +10,7 @@ import {B748FG} from './b748fg.js';
 import {A380FG} from './a380fg.js';
 import {A32NFG} from './a32nfg.js';
 import {CL415FG} from './cl415fg.js';
-import {PC12FG} from './pc12fg.js';
+import {PC12FG,PC6FG,JU52FG} from './pc12fg.js';
 import {F18DFG} from './f18dfg.js';
 
 export const PLANES={
@@ -22,6 +22,15 @@ export const PLANES={
     mass:1450,S:13.5,CL0:0.25,CLa:5.2,alphaStall:15,flapCL:[0,0.3,0.55,0.75],flapCD:0.05,flapNames:['0°','16°','32°','40°'],CD0:0.026,K:0.05,gearCD:0,fixedGear:true,
     Tmax:6000,prop:true,Vprop:190,spool:3,Vr:36,Vref:40,gearH:1.25,bellyH:0.55,steer:0.7,rotRate:0.14,tailStrike:12,rollRate:1.1,yawAuth:1.2,kAlpha:9,dampP:4.6,qRef:1500,
     brakeMu:0.7,reverse:0,maxBank:45,wingStrike:18,camDist:12,camH:2.8,shadow:18,ldgSink:2.6,engines:1,crates:0,wingTip:5.85},
+  // 15.52 (Punkte 8 und 9): Spornradflugzeuge – tail = Nickwinkel am Boden, solange der Sporn aufliegt
+  porter:{id:'porter',name:'Porter P-6',type:'Buschflugzeug mit Turboprop · 10 Plätze',cls:'small',desc:'Schweizer Legende für kurze Pisten, Wiesen und Gletscher: hebt nach rund 200 m ab und landet noch kürzer. Der Propeller bremst im Leerlauf wie eine Luftbremse.',
+    mass:2300,S:30.15,CL0:0.35,CLa:5.3,alphaStall:17,flapCL:[0,0.35,0.65,0.95],flapCD:0.07,flapNames:['0°','13°','25°','38°'],CD0:0.042,K:0.052,gearCD:0,fixedGear:true,tail:6.6,
+    Tmax:9200,prop:true,Vprop:78,spool:2.2,Vr:23,Vref:28,gearH:1.55,bellyH:0.65,steer:0.7,rotRate:0.16,tailStrike:7,rollRate:0.8,yawAuth:1.3,kAlpha:8,dampP:4.6,qRef:700,
+    brakeMu:0.7,reverse:0.55,maxBank:50,wingStrike:16,camDist:17,camH:4,shadow:26,ldgSink:4.2,engines:1,crates:4,wingTip:8.0},
+  ju52:{id:'ju52',name:'Tante Ju J-52',type:'Oldtimer von 1939 · 3 Sternmotoren · 17 Plätze',cls:'regional',desc:'Wellblech, drei Neunzylinder und 180 km/h: der gemütlichste Weg über die Alpen. Lange in den Farben der Schweizer Luftwaffe unterwegs, heute für Rundflüge.',
+    mass:9200,S:110.5,CL0:0.4,CLa:4.8,alphaStall:16,flapCL:[0,0.3,0.55,0.8],flapCD:0.06,flapNames:['0°','10°','25°','40°'],CD0:0.047,K:0.05,gearCD:0,fixedGear:true,tail:10.8,
+    Tmax:24000,prop:true,Vprop:86,spool:2,Vr:29,Vref:34,gearH:3.13,bellyH:1.5,steer:0.45,rotRate:0.09,tailStrike:11.2,rollRate:0.42,yawAuth:0.8,kAlpha:5.5,dampP:3.6,qRef:900,
+    brakeMu:0.45,reverse:0,maxBank:40,wingStrike:14,camDist:33,camH:8,shadow:46,ldgSink:3,engines:3,crates:0,wingTip:14.6},
   titlis:{id:'titlis',name:'Titlis T-12 NGX',type:'Einmotorige Turboprop · 9 Plätze',cls:'small',desc:'Robuster Alleskönner für Berge und kurze Pisten, neueste Ausführung mit Fünfblatt-Propeller. Schnell (≈500 km/h), kann Kisten abwerfen.',
     mass:4300,S:25.8,CL0:0.3,CLa:5.3,alphaStall:15,flapCL:[0,0.35,0.6,0.85],flapCD:0.055,flapNames:['0°','15°','30°','40°'],CD0:0.024,K:0.045,gearCD:0.015,
     Tmax:14000,prop:true,Vprop:230,spool:2,Vr:40,Vref:45,gearH:1.7,bellyH:0.8,steer:0.55,rotRate:0.1,tailStrike:11,rollRate:0.8,yawAuth:0.9,kAlpha:7,dampP:4,qRef:3000,
@@ -391,10 +400,10 @@ export const LIV_BASE=[['#f8f8f7','Weiss'],['#dfe3e8','Perlgrau'],['#efe6d2','Cr
 export let FINFLOW=true;export function setFinFlow(v){FINFLOW=!!v;}
 // 15.30 (28ab, Luis): Standard ist überall «Facetten»; nur Rega, Feuerwehr und Luftwaffe tragen ihre eigene Lackierung (LIV_FIX – «Auf alle übertragen» lässt sie in Ruhe)
 const LUISL={tpl:'facetten',c1:'#0b2545',c2:'#d7263d',base:'#f3f5f8',name:'LUIS AIRLINES'},KL={...LUISL,name:''};
-export const LIV_FIX=['rega','feuer','fl18'];
+export const LIV_FIX=['rega','feuer','fl18','ju52'];
 export const LIV_DEF={fl18:{tpl:'lw',c1:'#808890',c2:'#d52b1e',base:'#a3a9ae',name:''},rega:{tpl:'bauch',c1:'#e30613',c2:'#e30613',base:'#f8f8f7',name:'REGA'},
   feuer:{tpl:'bauch',c1:'#2b2c30',c2:'#ffa21f',base:'#d8401c',name:'LUIS FEUERWEHR'}/* 15.12 Luis: lavarot – Rumpf lavarot, Bootsrumpf dunkel wie erkaltete Lava, Zierlinie glühend orange */,
-  alpina:KL,saentis:KL,segler:KL};
+  alpina:KL,saentis:KL,segler:KL,porter:KL,ju52:{tpl:'swiss',c1:'#c8102e',c2:'#ffffff',base:'#c9cdd2',name:''}};
 export const livSpec=(id,c)=>({...(LIV_DEF[id]||LUISL),...(c||{})});
 function lum(c){const n=parseInt(c.slice(1),16),f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);};return 0.2126*f(n>>16&255)+0.7152*f(n>>8&255)+0.0722*f(n&255);}
 const cRatio=(a,b)=>{const A=lum(a),B=lum(b);return(Math.max(A,B)+0.05)/(Math.min(A,B)+0.05);};
@@ -1962,9 +1971,68 @@ function kit(o){const {X0,X1,zo,yo}=o,ZX=X=>X-zo,YY=Y=>Y+yo,L=X1-X0,zc=ZX((X0+X1
   return K;}
 /* 15.25 (28m): ai = abgestellte Flugzeuge und Verkehr – ohne Cockpit-Innenwand (nur aus dem eigenen Cockpit sichtbar) */
 let AI=false;
+// ---------- 15.52: Porter P-6 und Tante Ju aus FlightGear-Netzen (PC6FG/JU52FG, tools/fg_oldtimer.py) ----------
+const OLDG=new Map(),OLDT=new Map();
+function oldGeo(D,k,cr){const key=D.id+k;let g=OLDG.get(key);if(g)return g;const q=D.p[k],U=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Uint16Array(u.buffer);},v=U(q.v),t=U(q.u),I=U(q.i),pos=new Float32Array(v.length),uv=new Float32Array(t.length);
+  for(let i=0;i<v.length;i++)pos[i]=q.o[i%3]+v[i]*q.s;for(let i=0;i<t.length;i++)uv[i]=t[i]/65535*2-0.5;
+  g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(I,1));g=mergeVertices(toCreasedNormals(g,cr*Math.PI/180),1e-4);OLDG.set(key,g);return g;}
+// Lackierung des Porters auf die Abwicklung des Netzes (Feld 800 × 800: Seiten, Oberseite, Flügel)
+function porterTex(L){const key=JSON.stringify([L.tpl,L.c1,L.c2,L.base,L.name]);let t=OLDT.get(key);if(t)return t;const nacht=L.tpl==='schwarz',base=nacht?'#141518':L.base,pal=facetPal(nacht?'nacht':L.c1,L.c2),N=2048;
+  t=canvasTex(N,N,x=>{x.scale(N/800,N/800);x.fillStyle=base;x.fillRect(0,0,800,800);const r=mul32(91);
+    // Facetten in einem Feld: x0…x1, vorne ausgefranst; f = +1 dunkel nach rechts
+    const fac=(x0,y0,x1,y1,edge)=>{const s=15;for(let j=0,y=y0;y<y1;y+=s,j++)for(let a=x0-s;a<x1+s;a+=s)for(let k=0;k<2;k++){const o=(j%2)*s/2,P=k?[[a+o,y],[a+o+s,y],[a+o+s/2,y+s]]:[[a+o+s/2,y+s],[a+o+s*1.5,y+s],[a+o+s,y]],cx=(P[0][0]+P[1][0]+P[2][0])/3,cy=(P[0][1]+P[1][1]+P[2][1])/3,e=(cx-edge(cy))/40;if(e<0||e<1&&r()>e*0.9+0.12)continue;
+        const q=Math.min(5,Math.max(0,Math.floor((cy-y0)/(y1-y0)*4+r()*2.4-0.5)));x.fillStyle=r()<0.07?pal[6]:pal[q];x.beginPath();x.moveTo(...P[0]);x.lineTo(...P[1]);x.lineTo(...P[2]);x.closePath();x.fill();x.strokeStyle=x.fillStyle;x.lineWidth=0.35;x.stroke();}};
+    const wild=L.tpl!=='clean';
+    for(const [y0,fy] of [[525,432],[693,599]]){if(wild){x.save();x.beginPath();x.rect(560,fy,240,y0+100-fy);x.clip();fac(560,fy,800,y0+98,y=>y>y0+20?640:665);x.restore();}
+      // schwarze Blendschutzfläche vor der Scheibe und Zierlinie
+      x.fillStyle=L.c2;x.fillRect(218,y0+66,330,2.6);}
+    if(wild){x.save();x.beginPath();x.rect(560,280,240,84);x.clip();fac(640,280,800,362,()=>668);x.restore();x.save();x.beginPath();x.rect(560,366,240,84);x.clip();fac(640,366,800,448,()=>668);x.restore();}
+    x.fillStyle='#17191c';x.fillRect(196,300,124,46);
+    // Flügelspitzen
+    for(const y of [0,94]){x.fillStyle=pal[2];x.fillRect(0,y,26,92);x.fillRect(774,y,26,92);x.fillStyle=L.c2;x.fillRect(29,y,4,92);x.fillRect(767,y,4,92);}
+    const tx=(s,X,Y,sz,fl,col)=>{x.save();x.translate(X,Y);if(fl)x.scale(-1,1);x.font=`800 ${sz}px Inter, Arial, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle=col;x.fillText(s,0,0);x.restore();};
+    const nc=nacht?NACHT.sub:onCol(L.c1,base),nm=(L.name||'').trim().toUpperCase().slice(0,16);
+    for(const [y0,fl] of [[525,PFLIP[0]],[693,PFLIP[1]]]){tx('HB-FPX',596,y0+48,12,fl,nacht?NACHT.sub:'#33384a');if(nm)tx(nm,452,y0+78,9,fl,nc);}
+    tx('HB-FPX',200,46,30,0,nacht?NACHT.sub:'#33384a');tx('HB-FPX',600,140,30,0,nacht?NACHT.sub:'#33384a');});
+  OLDT.set(key,t);return t;}
+const PFLIP=[1,0];const mul32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+function buildOld(id,body,parts,root,L){const ju=id==='ju52',D=ju?JU52FG:PC6FG;D.id=id;const cg=ju?5.45:3.98,V=(x,X,Y)=>new THREE.Vector3(x,Y,X);
+  let skin;if(ju){skin=OLDT.get('ju');if(!skin){const t=new THREE.Texture(),im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;};im.src=D.tex;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=THREE.RepeatWrapping;skin=new THREE.MeshStandardMaterial({map:t,roughness:0.42,metalness:0.45,side:THREE.DoubleSide,envMapIntensity:1.1});
+      // Glas: die schwarzen Fensterfelder der Textur spiegeln
+      OLDT.set('ju',skin);}}
+  else{const k='m'+JSON.stringify(L);skin=OLDT.get(k);if(!skin){const t=porterTex(L);skin=new THREE.MeshPhysicalMaterial({map:t,roughness:0.32,metalness:0.08,clearcoat:0.8,clearcoatRoughness:0.1,side:THREE.DoubleSide,envMapIntensity:0.95});OLDT.set(k,skin);}}
+  const X=OLDT.get('x')||{ex:new THREE.MeshStandardMaterial({color:0x5a4433,roughness:0.6,metalness:0.6,side:THREE.DoubleSide}),eng:new THREE.MeshStandardMaterial({color:0x34383f,roughness:0.5,metalness:0.55}),rub:new THREE.MeshStandardMaterial({color:0x1b1c1e,roughness:0.85}),gl:new THREE.MeshStandardMaterial({color:0x1c2a36,roughness:0.05,metalness:0.9,envMapIntensity:2.2,side:THREE.DoubleSide}),alu:new THREE.MeshStandardMaterial({color:0xb4b9c0,roughness:0.38,metalness:0.55,side:THREE.DoubleSide}),in:new THREE.MeshStandardMaterial({color:0x14171b,roughness:0.9,side:THREE.DoubleSide})};OLDT.set('x',X);
+  const add=(k,m,cr,p)=>{if(!D.p[k])return null;const o=new THREE.Mesh(oldGeo(D,k,cr),m);(p||body).add(o);return o;};
+  {const f=skin.clone();f.side=THREE.FrontSide;f.map=skin.map;const o=add('skin',f,ju?38:32),b=new THREE.Mesh(o.geometry,skin);b.material=OLDT.get(id+'b')||(OLDT.set(id+'b',new THREE.MeshStandardMaterial({color:ju?0x9aa0a8:0x8f949b,roughness:0.7,side:THREE.BackSide})),OLDT.get(id+'b'));b.name='fgInner';b.userData.nc=1;body.add(b);}/* Rückseiten einzeln: im Cockpit ausgeblendet, sonst sieht man nur die Rumpfwand */add('metal',X.alu,40);add('ex',X.ex,50);add('eng',X.eng,35);add('rubber',X.rub,45);{const g=add('glass',X.gl,30);if(g)g.name='fgInner';}
+  if(ju){// dunkler Innenraum hinter den Fensteröffnungen
+    for(const [w,h,l,y,z] of [[1.6,1.55,8.0,0.05,6.3],[1.3,0.95,1.3,0.55,2.95]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),X.in);b.position.set(0,y,z);b.name='fgInner';b.userData.nc=1;body.add(b);}
+    for(const sd of [1,-1]){const g=new THREE.Mesh(new THREE.PlaneGeometry(6.9,0.5).rotateY(sd*Math.PI/2),X.gl);g.name='fgInner';g.position.set(sd*0.835,0.55,6.9);g.userData.nc=1;body.add(g);}
+    const f=new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.55).rotateY(Math.PI).rotateX(0.55),X.gl);f.name='fgInner';f.position.set(0,0.93,2.52);f.userData.nc=1;body.add(f);for(const sd of [1,-1]){const s=new THREE.Mesh(new THREE.PlaneGeometry(0.85,0.5).rotateY(sd*Math.PI/2),X.gl);s.name='fgInner';s.position.set(sd*0.6,0.95,2.95);s.userData.nc=1;body.add(s);}}
+  // Ruder an ihrer Achse: Gruppe mit X entlang der Achse, Netz in deren Rahmen
+  const hinge=(k,a,b)=>{const g=new THREE.Group(),ax=b.clone().sub(a).normalize(),z=new THREE.Vector3(0,0,1),y=new THREE.Vector3().crossVectors(z,ax).normalize();z.crossVectors(ax,y);const M4=new THREE.Matrix4().makeBasis(ax,y,z).setPosition(a);g.applyMatrix4(M4);body.add(g);const key=D.id+k+'h';let ge=OLDG.get(key);if(!ge){ge=oldGeo(D,k,40).clone().applyMatrix4(M4.clone().invert());OLDG.set(key,ge);}const m=new THREE.Mesh(ge,skin);g.add(m);return m;};
+  const H=ju?{fl:[[1.603,7.55,-1.30],[6.387,7.48,-0.72]],ai:[[6.419,7.40,-0.72],[14.336,6.72,0.12]],el:[[0.27,16.79,0.86],[4.7,16.79,0.86]],ru:[[0,17.669,0.3],[0,17.669,3.2]]}:{fl:[[0.68,4.98,0.76],[4.0,4.98,0.77]],ai:[[4.0,4.93,0.86],[7.68,4.93,0.88]],el:[[0.11,10.16,0.5],[2.4,10.16,0.5]],ru:[[0,9.72,0.59],[0,9.72,2.57]]};
+  const pr=(a)=>[V(a[0][0],a[0][1],a[0][2]),V(a[1][0],a[1][1],a[1][2])],mr=([a,b])=>[new THREE.Vector3(-b.x,b.y,b.z),new THREE.Vector3(-a.x,a.y,a.z)];
+  const fR=hinge('flapR',...pr(H.fl)),fL=hinge('flapL',...mr(pr(H.fl)));for(const m of [fR,fL])Object.assign(m.userData,{maxRot:ju?0.7:0.66,ext:0});parts.flaps=[{R:fR,L:fL}];
+  parts.ailR=hinge('ailR',...pr(H.ai));parts.ailL=hinge('ailL',...mr(pr(H.ai)));parts.elevR=hinge('elevR',...pr(H.el));parts.elevL=hinge('elevL',...mr(pr(H.el)));parts.rud=hinge('rud',...pr(H.ru));
+  // Räder (fest)
+  const gr=new THREE.Group();body.add(gr);if(ju){for(const sd of [1,-1])parts.wheels.push(wheel(0.54,0.44,gr,sd*2.0,-2.59,4.615,0.42));parts.wheels.push(wheel(0.285,0.17,gr,0,-0.345,17.675,0.4));}
+  else{for(const sd of [1,-1])parts.wheels.push(wheel(0.37,0.27,gr,sd*1.495,-1.18,3.195,0.42));parts.wheels.push(wheel(0.17,0.13,gr,0,-0.33,10.75,0.4));
+    // Schneekufen (nur auf Gletscherflügen sichtbar)
+    const sk=new THREE.Group(),sm=new THREE.MeshStandardMaterial({color:0xd9dde2,roughness:0.35,metalness:0.5,side:THREE.DoubleSide});for(const [sx,z0,l,w,y] of [[1.495,3.05,2.4,0.55,-1.5],[-1.495,3.05,2.4,0.55,-1.5],[0,10.72,0.9,0.28,-0.47]]){const g=new THREE.BoxGeometry(w,0.035,l,1,1,14),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=(p.getZ(i)+l/2)/l;p.setY(i,p.getY(i)+(u<0.28?Math.pow((0.28-u)/0.28,2)*0.26:0));}g.computeVertexNormals();const m=new THREE.Mesh(g,sm);m.position.set(sx,y,z0);sk.add(m);
+      if(sx)for(const q of [-0.12,0.12])strut(sk,new THREE.Vector3(sx+q*1.6,y,z0+0.1),new THREE.Vector3(sx+q*1.6,y+0.3,z0+0.14),0.025,M.metal);}
+    sk.visible=false;gr.add(sk);parts.ski=sk;}
+  parts.gear.push({g:gr,fixed:true});
+  // Propeller
+  if(ju)for(const [x,y,z] of [[0,0,0.12],[3.73,-0.80,2.18],[-3.73,-0.80,2.18]])parts.props.push(prop(body,x,y,z,1.45,2,M.metal,{r:0.13,f:0.16,b:0.16,p:0.7}));
+  else parts.props.push(prop(body,0,0.005,0.30,1.28,4,M.metal,{r:0.225,f:0.32,b:0.14,p:0.62,tip:1}));
+  parts.body=body;parts.eye=ju?V(-0.36,3.05,0.93):V(-0.3,3.62,0.55);
+  const w=ju?[14.45,5.6,0.36,18.85,3.0]:[8.42,4.4,1.04,10.68,0.5];
+  parts.lights=navLights(body,[{p:[-w[0],w[2],w[1]],c:[1,0.05,0.05],s:0.8},{p:[w[0],w[2],w[1]],c:[0.05,1,0.2],s:0.8},{p:[0,w[4],w[3]],c:[1,1,1],s:0.7},{p:ju?[0,1.45,8]:[0,1.02,4.3],c:[1,0.1,0.05],beacon:1,s:0.7},...(ju?[]:[{p:[-w[0],w[2],w[1]+0.1],c:[0,0,0],strobe:1,s:1.2},{p:[w[0],w[2],w[1]+0.1],c:[0,0,0],strobe:1,s:1.2}])]);
+  parts.landing=ju?V(0,1.2,-0.8):V(6.7,4.2,0.85);root.userData.cgShift=-cg;body.position.z=-cg;}
 export function buildModel(id,opts={}){AI=!!opts.ai;
   mats();const P=PLANES[id];const root=new THREE.Group(),body=new THREE.Group();root.add(body);LV=livSpec(id,opts.livery);let PT=null;
   const parts={props:[],fans:[],gear:[],wheels:[]};
+  if(id==='porter'||id==='ju52')buildOld(id,body,parts,root,LV);
   if(id==='alpina'){
     // Cessna-172-Vorbild, 1:1 nach dem vermessenen FlightGear-c172p (geprüft gegen Dreiseitenriss/Typenblatt: Länge 8,24 m, Spannweite 11,0 m, Höhe 2,36 m).
     // Rumpf: [X, Oberkante, Unterkante, halbe Breite, Eckigkeit] – kastenförmige Kabine (flache Seiten, flaches Dach), rundere Haube und Heckkonus
@@ -2450,7 +2518,8 @@ export function optimizeModel(root){const P=root.userData.parts||{},body=root.ch
   for(const k of Object.keys(P))if(k!=='body')mark(P[k],0);
   body.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(body.matrixWorld).invert(),groups=new Map(),drop=[];
   for(const o of body.children){if(keep.has(o)||!o.isMesh||o.isInstancedMesh||Array.isArray(o.material)||o.children.length||o.material.transparent||o.material.alphaTest>0||o.name)continue;
-    const g=o.geometry.index||P.fj?o.geometry.clone():null;if(!g||!g.attributes.position||!g.attributes.normal)continue;
+    if(!o.geometry.index&&!P.fj&&(!o.visible||Object.keys(o.userData).length||o.renderOrder||o.layers.mask!==1||o.geometry.drawRange.count!==Infinity||o.material.userData.bp))continue;/* 15.52: auch Netze ohne Index zusammenfassen (vorher einzeln: 45 Zeichenaufrufe mehr) */
+    const g=o.geometry.clone();if(!g||!g.attributes.position||!g.attributes.normal)continue;
     if(!g.index){const n=g.attributes.position.count,ix=new (n>65535?Uint32Array:Uint16Array)(n);for(let i=0;i<n;i++)ix[i]=i;g.setIndex(new THREE.BufferAttribute(ix,1));}/* 15.26: F/L-18D – 60 Hautteile ohne Index zu einem Netz */
     const vc=o.material.vertexColors;for(const k of Object.keys(g.attributes))if(!(['position','normal','uv'].includes(k)||(vc&&k==='color')))g.deleteAttribute(k);/* 15.22: ohne color-Attribut wäre vertexColors schwarz (28e) */if(vc&&!g.attributes.color)g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3));
     if(!g.attributes.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));g.morphAttributes={};

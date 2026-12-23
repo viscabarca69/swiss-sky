@@ -164,7 +164,7 @@ export function createLines(scene,D,opt){
   function drop(id){const L=live.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);if(m.geometry!==towerG&&m.geometry!==stG&&m.geometry!==cabG&&m.geometry!==carG)m.geometry.dispose();if(m.isInstancedMesh)m.dispose();}live.delete(id);}
   let lastX=1e9,lastZ=1e9,want=[],job=null;const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
   function update(cp,force,t,nightV){
-    const t0=performance.now();night=nightV||0;lampMat.opacity=Math.min(1,night*1.4);
+    const t0=performance.now();night=nightV||0;lampMat.opacity=Math.min(1,night*1.4);lampMat.visible=night>0.01;headMat.visible=night>0.01;/* 15.52: am Tag gar nicht zeichnen */
     if(force||Math.hypot(cp.x-lastX,cp.z-lastZ)>250){lastX=cp.x;lastZ=cp.z;
       for(const id of [...live.keys()]){const b=blocks.get(id),cx=b.bx*BLK-HALF+BLK/2,cz=b.bz*BLK-HALF+BLK/2;if(Math.hypot(cx-cp.x,cz-cp.z)>DROP+BLK*0.7)drop(id);}
       want=[];const r=Math.ceil(R/BLK)+1,bx0=Math.floor((cp.x+HALF)/BLK),bz0=Math.floor((cp.z+HALF)/BLK);

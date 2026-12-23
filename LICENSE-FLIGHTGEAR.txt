@@ -1,5 +1,33 @@
+Flugzeugmodelle aus FlightGear in Swiss Sky
+
+Modell der L-320neo / L-321neo (js/a32nfg.js): FlightGear A320-family, github.com/FGMEMBERS/A320-family
+Autoren laut Original-README: fredb, curt, mfranz, Ryan Miller, Durk Talsma, janodesbois, F-JJTH, James Turner u. a. Lizenz: GNU GPL v2 (unten). Umgerechnet und für das Spiel angepasst (tools/fg_model.py).
+
 Modell der L-340 / L-340 Stretch (js/a343fg.js): FlightGear A340-313X, github.com/FGMEMBERS/A340-313X
 Autoren: Liam Gathercole, Andino. Lizenz: GNU GPL v2 (unten). Umgerechnet und für das Spiel angepasst (tools/fg_model.py).
+
+
+
+Modell der L-380 (js/a380fg.js): FlightGear A380-omega, github.com/FGMEMBERS/A380-omega
+Aussenmodell: Ampere.K, I.Cunningham, F.Dalvi, S.Hamilton; seit 2015 vollständig unter GNU GPL v2 (N. Muraleedharan, siehe License/README im Original). Umgerechnet und für das Spiel angepasst (tools/fg_model.py).
+
+Modell der L-747-8 (js/b748fg.js): FlightGear 747-8i, github.com/FGMEMBERS/747-8i
+Autoren: John Williams, Grupo FGBr. Lizenz: GNU GPL v2 (unten). Umgerechnet und für das Spiel angepasst (tools/fg_model.py).
+
+Modell des Feuerwehr FV-515 (js/cl415fg.js): FlightGear Bombardier 415, github.com/FGMEMBERS/Bombardier-415
+Autor: Emmanuel Baranger. Lizenz: GNU GPL v2 (unten). Umgerechnet und für das Spiel angepasst (tools/fg_model.py).
+
+Modell des F/L-18D (js/f18dfg.js): FlightGear F/A-18D Hornet, github.com/FGMEMBERS/F-18D (FGUK Hangar)
+Autoren: Mathias Froehlich, StuartC. Lizenz: GNU GPL v2 (unten). Umgerechnet und für das Spiel angepasst (tools/fg_model.py); keine Waffen, eigene Lackierung.
+
+Modell des Titlis T-12 NGX (js/pc12fg.js): FlightGear Pilatus PC-12, github.com/FGMEMBERS/PC-12
+Autor: Emmanuel Baranger. Lizenz: GNU GPL v2 (unten). Umgerechnet und für das Spiel angepasst (tools/fg_model.py).
+Porter P-6 (PC6FG): FlightGear Pilatus PC-6 B2-H4, github.com/FGMEMBERS/PC-6. Autoren: Detlef Faber, JeeP Cheney. Lizenz: GNU GPL v2.
+Tante Ju J-52 (JU52FG, Netz und Textur): FlightGear Junkers Ju 52/3m, github.com/FGMEMBERS/ju52. Autor: Detlef Faber. Lizenz: GNU GPL v2.
+Beide umgerechnet mit tools/fg_oldtimer.py; Textur der Ju auf Aluminium umgefärbt.
+
+Funkstimmen (data/funk_en.mp3, data/funk_de.mp3), erzeugt mit Piper (MIT, github.com/rhasspy/piper):
+Englisch: Stimme «LibriTTS», trainiert mit dem Datensatz LibriTTS (openslr.org/60), CC BY 4.0. Deutsch: «Thorsten» (CC0, github.com/thorstenMueller/Thorsten-Voice) und «Kerstin» (CC0, github.com/rhasspy/dataset-voice-kerstin).
 
 		    GNU GENERAL PUBLIC LICENSE
 		       Version 2, June 1991

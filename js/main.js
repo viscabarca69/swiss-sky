@@ -114,12 +114,12 @@ function landLight(){const sp=G&&G.model&&G.model.userData.parts&&G.model.userDa
   sp.at.getWorldPosition(LAND.position);sp.to.getWorldPosition(_lv);LAND.target.position.copy(_lv);LAND.target.updateMatrixWorld();LAND.intensity=sp.intensity||0;}
 let composer=null,bloom=null,aoPass=null,ckPass=null;
 // Cockpitsicht: Welt und eigenes Flugzeug getrennt rendern (Ebene 1 = eigenes Flugzeug + Cockpit, zweite Kamera mit Nahebene 5 cm)
-const cam2=new THREE.PerspectiveCamera(60,1,0.05,3000);cam2.layers.set(1);let ckOn=false,ckModel=null;
+const cam2=new THREE.PerspectiveCamera(60,1,0.05,3000);cam2.layers.set(1);let ckMod=null,ckOn=false,ckModel=null;
 function ckSync(){const on=!!(G&&G.cam===1&&G.cockpit&&G.cockpit.visible&&G.model&&G.model.visible&&!window.__camHold&&!window.__dbgCam);
   if(on&&(!ckOn||ckModel!==G.model)){if(ckModel&&ckModel!==G.model)ckModel.traverse(o=>o.layers.disable(1));
     scene.traverse(o=>{if(o.isLight)o.layers.enable(1);});G.model.traverse(o=>o.layers.enable(1));G.cockpit.traverse(o=>o.layers.set(1));ckModel=G.model;}
   else if(!on&&ckOn&&ckModel){ckModel.traverse(o=>o.layers.disable(1));if(G&&G.cockpit)G.cockpit.traverse(o=>o.layers.set(1));ckModel=null;}
-  if(on!==ckOn&&G&&G.model)G.model.traverse(o=>{if(o.name==='fgInner')o.visible=!on;});/* 15.22: schwarze FG-Innenhülle (L-747) stand als Balken vor den Scheiben */
+  if(G&&G.model&&(on!==ckOn||G.model!==ckMod)&&(ckMod=G.model))G.model.traverse(o=>{if(o.name==='fgInner')o.visible=!on;});/* 15.22: schwarze FG-Innenhülle (L-747) stand als Balken vor den Scheiben */
   ckOn=on;if(ckPass)ckPass.enabled=on;
   if(on){cam.near=1;cam.updateProjectionMatrix();cam2.position.copy(cam.position);cam2.quaternion.copy(cam.quaternion);cam2.fov=cam.fov;cam2.aspect=cam.aspect;cam2.updateProjectionMatrix();cam2.updateMatrixWorld();}
   return on;}
@@ -233,6 +233,14 @@ function parkTemplate(id){let t=PTPL.get(id);if(t)return t;const m=bakeModel(low
     SM.set(mt,n);return n;};
   m.traverse(o=>{if(!o.isMesh)return;for(let q=o;q;q=q.parent)if(!q.visible)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const sc=o.matrixWorld.getMaxScaleOnAxis(),r=g.boundingSphere.radius*sc;
     if(r<0.1)return;o.material=Array.isArray(o.material)?o.material.map(std):std(o.material);if(r<1.5)o.castShadow=false;parts.push(o);});
+  // 15.52 (Punkt 12): einfarbige Teile ohne Textur zu einem Netz mit Farbe je Ecke – vorher ein Zeichenaufruf je Material und Flugzeuggruppe
+  {const one=new Map(),rest=[];for(const o of parts){const q=o.material;if(Array.isArray(q)||!q.isMeshStandardMaterial||q.map||q.normalMap||q.roughnessMap||q.transparent||q.alphaTest>0||q.vertexColors||(q.emissive&&q.emissive.getHex()&&q.emissiveIntensity>0)||q.polygonOffset||Object.prototype.hasOwnProperty.call(q,'onBeforeCompile')||o.renderOrder){rest.push(o);continue;}
+      const k=(q.metalness>0.55?'m':'p')+(o.castShadow?'s':'')+(q.side===THREE.BackSide?'b':'');if(!one.has(k))one.set(k,[]);one.get(k).push(o);}
+    for(const [k,L] of one){if(L.length<2){rest.push(...L);continue;}const pos=[],nor=[],col=[],ix=[];let r=0,mt=0,w=0,dbl=false;const v=new THREE.Vector3(),n3=new THREE.Matrix3();for(const o of L){const g=o.geometry,p=g.attributes.position,nn=g.attributes.normal,b=pos.length/3,c=o.material.color;n3.getNormalMatrix(o.matrixWorld);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(nn,i).applyMatrix3(n3).normalize();nor.push(v.x,v.y,v.z);col.push(c.r,c.g,c.b);}
+        const I=g.index,fl=o.matrixWorld.determinant()<0,nI=I?I.count:p.count;for(let i=0;i<nI;i+=3){const a=b+(I?I.getX(i):i),e=b+(I?I.getX(i+1):i+1),f=b+(I?I.getX(i+2):i+2);if(fl)ix.push(e,a,f);else ix.push(a,e,f);}r+=o.material.roughness*p.count;mt+=o.material.metalness*p.count;w+=p.count;if(o.material.side===THREE.DoubleSide)dbl=true;}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeBoundingSphere();
+      const mm=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:r/w,metalness:mt/w,side:k.endsWith('b')?THREE.BackSide:dbl?THREE.DoubleSide:THREE.FrontSide}));mm.castShadow=L[0].castShadow;mm.updateMatrixWorld(true);rest.push(mm);}
+    parts.length=0;parts.push(...rest);}
   t={m,parts,box};PTPL.set(id,t);return t;}
 // 15.44: Abstand Drehpunkt–Nase je Typ (m), damit die Standplätze ohne fertiges Modell stimmen; die Modelle selbst entstehen nach dem Start (parkLate prüft die Werte)
 const NOSE={l380:27.36,l350:27.97,l340:26.88,l747:35.91,l330:26.88,l320:17.48,l32n:15.16,titlis:5.6,foehn:13.2,alpina:2.48,saentis:2.8};
@@ -407,7 +415,7 @@ function startFlight(cfg){
   const dest=G.obj.find(o=>o.type==='land')?.ap||null;
   atc.start({enabled:!lesson&&!(mission&&mission.race)&&!P.heli&&!P.glider&&save.settings.atc!==false,onGround:!air,startAP,dest,callsign:CALLSIGN[planeId]||'HB-XYZ'});
   if(traffic){traffic.on=save.settings.traffic!==false;traffic.quiet=new Set(mission?G.obj.filter(o=>(o.type==='land'||o.type==='spot')&&o.ap).map(o=>o.ap.icao):[]);traffic.reset();}
-  if(mission&&mission.race)G.race=true;
+  if(mission&&mission.race)G.race=true;if(mission&&mission.ski&&G.model.userData.parts.ski)G.model.userData.parts.ski.visible=true;
   if(lesson){toast('Flugschule: '+lesson.name,3500);return;}
   if(G.atGate){toast('Am Gate in Zürich · Pushback mit J (Controller: ◀)',6000);return;}
   if(G.ghost){const g=G;setTimeout(()=>{if(G===g&&state==='fly')toast(`Geisterflug: Rekord ${fmtT(g.ghost.t)} – schlag ihn!`,3500);},4800);}
@@ -854,7 +862,7 @@ function apprTick(F){configWarn(F,G.P);if(!G.appr)return;G.apprG=approachGuide(G
   if(g.phase!=='final'&&Math.hypot(g.p.x-F.pos.x,g.p.z-F.pos.z)>1800&&G.t-G.apprT>12){const nw=planApproach(F,G.P,G.apprOpt,S,true);G.apprT=G.t;if(nw&&!nw.refused){G.appr=nw;buildApprRibbon();toast('Anflug neu berechnet',2000);G.apprG=approachGuide(G.appr,F,G.P);}}
   if(F.onGround&&g.phase==='final'){clearAppr();toast('Gelandet – Anflug beendet',2200);}}
 // Geschwindigkeitsgrenzen: Höchstgeschwindigkeit, Klappen, Tempolimit im Flugplatz-Nahbereich – mit Erklärung beim ersten Überschreiten
-const VMO={alpina:94,saentis:136,segler:69,titlis:158,foehn:212,feuer:125,rega:89,fl18:1e4};/* Kampfjet: keine Höchstgeschwindigkeit (Luis: «fliegen ohne Grenzen») */
+const VMO={alpina:94,saentis:136,segler:69,porter:78,ju52:80,titlis:158,foehn:212,feuer:125,rega:89,fl18:1e4};/* Kampfjet: keine Höchstgeschwindigkeit (Luis: «fliegen ohne Grenzen») */
 // Verkehrsjets: echte VMO (angezeigte Fahrt, kt) und MMO nach Herstellerangaben – vorher stand hier die wahre Fahrt (L-321neo 480 kt statt 350 kt)
 const VMO_JET={l320:[350,0.82],l32n:[350,0.82],l330:[330,0.86],l340:[330,0.86],l346:[330,0.86],l350:[340,0.89],l380:[340,0.89],l747:[365,0.9]};
 function vmoAt(P,h){const j=VMO_JET[P.id];if(!j)return{tas:VMO[P.id]||P.Vr*3};const sig=Math.pow(Math.max(0.2,1-2.2558e-5*h),4.2559),a=340.3*Math.sqrt(Math.max(216.65,288.15-0.0065*h)/288.15);
@@ -1120,7 +1128,7 @@ function dockTick(F){const el=$('dock'),H=G.taxiHold;if(!H||!H.stand||H.fx==null
   const st=d<-1.2?'ZU WEIT':d<0.9?'STOPP':fast?'LANGSAM':d<3?'GLEICH':G.P.name.replace(/^LUIS /,'').slice(0,12),k=st+Math.round(d*(d<10?10:1))+Math.round(l*4);
   if(G.dkK!==k){G.dkK=k;el.className=st==='STOPP'||st==='ZU WEIT'?'stop':fast?'fast':'';el.children[0].textContent=st;el.children[1].textContent=(d<10?Math.max(0,d).toFixed(1).replace('.',','):Math.round(d))+' m';el.querySelector('.dkb i').style.height=clamp(d/30,0,1)*100+'%';const a=Math.abs(l)<0.5?'●':l>0?'◀':'▶';el.children[3].textContent=a==='●'?a:`${a} ${Math.abs(l).toFixed(1).replace('.',',')} m`;}
   return{d,l};}
-const sndKind=()=>G.P.prop?(G.P.id==='alpina'||G.P.id==='saentis'?'piston':'turboprop'):'jet';
+const sndKind=()=>G.P.prop?(['alpina','saentis','ju52'].includes(G.P.id)?'piston':'turboprop'):'jet';
 function camSound(F,m){if(m!=null?(m===3||m===6):G.cam!==2)return{dist:0,dop:1};if(m===0||m===5)return{dist:_cs.copy(cam.position).sub(F.pos).length(),dop:1};_cs.copy(cam.position).sub(F.pos);const d=_cs.length()||1,v=_cs.dot(F.vel)/d;return{dist:d,dop:clamp(343/(343-clamp(v,-250,250)),0.55,2.2)};}
 $('pPhoto').onclick=()=>togglePhoto();$('pReplay').onclick=()=>startReplay();$('pRestart').onclick=()=>startFlight(G.cfg);$('pMenu').onclick=showMenu;
 function finish(ok,reason){

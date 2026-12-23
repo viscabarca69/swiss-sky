@@ -5,7 +5,7 @@ import sys,json,base64,struct,math,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from fg_ac import parse
 CFG={
  # Feuerwehr FV-515 = Canadair CL-415 aus FGMEMBERS/Bombardier-415 (GPL v2, Emmanuel Baranger); Rahmen wie das eigene Modell (kit: z = x+2,21, y = y+2,31)
- 'cl415':{'var':'CL415FG','file':'cl415fg.js','src':'FlightGear Bombardier 415 (FGMEMBERS, Emmanuel Baranger), GPL v2','lic':'LICENSE-CL415FG.txt',
+ 'cl415':{'var':'CL415FG','file':'cl415fg.js','src':'FlightGear Bombardier 415 (FGMEMBERS, Emmanuel Baranger), GPL v2','lic':'LICENSE-FLIGHTGEAR.txt',
   'XOFF':0.0,'ZOFF':-2.21,'YC':-2.31,'L':19.36,'NOSEZ':-7.7,'skinCrease':45,
   'YCP':[(0,-0.01),(0.75,-0.2),(1.5,-0.13),(2.25,0.08),(3,0.03),(8.42,0.14),(10,0.22),(13,0.4),(16,0.57),(19.36,0.72)],
   'split':[('fuselage','finpart',lambda x,y,z:x>4.5 and y>1.3),('profondeur','elevG',lambda x,y,z:z>0)],
@@ -15,7 +15,7 @@ CFG={
        'fin':['finpart'],'rud':['direction'],'elev':['profondeur','elevG'],'ail':['aileronD','aileronG'],'flap':['voletD','voletG']},
   'rig':{'fin':'finpart','rud':'direction','elev':['profondeur','elevG'],'ail':['aileronD','aileronG'],'flaps':[['voletD','voletG']],'spoil':[]}},
  # Titlis T-12 NGX = Pilatus PC-12 aus FGMEMBERS/PC-12 (GPL v2, Emmanuel Baranger); Rahmen wie das eigene Modell (z = x, y = y+0,413)
- 'pc12':{'var':'PC12FG','file':'pc12fg.js','src':'FlightGear Pilatus PC-12 (FGMEMBERS, Emmanuel Baranger), GPL v2','lic':'LICENSE-PC12FG.txt',
+ 'pc12':{'var':'PC12FG','file':'pc12fg.js','src':'FlightGear Pilatus PC-12 (FGMEMBERS, Emmanuel Baranger), GPL v2','lic':'LICENSE-FLIGHTGEAR.txt',
   'XOFF':0.0,'ZOFF':0.0,'YC':-0.413,'L':11.94,'NOSEZ':-6.59,'skinCrease':45,
   'YCP':[(0,0.01),(0.29,-0.1),(0.79,-0.12),(1.39,-0.13),(1.99,-0.1),(2.59,0.04),(3.19,0.17),(7.39,0.19),(8.39,0.27),(9.89,0.42),(11.39,0.47),(11.94,0.42)],
   'split':[('vitres','vitresKabine',lambda x,y,z:x>-3.2),('fuselage','finpart',lambda x,y,z:x>3.6 and y>0.75),('profondeur','elevG',lambda x,y,z:z>0)],
@@ -25,7 +25,7 @@ CFG={
        'fin':['finpart'],'rud':['direction'],'elev':['profondeur','elevG'],'ail':['aileronD','aileronG'],'flap':['voletD','voletG']},
   'rig':{'fin':'finpart','rud':'direction','elev':['profondeur','elevG'],'ail':['aileronD','aileronG'],'flaps':[['voletD','voletG']],'spoil':[]}},
  # F/L-18D = F/A-18D Hornet aus FGMEMBERS/F-18D (GPL v2, Mathias Froehlich, StuartC / FGUK); Rumpfmitte bei z = 0
- 'f18d':{'var':'F18DFG','file':'f18dfg.js','src':'FlightGear F/A-18D Hornet (FGMEMBERS/FGUK, Mathias Froehlich, StuartC), GPL v2','lic':'LICENSE-F18DFG.txt',
+ 'f18d':{'var':'F18DFG','file':'f18dfg.js','src':'FlightGear F/A-18D Hornet (FGMEMBERS/FGUK, Mathias Froehlich, StuartC), GPL v2','lic':'LICENSE-FLIGHTGEAR.txt',
   'XOFF':0.0,'ZOFF':-0.29,'YC':0.0,'L':16.5,'skinCrease':60,
   'YCP':[(0,-0.08),(1.5,0.0),(3.5,0.2),(8,0.25),(12,0.2),(16.5,0.12)],
   'drop':r'Light|Carrier|FuelHose|FuelFlap|FluelFlap|CarrierHook|Cap(#|$)|AirbrakeBay',
@@ -42,7 +42,7 @@ CFG={
   'rig':{}},
  # A320neo / A321neo aus FGMEMBERS/A320-family (GPL v2; fredb, curt, mfranz, Ryan Miller, Durk Talsma, janodesbois, F-JJTH, James Turner u. a.)
  # Eine Datei, zwei Rümpfe (Präfix f0: A320, f1: A321), Flügel (Versatz x 15,28 / y −1,06) und Leitwerk in A320-Lage; Varianten im Spiel (fgData)
- 'a32n':{'var':'A32NFG','file':'a32nfg.js','src':'FlightGear A320-family (FGMEMBERS; fredb, curt, mfranz, Ryan Miller, Durk Talsma, janodesbois, F-JJTH, James Turner u. a.), GPL v2','lic':'LICENSE-A32NFG.txt',
+ 'a32n':{'var':'A32NFG','file':'a32nfg.js','src':'FlightGear A320-family (FGMEMBERS; fredb, curt, mfranz, Ryan Miller, Durk Talsma, janodesbois, F-JJTH, James Turner u. a.), GPL v2','lic':'LICENSE-FLIGHTGEAR.txt',
   'XOFF':0.0,'ZOFF':0.0,'YC':-0.1,'L':37.6,'skinCrease':60,
   'files':[('a320.fuselage.ac',(0,0,0),'f0:'),('a321.fuselage.ac',(0,0,0),'f1:'),('Wings/a320.wings.ac',(15.28,-1.06,0),''),('a320.hstab.ac',(34.1512,0,0),''),('a320.vstab.ac',(32.2536,0,0),'')],
   'variants':{'a20n':{'L':37.6,'nose':2.5,'YCP':[(0,-0.6),(1,-0.6),(1.5,-0.52),(2,-0.32),(2.5,-0.18),(4,-0.04),(5,0),(26,0),(28,0.15),(30,0.35),(32,0.55),(34,0.75),(36,0.92),(37.6,1.03)]},
@@ -57,7 +57,7 @@ CFG={
          'spoil':['Spoiler%s%d'%(s,i) for s in 'RL' for i in range(1,6)]}},
  # A380-800 aus FGMEMBERS/A380-omega (GPL v2 seit 2015, Aussenmodell «Ampere.K, I.Cunningham, F.Dalvi, S.Hamilton»); x längs (Nase 7,3), +z = links, Mitte y 6,45
  # Fenster und Türen gibt es im Modell nur als Textur → Fenster kommen vom Spiel (auf die Haut projiziert, C.fgWin)
- 'a380':{'var':'A380FG','file':'a380fg.js','src':'FlightGear A380-omega (FGMEMBERS, Ampere.K, I.Cunningham, F.Dalvi, S.Hamilton, N.Muraleedharan), GPL v2','lic':'LICENSE-A380FG.txt',
+ 'a380':{'var':'A380FG','file':'a380fg.js','src':'FlightGear A380-omega (FGMEMBERS, Ampere.K, I.Cunningham, F.Dalvi, S.Hamilton, N.Muraleedharan), GPL v2','lic':'LICENSE-FLIGHTGEAR.txt',
   'XOFF':0.0,'ZOFF':43.65,'YC':6.45,'L':72.7,'skinCrease':60,
   'YCP':[(0,-1.73),(1,-1.58),(2,-1.28),(3,-0.95),(4,-0.78),(5,-0.54),(7,-0.1),(9,0),(46,0),(50,0.2),(56,0.64),(60,0.85),(64,1.08),(68,1.47),(70.5,1.7),(72.7,1.8)],
   'K':{'skin':['fuselage_','bodyfairing','bathtub','gear_cover_m_l','gear_cover_m_r']+['gear_cover_r_%s%d'%(s,i) for s in 'lr' for i in (1,2,3)]+['nosegrdoor_%s'%k for k in ('fl','fr','rl','rr')],
@@ -70,7 +70,7 @@ CFG={
   'rig':{'fin':'vstab','rud':'rudder','elev':['elevR','elevL'],'ail':['ailR','ailL'],'flaps':[['flap04','flap03'],['flap05','flap02'],['flap06','flap01']],
          'spoil':['spoiler%02d'%i for i in list(range(9,17))+list(range(1,9))],'ndoor':['nosegrdoor_rl','nosegrdoor_rr']}},
  # 747-8i aus FGMEMBERS/747-8i (GPL v2, «John Williams, Grupo FGBr»); x längs (Nase −33,9), +z = links, Hauptdeck-Mitte y 0,79
- 'b748':{'var':'B748FG','file':'b748fg.js','src':'FlightGear 747-8i (FGMEMBERS, John Williams, Grupo FGBr), GPL v2','lic':'LICENSE-B748FG.txt',
+ 'b748':{'var':'B748FG','file':'b748fg.js','src':'FlightGear 747-8i (FGMEMBERS, John Williams, Grupo FGBr), GPL v2','lic':'LICENSE-FLIGHTGEAR.txt',
   'XOFF':0.0,'ZOFF':4.35,'YC':0.79,'L':76.5,'innerShrink':0.94,'skinCrease':60,
   'YCP':[(0,-0.4),(3,-0.36),(5,-0.2),(8,0),(46,0),(50,0.02),(53,0.2),(56,0.51),(59,0.78),(62,1.08),(66,1.5),(70,1.95),(74,2.44),(76.5,2.7)],
   'K':{'skin':['fuselage_1','fuselage_1#2','nosecone','cargodoor1']+['FLG_%s%s_%s'%(a,b,c) for a in 'FMR' for b in 'LR' for c in ('in','out')]+['NLG_%s_%s'%(a,b) for a in 'LR' for b in ('lg','sm')],
@@ -177,5 +177,5 @@ for kind,names in C['K'].items():
         out['parts'].append(rec)
 s=json.dumps(out,separators=(',',':'))
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','js',C['file']),'w').write(
-  '// Aussenhaut aus dem FlightGear-Modell: %s – siehe %s.\n// Umgerechnet mit tools/fg_model.py %s (Spielkoordinaten, Positionen 16 Bit je Teil).\nexport const %s=%s;\n'%(C['src'],C.get('lic','LICENSE-A340FG.txt'),name,C['var'],s))
+  '// Aussenhaut aus dem FlightGear-Modell: %s – siehe %s.\n// Umgerechnet mit tools/fg_model.py %s (Spielkoordinaten, Positionen 16 Bit je Teil).\nexport const %s=%s;\n'%(C['src'],C.get('lic','LICENSE-FLIGHTGEAR.txt'),name,C['var'],s))
 print('Teile',len(out['parts']),'kB',len(s)//1000)

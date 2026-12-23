@@ -322,5 +322,14 @@ export const MISSIONS=[
    brief:'Airshow auf dem Militärflugplatz Payerne: Vorführung wie das Hornet Solo Display. Tiefer Überflug über die Piste, ein Looping über dem Platz, danach ein senkrechter Steigflug in den Himmel – und zum Schluss die Landung.',
    tip:'Für den Looping mit rund 650 km/h anfliegen, dann gleichmässig und kräftig ziehen (Pfeil ↓ ganz) und Vollschub geben – oben auf dem Rücken nicht nachlassen. Nach dem Looping die Nase senkrecht hochziehen. Flughilfe dafür ausschalten (H).',
    obj:({RL,F,L})=>{const a0=2600,Rr=850,lp=[];for(const th of [60,120,180,240,300]){const t=th*Math.PI/180;lp.push(RL('PAY',a0+Rr*Math.sin(t),0,150+Rr*(1-Math.cos(t))));}
-     return [RL('PAY',-900,0,70),RL('PAY',300,0,50),RL('PAY',1600,0,90),...lp,RL('PAY',a0+700,0,170),RL('PAY',a0+2200,0,350),RL('PAY',a0+2350,0,1300),RL('PAY',a0+2350,0,2400)].map(o=>({...o,r:90})).concat([...F('PAY',true,[7000,3500,1300]),L('PAY')]);}}
+     return [RL('PAY',-900,0,70),RL('PAY',300,0,50),RL('PAY',1600,0,90),...lp,RL('PAY',a0+700,0,170),RL('PAY',a0+2200,0,350),RL('PAY',a0+2350,0,1300),RL('PAY',a0+2350,0,2400)].map(o=>({...o,r:90})).concat([...F('PAY',true,[7000,3500,1300]),L('PAY')]);}},
+  // ---------- 15.52: Porter P-6 und Tante Ju ----------
+  {id:'p1',name:'Gletscherlandung am Petersgrat',plane:'porter',ski:true,air:{lat:46.4545,lon:7.7700,alt:3460,hdg:70},hour:10,weather:'clear',wind:'calm',season:'winter',
+   brief:'Klassischer Gletscherflug: Mit dem Porter auf Kufen landest du auf dem Petersgrat, 3120 Meter über Meer. Die Skitourengruppe steigt aus, dann geht es hinunter nach Raron.',
+   tip:'Früh langsam werden: Klappen voll, rund 100 km/h. Im Leerlauf bremst der Propeller stark, darum etwas Schub stehen lassen. In der dünnen Luft ist die wahre Geschwindigkeit höher. Zum Start Vollgas und das Heck von selbst hochkommen lassen.',
+   obj:({ZL,R,F,L})=>[ZL(46.4700,7.8325,'Petersgrat',4,130,'Gelandet auf dem Petersgrat – die Gruppe schnallt die Ski an.','Auf dem flachen Schneerücken aufsetzen und im orangen Kreis anhalten'),R(46.4430,7.8420,1000),R(46.4200,7.8080,900),R(46.3850,7.7640,800),R(46.3400,7.7480,1000),R(46.3080,7.7400,650),...F('RAR',false,[1400,600],0.06),L('RAR')]},
+  {id:'p2',name:'Alpenrundflug mit der Tante Ju',plane:'ju52',air:{lat:46.7050,lon:7.9300,alt:2450,hdg:148},hour:16.5,weather:'fair',wind:'light',comfort:true,
+   brief:'Siebzehn Gäste, drei Sternmotoren und die Eigernordwand im Abendlicht: ein Rundflug von Interlaken über Grindelwald und die Kleine Scheidegg, zurück durchs Lauterbrunnental.',
+   tip:'Die Ju ist schwer und träge: sanft lenken und früh ausleiten. Mehr als 25° Querneigung mögen die Gäste nicht. Zur Landung Klappen setzen, mit rund 125 km/h anfliegen und auf den Haupträdern aufsetzen – der Sporn kommt von selbst.',
+   obj:({R,F,L})=>[R(46.650,7.985,1150),R(46.622,8.030,1450),R(46.600,7.998,1050),R(46.590,7.955,420),R(46.602,7.912,1550),R(46.640,7.898,1450),R(46.688,7.905,1150),R(46.722,7.985,650),...F('INT',true,[2600,1200,500],0.06),L('INT')]}
 ];
