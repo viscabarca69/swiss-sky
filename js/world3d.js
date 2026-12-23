@@ -453,7 +453,7 @@ ${ORTHO_GLSL_BODY}
     const apSkip=(x,z,r)=>{if(!airportNear(x,z,12+r))return false;if(!W.apFoot)return true;return rwStrip(x,z,r)||apFootHit(x,z,r);};
     osm=createHouses(scene,HD,{S,wet:W.wetAt,radius:Q.houseR,near:apNear,skip:(x,z,r)=>inReal(x,z)||apSkip(x,z,r)||inOsmHall(x,z,4),
       obstacle:(x0,z0,x1,z1,top)=>!!rwObstacle(x0,z0,x1,z1,top,true)});
-    osm.lights(L,LOWMEM?40:20,(x,z)=>inReal(x,z)||!!airportNear(x,z,0));W.osmHouses=osm;}catch(e){console.warn('Gebäude (OSM):',e);}};if(HD)mkOsm(HD,lightsPos);
+    osm.lights(L,LOWMEM?40:10,(x,z)=>inReal(x,z)||!!airportNear(x,z,0));W.osmHouses=osm;}catch(e){console.warn('Gebäude (OSM):',e);}};if(HD)mkOsm(HD,lightsPos);
   // nach dem Start: zuerst die Häuser der ganzen Schweiz (bauen sich um die Kamera selbst auf), dann die Stadtgebäude in kleinen Schritten. Rückgabe: Nachtlichter
   W.late=!ST?null:async()=>{const L=[],fr=()=>new Promise(r=>{let d=false;const f=()=>{if(!d){d=true;r();}};requestAnimationFrame(f);setTimeout(f,120);});dataStart(true);
     try{const D=await loadHouses();await fr();HD=D;W.treesDirty();/* 15.45: Bäume weichen den Häusern aus – neu setzen, sobald die Häuser da sind */mkOsm(D,L);if(osm&&W.lastCam)osm.update(W.lastCam,false);}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}

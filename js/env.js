@@ -26,9 +26,9 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDep
 #endif
 #endif`;
 
-export const glowU={uI:{value:1},uScale:{value:500},uFogD:{value:0.00003}};
-const glowVS=`attribute vec3 gcol;attribute float gsize;uniform float uScale;uniform float uFogD;varying vec3 vC;varying float vF;
-void main(){vC=gcol;vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z;gl_PointSize=clamp(gsize*uScale/max(d,1.0),2.2,90.0);vF=exp(-uFogD*uFogD*d*d*0.45);gl_Position=projectionMatrix*mv;}`;
+export const glowU={uI:{value:1},uScale:{value:500},uFogD:{value:0.00003},uCity:{value:0}};
+const glowVS=`attribute vec3 gcol;attribute float gsize;uniform float uScale;uniform float uFogD;uniform float uCity;varying vec3 vC;varying float vF;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z,s=gsize*uScale/max(d,1.0);vC=gcol*mix(1.0,clamp(pow(s/2.2,0.6),0.15,1.0),uCity);/* 15.50: ferne Stadtlichter werden schwächer statt nur kleiner */if(uCity>0.5&&s>4.0)s=4.0+(s-4.0)*0.35;gl_PointSize=clamp(s,2.2,90.0);vF=exp(-uFogD*uFogD*d*d*0.45);gl_Position=projectionMatrix*mv;}`;
 const glowFS=`uniform float uI;varying vec3 vC;varying float vF;
 void main(){vec2 c=gl_PointCoord-0.5;float r2=dot(c,c)*4.0;float a=exp(-r2*5.0)*0.8+exp(-r2*40.0)*1.6;if(a<0.01)discard;gl_FragColor=vec4(vC*a*uI*vF,1.0);}`;
 export function makeGlow(pos,col,size,uniforms){

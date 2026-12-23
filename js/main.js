@@ -157,7 +157,10 @@ const FOCUS=[[47.288,7.945,3200],[47.283,7.920,2200],[47.314,7.925,2400],[47.305
   [46.758,7.628,1800],[47.392,8.045,1700],[47.352,7.905,1700],[47.474,8.307,1700],[47.168,8.517,1700],[47.697,8.634,1700],[46.850,9.532,1700],[46.805,7.158,1700],[46.991,6.930,1800],[46.232,7.359,1600],[47.208,7.537,1700]]
   .map(([a,b,r])=>{const p=toXZ(a,b);return [p.x,p.z,r];});
 const inFocus=(x,z,m)=>FOCUS.some(f=>Math.hypot(f[0]-x,f[1]-z)<f[2]+(m||0));
-let S,world,env,airports,WF,cityGlow,traffic,attr,groundT=null,helipads=null;const cityU={uI:{value:0},uScale:{value:500},uFogD:{value:0.00003}};
+let S,world,env,airports,WF,cityGlow,traffic,attr,groundT=null,helipads=null;const CITYG=[];const cityU={uI:{value:0},uScale:{value:500},uFogD:{value:0.00003},uCity:{value:1}};
+// 15.50 (Punkt 34): Farbe der Lichter je Quartier (900 m): warmes Natriumlicht, neutrales oder kühles LED, dazu einzelne Reklamen
+function cityCol(P,col,sz){for(let i=0;i<P.length;i+=3){const h=Math.abs(Math.sin(Math.floor(P[i]/900)*12.9898+Math.floor(P[i+2]/900)*78.233)*43758.5453)%1,r=Math.random(),q=h*0.7+r*0.3;
+  if(r>0.985){const c=[[1,0.18,0.12],[0.25,0.55,1],[0.3,1,0.5]][i%9/3|0];col.push(...c);}else if(q<0.55)col.push(1,0.66+r*0.12,0.30+r*0.14);else if(q<0.82)col.push(1,0.84+r*0.08,0.62+r*0.14);else col.push(0.86,0.93,1);sz.push(9+r*9);}}
 const prog=(p,t)=>{$('lbar').style.width=(p*100).toFixed(1)+'%';if(t)$('lstep').textContent=t;if(window.__desk)window.__desk.progress(Math.min(1,p),t);};
 let lateP=null;let deskOn=!!document.getElementById('desk');
 window.__deskPlay=()=>{deskOn=false;audio.init();last=performance.now();};
@@ -184,7 +187,7 @@ async function boot(){
   traffic=createTraffic(scene,S,buildModel,animateModel,PLANES,helipads);
   attr=createAttractions(scene,S,{collected:ewIds(),area:AREA_ID,realCover:world.inReal,osm:!!world.osmLines});
   try{groundT=createGround(scene,S,Q,world);}catch(e){console.warn('Bodenverkehr',e);}
-  {const cl=world.cityLights,n=cl.length/3,col=[],sz=[];for(let i=0;i<n;i++){const r=Math.random();col.push(1,0.72+r*0.2,0.38+r*0.25);sz.push(4+r*4);}cityGlow=makeGlow(cl,col,sz,cityU);scene.add(cityGlow);}
+  {const cl=world.cityLights,n=cl.length/3,col=[],sz=[];cityCol(cl,col,sz);cityGlow=makeGlow(cl,col,sz,cityU);CITYG.push(cityGlow);scene.add(cityGlow);}
   // Landeplattformen (Spitaldach, Hütte) zählen als Boden
   WF={heightAt:(x,z)=>{const h=S.heightAt(x,z),d=helipads&&helipads.deckAt(x,z);return d!=null&&d>h?d:h;},slopeAt:S.slopeAt,isLake:S.isLake,waterLevel:S.waterLevel,groundAt:S.groundAt,
     runwayAt:(x,z)=>{for(const A of AIRPORTS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.w/2+3&&Math.abs(l.along)<A.len/2+6)return A;}return null;},
@@ -202,7 +205,7 @@ async function boot(){
   // zuerst abgestellte Flugzeuge und Verkehrsmodelle (je ~0,1 s Rechenzeit, mit Pausen), gleichzeitig laden die Hausdaten
   dataStart(true);const pause=()=>new Promise(r=>setTimeout(r,state==='fly'?400:30));
   lateP=(async()=>{await pause();try{await finalizeParked(pause);}catch(e){console.warn('Abgestellte Flugzeuge',e);}try{await traffic.prewarm(pause);}catch(e){console.warn('Verkehrsmodelle',e);}})();
-  if(world.late){lateP=lateP.then(()=>world.late()).then(L=>{const n=L.length/3,col=[],sz=[];for(let i=0;i<n;i++){const r=Math.random();col.push(1,0.72+r*0.2,0.38+r*0.25);sz.push(4+r*4);}if(n){const g=makeGlow(L,col,sz,cityU);scene.add(g);lampCull(scene);}appReady(null);window.__lateDone=true;}).catch(e=>console.warn('Nachladen:',e));}else lateP.then(()=>{window.__lateDone=true;});
+  if(world.late){lateP=lateP.then(()=>world.late()).then(L=>{const n=L.length/3,col=[],sz=[];cityCol(L,col,sz);if(n){const g=makeGlow(L,col,sz,cityU);CITYG.push(g);scene.add(g);lampCull(scene);}appReady(null);window.__lateDone=true;}).catch(e=>console.warn('Nachladen:',e));}else lateP.then(()=>{window.__lateDone=true;});
   if(CRASHED&&LOWMEM)setTimeout(()=>toast('Swiss Sky wurde beim letzten Mal unerwartet beendet – der Sparmodus ist jetzt eingeschaltet (Einstellungen → Grafik).',7000),1500);
 }
 // Abgestellte Flugzeuge: je Typ ein Vorbild, gezeichnet als InstancedMesh je Flugplatzgruppe (finalizeParked).
@@ -1686,7 +1689,7 @@ function loop(now){
 
   safe('Funk',()=>ctxUpdate(performance.now()/1000));world.lineT=T;FB.reset(raw);world.lineNight=env.night;safe('Gelände',()=>world.updateTrees(cam.position));{const agl=cam.position.y-S.groundAt(cam.position.x,cam.position.z);world.treeLod(agl,cam.position);tileVis(cam.position);tinyCull(scene,cam,world.terrain,G&&G.model,renderer.domElement.height);if(orthoUp)safe('Luftbild',()=>orthoUp(cam.position,agl));if(streamUp)safe('Luftbild-Stream',()=>streamUp.update(cam.position,agl));}
   safe('Flugplätze',()=>{airports.update(G&&G.cam!==1?G.F.pos:cam.position,T,glowU.uScale.value,glowU.uFogD.value);farCull(cam.position,dt||0.016);});
-  cityU.uI.value=env.night*1.25;if(helipads){helipads.setNight(env.night);if(G&&G.F)helipads.update(G.F.pos,1/30);}cityU.uScale.value=glowU.uScale.value;cityU.uFogD.value=glowU.uFogD.value;
+  cityU.uI.value=env.night*2.1;for(const g of CITYG)g.visible=env.night>0.02;/* am Tag gar nicht erst zeichnen */if(helipads){helipads.setNight(env.night);if(G&&G.F)helipads.update(G.F.pos,1/30);}cityU.uScale.value=glowU.uScale.value;cityU.uFogD.value=glowU.uFogD.value;
   world.waterTex.offset.x=T*0.006;world.waterTex.offset.y=T*0.004;
   nightU.value=env.night;litU.value=litFrac(G&&G.hour!=null?G.hour:20);
   FX.update(now/1000,dt,G&&G.F?WF.wind:null,renderer.domElement.height);

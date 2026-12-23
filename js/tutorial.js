@@ -2,6 +2,8 @@
 import {AREA_ID} from './worldgen.js';
 const DEG=Math.PI/180;
 const kmh=v=>Math.round(v*3.6);
+// Lage für den Kunstflug: up = 1 aufrecht … −1 Rücken, nose = 1 senkrecht hoch … −1 senkrecht runter
+const att=c=>{const q=c.F.q;return{up:1-2*(q.x*q.x+q.z*q.z),nose:2*(q.w*q.x-q.y*q.z)};};
 // c: {F,P,G,V,agl,hdg,bank,vs,glide,dH,s}  s = Schritt-Zustand (frei beschreibbar)
 const LESSONS_ZS=[
  {id:'l1',name:'Rollen am Boden',plane:'alpina',ap:'BIR',rev:false,air:false,hour:10,weather:'clear',
@@ -90,6 +92,34 @@ const LESSONS_ZS=[
    {t:'Jetzt Schub geben (W) und übers Wasser gleiten, bis der Tank voll ist.',ok:c=>!!c.G.tank,info:c=>`Tank ${Math.round(Math.min(1,(c.G.scoopT||0)/3)*100)} % · ${kmh(c.V)} km/h`},
    {t:'Tank voll! Vollgas und mit ↓ abheben. Steige auf 80 m.',ok:c=>!c.F.onGround&&c.agl>80,info:c=>`${Math.max(0,Math.round(c.agl))} / 80 m`},
    {t:'Wirf das Wasser mit der Leertaste ab. Bei einem echten Feuer: höchstens 150 m über Grund und kurz davor auslösen.',ok:c=>!c.G.tank,info:c=>`${Math.max(0,Math.round(c.agl))} m über Grund`},
+ ]},
+ {id:'l12',name:'Bergflug im Lauterbrunnental',plane:'titlis',ap:'INT',rev:false,air:true,pos:{lat:46.672,lon:7.866,alt:1450,hdg:158},hour:10.5,weather:'clear',
+  brief:'Im Gebirge gelten eigene Regeln: an der Talseite fliegen, immer umkehren können und Grate schräg und mit Reserve überqueren.',
+  steps:[
+   {t:'Flieg ins Tal hinein, aber an der rechten Talseite statt in der Mitte – so bleibt dir die ganze Talbreite zum Umkehren. Halte 10 Sekunden mindestens 150 m Abstand zum Boden.',hold:10,ok:c=>c.agl>150,info:c=>`${Math.round(c.agl)} m über Grund`},
+   {t:'Steige mit viel Schub auf 2300 m ü. M. – Höhe gewinnst du im Gebirge früh, nicht erst vor dem Hang.',ok:c=>c.F.pos.y>2300,info:c=>`${Math.round(c.F.pos.y)} / 2300 m ü. M.`},
+   {t:'Umkehrkurve: Tempo unter 280 km/h, 40 bis 50° Querneigung, 180° drehen. Langsam und steil gibt einen kleinen Radius.',ok:c=>Math.abs(c.dHdg)>165,info:c=>`${Math.round(Math.abs(c.dHdg))} / 180° · ${kmh(c.V)} km/h · Radius ${Math.abs(c.bank)>5*DEG?Math.round(c.V*c.V/9.81/Math.tan(Math.min(1.3,Math.abs(c.bank)))):'–'} m`},
+   {t:'Steige auf 2700 m und überquere den Grat im Osten (Männlichen) schräg im Winkel von etwa 45°: So kannst du bei Abwind einfach wegdrehen. Mindestens 300 m über dem Grat!',ok:c=>c.F.pos.y-c.agl>1950&&c.agl>300,info:c=>`${Math.round(c.F.pos.y)} m ü. M. · ${Math.round(c.agl)} m über Grund`},
+   {t:'Geschafft! Hinter dem Grat kann die Luft absinken: Tempo halten, nicht ziehen. Fliege 5 Sekunden ruhig geradeaus.',hold:5,ok:c=>Math.abs(c.bank)<12*DEG&&Math.abs(c.vs)<5&&c.agl>200,info:c=>`${c.vs.toFixed(1)} m/s`},
+ ]},
+ {id:'l13',name:'Instrumentenflug: Landung im Nebel',plane:'titlis',ap:'ZRH14',rev:false,air:true,airAt:[9000,600],hour:8.5,weather:'cat3',
+  brief:'Unter der Nebeldecke siehst du nichts – nur die Instrumente zählen. Unten links zeigt der künstliche Horizont die Lage, die Rauten rechts und unten daneben Gleitpfad und Landekurs.',
+  steps:[
+   {t:'Vertraue nicht deinem Gefühl: Halte mit dem künstlichen Horizont 8 Sekunden die Flügel gerade.',hold:8,ok:c=>Math.abs(c.bank)<6*DEG&&Math.abs(c.vs)<7,info:c=>`Querneigung ${Math.round(Math.abs(c.bank)/DEG)}° · ${c.vs.toFixed(1)} m/s`},
+   {t:'Fahrwerk (G) und Klappen 1 (F). Alles früh erledigen, damit du dich nachher nur noch um den Anflug kümmern musst.',ok:c=>c.F.gear&&c.F.flaps>=1,info:c=>`Klappen ${c.F.flaps}`},
+   {t:'Landekurs: Bleib weniger als 40 m neben der Mittellinie (kleine Korrekturen, 5 bis 10° Querneigung).',hold:5,ok:c=>c.glide&&Math.abs(c.glide.across)<40,info:c=>c.glide?`${Math.round(Math.abs(c.glide.across))} m daneben`:'Piste voraus suchen'},
+   {t:'Gleitpfad: 6 Sekunden darauf bleiben. Höhe mit der Nase, Tempo mit dem Schub.',hold:6,ok:c=>c.glide&&c.glide.ok,info:c=>c.glide?c.glide.txt:''},
+   {t:'Die Lichter tauchen erst kurz vor dem Boden auf. Siehst du bei 60 m nichts: Vollgas und durchstarten. Sonst sanft abfangen und bremsen (B).',land:true,ok:c=>c.F.onGround&&c.V<2.5&&c.G.lastTouch,info:c=>c.glide?c.glide.txt:`${Math.round(c.agl)} m über Grund · ${kmh(c.V)} km/h`},
+ ]},
+ {id:'l14',name:'Kunstflug mit der F/L-18',plane:'fl18',ap:'PAY',rev:false,air:true,pos:{lat:46.86,lon:6.95,alt:2600,hdg:50},hour:14,weather:'fair',noAssist:true,
+  brief:'Rolle, Looping und Rückenflug über Payerne. Die Flughilfe ist aus. Goldene Regel: Bleib immer über 800 m über Grund.',
+  steps:[
+   {t:'Schwung holen: Vollgas (W) und auf 750 km/h beschleunigen.',ok:c=>c.V>208,info:c=>`${kmh(c.V)} / 750 km/h`},
+   {t:'Rolle: Nase leicht über den Horizont, dann D gedrückt halten, bis du einmal ganz herum bist.',ok:c=>{const a=att(c);if(a.up<-0.6)c.s.r=1;return c.s.r&&a.up>0.9;},info:c=>`${c.s.r?'Weiter bis die Flügel gerade sind':'Drehen …'} · ${Math.round(c.agl)} m über Grund`},
+   {t:'Rückenflug: Dreh dich auf den Rücken und bleib 3 Sekunden so. Drück leicht (↑), sonst sinkt die Nase.',hold:3,ok:c=>att(c).up<-0.8,info:c=>`${Math.round(c.agl)} m über Grund`},
+   {t:'Dreh dich zurück und hol wieder Schwung: 800 km/h und mindestens 1200 m über Grund.',ok:c=>att(c).up>0.9&&c.V>222&&c.agl>1200,info:c=>`${kmh(c.V)} km/h · ${Math.round(c.agl)} m über Grund`},
+   {t:'Looping: Vollgas und ↓ ganz durchziehen, bis du wieder geradeaus fliegst. Er braucht rund 1300 m Höhe nach oben und 20 Sekunden.',ok:c=>{const a=att(c),s=c.s;if(a.nose>0.8)s.a=1;if(s.a&&a.up<-0.7)s.b=1;if(s.b&&a.nose<-0.6)s.c=1;return s.c&&a.up>0.85&&a.nose>-0.3;},info:c=>`${c.s.c?'Abfangen':c.s.b?'Über den Rücken':c.s.a?'Steil hoch':'Ziehen'} · ${kmh(c.V)} km/h · ${Math.round(c.agl)} m`},
+   {t:'Sauber! Flieg 4 Sekunden gerade aus – Aufgabe erfüllt.',hold:4,ok:c=>Math.abs(c.bank)<10*DEG&&c.agl>400,info:c=>`Querneigung ${Math.round(Math.abs(c.bank)/DEG)}°`},
  ]},
  {id:'l9',name:'Prüfungsflug: Platzrunde',plane:'alpina',ap:'BIR',rev:false,air:false,hour:19.6,weather:'fair',exam:true,
   brief:'Die praktische Prüfung: Start, Platzrunde und Landung ohne Hilfe der Ringe. Mindestnote C.',

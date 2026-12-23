@@ -949,6 +949,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 15.49 (23.12.2026) – Als App installierbar, Funk auf Englisch, Andockhilfe
 15.49 – App: sw.js (nur GitHub Pages, zum Testen ?pwa=1), app/ mit Manifest und Symbolen, device.js APP/appReady/appSettings. Mit Netz immer Netz, ohne Netz der letzte vollständig gesicherte Stand (Cache «swiss-sky-app» wird am Stück ersetzt, nie gemischt). Kartendaten weiter über dataload.js. Im Artifact gibt es app/ und sw.js nicht (Dateigrenze) – dort nicht nötig. Funk: atc.js EN = Liste deutscher Satzteile → ICAO-Englisch; neue Sätze dort ergänzen. Andockhilfe: main.js dockTick, Haltepunkt = Standplatz minus 0,32 Rumpflängen.
 
+## Version 15.50 (23.12.2026) – Lichter der Städte, drei neue Flugschul-Lektionen, Looping
+15.50 – Stadtlichter: cityCol (main.js) Farbe je 900-m-Quartier, env.js uCity (Helligkeit fällt mit der Entfernung), realcity.js Lampen neben dem Haus, osmhouses.js jedes 10. bzw. in dichten Blöcken jedes 6. Haus; CITYG nur nachts sichtbar. flight.js Kampfjet: aG = höchstens 7,5 g bzw. Anstellwinkel unter dem Abriss, loop = keine Querlagen-Regelung über 50° Bahnneigung oder beim Ziehen. Looping aus 800 km/h: 1300 m hoch, 20 s, oben 520 km/h. Lektionen l12–l14 in tutorial.js, att() = Lage aus dem Quaternion.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

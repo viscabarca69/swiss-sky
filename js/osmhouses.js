@@ -254,8 +254,8 @@ export function createHouses(scene,D,opt){
   }
   // Lichter für die Nacht-Ansicht aus der Ferne: jedes ~20. Gebäude
   function lights(out,every=20,skip){let e0=0;
-    for(const B of blocks.values()){const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF;let zq=0;
-      for(let k=0;k<B.n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));if((j%every)!==0)continue;
+    for(const B of blocks.values()){const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF;let zq=0;const st=every>20?every:B.n>1600?Math.min(6,every):every;/* 15.50: in dichten Städten mehr Lichter */
+      for(let k=0;k<B.n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));if((j%st)!==0)continue;
         const x=x0+(P.x0l[j]|(P.x0h[j]<<8))*Q,z=z0+zq*Q;if(skip&&skip(x,z))continue;out.push(x+2,S.heightAt(x,z)+2.5,z+2);e0++;}}
     return e0;}
   function hit(x,z,y,r){for(const L of live.values()){if(!L.HI||!L.n)continue;if(x<L.x0-150||x>L.x0+BLK+150||z<L.z0-150||z>L.z0+BLK+150)continue;if(L.HI.hit(x,z,y,r))return true;}return false;}

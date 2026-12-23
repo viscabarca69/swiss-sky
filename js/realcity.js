@@ -210,7 +210,7 @@ export function* realCityJob(scene,RC,S,lights,api){
         for(let j=v0;j<v;j++){info[j*2]=gx2;info[j*2+1]=ty;}
         if(L.clock&&!L.clockDone&&y1-y0>=L.clock.h){const T=towerTop(pos,v0,v,16);if(T){L.clockDone=true;const cy=T.y-L.clock.dy,mx=(T.x0+T.x1)/2,mz=(T.z0+T.z1)/2,geo=new THREE.CircleGeometry(L.clock.d/2,40),mt=clockMat();
           for(const [px,pz,ry] of [[T.x1+0.15,mz,Math.PI/2],[T.x0-0.15,mz,-Math.PI/2],[mx,T.z1+0.15,0],[mx,T.z0-0.15,Math.PI]]){const c=new THREE.Mesh(geo,mt);c.position.set(gx+px,cy,gz+pz);c.rotation.y=ry;c.matrixAutoUpdate=false;c.updateMatrix();scene.add(c);}}}}}
-      if(lights&&!gone&&(nb%3===0)&&nv>14)lights.push(gx+(x0+x1)/2,g+3,gz+(z0+z1)/2);
+      if(lights&&!gone&&nb%2===0&&(x1-x0)*(z1-z0)>70){/* 15.50: Strassenlampen neben dem Haus – vorher lagen sie im Haus drin und waren unsichtbar */const q=(nb>>1)%4;lights.push(gx+(q===0?x0-5:q===1?x1+5:(x0+x1)/2),g+6.5,gz+(q===2?z0-5:q===3?z1+5:(z0+z1)/2));}
       const ii0=ii;let hw=0;for(let j=0;j<nt*3;j++,ii++){const code=clo[ii]|(chi[ii]<<8);let l;if(code===0)l=hw++;else l=hw-code;idx[ii]=v0+l;}
       if(gone){nb++;continue;}
       BL.push([ii0,ii,Math.sqrt((x1-x0)*(z1-z0))+(y1-y0)*0.8]);

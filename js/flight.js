@@ -131,21 +131,24 @@ export function stepFlight(F,ctl,dt,W){
   // 15.26 (28w): Kampfjet – Lastvielfaches für jede Querlage: bis 70° Höhe halten (1/cos), über Messerflug auf 0, im Rückenflug gedrückt (−1), damit er auch dort nicht wegtaucht
   const fj=!!P.fighter,cB=Math.cos(bankL),aB=Math.abs(bankL)/DEG,nz=fj?(aB<=70?1/cB:aB<110?2.92*(1-(aB-70)/40):aB<140?-(aB-110)/30:-1):0;
   const aRq=fj?(F.m*G*Math.cos(gamma)*nz/qS-P.CL0-flapCL)/P.CLa:aReq,gs=fj?cB:1,gM=fj?75:22;
+  // 15.50: Looping – ganz gezogen höchstens 7,5 g und nie über den Strömungsabriss; vorher riss die Strömung ab, und die Querlagen-Regelung drehte ihn im Senkrechten wieder zurück
+  const aG=fj?Math.min(as-2.5*DEG,(7.5*F.m*G/qS-P.CL0-flapCL)/P.CLa):0,steil=fj&&Math.abs(gamma)>50*DEG,loop=fj&&(F.elev>0.3&&(steil||Math.abs(F.w.x)>0.12)||steil);
   if(F.assist){
-    if(Math.abs(F.elev)>0.06){F.gammaT=gamma;F.prot=false;aCmd=aRq+F.elev*(F.elev>0?9:7)*DEG;}
+    if(Math.abs(F.elev)>0.06){F.gammaT=gamma;F.prot=false;aCmd=fj&&F.elev>0?(loop?aLvl*Math.max(0,cB):aRq)*(1-F.elev)+Math.min(aG,(Vs<150?aRq:0)+(9+24*clamp((Vs-90)/60,0,1))*DEG)*F.elev:aRq+F.elev*(F.elev>0?9:7)*DEG;}
     else aCmd=aRq+clamp((F.gammaT-gamma)*2.6*gs,-6*DEG,6*DEG)-F.w.x*0.15;
     const Vst=Math.sqrt(2*F.m*G/(rho*P.S*(P.CL0+flapCL+P.CLa*as)));F.vst=Vst;
     if(Vs<Vst*1.08&&F.elev<0.5){const agl=F.pos.y-W.heightAt(F.pos.x,F.pos.z);const floor=agl<250?0:-12*DEG;if(F.gammaT>floor){if(!F.prot)F.gPre=F.gammaT;F.gammaT=Math.max(floor,F.gammaT-(Vst*1.12-Vs)/Vst*0.8*dt);F.prot=true;}}
     else if(F.prot&&Vs>Vst*1.3){const gt=Math.min(0,F.gPre??0);F.gammaT=Math.min(gt,F.gammaT+0.6*DEG*dt);if(F.gammaT>=gt-0.001||Math.abs(F.elev)>0.06)F.prot=false;}
     F.gammaT=clamp(F.gammaT,(fj?-75:-18)*DEG,(F.tow&&F.tow.winch?36:gM)*DEG);/* Windenstart: steiler Steigflug */
     aCmd=clamp(aCmd,-7*DEG,as-2.5*DEG);
-  }else aCmd=2*DEG+clamp(aReq-aLvl,0,6*DEG)+F.elev*(F.elev>0?P.alphaStall+4:9)*DEG;
+  }else aCmd=fj&&F.elev>0?2*DEG*(1-F.elev)+aG*F.elev:2*DEG+clamp(aReq-aLvl,0,6*DEG)+F.elev*(F.elev>0?P.alphaStall+4:9)*DEG;
   F.w.x+=(P.kAlpha*(aCmd-alpha)*ceF-P.dampP*F.w.x)*dt;
   let rt;
   const mb=(P.maxBank||55)*DEG;
   const over=Math.abs(bankL)-mb;
   // Querruder: Rollraten-Befehl (wie Fly-by-Wire) – kleine Ausschläge = langsames, feines Rollen
-  if(Math.abs(F.ail)>0.04){const ai=F.apIn?F.ail:Math.sign(F.ail)*Math.pow(Math.abs(F.ail),1.4);rt=ai*P.rollRate*Math.min(1,ce*1.2+0.2)*(F.dmg||1);F.bHold=null;
+  if(loop&&Math.abs(F.ail)<=0.04){rt=0;F.bHold=null;}
+  else if(Math.abs(F.ail)>0.04){const ai=F.apIn?F.ail:Math.sign(F.ail)*Math.pow(Math.abs(F.ail),1.4);rt=ai*P.rollRate*Math.min(1,ce*1.2+0.2)*(F.dmg||1);F.bHold=null;
     if(Math.sign(F.ail)===Math.sign(bankL)){const room=(mb-Math.abs(bankL))/(7*DEG);rt=room>0?rt*Math.min(1,room):-Math.sign(bankL)*(over*4+0.02);}}
   else{const rb=Math.abs(F.rud)>0.05?F.rud*(P.cls==='small'?6:5)*DEG:0;// Seitenruder: flache Kurve, nur leichte Querlage
     if(Math.abs(F.rud)>0.05){rt=clamp((rb-bankL)*1.6,-P.rollRate*0.5,P.rollRate*0.5);F.bHold=null;}
@@ -161,7 +164,7 @@ export function stepFlight(F,ctl,dt,W){
   F.w.z+=(rt-F.w.z)*Math.min(1,dt*(fj?(Math.abs(F.ail)<0.5*Math.abs(F.w.z/P.rollRate)||Math.abs(F.ail)<=0.04?14:6):4.5));/* Hornet stoppt die Rolle fast sofort */
   const yr=(F.rud*(P.cls==='small'?0.22:P.cls==='regional'?0.15:0.105)+(F.asym||0)*0.1*F.eng)*Math.min(1,0.35+ce);
   // Kurvenkoordination (mit Flughilfe, wie ein Gierdämpfer): die Nase dreht mit der Kurve mit, kaum Schiebewinkel
-  const wco=F.assist&&Vs>15?CO_SIGN*G*Math.sin(P.fighter?bankL:clamp(bankL,-1.2,1.2))/Vs:0;
+  const wco=F.assist&&Vs>15&&!loop?CO_SIGN*G*Math.sin(P.fighter?bankL:clamp(bankL,-1.2,1.2))/Vs:0;
   F.w.y+=(-beta*2.2*ceF+(yr+wco-F.w.y)*3.2)*dt;
   const ang=F.w.length()*dt;if(ang>1e-7){_t.copy(F.w).normalize();_q.setFromAxisAngle(_t,ang);F.q.multiply(_q).normalize();}
   F.vel.addScaledVector(_F,dt/F.m);

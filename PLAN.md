@@ -43,7 +43,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 31. [x] (15.46: Fahrplan-Schiffe auf 12 Seen (Weg per A* über das Wasser), Wellen und Schaumkronen nach Wind; Spiegelung gab es schon bei «Ultra») (früher 35) Seen: Wellen, Spiegelung, Kursschiffe (Vierwaldstättersee, Genfersee)
 32. [x] (schon vorhanden: Züge auf den echten Gleisen, Seilbahnen mit Kabeln als Hindernis (geprüft 15.47)) (früher 36) Bahnen: SBB-Züge, Seilbahnen/Gondeln (Titlis, Jungfrau) mit Kabeln als Hindernis
 33. [x] (15.47: Grande Dixence mit See; Jet d’eau, Kapellbrücke und Sphinx waren schon da) (früher 37) Wahrzeichen 3D: Jet d'eau, Kapellbrücke, Sphinx Jungfraujoch, Grande Dixence
-34. [ ] (früher 38) Städte bei Nacht: echte Lichtteppiche
+34. [x] (15.50: Strassenlampen, Farben je Quartier; Lichter werden am Tag nicht mehr gezeichnet) (früher 38) Städte bei Nacht: echte Lichtteppiche
 
 ## D. Fliegen und Flughafen
 35. [x] (schon vorhanden: Echtwetter, Böen, Föhn mit Leewirbeln, Gewitter, Nebelmeer (geprüft 15.48)) (früher 29) Echtes Wetter: Wind, Böen, Föhn-Turbulenzen, Gewitter, Hochnebel im Mittelland – optional aktuelles Schweizer Wetter
@@ -63,7 +63,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 46. [x] (schon vorhanden: 6 Rega-Einsätze, die meisten im Gebirge (geprüft 15.48)) (früher 39) Rega-Rettungen im Gebirge
 47. [x] (schon vorhanden: 3 Rennen mit Bestzeit und Geisterflugzeug (geprüft 15.48)) (früher 42) Rennen durch Tore in Alpentälern (Bestzeiten)
 48. [x] (15.48) (früher 55) Wochen-Challenge: jede Woche eine schwierige Landung (z. B. Lugano Seitenwind) mit Bestenliste auf dem Gerät
-49. [ ] (früher 56) Flugschule erweitern: Bergflug, Instrumentenflug, Kunstflug mit der F/L-18D
+49. [x] (15.50: drei Lektionen; Kunstflug-Lektion vom Testprogramm vollständig geflogen, Bergflug und Nebel nur Start geprüft) (früher 56) Flugschule erweitern: Bergflug, Instrumentenflug, Kunstflug mit der F/L-18D
 50. [ ] (früher 41) Eigene Airline aufbauen (LUIS Airlines: Flotte, Routen, Gewinn)
 51. [x] (15.47) (früher 50) Rundflug-Führer: Namen von Gipfeln, Seen, Dörfern beim Überfliegen, optional mit Infos
 52. [x] (schon vorhanden: Karriere → Logbuch mit Stunden, Flugplätzen und Streckenkarte (geprüft 15.46)) (früher 51) Logbuch: Flugstunden, besuchte Flugplätze, Karte aller Strecken
