@@ -206,6 +206,8 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   opt('sAtc',[[true,'Funk & Freigaben an'],[false,'Funk aus']],'atc');
   opt('sVoice',[[true,'Tower-Stimme an'],[false,'Nur Text']],'voice');
   opt('sCall',[[true,'Callouts & Kabinenansagen an'],[false,'aus']],'callouts');
+  opt('sDia',[[false,'Kabine: Hochdeutsch'],[true,'Schweizerdeutsch']],'dialekt');
+  opt('sGuide',[[true,'Rundflug-Führer: Namen & Infos'],['name','nur Namen'],['voice','mit Stimme'],[false,'aus']],'guide');
   opt('sVib',[['0','Vibration aus'],['0.5','schwach'],['1','normal'],['1.6','stark']],'vib');
   opt('sTouch',[['auto','Touch: automatisch'],['on','immer'],['off','aus']],'touch');
   opt('sTraffic',[[true,'KI-Verkehr an'],[false,'Kein Verkehr']],'traffic');

@@ -29,7 +29,7 @@ import {createGamepad,createMenuNav,BTN} from './gamepad.js';
 import {createWeather,WIND_PRESETS} from './weather.js';
 import {createATC,CALLSIGN} from './atc.js';
 import {createTraffic} from './traffic.js';
-import {createAttractions} from './attractions.js';
+import {createAttractions,createGuide} from './attractions.js';
 import {buildHelipads} from './helipads.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -69,7 +69,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const AP=APM;
 
 // ---------- Speicher ----------
-let save={stars:{},grades:{},settings:{units:'metric',assist:true,vol:0.7,quality:'high',invert:false,level:'weak',atc:true,voice:true,traffic:true,padSensS:'1',callouts:true,vib:'1',touch:'auto',keys:{}},free:{plane:'alpina',ap:'ZRH16',rev:false,air:false,hour:12.5,weather:'fair'}};
+let save={stars:{},grades:{},settings:{units:'metric',assist:true,vol:0.7,quality:'high',invert:false,level:'weak',atc:true,voice:true,traffic:true,padSensS:'1',callouts:true,guide:true,dialekt:false,vib:'1',touch:'auto',keys:{}},free:{plane:'alpina',ap:'ZRH16',rev:false,air:false,hour:12.5,weather:'fair'}};
 save.lessons={};
 try{const s=JSON.parse(localStorage.getItem('alpenflug-ch1'));if(s){save.lessons=s.lessons||{};save.stars=s.stars||{};save.grades=s.grades||{};Object.assign(save.settings,s.settings||{});Object.assign(save.free,s.free||{});save.edelweiss=s.edelweiss||[];save.edelweissBO=s.edelweissBO||[];save.edelweissCH=s.edelweissCH||[];if(s.career)save.career=s.career;}}catch(e){}
 const persist=()=>{try{localStorage.setItem('alpenflug-ch1',JSON.stringify(save));}catch(e){}};
@@ -591,7 +591,7 @@ function step(dt){
   G.recT+=dt;if(G.recT>=0.1&&G.rec.length<9000){G.recT=0;G.rec.push([F.pos.x,F.pos.y,F.pos.z,F.q.x,F.q.y,F.q.z,F.q.w,F.flapPos,F.gearPos,F.eng,F.onGround?F.vel.length():0,F.ail,F.elev,F.rud]);}
   if(G.lesson&&!G.done){const r=tutorTick(G.lesson,G.tut,tutCtx(F),dt);if(r.stepDone&&!r.done){audio.chime();toast('✓ Gut gemacht!',1600);}if(r.done){audio.chime();return finishLesson();}}
   if(G.P.glider){F.thr=0;F.eng=0;if(!F.onGround&&G.t-(G.varT||0)>0.45){G.varT=G.t;audio.vario(F.vel.y);}}
-  emergTick(F);stage3Tick(F,dt);calloutTick(F,dt);if(F.P.heli||(G.obj[G.oi]&&G.obj[G.oi].type==='hland'))regaTick(F,dt);formTick(F,dt);
+  emergTick(F);stage3Tick(F,dt);calloutTick(F,dt);guideTick(F,dt);if(F.P.heli||(G.obj[G.oi]&&G.obj[G.oi].type==='hland'))regaTick(F,dt);formTick(F,dt);
   // Ziele
   if(o){
     if(o.type==='ring'){const d=Math.hypot(F.pos.x-o.x,F.pos.y-o.y,F.pos.z-o.z);if(d<o.r*1.2+12){audio.chime();ringPop(o);G.oi++;refreshRings();const left=G.obj.slice(G.oi).filter(x=>x.type==='ring').length;toast(left?`Ring geschafft – noch ${left}`:'Alle Ringe geschafft!');}}
@@ -1098,6 +1098,8 @@ function renderPause(){if(!G)return;const o=G.obj[G.oi];$('pEye').textContent='P
   $('pVol').value=save.settings.vol??0.7;
   const k=save.settings.keys||{},gp=pad.connected,skip=gp?['photo','push']:[];
   $('pKeys').innerHTML=(gp?'<p class="hint">Controller</p>':'')+'<div class="kgrid">'+ACTS.filter(a=>!skip.includes(a[0])&&!(a[0]==='drop'&&!G.crates&&!G.P.amphib)&&!(a[0]==='push'&&!G.atGate)).map(([a,n,d])=>`<span>${n}</span><kbd>${gp?padN(PADK[a]):keyName(k[a]||d)}</kbd>`).join('')+'</div>';}
+// 15.47: Entfernung und Dopplereffekt für die Vorbeiflug-Kamera (die anderen Kameras fliegen mit)
+const _cs=new THREE.Vector3();function camSound(F){if(G.cam!==2)return{dist:0,dop:1};_cs.copy(cam.position).sub(F.pos);const d=_cs.length()||1,v=_cs.dot(F.vel)/d;return{dist:d,dop:clamp(343/(343-clamp(v,-250,250)),0.55,2.2)};}
 $('pPhoto').onclick=()=>togglePhoto();$('pReplay').onclick=startReplay;$('pRestart').onclick=()=>startFlight(G.cfg);$('pMenu').onclick=showMenu;
 function finish(ok,reason){
   if(!G||G.done)return;G.done=true;state='result';$('hud').classList.add('hidden');$('mapov').classList.add('hidden');atc.stop();
@@ -1207,7 +1209,7 @@ $('phDl').onclick=async()=>{const d=await getDL();
   cv.addEventListener('pointerup',()=>{PH.drag=null;});cv.addEventListener('wheel',e=>{if(state==='photo'){e.preventDefault();PH.dist=clamp(PH.dist*(1+Math.sign(e.deltaY)*0.1),4,600);}},{passive:false});}
 // ---------- Callouts & Kabinenansagen ----------
 function pickVoice(lang){try{const vs=speechSynthesis.getVoices();return vs.find(v=>v.lang===lang)||vs.find(v=>v.lang&&v.lang.replace('_','-').startsWith(lang.slice(0,2)))||null;}catch(e){return null;}}
-function say(text,lang,rate,pitch){if(save.settings.callouts===false)return;try{const u=new SpeechSynthesisUtterance(text),v=pickVoice(lang);if(v)u.voice=v;u.lang=lang;u.rate=rate||1;u.pitch=pitch||1;u.volume=Math.min(1,(save.settings.vol??0.7)+0.25);speechSynthesis.speak(u);}catch(e){}}
+function say(text,lang,rate,pitch,force){if(save.settings.callouts===false&&!force)return;try{const u=new SpeechSynthesisUtterance(text),v=pickVoice(lang);if(v)u.voice=v;u.lang=lang;u.rate=rate||1;u.pitch=pitch||1;u.volume=Math.min(1,(save.settings.vol??0.7)+0.25);speechSynthesis.speak(u);}catch(e){}}
 const CO_H=[2500,1000,500,200,100,50,40,30,20,10],CO_T={2500:'twenty five hundred',1000:'one thousand',500:'five hundred',200:'minimums',100:'one hundred',50:'fifty',40:'forty',30:'thirty',20:'twenty',10:'ten'};
 function airlineName(){const n=(livSpec(G.P.id,myLivery(G.P.id)).name||'LUIS AIRLINES').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());return n;}
 // ILS-Anzeige: Abweichung vom Landekurs und vom 3°-Gleitpfad (Punkte: 1 Punkt = 0,7° quer bzw. 0,35° Gleitpfad)
@@ -1218,6 +1220,9 @@ function ilsDev(F){let best=null,bd=1e9;const pick=G.appr?[[G.appr.A,G.appr.rev]
     const loc=Math.atan2(l.across*s,d)/DEG;if(!pick&&Math.abs(loc)>8)continue;if(d<bd){bd=d;best={A,rev,d,loc,s};}}
   if(!best)return null;const gp=(best.A.small?3.5:3)*DEG,h=F.pos.y-F.P.gearH-best.A.elev,gs=(Math.atan2(h,best.d)-gp)/DEG;
   return{loc:clamp(-best.loc/0.7,-2.6,2.6),gs:clamp(gs/0.35,-2.6,2.6),rwy:best.rev?best.A.rwyB:best.A.rwyA,d:best.d};}
+let GD=null;// 15.47: Rundflug-Führer
+function guideTick(F,dt){if(!GD){GD=createGuide($('guide'),S,{peaks:PEAKS,towns:TOWNS,lakes:LAKES},t=>say(t,'de-CH',1.02,1,true));}if(GD.G!==G){GD.G=G;GD.reset();}
+  GD.tick(dt,F,F.pos.y-S.groundAt(F.pos.x,F.pos.z),save.settings.guide??true,F.crashed||G.done||(G.mission&&G.mission.race)||(F.gearPos>0.5&&!F.P.fixedGear&&F.vel.y<-1&&F.pos.y-S.groundAt(F.pos.x,F.pos.z)<900));}
 function calloutTick(F,dt){
   if(save.settings.callouts===false||F.crashed||G.done)return;const P=F.P,big=(P.cls==='jet'||P.cls==='regional')&&!P.amphib,agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z)-P.gearH,ft=agl*3.281,vs=F.vel.y;
   const C=G.co||(G.co={arm:new Set(CO_H.filter(h=>ft>h+200)),w:{},cab:{}});
@@ -1234,11 +1239,11 @@ function calloutTick(F,dt){
   if(big&&F.onGround&&F.thr>0.6){const V=F.ias??F.vel.length();if(V<P.Vr*0.6){C.v1=0;C.vr=0;C.pr=0;}
     if(!C.v1&&V>=P.Vr*0.94){C.v1=1;say('V one','en-US',1.2,0.85);}else if(!C.vr&&V>=P.Vr){C.vr=1;say('rotate','en-US',1.2,0.85);}}
   // Kabinenansagen (Passagierflugzeuge)
-  if(!big||(G.mission&&G.mission.contract&&!G.mission.contract.pax))return;const K=C.cab,ann=(k,txt)=>{if(K[k])return;K[k]=1;audio.dingdong();setTimeout(()=>say(txt,'de-CH',1.02,1),1300);};
-  if(F.onGround&&G.t>3&&!G.lastTouch)ann('w',`Grüezi mitenand und herzlich willkommen an Bord von ${airlineName()}. Hier spricht Ihr Kapitän. Bitte schnallen Sie sich an – wir starten in Kürze. Wir wünschen Ihnen einen angenehmen Flug.`);
-  if(!F.onGround&&(F.airTime>100||agl>1500)&&vs<4&&!K.a)ann('c','Meine Damen und Herren, das Anschnallzeichen ist erloschen. Geniessen Sie die Aussicht auf die Schweizer Alpen und die Seen.');
-  const o=G.obj[G.oi];if(!F.onGround&&((o&&o.final)||(F.gearPos>0.5&&agl<700&&vs<-1&&F.airTime>30)))ann('a','Kabinenbesatzung, bitte Plätze für die Landung einnehmen.');
-  if(F.onGround&&G.lastTouch&&F.vel.length()<22){const ap=G.lastTouch.ap||nearestAP(F.pos);ann('l',`Meine Damen und Herren, willkommen in ${ap&&ap.name?ap.name:'der Schweiz'}. Bitte bleiben Sie angeschnallt, bis das Flugzeug zum Stillstand gekommen ist. Merci vielmal und uf Wiederluege!`);}
+  if(!big||(G.mission&&G.mission.contract&&!G.mission.contract.pax))return;const cd=!!save.settings.dialekt,K=C.cab,ann=(k,txt)=>{if(K[k])return;K[k]=1;audio.dingdong();setTimeout(()=>say(txt,'de-CH',1.02,1),1300);};
+  if(F.onGround&&G.t>3&&!G.lastTouch)ann('w',cd?`Grüezi mitenand und herzlich willkomme a Bord vo ${airlineName()}. Da redt Ihre Kapitän. Bitte schnalled Sie sich aa – mir started i Kürzi. Mir wünsched Ihne en schöne Flug.`:`Grüezi mitenand und herzlich willkommen an Bord von ${airlineName()}. Hier spricht Ihr Kapitän. Bitte schnallen Sie sich an – wir starten in Kürze. Wir wünschen Ihnen einen angenehmen Flug.`);
+  if(!F.onGround&&(F.airTime>100||agl>1500)&&vs<4&&!K.a)ann('c',cd?'Mini Dame und Herre, s Aaschnallzeiche isch usgloffe. Gnüssed Sie d Ussicht uf d Schwiizer Alpe und d Seeä.':'Meine Damen und Herren, das Anschnallzeichen ist erloschen. Geniessen Sie die Aussicht auf die Schweizer Alpen und die Seen.');
+  const o=G.obj[G.oi];if(!F.onGround&&((o&&o.final)||(F.gearPos>0.5&&agl<700&&vs<-1&&F.airTime>30)))ann('a',cd?'Kabinebsatzig, bitte Plätz für d Landig iinäh.':'Kabinenbesatzung, bitte Plätze für die Landung einnehmen.');
+  if(F.onGround&&G.lastTouch&&F.vel.length()<22){const ap=G.lastTouch.ap||nearestAP(F.pos);ann('l',cd?`Mini Dame und Herre, willkomme z ${ap&&ap.name?ap.name:'Huus i de Schwiiz'}. Bitte bliibed Sie aagschnallt, bis s Flugzüg ganz stoht. Merci vilmal und uf Widerluege!`:`Meine Damen und Herren, willkommen in ${ap&&ap.name?ap.name:'der Schweiz'}. Bitte bleiben Sie angeschnallt, bis das Flugzeug zum Stillstand gekommen ist. Merci vielmal und uf Wiederluege!`);}
 }
 // ---------- Echtwetter Schweiz (Open-Meteo: aktuelles Wetter an 40 Orten der ganzen Schweiz) ----------
 // Unterwegs gilt jeweils das Wetter der Gegend, über der man fliegt (Nebel im Mittelland, Sonne in den Alpen, Föhnwind …).
@@ -1647,7 +1652,7 @@ function loop(now){
     // 15.42: das eigene Flugzeug zuerst zeichnen – der Boden dahinter wird dann nicht berechnet
     if(!G.model.userData.vorne){G.model.userData.vorne=true;G.model.traverse(o=>{const m=o.material;if(o.isMesh&&m&&!Array.isArray(m)&&!m.transparent&&m.depthWrite&&!o.renderOrder)o.renderOrder=-30;});}
     pf('Umgebung',()=>env.update(F.pos,cam,P_shadow(G.P)));flareTick();
-    audio.update({silent:state!=='fly'&&state!=='map'||F.crashed,kind:G.P.heli?'heli':G.P.glider||(F.cold&&!F.cold.ok&&F.eng<0.004)?'none':G.P.prop?(G.P.id==='alpina'?'piston':'turboprop'):'jet',rpm:G.P.heli?F.rotor*(0.6+0.4*F.eng):F.cold&&!F.cold.ok?F.eng*4:0.25+0.75*F.eng,speed:F.vel.length(),inside:G.cam===1,stall:F.stalled&&!F.onGround,gearMove:GT.move,gearDrag:F.P.fixedGear?0:F.gearPos,ab:!!F.P.ab&&F.eng>0.955});
+    audio.update({silent:state!=='fly'&&state!=='map'||F.crashed,kind:G.P.heli?'heli':G.P.glider||(F.cold&&!F.cold.ok&&F.eng<0.004)?'none':G.P.prop?(G.P.id==='alpina'||G.P.id==='saentis'?'piston':'turboprop'):'jet',rpm:G.P.heli?F.rotor*(0.6+0.4*F.eng):F.cold&&!F.cold.ok?F.eng*4:0.25+0.75*F.eng,speed:F.vel.length(),id:G.P.id,...camSound(F),roll:F.onGround&&!F.crashed?F.vel.length():0,heavy:G.P.mass>4000,rev:!!F.reversing,flapMove:Math.abs((F.flapPos??0)-(G.fpL??0))>1e-4&&((G.fpL=F.flapPos),true),inside:G.cam===1||G.cam===5,stall:F.stalled&&!F.onGround,gearMove:GT.move,gearDrag:F.P.fixedGear?0:F.gearPos,ab:!!F.P.ab&&F.eng>0.955});
   }else if(state==='menu'){GFX.hideFlare();menuCam(T);env.update(cam.position.clone().add(new THREE.Vector3(0,-60,0)),cam,120);audio.update({silent:true});}
   if(traffic&&state!=='load')safe('Verkehr',()=>{traffic.claim=G&&state!=='menu'&&atc.on&&atc.clrLdg&&atc.ldgAP&&!G.F.onGround?atc.ldgAP.icao:null;traffic.update(state==='pause'?0:dt,G&&state!=='menu'?G.F:null,T,env.night,{s:glowU.uScale.value,f:glowU.uFogD.value},cam.position);});
   if(attr&&state!=='load')safe('Attraktionen',()=>attr.update(state==='pause'?0:dt,T,cam,env.night,glowU.uScale.value,wx.wind));

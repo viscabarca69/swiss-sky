@@ -12,7 +12,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 6. [x] (15.35: höchstens 1,4 cm) (früher 28ah) (Befund Claude 17.12.) Räder sinken bei der Landung kurz ein: Alpina 10 cm, Segler 8 cm, Säntis 6 cm (tools/dev/raeder.js)
 54. [x] (15.34: wingletGeo ab x 30,3) (Luis 18.12., Screenshot ref/luis-bugs/2026-12-18-l339-winglets.png) L-330neo: Winglets sehen komisch aus – gerade, kantige Platten mit hartem Knick, stehen wie angesteckt auf dem Flügelende. In echt läuft der Flügel beim A330neo in einer weichen, durchgehenden Kurve nach oben und hinten aus (Form ähnlich A350). Mit Fotos in ref/ abgleichen, Übergang rund, Spitze schmal nach hinten gezogen, auch von hinten prüfen
 56. [x] (15.43: alle 15 Flugzeuge in 14 Stellungen von oben gemessen (tools/dev/durchstich.js); vorher bis 0,7 m² je Seite sichtbar, jetzt höchstens 51 cm²) (Luis 23.12., Screenshot ref/luis-bugs/2026-12-23-fahrwerk-durch-fluegel.png) L-320 von hinten: Fahrwerksteile stechen oben durch den Flügel. Alle Flugzeuge auf solche Durchdringungen prüfen (Räder, Beine, Klappen; ausgefahren, unterwegs, eingefahren) und beheben
-7. [ ] (früher 54) Klang pro Flugzeug: Triebwerke/Propeller, Wind, Aufsetzen, Rollen – (Luis 17.12.: Flugzeuggeräusche sollen echter klingen; freie Aufnahmen mit GPL-verträglicher Lizenz prüfen)
+7. [x] (15.47: eigene Stimme je Typ, künstlich erzeugt statt Aufnahmen; Töne gemessen mit tools/dev/klang.mjs, Höreindruck muss Luis beurteilen) (früher 54) Klang pro Flugzeug: Triebwerke/Propeller, Wind, Aufsetzen, Rollen – (Luis 17.12.: Flugzeuggeräusche sollen echter klingen; freie Aufnahmen mit GPL-verträglicher Lizenz prüfen)
 8. [ ] (früher 48) Gletscherlandung auf Schnee im Hochgebirge (z. B. Petersgrat) + Pilatus PC-6 Porter als neues Flugzeug
 9. [ ] (früher 49) Ju 52 als Oldtimer für Alpen-Rundflüge
 10. [x] (15.46: Kamera 5, nur Jets mit Kabine) (früher 52) Passagier-Kamera (Blick aus dem Kabinenfenster)
@@ -41,8 +41,8 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 29. [x] (15.41: Live-Luftbild 0,5 m/px über 2 × 2 km statt mitgelieferter Bilder (Dateigrenze 512)) (früher 11) 20 Stadtzentren halbe Auflösung: Basel, Bern, Genf, Lausanne, Luzern, St. Gallen, Winterthur, Lugano, Biel, Thun, Aarau, Olten, Baden, Zug, Schaffhausen, Chur, Freiburg, Neuenburg, Sitten, Solothurn
 30. [x] (15.45: Schnee auf den Ästen statt Einheitsweiss, Waldboden dunkel, graue Flächen im Luftbild geräumt; Schnee auf Bergen, Dächern, Feldern und geräumte Pisten gab es schon) (früher 34) Winter: Schnee auf Bergen/Dächern/Feldern je Jahreszeit, geräumte Pisten
 31. [x] (15.46: Fahrplan-Schiffe auf 12 Seen (Weg per A* über das Wasser), Wellen und Schaumkronen nach Wind; Spiegelung gab es schon bei «Ultra») (früher 35) Seen: Wellen, Spiegelung, Kursschiffe (Vierwaldstättersee, Genfersee)
-32. [ ] (früher 36) Bahnen: SBB-Züge, Seilbahnen/Gondeln (Titlis, Jungfrau) mit Kabeln als Hindernis
-33. [ ] (früher 37) Wahrzeichen 3D: Jet d'eau, Kapellbrücke, Sphinx Jungfraujoch, Grande Dixence
+32. [x] (schon vorhanden: Züge auf den echten Gleisen, Seilbahnen mit Kabeln als Hindernis (geprüft 15.47)) (früher 36) Bahnen: SBB-Züge, Seilbahnen/Gondeln (Titlis, Jungfrau) mit Kabeln als Hindernis
+33. [x] (15.47: Grande Dixence mit See; Jet d’eau, Kapellbrücke und Sphinx waren schon da) (früher 37) Wahrzeichen 3D: Jet d'eau, Kapellbrücke, Sphinx Jungfraujoch, Grande Dixence
 34. [ ] (früher 38) Städte bei Nacht: echte Lichtteppiche
 
 ## D. Fliegen und Flughafen
@@ -53,7 +53,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 39. [ ] (früher 32) Bodenbetrieb: Pushback, «Follow me»-Linien zum Gate, Andocken
 40. [ ] (früher 57) KI-Verkehr nach Fahrplan in Zürich und Genf
 55. [x] (15.32: nachgestellt (9 von 30 Anflügen unter 150 m) und behoben (0 von 30)) WICHTIG (Luis 18.12., Mission «Lugano: Anflug zwischen den Bergen», Titlis): trotz «Landung frei» flog ein anderes Flugzeug in Luis hinein, ein zweites wollte auch landen. Befund (Code gelesen, noch nicht nachgestellt), js/traffic.js: KI-Verkehr beachtet die Freigabe des Spielers nicht. playerOn() erkennt ihn nur auf der verlängerten Pistenachse (±120 m) – beim gebogenen Anflug auf Lugano nie; Anflüge starten weiter (spawnArr, bis 2 je Platz, dazu spawnGA), und 'goaround' wird nur ausgelöst, wenn der Spieler schon am Boden ist. Ziel: ab Freigabe bzw. im Anflug (unter ca. 10 km) gehört die Piste dem Spieler: keine neuen Anflüge/Starts, KI im Endanflug vor ihm landet oder startet früh durch, hinter ihm hält Abstand; KI weicht dem Spieler in der Luft immer aus; gilt auch für Missionen (dort Verkehr am Zielplatz ganz aus). Test: alle Anflug-Missionen
-41. [ ] (früher 53) Kabinen-Ansagen (Begrüssung, Sinkflug, Landung), auf Wunsch Schweizerdeutsch
+41. [x] (15.47: Ansagen waren schon da, neu wahlweise Schweizerdeutsch) (früher 53) Kabinen-Ansagen (Begrüssung, Sinkflug, Landung), auf Wunsch Schweizerdeutsch
 42. [ ] (früher 58) Funk-Stimmen als vorgefertigte Sprachaufnahmen mit Funkeffekt (rauschig, gefiltert, Klick am Anfang/Ende): feste Sätze im Voraus erzeugt, variable Teile (Pisten, Höhen, Rufzeichen) aus einzelnen Wörtern zusammengesetzt; offline, in jedem Browser gleich, Tower und Pilot verschiedene Stimmen
 43. [ ] (früher 59) Funk auf Englisch wie in echt (Einstellung, Standard Englisch; Deutsch weiter wählbar)
 
@@ -65,7 +65,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 48. [ ] (früher 55) Wochen-Challenge: jede Woche eine schwierige Landung (z. B. Lugano Seitenwind) mit Bestenliste auf dem Gerät
 49. [ ] (früher 56) Flugschule erweitern: Bergflug, Instrumentenflug, Kunstflug mit der F/L-18D
 50. [ ] (früher 41) Eigene Airline aufbauen (LUIS Airlines: Flotte, Routen, Gewinn)
-51. [ ] (früher 50) Rundflug-Führer: Namen von Gipfeln, Seen, Dörfern beim Überfliegen, optional mit Infos
+51. [x] (15.47) (früher 50) Rundflug-Führer: Namen von Gipfeln, Seen, Dörfern beim Überfliegen, optional mit Infos
 52. [x] (schon vorhanden: Karriere → Logbuch mit Stunden, Flugplätzen und Streckenkarte (geprüft 15.46)) (früher 51) Logbuch: Flugstunden, besuchte Flugplätze, Karte aller Strecken
 53. [x] (schon vorhanden: Taste K (geprüft 15.46)) (früher 43) Fotomodus
 
