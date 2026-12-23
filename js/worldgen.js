@@ -34,8 +34,14 @@ export const MAIN_AP=AIRPORTS.find(a=>a.main)||AIRPORTS[0];
 // frei bis zur Hindernisfläche 1:40 über der Pistenhöhe. Rechteck (Weltkoordinaten, achsparallel) + Oberkante (absolute Höhe).
 // real=true: echte Gebäude (swisstopo/OSM) – bei kleinen Plätzen nur Piste, schmaler Streifen und kurze, steilere Schneise (1:15 bis 1.2 km),
 // sonst verschwinden ganze Quartiere (z. B. Strengelbach unter der Schneise von Zofingen)
+// 15.44 (Punkt 13): Pisten in 4-km-Feldern – vorher prüfte jede Abfrage alle Pisten der Schweiz (beim Laden rund 100 Mio. Prüfungen)
+const CG=4000,cgk=(x,z)=>Math.floor(x/CG)*4096+Math.floor(z/CG),NOAP=[],gridOf=(L,rOf)=>{const M=new Map();for(const A of L){const r=rOf(A);for(let i=Math.floor((A.x-r)/CG);i<=Math.floor((A.x+r)/CG);i++)for(let j=Math.floor((A.z-r)/CG);j<=Math.floor((A.z+r)/CG);j++){const k=i*4096+j;let l=M.get(k);if(!l)M.set(k,l=[]);l.push(A);}}return M;};
+let RWG=null,FLG=null;
+export const rwCells=(x0,z0,x1,z1)=>{if(!RWG)RWG=gridOf(AIRPORTS,A=>A.len/2+4200);const k=cgk(x0,z0);return k===cgk(x1,z1)&&k===cgk(x0,z1)&&k===cgk(x1,z0)?RWG.get(k)||NOAP:AIRPORTS;};
+// Ebenen, die (mit Rand m) am Ort in Frage kommen; gleiche Reihenfolge wie FLATS
+export const flatCells=(x,z,m)=>{if(m>350)return FLATS;if(!FLG)FLG=gridOf(FLATS,A=>Math.hypot(A.flatW,A.flatL)+530);return FLG.get(cgk(x,z))||NOAP;};
 export function rwObstacle(x0,z0,x1,z1,top,real){
-  for(const A of AIRPORTS){const L2=A.len/2,R=L2+4200;if(x1<A.x-R||x0>A.x+R||z1<A.z-R||z0>A.z+R)continue;
+  for(const A of rwCells(x0,z0,x1,z1)){const L2=A.len/2,R=L2+4200;if(x1<A.x-R||x0>A.x+R||z1<A.z-R||z0>A.z+R)continue;
     let amin=1e9,amax=-1e9,cmin=1e9,cmax=-1e9;
     for(let k=0;k<4;k++){const x=k&1?x1:x0,z=k&2?z1:z0,dx=x-A.x,dz=z-A.z,al=dx*A.sin-dz*A.cos,ac=dx*A.cos+dz*A.sin;
       if(al<amin)amin=al;if(al>amax)amax=al;if(ac<cmin)cmin=ac;if(ac>cmax)cmax=ac;}
@@ -49,7 +55,7 @@ export const ICAOS=[...new Set(AIRPORTS.map(a=>a.icao))].map(icao=>({icao,name:A
 
 export async function buildGrid(progress){
   // Offline-Version: Höhendaten als Data-URL direkt dekodieren (kein fetch – das sperren manche Vorschau-Fenster)
-  let blob;if(TERRAIN.startsWith('data:')){const b64=TERRAIN.slice(TERRAIN.indexOf(',')+1),bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);blob=new Blob([u],{type:'image/png'});}
+  let blob;if(TERRAIN.startsWith('data:')){const b64=TERRAIN.slice(TERRAIN.indexOf(',')+1),bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);blob=new Blob([u],{type:'image/webp'});}
   else{const res=await dfetch(TERRAIN);if(!res.ok)throw new Error('Höhendaten fehlen ('+res.status+')');blob=await res.blob();}
   let bmp;try{bmp=await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'});}catch(e){bmp=await createImageBitmap(blob);}
   const cv=document.createElement('canvas');cv.width=bmp.width;cv.height=bmp.height;const ctx=cv.getContext('2d',{willReadFrequently:true});
@@ -119,7 +125,10 @@ export function makeSampler(H,LK){
 // genau, also wird dort, wo sie stehen, das Ufer korrigiert: Feinknoten (30 m) unter und neben Gebäuden auf Pegel + 1,3 m anheben. Was danach allein im See steht
 // (Badehäuser, Stege), wird beim Bauen weggelassen (wetAt). D = Gebäudedaten aus osmhouses.js.
 const LIFT=1.3;
-export async function shoreFix(D,H,LK,S,tick){const T=FINE.T;if(!T||!D)return 0;const {H:hd,P,blocks}=D,Q=hd.q,B=hd.blk,h=hd.half,M=new Map(),W1=NF+1;let t0=performance.now();
+export async function shoreFix(D,H,LK,S,tick){const M=await shoreNodes(D,H,LK,S,tick);return M?shoreSet(M,H,S):0;}
+// aus den Startdaten (15.44): gleiche Knoten, vorgerechnet
+export function shoreFrom(ST,H,S){const M=new Map();for(let i=0;i<ST.q.length;i++)M.set(ST.q[i],{lv:ST.lv[i]});return shoreSet(M,H,S);}
+export async function shoreNodes(D,H,LK,S,tick){const T=FINE.T;if(!T||!D)return null;const {H:hd,P,blocks}=D,Q=hd.q,B=hd.blk,h=hd.half,M=new Map(),W1=NF+1;let t0=performance.now();
   for(const b of blocks.values()){const x0=b.bx*B-h,z0=b.bz*B-h,i0=clamp(Math.floor((x0+HALF)/CELL)-1,0,G),i1=clamp(Math.ceil((x0+B+HALF)/CELL)+1,0,G),j0=clamp(Math.floor((z0+HALF)/CELL)-1,0,G),j1=clamp(Math.ceil((z0+B+HALF)/CELL)+1,0,G);
     let any=false;for(let j=j0;j<=j1&&!any;j++)for(let i=i0;i<=i1;i++)if(LK[j*N1+i]){any=true;break;}if(!any)continue;
     let zq=0;for(let k=0;k<b.n;k++){const j=b.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const x=x0+(P.x0l[j]|(P.x0h[j]<<8))*Q,z=z0+zq*Q,lv=S.waterLevel(x,z);if(lv<-1e8||S.heightAt(x,z)>lv+0.6)continue;
@@ -133,7 +142,8 @@ export async function shoreFix(D,H,LK,S,tick){const T=FINE.T;if(!T||!D)return 0;
   const seen=new Set();for(const q0 of [...M.keys()]){if(seen.has(q0))continue;const st=[q0],g=[];let land=false,n=0;seen.add(q0);while(st.length){const q=st.pop(),o=M.get(q);g.push(q);n+=o.n;if(!land&&S.heightAt(nx(q),nz(q))>o.lv)land=true;
       for(const dq of [1,-1,W1,-W1]){const p=q+dq;if(M.has(p)){if(!seen.has(p)){seen.add(p);st.push(p);}}else if(!land&&S.heightAt(nx(p),nz(p))>o.lv)land=true;}}
     if(!land&&n<60)for(const q of g)M.delete(q);}
-  if(tick)await tick();
+  if(tick)await tick();return M;}
+function shoreSet(M,H,S){const T=FINE.T;if(!T)return 0;const W1=NF+1,nx=q=>-HALF+(q%W1)*CF,nz=q=>-HALF+Math.floor(q/W1)*CF;
   // zuerst die Grundknoten (120 m), dann die Abweichung der Feinknoten
   for(const [q,o] of M){const a=q%W1,c=Math.floor(q/W1);if(a%FF||c%FF)continue;const k=(c/FF)*N1+a/FF;if(H[k]<o.lv+LIFT)H[k]=o.lv+LIFT;}
   let n=0;for(const [q,o] of M){const a=q%W1,c=Math.floor(q/W1),base=S.baseAt(nx(q),nz(q)),ti=(c>>8)*T.NT+(a>>8);if(base+fineD(a,c)>=o.lv+LIFT)continue;

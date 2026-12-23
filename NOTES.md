@@ -926,6 +926,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 15.43 (23.12.2026) – Fahrwerk bleibt im Flügel
 15.43 – fgTop/fgClip (aircraft.js): Höhenfeld der Aussenhaut je Modell (56×128, Rumpfrahmen, |x|), eigene Materialkopien je Flugzeug (material.clipSrc = Original, nicht in userData – clone() macht daraus JSON), Matrix in onBeforeRender aus Kamera und Rumpf, Schatten über customDepthMaterial/onBeforeShadow. bakeModel lässt Dreiecke über dem Feld weg und nimmt wieder das Original. Drehpunkt L.c liegt bei L-330/340 bis 8 m hinter den Rädern → Bereich nach zW. Lochfüller: gefaltete Schleifen (Flächensumme < 50 %) nicht füllen. a346: fgPatch bei |x| 4,5 geteilt.
 
+## Version 15.44 (23.12.2026) – Viel schneller im Menü
+15.44 – Laden: (1) worldgen.js gridOf/rwCells/flatCells: Pisten in 4-km-Feldern statt aller Pisten je Abfrage (initWald 24 → 3 s). (2) FO-Rauschen nur ausserhalb der Schweiz. (3) Startdaten START in js/dataver.js (31 KB: Abdeckung OSM/swisstopo, 103 408 Uferknoten), erzeugt von tools/mkstart.mjs – nach jeder Änderung an houses/buildings/terrain: mkdata.mjs, dann mkstart.mjs (mkdata --check prüft beides; passt START nicht, lädt das Spiel wie früher alles vor dem Start). (4) W.late() (world3d.js) baut Häuser und Stadtgebäude nach dem Start, realCityJob ist ein Generator; Entpacken im Blob-Worker mit Rückfall. (5) finalizeParked/prewarm nach dem Menü, NOSE = Nasenabstand je Typ (Warnung in der Konsole, wenn veraltet). (6) terrain_ch als verlustfreies WebP. window.__lateDone / __af.late für Tests. Messen: tools/dev/startzeit.mjs <repo> <port> <Mbit/s>.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

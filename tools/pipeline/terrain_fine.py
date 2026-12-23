@@ -44,7 +44,7 @@ ok = Hf > -1000
 print('gueltig', float(ok.mean()), flush=True)
 
 # 2) Grundraster (wie im Spiel, vor den Flugplatz-Ebenen)
-old = np.asarray(Image.open(os.path.join(ROOT, 'data', 'terrain_ch.png')).convert('RGB')).astype(np.int32)
+old = np.asarray(Image.open(os.path.join(ROOT, 'data', 'terrain_ch.webp')).convert('RGB')).astype(np.int32)
 H0 = (((old[..., 0] << 8) | old[..., 1]) / 10.0 - 100.0).astype(np.float32)
 LK = old[..., 2].astype(np.uint8)
 LAKES = _json_after(open(os.path.join(ROOT, 'js', 'area_ch.js'), encoding='utf-8').read(), 'LAKES')

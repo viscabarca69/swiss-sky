@@ -1,0 +1,14 @@
+// Startdaten vorrechnen (15.44): Abdeckung echter Gebäude (1-km-Zellen, swisstopo-Vierecke) und Uferknoten – damit das Spiel ohne die 33 MB Hausdaten starten kann.
+// node tools/mkstart.mjs .   (nach mkdata.mjs; braucht CHROME und THREE_DIR wie smoke.mjs)
+import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import zlib from 'node:zlib';import {chromium} from 'playwright';
+const ROOT=path.resolve(process.argv[2]||'.'),PORT=8766,T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.txt':'text/plain'};
+const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),f=path.join(ROOT,u==='/'?'index.html':u);if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);}).listen(PORT);
+const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),pg=await b.newPage();pg.on('pageerror',e=>console.log('ERR',String(e).slice(0,300)));
+await pg.route(/^https?:\/\/(?!localhost)/,r=>{const u=r.request().url();if(u.includes('three@')&&process.env.THREE_DIR){const f=path.join(process.env.THREE_DIR,u.split(/three@[^/]+\//)[1].split('?')[0]);return fs.existsSync(f)?r.fulfill({path:f,contentType:'text/javascript'}):r.abort();}return u.includes('three@')?r.continue():r.abort();});
+await pg.goto(`http://localhost:${PORT}/index.html?exportstart`,{timeout:180000});await pg.waitForFunction('window.__START',null,{timeout:600000});
+const S=await pg.evaluate(()=>{const s=window.__START;let c='';for(let i=0;i<s.covBytes.length;i++)c+=s.covBytes[i]?'1':'0';return{...s,covBytes:c};});await b.close();srv.close();
+const N=S.nodes.sort((a,c)=>a[0]-c[0]),lv=[...new Set(N.map(n=>n[1]))];if(lv.length>255)throw new Error('zu viele Pegel');
+const H=Buffer.from(JSON.stringify({cover:S.cover,cov:S.cov,half:S.half,ns:N.length,lv})),q=[];let p=0;for(const [k] of N){let v=k-p;p=k;do{const e=v%128;v=Math.floor(v/128);q.push(v?e|128:e);}while(v);}
+const L=Buffer.alloc(4);L.writeUInt32LE(H.length);const z=zlib.gzipSync(Buffer.concat([L,H,Buffer.from([...S.covBytes].map(Number)),Buffer.from(q),Buffer.from(N.map(n=>lv.indexOf(n[1])))]),{level:9});
+const f=path.join(ROOT,'js/dataver.js'),s=fs.readFileSync(f,'utf8'),V=JSON.parse(s.match(/DATAV=(\{.*\});/)[1]),src=Object.fromEntries(Object.entries(V).filter(e=>!/lines|forest/.test(e[0])).map(e=>[e[0],e[1][0]]));
+fs.writeFileSync(f,s.replace(/export const START=.*/,()=>'export const START='+JSON.stringify({src,b:z.toString('base64')})+';'));console.log('Startdaten',N.length,'Uferknoten,',(z.length/1024).toFixed(0),'KB');

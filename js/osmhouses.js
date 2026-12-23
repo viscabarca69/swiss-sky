@@ -7,18 +7,11 @@ import {windowShader} from './gfx.js';
 import {ORU,ORTHO_GLSL_HEAD} from './ortho.js';
 import {LOWMEM,FB} from './device.js';
 
-import {dtext} from './dataload.js';
+import {dtext,unpack} from './dataload.js';
 const OFF=typeof window!=='undefined'&&window.__OFF||null;
 export const HOUSES_SRC=OFF&&OFF.houses||'data/houses.txt';
 
-async function bytesOf(src){
-  let txt;
-  if(src.startsWith('data:'))txt=src.slice(src.indexOf(',')+1);
-  else txt=await dtext(src);
-  const bin=atob(txt),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-  if(u8[0]===0x1f&&u8[1]===0x8b){if(typeof DecompressionStream==='undefined')throw new Error('Browser kann gzip nicht entpacken');
-    return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}
-  return u8;}
+const bytesOf=async src=>unpack(src.startsWith('data:')?src.slice(src.indexOf(',')+1):await dtext(src));
 
 export async function loadHouses(){
   const u8=await bytesOf(HOUSES_SRC);

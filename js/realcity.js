@@ -1,6 +1,6 @@
 // Echte Gebäude aus swissBUILDINGS3D 3.0 (Quelle: swisstopo) für ausgewählte Städte
 // Datei: data/buildings.txt (Base64 einer gzip-Datei, weil der Artifact-Server keine .gz ausliefert) – pro 1-km-Kachel Gebäude-Köpfe, Positions-Deltas (Byte-Ebenen) und Index-Codes
-import {dfetch} from './dataload.js';
+import {dfetch,unpack} from './dataload.js';
 import * as THREE from 'three';
 import {ORU,ORTHO_GLSL_HEAD,inAirportArea} from './ortho.js';
 import {BUILDINGS} from './swissdata.js';
@@ -22,14 +22,8 @@ const LANDMARKS=[
   {n:'Stadtkirche Zofingen',lat:47.28884,lon:7.94527,r:22,hMin:14,ty:2,tint:230,clock:{d:2.6,dy:3,h:45}}].map(L=>({...L,...toXZ(L.lat,L.lon)}));
 
 export async function loadRealCity(){
-  let u8;
-  if(BUILDINGS.startsWith('data:')){const b64=BUILDINGS.slice(BUILDINGS.indexOf(',')+1),bin=atob(b64);u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);}
-  else{const r=await dfetch(BUILDINGS);if(!r.ok)throw new Error('Gebäudedaten fehlen ('+r.status+')');
-    if(BUILDINGS.endsWith('.txt')){const bin=atob((await r.text()).trim());u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);}
-    else u8=new Uint8Array(await r.arrayBuffer());}
-  if(u8[0]===0x1f&&u8[1]===0x8b){
-    if(typeof DecompressionStream==='undefined')throw new Error('Browser kann gzip nicht entpacken');
-    u8=new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}
+  let t;if(BUILDINGS.startsWith('data:'))t=BUILDINGS.slice(BUILDINGS.indexOf(',')+1);else{const r=await dfetch(BUILDINGS);if(!r.ok)throw new Error('Gebäudedaten fehlen ('+r.status+')');t=(await r.text()).trim();}
+  const u8=await unpack(t);
   if(String.fromCharCode(u8[0],u8[1],u8[2],u8[3])!=='SSB2')throw new Error('Gebäudedaten: falsches Format');
   const hl=u8[4]|(u8[5]<<8)|(u8[6]<<16)|(u8[7]<<24);
   const H=JSON.parse(new TextDecoder().decode(u8.subarray(8,8+hl)));
@@ -177,7 +171,9 @@ function towerTop(pos,v0,v,tw){const ys=[];for(let j=v0;j<v;j++)ys.push(pos[j*3+
   if(!cand.length)return null;const amax=Math.max(...cand.map(c=>c.a));return cand.filter(c=>c.a>=0.85*amax).sort((a,b)=>b.y-a.y)[0];}
 
 // Gebäude-Meshes pro Kachel aufbauen; Häuser auf die Spiel-Geländehöhe setzen
-export function buildRealCity(scene,RC,S,lights){
+// Generator: gibt nach je ~30 Gebäuden ab, damit der Aufbau auch während des Flugs laufen kann; Rückgabe wie bisher {meshes,update,count,hit}
+export function buildRealCity(scene,RC,S,lights){const g=realCityJob(scene,RC,S,lights);let r;do r=g.next();while(!r.done);return r.value;}
+export function* realCityJob(scene,RC,S,lights,api){
   const {H,data,base}=RC,sc=H.sc,mat=cityMaterial(),meshes=[];let nb=0;
   // Kollision (Hineinfliegen = Absturz): gedrehter Quader je Gebäude (Hauptachse aus den Grundriss-Punkten), ohne Flughafen-Gebäude (dort wird angedockt)
   const HI=hitIndex(),apFlat=(x,z)=>{for(const A of FLATS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW+40&&Math.abs(l.along)<A.flatL+40)return true;}return false;};
@@ -192,7 +188,7 @@ export function buildRealCity(scene,RC,S,lights){
     const clo=data.subarray(o,o+NI),chi=data.subarray(o+NI,o+2*NI);
     const pos=new Float32Array(NV*3),info=new Uint8Array(NV*2),idx=NV>65535?new Uint32Array(NI):new Uint16Array(NI);
     const acc=[0,0,0],BL=[];let v=0,ii=0;
-    for(let b=0;b<NB;b++){
+    for(let b=0;b<NB;b++){if(b%30===29)yield;
       const nv=bh.getUint16(b*6,true),nt=bh.getUint16(b*6+2,true),tint=bh.getUint8(b*6+4),ty=bh.getUint8(b*6+5);
       let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y0=1e9,y1=-1e9,gone=false;const v0=v;
       for(let j=0;j<nv;j++,v++){for(let c=0;c<3;c++){const d=(lo[c][v]|(hi[c][v]<<8))<<16>>16;acc[c]=(acc[c]+d)<<16>>16;}
@@ -243,9 +239,9 @@ export function buildRealCity(scene,RC,S,lights){
     BL.sort((a,b)=>b[2]-a[2]);const ix=new idx.constructor(BL.reduce((n,q)=>n+q[1]-q[0],0)),lod=[0,0];let oo=0;for(const [a,b,g] of BL){ix.set(idx.subarray(a,b),oo);oo+=b-a;if(g>24)lod[0]=oo;if(g>42)lod[1]=oo;}
     geo.setIndex(new THREE.BufferAttribute(ix,1));geo.computeBoundingSphere();
     const m=new THREE.Mesh(geo,mat);m.position.set(C.cx,0,C.cz);m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();
-    scene.add(m);meshes.push({m,cx:C.cx,cz:C.cz,r:geo.boundingSphere.radius,n:ix.length,lod});}
+    scene.add(m);meshes.push({m,cx:C.cx,cz:C.cz,r:geo.boundingSphere.radius,n:ix.length,lod});if(api){api.update=update;api.hit=(x,z,y,r)=>HI.hit(x,z,y,r);}yield;}
   if(roofBoxes.n){roofBoxes.im.instanceMatrix.needsUpdate=true;if(roofBoxes.im.instanceColor)roofBoxes.im.instanceColor.needsUpdate=true;roofBoxes.im.computeBoundingSphere();scene.add(roofBoxes.im);}
   // Kacheln weiter als ~25 km ausblenden
-  const update=cp=>{for(const c of meshes){const d=Math.hypot(cp.x-c.cx,cp.z-c.cz);c.m.visible=d<25000+Math.max(0,cp.y-1500)*4;const e=Math.hypot(Math.max(0,d-c.r),Math.max(0,cp.y-600)),n=e<7000?c.n:e<13000?c.lod[0]:c.lod[1];if(n!==c.k){c.k=n;c.m.geometry.setDrawRange(0,n);if(!n)c.m.visible=false;}else if(!n)c.m.visible=false;}};
+  function update(cp){for(const c of meshes){const d=Math.hypot(cp.x-c.cx,cp.z-c.cz);c.m.visible=d<25000+Math.max(0,cp.y-1500)*4;const e=Math.hypot(Math.max(0,d-c.r),Math.max(0,cp.y-600)),n=e<7000?c.n:e<13000?c.lod[0]:c.lod[1];if(n!==c.k){c.k=n;c.m.geometry.setDrawRange(0,n);if(!n)c.m.visible=false;}else if(!n)c.m.visible=false;}}
   return {meshes:meshes.map(c=>c.m),update,count:nb,hit:(x,z,y,r)=>HI.hit(x,z,y,r)};
 }

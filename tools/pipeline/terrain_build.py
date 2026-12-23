@@ -1,7 +1,7 @@
-"""Neues Höhenmodell ins Spiel übernehmen: data/terrain_ch.png (R,G = (Höhe+100)*10 als 16 Bit, B = Seemaske).
+"""Neues Höhenmodell ins Spiel übernehmen: data/terrain_ch.webp (R,G = (Höhe+100)*10 als 16 Bit, B = Seemaske).
 Quelle: <in>/alti_game.f32.gz aus terrain_fetch.py (swissALTIRegio). Wo keine Daten sind (Rand), bleibt das bisherige Gelände,
 mit weichem Übergang (~1,5 km). In Seen (B > 0) bleiben die bisherigen Höhen (Seegrund unter der Wasserfläche).
-Aufruf: python3 tools/pipeline/terrain_build.py <in> [data/terrain_ch.png]"""
+Aufruf: python3 tools/pipeline/terrain_build.py <in> [data/terrain_ch.webp]"""
 import sys, os, gzip, json
 import numpy as np
 from PIL import Image
@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import N1, AIRPORTS, HALF, CELL, ROOT, _json_after
 
 src = sys.argv[1]
-dst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'data', 'terrain_ch.png')
+dst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'data', 'terrain_ch.webp')
 old = np.asarray(Image.open(dst).convert('RGB')).astype(np.int32)
 H0 = ((old[..., 0] << 8) | old[..., 1]) / 10.0 - 100.0
 LK = old[..., 2].astype(np.uint8)
@@ -51,5 +51,5 @@ for A in AIRPORTS:
 rep['flugplaetze_elev_alt_neu'] = ap
 v = np.clip(np.round((H + 100) * 10), 0, 65535).astype(np.uint32)
 img = np.stack([(v >> 8).astype(np.uint8), (v & 255).astype(np.uint8), LK], -1)
-Image.fromarray(img, 'RGB').save(dst, optimize=True)
+Image.fromarray(img, 'RGB').save(dst, 'WEBP', lossless=True, quality=100, method=6, exact=True)
 print(json.dumps(rep, indent=1, ensure_ascii=False))
