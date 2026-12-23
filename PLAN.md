@@ -36,8 +36,8 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 25. [x] (15.40: Waldbestände, Alpweiden, Felsrelief, weniger Fels auf bewaldeten Hängen; Streifen im Rauschen behoben) (früher 21) Berghänge: einförmig grün – Luftbild/Fels/Wald-Struktur auch an Hängen und in der Ferne
 26. [x] (15.39: Körnung nahe der Kamera, kein Waldboden in der baumfreien Zone) (früher 23) (15.23 Piste selbst fertig, Umgebung offen) Piste und Umgebung: Asphalt mit Struktur, scharfe Markierungen, Luftbild neben der Piste nicht verschmiert
 27. [x] (15.40: Höhendunst mit Farbstreuung, Schleierwolken, helleres Himmelslicht) (früher 24) Himmel und Tiefe: Dunst nach Distanz, Wolken, weicheres Licht
-28. [ ] (früher 10) Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
-29. [ ] (früher 11) 20 Stadtzentren halbe Auflösung: Basel, Bern, Genf, Lausanne, Luzern, St. Gallen, Winterthur, Lugano, Biel, Thun, Aarau, Olten, Baden, Zug, Schaffhausen, Chur, Freiburg, Neuenburg, Sitten, Solothurn
+28. [~] (15.41: scharfes Live-Luftbild für die ganze Region; echte 3D-Gebäude (swissBUILDINGS3D) für Oftringen, Rothrist, Aarburg, Brittnau fehlen – data.geo.admin.ch ist aus der Arbeitsumgebung nicht erreichbar, Häuser dort weiterhin nach OSM-Grundriss) (früher 10) Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
+29. [x] (15.41: Live-Luftbild 0,5 m/px über 2 × 2 km statt mitgelieferter Bilder (Dateigrenze 512)) (früher 11) 20 Stadtzentren halbe Auflösung: Basel, Bern, Genf, Lausanne, Luzern, St. Gallen, Winterthur, Lugano, Biel, Thun, Aarau, Olten, Baden, Zug, Schaffhausen, Chur, Freiburg, Neuenburg, Sitten, Solothurn
 30. [ ] (früher 34) Winter: Schnee auf Bergen/Dächern/Feldern je Jahreszeit, geräumte Pisten
 31. [ ] (früher 35) Seen: Wellen, Spiegelung, Kursschiffe (Vierwaldstättersee, Genfersee)
 32. [ ] (früher 36) Bahnen: SBB-Züge, Seilbahnen/Gondeln (Titlis, Jungfrau) mit Kabeln als Hindernis

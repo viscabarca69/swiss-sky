@@ -40,14 +40,21 @@ const lonOf=x=>GEO.lon0+x/GEO.kx,latOf=z=>GEO.lat0-z/GEO.kz;
 const tx=(lon,n)=>(lon+180)/360*n,ty=(lat,n)=>{const r=lat*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;};
 const lonT=(x,n)=>x/n*360-180,latT=(y,n)=>Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI;
 export function initStream(renderer,opt={}){
-  const S=LOWMEM?1024:2048,aniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  const S=LOWMEM?1024:2048,aniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()),st0={};
+  const mkTex=n=>{/* FramebufferTexture: Speicher nur auf der Grafikkarte anlegen (leer), kein Hochladen von 16–64 MB Nullen */const tex=new THREE.FramebufferTexture(n,n);tex.format=THREE.RGBAFormat;tex.type=THREE.UnsignedByteType;tex.colorSpace=THREE.SRGBColorSpace;tex.flipY=false;
+    tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=aniso;tex.needsUpdate=true;return tex;};
   // Ausdehnung (m) und Zoomstufe je Ebene; Zoom so, dass eine Kachel etwas feiner ist als die Ebene
   const LV=[[1024,18,1500],[4096,16,7000],[16384,14,1e9],[65536,12,1e9]].map(([E,z,maxAgl],i)=>{const zz=LOWMEM?z-1:z;
-    const zeros=new Uint8Array(S*S*4),tex=new THREE.DataTexture(zeros,S,S,THREE.RGBAFormat);tex.colorSpace=THREE.SRGBColorSpace;tex.flipY=false;
-    tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=aniso;tex.needsUpdate=true;
-    return{i,E,z:zz,maxAgl,tex,zeros,c:null,tiles:new Map(),on:false,w:0};});
-  const st={ok:0,fail:0,dead:false,inflight:0,queue:[],frBad:new Set(),enabled:opt.enabled!==false,onDead:opt.onDead||null,loaded:0,bytes:0};
-  const MAXQ=LOWMEM?4:8,px=(L,v)=>v/L.E*S;// Meter -> Texel
+    return{i,E,S,z:zz,maxAgl,tex:mkTex(S),c:null,tiles:new Map(),on:false,w:0};});
+  // 15.41 (Punkte 28/29): Über Zofingen und den Stadtzentren reicht die feinste Ebene (0,5 m je Bildpunkt) doppelt so weit: 2 × 2 km statt 1 × 1 km, Textur 4096².
+  // Vorher war schon ab 500 m Entfernung nur noch das Bild mit 2 m je Punkt zu sehen. Nur auf Geräten mit genug Grafikspeicher und nicht im Sparmodus.
+  const canFine=!LOWMEM&&renderer.capabilities.maxTextureSize>=8192&&!!opt.focus,L0=LV[0];L0.fine=false;st0.canFine=canFine;
+  function focusTick(cx,cz,agl){if(!canFine)return;const f=agl<(L0.fine?1500:1200)&&!(opt.eco&&opt.eco())&&opt.focus(cx,cz,L0.fine?800:0);
+    if(f===L0.fine){L0.swap=false;return;}L0.swap=true;L0.on=false;// ausblenden, dann tauschen
+    if(L0.w>0)return;const E=f?2048:1024,n=f?4096:S,old=L0.tex;L0.gen=(L0.gen||0)+1;L0.tex=mkTex(n);L0.S=n;L0.E=E;L0.fine=f;L0.swap=false;L0.init=false;L0.c=null;L0.N=null;L0.tiles.clear();L0.dirty=L0.urgent=false;
+    if(L0.fb){gl.deleteFramebuffer(L0.fb);L0.fb=null;L0.fbTex=null;}STU.stT0.value=L0.tex;old.dispose();}
+  const st={ok:0,fail:0,dead:false,inflight:0,queue:[],frBad:new Set(),enabled:opt.enabled!==false,onDead:opt.onDead||null,loaded:0,bytes:0};st.info=st0;
+  const MAXQ=LOWMEM?4:8,px=(L,v)=>v/L.E*L.S;// Meter -> Texel
   // Ruckeln vermeiden: Leeren direkt auf der Grafikkarte (Framebuffer + Scissor statt Nullen hochladen),
   // Kacheln im Hintergrund dekodieren und auf Texelgrösse skalieren (createImageBitmap), danach je Bild nur wenige kleine Uploads
   const gl=renderer.getContext();
@@ -55,7 +62,7 @@ export function initStream(renderer,opt={}){
   function mips(L){if(!L.dirty&&!L.urgent)return;L.dirty=false;L.urgent=false;const p=renderer.properties.get(L.tex);if(!p.__webglTexture)return;
     renderer.state.bindTexture(gl.TEXTURE_2D,p.__webglTexture);gl.generateMipmap(gl.TEXTURE_2D);renderer.state.unbindTexture();}
   // Rechteck in Texeln (X0,Z0, Breite w, Höhe h) in bis zu vier Stücke am Texturrand teilen: [Ziel x, Ziel z, Versatz x, Versatz z, Breite, Höhe]
-  function pieces(X0,Z0,w,h){if(w<1||h<1)return[];const mx=((X0%S)+S)%S,mz=((Z0%S)+S)%S;
+  function pieces(X0,Z0,w,h,S){if(w<1||h<1)return[];const mx=((X0%S)+S)%S,mz=((Z0%S)+S)%S;
     const xs=mx+w>S?[[mx,0,S-mx],[0,S-mx,w-(S-mx)]]:[[mx,0,w]],zs=mz+h>S?[[mz,0,S-mz],[0,S-mz,h-(S-mz)]]:[[mz,0,h]],out=[];
     for(const [dx,ox,ww] of xs)for(const [dz,oz,hh] of zs)if(ww>=1&&hh>=1)out.push([dx,dz,ox,oz,ww,hh]);return out;}
   let stateDirty=false;
@@ -63,20 +70,20 @@ export function initStream(renderer,opt={}){
     if(!L.fb||L.fbTex!==p.__webglTexture){L.fb=gl.createFramebuffer();L.fbTex=p.__webglTexture;gl.bindFramebuffer(gl.FRAMEBUFFER,L.fb);
       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,L.fbTex,0);L.fbOK=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;}
     else gl.bindFramebuffer(gl.FRAMEBUFFER,L.fb);return L.fbOK;}
-  function clear(L,x0,z0,x1,z1){ready(L);L.dirty=true;const X0=Math.round(px(L,x0)),Z0=Math.round(px(L,z0)),P=pieces(X0,Z0,Math.round(px(L,x1))-X0,Math.round(px(L,z1))-Z0);if(!P.length)return;
+  function clear(L,x0,z0,x1,z1){ready(L);L.dirty=true;const X0=Math.round(px(L,x0)),Z0=Math.round(px(L,z0)),P=pieces(X0,Z0,Math.round(px(L,x1))-X0,Math.round(px(L,z1))-Z0,L.S);if(!P.length)return;
     stateDirty=true;
     if(fbOf(L)){gl.disable(gl.DITHER);gl.enable(gl.SCISSOR_TEST);gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,0);
       for(const [dx,dz,,,ww,hh] of P){gl.scissor(dx,dz,ww,hh);gl.clear(gl.COLOR_BUFFER_BIT);}
       gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);return;}
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);// Rückfall: Nullen hochladen
-    for(const [dx,dz,,,ww,hh] of P){const t=new THREE.DataTexture(L.zeros,ww,hh,THREE.RGBAFormat);renderer.copyTextureToTexture(new THREE.Vector2(dx,dz),t,L.tex);}}
+    for(const [dx,dz,,,ww,hh] of P){const t=new THREE.DataTexture(new Uint8Array(ww*hh*4),ww,hh,THREE.RGBAFormat);renderer.copyTextureToTexture(new THREE.Vector2(dx,dz),t,L.tex);}}
   // fertig skalierte Kachel (Bitmap = ganze Kachel in Texeln ab X0,Z0) hochladen – nur der Teil im aktuellen Fenster
   function upload(u){const {L,t,bm,X0,Z0}=u,w=bm.width,h=bm.height,[N0,N1,N2,N3]=L.N;
     const a0=Math.max(X0,Math.round(px(L,N0))),a1=Math.min(X0+w,Math.round(px(L,N2))),b0=Math.max(Z0,Math.round(px(L,N1))),b1=Math.min(Z0+h,Math.round(px(L,N3)));
     if(a1<=a0||b1<=b0)return;ready(L);const p=renderer.properties.get(L.tex);if(!p.__webglTexture)return;
     renderer.state.bindTexture(gl.TEXTURE_2D,p.__webglTexture);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);
-    for(const [dx,dz,ox,oz,ww,hh] of pieces(a0,b0,a1-a0,b1-b0)){gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,a0-X0+ox);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,b0-Z0+oz);
+    for(const [dx,dz,ox,oz,ww,hh] of pieces(a0,b0,a1-a0,b1-b0,L.S)){gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,a0-X0+ox);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,b0-Z0+oz);
       gl.texSubImage2D(gl.TEXTURE_2D,0,dx,dz,ww,hh,gl.RGBA,gl.UNSIGNED_BYTE,bm);}
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);renderer.state.unbindTexture();L.dirty=true;}
   // Fenster um die Kamera (auf ein Viertel der Ausdehnung gerastert); neu sichtbare Streifen leeren
@@ -102,23 +109,23 @@ export function initStream(renderer,opt={}){
     return list;}
   const SRC=new Map();// Quelle je Kachel (0 swisstopo, 1 IGN, 2 beide) – die Grenzprüfung ist teuer
   const UP=[];// fertig dekodierte Kacheln, warten auf den Upload
-  function pump(){while(!st.dead&&st.inflight<MAXQ&&st.queue.length){const t=st.queue.shift(),L=t.L;if(L.tiles.has(t.k)||!L.on)continue;L.tiles.set(t.k,{...t,pending:true});st.inflight++;
+  function pump(){while(!st.dead&&st.inflight<MAXQ&&st.queue.length){const t=st.queue.shift(),L=t.L;if(L.tiles.has(t.k)||!L.on)continue;L.tiles.set(t.k,{...t,pending:true});st.inflight++;const g=L.gen||0;
       const X0=Math.round(px(L,t.x0)),Z0=Math.round(px(L,t.z0)),w=Math.max(1,Math.round(px(L,t.x1))-X0),h=Math.max(1,Math.round(px(L,t.z1))-Z0);
       const get=u=>fetch(u,{mode:'cors'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();})
         .then(b=>{st.bytes+=b.size;return createImageBitmap(b,{resizeWidth:w,resizeHeight:h,resizeQuality:'medium'}).catch(()=>createImageBitmap(b));});
-      const fail=()=>{L.tiles.delete(t.k);st.fail++;if(st.ok===0&&st.fail>=6&&!st.dead){st.dead=true;st.queue.length=0;LV.forEach(l=>{l.on=false;STU.stL.value[l.i].w=0;});if(st.onDead)st.onDead();}};
+      const fail=()=>{if(g===(L.gen||0))L.tiles.delete(t.k);st.fail++;if(st.ok===0&&st.fail>=6&&!st.dead){st.dead=true;st.queue.length=0;LV.forEach(l=>{l.on=false;STU.stL.value[l.i].w=0;});if(st.onDead)st.onDead();}};
       const frFail=()=>{st.frFail=(st.frFail||0)+1;st.frBad.add(L.z+'_'+t.k);if(!st.frOk&&st.frFail>=4)st.frDead=true;};
       if(t.mix){// Grenzkachel: beide Quellen, IGN aussen, SWISSIMAGE innen
         Promise.all([get(URL_FR(L.z,t.X,t.Y)).then(b=>{st.frOk=(st.frOk||0)+1;return b;},()=>{frFail();return null;}),get(URL(L.z,t.X,t.Y)).then(b=>{st.ok++;return b;},()=>null)])
-          .then(([bf,bc])=>{if(!bf&&!bc){fail();return;}st.loaded++;UP.push({L,t,bm:compose(bf,bc,t,w,h),X0,Z0,w,h});})
+          .then(([bf,bc])=>{if(!bf&&!bc){fail();return;}st.loaded++;UP.push({L,t,bm:compose(bf,bc,t,w,h),X0,Z0,w,h,g});})
           .finally(()=>{st.inflight--;});continue;}
       get((t.fr?URL_FR:URL)(L.z,t.X,t.Y))
-        .then(bm=>{if(t.fr)st.frOk=(st.frOk||0)+1;else st.ok++;st.loaded++;UP.push({L,t,bm,X0,Z0,w,h});})
-        .catch(()=>{if(t.fr){L.tiles.delete(t.k);frFail();return;}fail();})// IGN-Lücke: beim nächsten Mal SWISSIMAGE
+        .then(bm=>{if(t.fr)st.frOk=(st.frOk||0)+1;else st.ok++;st.loaded++;UP.push({L,t,bm,X0,Z0,w,h,g});})
+        .catch(()=>{if(t.fr){if(g===(L.gen||0))L.tiles.delete(t.k);frFail();return;}fail();})// IGN-Lücke: beim nächsten Mal SWISSIMAGE
         .finally(()=>{st.inflight--;});}}
   // je Bild höchstens ~3 ms Uploads
   function flush(){const t0=performance.now();let n=0;
-    while(UP.length&&n<12&&performance.now()-t0<Math.max(1.2,Math.min(3,FB.left()))){const u=UP.shift(),L=u.L,cur=L.tiles.get(u.t.k);
+    while(UP.length&&n<12&&performance.now()-t0<Math.max(1.2,Math.min(3,FB.left()))){const u=UP.shift(),L=u.L;if(u.g!==(L.gen||0)){u.bm.close&&u.bm.close();continue;}const cur=L.tiles.get(u.t.k);
       if(cur&&cur.pending&&L.on&&L.N){
         if(u.bm.width!==u.w||u.bm.height!==u.h){// Browser ohne Skalier-Option: auf Leinwand skalieren
           const c=document.createElement('canvas');c.width=u.w;c.height=u.h;c.getContext('2d').drawImage(u.bm,0,0,u.w,u.h);u.bm.close&&u.bm.close();u.bm=c;}
@@ -132,13 +139,13 @@ export function initStream(renderer,opt={}){
   let mipT=0,mipI=0;
   function update(cam,agl){if(st.dead||!st.enabled)return;const now=performance.now(),dt=Math.min(0.2,(now-(lastF||now))/1000);lastF=now;pump();flush();
     for(const L of LV)if(L.urgent){mips(L);break;}/* 15.31: höchstens eine Ebene je Bild */
-    if(now-mipT>120){mipT=now;for(let k=0;k<4;k++){const L=LV[(mipI+k)%4];if(L.dirty){mips(L);mipI=(mipI+k+1)%4;break;}}}
+    if(now-mipT>120){mipT=now;for(let k=0;k<4;k++){const L=LV[(mipI+k)%4];if(L.dirty&&!(L.fine&&now-(L.mT||0)<450)){L.mT=now;mips(L);mipI=(mipI+k+1)%4;break;}}}// 4096²: seltener, rund 1–2 ms
     for(const L of LV){const v=STU.stL.value[L.i];L.w+=((L.on&&L.c?1:0)-L.w)*Math.min(1,dt*1.5);if(L.w<0.003)L.w=0;v.w=L.w;}
     aglS=aglS===null?agl:aglS+(agl-aglS)*Math.min(1,dt*0.25);
     if(now-last<250)return;last=now;
-    if(!firstTex){LV.forEach(L=>{STU['stT'+L.i].value=L.tex;});firstTex=true;}
+    focusTick(cam.x,cam.z,aglS);if(!firstTex){LV.forEach(L=>{STU['stT'+L.i].value=L.tex;});firstTex=true;}
     const cx=cam.x,cz=cam.z,q=[];
-    for(const L of LV){const on=L.on?aglS<L.maxAgl*1.6:aglS<L.maxAgl;L.on=on;
+    for(const L of LV){const on=!L.swap&&(L.on?aglS<L.maxAgl*1.6:aglS<L.maxAgl);L.on=on;
       if(!on){if(L.w===0&&L.c&&Math.hypot(L.c[0]-cx,L.c[1]-cz)>L.E)L.c=null;continue;}
       recenter(L,cx,cz);const v=STU.stL.value[L.i];v.x=L.c[0];v.y=L.c[1];v.z=L.E;
       for(const t of want(L,cx,cz))q.push(t);}
