@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {buildGrid,makeSampler,AIRPORTS,APM,ICAOS,TOWNS,PEAKS,LAKES,HALF,WORLD,toLocal,fromLocal,toXZ,AREA_ID,AREA_NAME,MAIN_AP,GEO,oldXZ} from './worldgen.js';
 import {PLANES,AIRLINER,buildModel,bakeModel,animateModel,LIV_TPL,LIV_COL,LIV_BASE,LIV_FIX,livSpec} from './aircraft.js';
-import {createCareer,PRICE,ORDER,fmtCHF,jobMission,dailyJob,freeJobs,BADGES,encodeShare,decodeShare,todayKey,weekJob} from './career.js';
+import {createCareer,PRICE,ORDER,fmtCHF,jobMission,dailyJob,freeJobs,BADGES,encodeShare,decodeShare,todayKey,weekJob,FLEET,ROUTES,canFly,dayResult} from './career.js';
 import {MISSIONS as ALL_MISSIONS,buildObjectives,objPath,turnRadius} from './missions.js';
 import {runwayAt,approachOptions,planApproach,approachGuide,finalSlope} from './approach.js';
 import {initOrtho,onOrthoReady,orthoPaved} from './ortho.js';
@@ -20,15 +20,17 @@ let CSUB='cMis',HSEL=null,DJ=null;const esc=t=>String(t??'').replace(/[&<>"]/g,c
 function getDaily(){const {S}=ctx;const k=todayKey();if(!DJ||DJ.daily!==k){DJ=dailyJob(S,k);if(DJ)DJ.mis=jobMission(DJ,'daily');}return DJ;}
 function openCareer(sub){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('sel',x.dataset.t==='tCareer'));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('hidden',t.id!=='tCareer'));setSub(sub);}
 function setSub(sub){const {renderLog}=ctx;CSUB=sub;document.querySelectorAll('#cTabs button').forEach(b=>b.classList.toggle('sel',b.dataset.s===sub));document.querySelectorAll('#tCareer .sub').forEach(d=>d.classList.toggle('hidden',d.id!==sub));
-  if(sub==='cHang')renderHangar();if(sub==='cRec')renderRecords();if(sub==='cBad')renderBadges();if(sub==='cJobs')renderJobs();if(sub==='cLog')renderLog();}
+  if(sub==='cHang')renderHangar();if(sub==='cRec')renderRecords();if(sub==='cBad')renderBadges();if(sub==='cJobs')renderJobs();if(sub==='cLog')renderLog();if(sub==='cAir')renderAirline();}
+let AOPEN=null;
 document.querySelectorAll('#cTabs button').forEach(b=>b.onclick=()=>{ctx.audio.init();setSub(b.dataset.s);});
-function renderCareer(){const {$,S,audio,career,hourName,showBrief}=ctx;const C=career.C;career.refill(S);
+function renderCareer(){const {$,S,audio,career,hourName,showBrief,toast}=ctx;const C=career.C;career.refill(S);
   $('cHead').innerHTML=`<div class="money"><small>Kontostand</small><b>${fmtCHF(C.money)}</b></div><div class="cstat"><span>${Object.keys(C.badges).length} / ${BADGES.length} Abzeichen</span><span>${C.owned.length} / ${ORDER.length} Flugzeuge</span></div>`;
   const dj=getDaily(),dn=dj&&C.daily[dj.daily];const d=new Date();
   $('daily').innerHTML=dj?`<div class="dcard ${dn?'done':''}" id="dCard"><div class="dl"><small>TAGESAUFGABE · ${d.getDate()}.${d.getMonth()+1}.</small><b>${esc(dj.title)}</b><span>${PLANES[dj.plane].name} · ${hourName(dj.hour)} · ${dn?'erfüllt ✓':"CHF 5'000 + Abzeichen"}</span></div><button class="small" id="dGo">${dn?'Nochmal':'Los'}</button></div>`:'';
   // 15.48 (Punkt 48): Wochen-Challenge mit Bestenliste auf dem Gerät
   {const w=weekJob(),L=(C.week||{})[w.week]||[];$('daily').innerHTML+=`<div class="dcard wk" id="wCard"><div class="dl"><small>WOCHEN-CHALLENGE · WOCHE ${+w.week.slice(6)}</small><b>${esc(w.name)}</b><span>${PLANES[w.plane].name} · ${hourName(w.hour)}${L.length?'':' · noch kein Ergebnis'}</span>${L.length?`<ol>${L.map(q=>`<li><b>${q.p}</b> Punkte · Note ${q.l} · ${new Date(q.d).toLocaleDateString('de-CH')}</li>`).join('')}</ol>`:''}</div><button class="small" id="wGo">Los</button></div>`;$('wGo').onclick=()=>{audio.init();showBrief(w);};}
   if(dj)$('dGo').onclick=()=>{audio.init();showBrief(dj.mis);};
+  {const s=career.air.settle();if(s&&s.active)toast(`${career.air.A.name}: ${s.days} Tag${s.days>1?'e':''} abgerechnet, ${s.sum<0?'−':'+'} ${fmtCHF(Math.abs(s.sum))}${s.stop.length?' · '+s.stop.length+' Flugzeug steht am Boden':''}`,5000);$('cHead').querySelector('b').textContent=fmtCHF(C.money);}
   setSub(CSUB);}
 function renderJobs(){const {$,S,audio,career,hourName,showBrief,toast}=ctx;const C=career.C;const ic={arr:'🛬',dep:'🛫',rund:'📸',flug:'✈︎'};
   $('cJobs').innerHTML=`<p class="hint">Aufträge mit deinen eigenen Flugzeugen. Der Lohn hängt von Note, Komfort und Funk ab. Ein Unfall kostet Reparatur.</p>`+
@@ -36,6 +38,23 @@ function renderJobs(){const {$,S,audio,career,hourName,showBrief,toast}=ctx;cons
     `<div class="btnrow"><button class="ghost small" id="jNew">Neue Aufträge</button></div>`;
   $('cJobs').querySelectorAll('.job').forEach(el=>el.onclick=()=>{audio.init();const j=career.jobs().find(x=>x.n==el.dataset.n);if(!j)return;if(j.locked){toast(`Dafür brauchst du den ${PLANES[j.plane].name} – im Hangar kaufen.`,3000);return;}showBrief(jobMission(j));});
   $('jNew').onclick=()=>{career.refill(S,true);renderJobs();toast('Neue Aufträge sind da.');};}
+// 15.51 (Punkt 50): Airline – Flotte, Strecken, Preise, Wartung
+function renderAirline(){const {$,audio,career,persist,save,toast}=ctx;const C=career.C,X=career.air,A=X.A;X.settle();const cs=v=>`<b class="${v<0?'neg':'pos'}">${v>=0?'+':'−'} ${fmtCHF(Math.abs(Math.round(v)))}</b>`;
+  const plans=A.fleet.map(p=>[p,X.plan(p)]),win=plans.reduce((a,[,r])=>a+(r?r.win:0),0),mx=Math.max(1,...A.hist.map(Math.abs)),left=Math.ceil((3600e3-(Date.now()-A.last))/6e4);
+  const kd=[...new Set(A.fleet.map(p=>p.id))].sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b));
+  $('cAir').innerHTML=`<div class="airh"><input type="text" id="aName" maxlength="20" value="${esc(A.name)}" aria-label="Name der Airline"><div class="airk"><div><small>Gewinn pro Tag</small>${cs(win)}</div><div><small>Ruf</small><b>${Math.round(A.ruf)} / 100</b></div><div><small>In der Luft</small><b>${plans.filter(q=>q[1]).length} / ${A.fleet.length}</b></div></div>
+      ${A.hist.length?`<div class="airb" title="Gewinn der letzten ${A.hist.length} Tage">${A.hist.map(v=>`<i class="${v<0?'neg':''}" style="height:${Math.max(4,Math.abs(v)/mx*100)}%"></i>`).join('')}</div>`:''}
+      <p class="hint">Eine Stunde in echt ist ein Betriebstag, auch wenn das Spiel zu ist (höchstens 24 Tage am Stück). Nächste Abrechnung in ${Math.max(1,left)} min. Gute eigene Landungen bei Aufträgen heben den Ruf, Unfälle senken ihn.</p></div>`+
+    (A.fleet.length?'':'<p class="hint">Dafür brauchst du mindestens einen Säntis S-22 aus dem Hangar.</p>')+
+    plans.map(([p,r])=>{const P=PLANES[p.id],op=AOPEN===p.n,low=p.cond<60;
+      return`<div class="airp ${op?'open':''}"><div class="airt"><div class="jth" data-id="${p.id}">${thumbImg(p.id,'xs')}</div><div class="mi"><b>${P.name}${A.fleet.filter(q=>q.id===p.id).length>1?' #'+p.n:''}</b><span>${p.route?`Zürich – ${p.route} · ${Math.round(r.load*100)} % voll · ${r.legs.toFixed(1).replace('.',',')} Flüge/Tag`:'steht am Boden'}</span></div><div class="mr">${r?cs(r.win):''}</div></div>
+        <div class="chips"><button class="chip" data-op="${p.n}">${op?'Schliessen':p.route?'Strecke ändern':'Strecke wählen'}</button>${p.route?[['low','Günstig'],['mid','Normal'],['high','Teuer']].map(([k,n])=>`<button class="chip ${p.price===k?'sel':''}" data-pr="${p.n}:${k}">${n}</button>`).join(''):''}<button class="chip ${low?'warn':''}" data-fx="${p.n}" ${p.cond>=99?'disabled':''}>Zustand ${Math.round(p.cond)} %${p.cond<99?' · Warten '+fmtCHF(X.fixCost(p)):''}</button>${A.fleet.filter(q=>q.id===p.id).length>1?`<button class="chip" data-se="${p.n}">Verkaufen</button>`:''}</div>
+        ${op?`<div class="airr">${p.route?`<button class="ghost" data-ro="${p.n}:"><span>Flugzeug abstellen</span></button>`:''}${ROUTES.filter(q=>canFly(p.id,q)).map(q=>{const n=A.fleet.filter(z=>z!==p&&z.route===q.city).length;return[q,dayResult(p,q,A.ruf,1/(n+1)),n];}).sort((a,b)=>b[1].win-a[1].win).map(([q,e,n])=>`<button class="ghost ${p.route===q.city?'sel':''}" data-ro="${p.n}:${q.city}"><span>${q.city}<small>${q.km} km · ${Math.round(e.load*100)} % voll${n?` · ${n} Flugzeug${n>1?'e':''} schon dort`:''}</small></span>${cs(e.win)}</button>`).join('')}</div>`:''}</div>`;}).join('')+
+    (kd.length?`<h4>Weiteres Flugzeug kaufen</h4><div class="chips">${kd.map(id=>`<button class="chip" data-by="${id}" ${C.money<PRICE[id]||A.fleet.length>=24?'disabled':''}>${PLANES[id].name} · ${fmtCHF(PRICE[id])}</button>`).join('')}</div><p class="hint">Neue Typen kaufst du im Hangar. Dieselbe Strecke zweimal teilt sich die Passagiere.</p>`:'');
+  $('cHead').querySelector('b').textContent=fmtCHF(C.money);const q=(s,f)=>$('cAir').querySelectorAll(`[data-${s}]`).forEach(e=>e.onclick=()=>{audio.click&&audio.click();f(e.dataset[s]);renderAirline();});
+  q('op',v=>{AOPEN=AOPEN===+v?null:+v;});q('pr',v=>{const [n,k]=v.split(':');X.price(+n,k);});q('fx',v=>{if(!X.repair(+v))toast('Dafür reicht das Geld nicht.');});q('ro',v=>{const i=v.indexOf(':');X.assign(+v.slice(0,i),v.slice(i+1));AOPEN=null;});q('by',v=>{if(X.buy(v))toast(PLANES[v].name+' gekauft');});
+  let sure=null;$('cAir').querySelectorAll('[data-se]').forEach(e=>e.onclick=()=>{if(sure!==e){sure=e;e.textContent='Wirklich verkaufen?';return;}X.sell(+e.dataset.se);renderAirline();});
+  $('aName').onchange=e=>{A.name=e.target.value.trim().slice(0,20)||'LUIS Airlines';persist();renderAirline();};}
 function renderBadges(){const {$,career}=ctx;const C=career.C;
   $('cBad').innerHTML=`<div class="bgrid">${BADGES.map(([id,n,dsc,ico])=>`<div class="badge ${C.badges[id]?'on':''}"><div class="bm">${ico}</div><b>${n}</b><span>${dsc}</span></div>`).join('')}</div>`;}
 // Lackier-Editor (Hangar und freier Flug)

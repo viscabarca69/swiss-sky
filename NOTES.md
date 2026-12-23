@@ -952,6 +952,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 15.50 (23.12.2026) – Lichter der Städte, drei neue Flugschul-Lektionen, Looping
 15.50 – Stadtlichter: cityCol (main.js) Farbe je 900-m-Quartier, env.js uCity (Helligkeit fällt mit der Entfernung), realcity.js Lampen neben dem Haus, osmhouses.js jedes 10. bzw. in dichten Blöcken jedes 6. Haus; CITYG nur nachts sichtbar. flight.js Kampfjet: aG = höchstens 7,5 g bzw. Anstellwinkel unter dem Abriss, loop = keine Querlagen-Regelung über 50° Bahnneigung oder beim Ziehen. Looping aus 800 km/h: 1300 m hoch, 20 s, oben 520 km/h. Lektionen l12–l14 in tutorial.js, att() = Lage aus dem Quaternion.
 
+## Version 15.51 (23.12.2026) – Eigene Airline und Flugplan
+15.51 – career.js: FLEET, ROUTES, dayResult (echte Grössen × SCALE 0,035), airlineOf → career.air (settle, assign, price, repair, buy, sell, rep, flights); Stand in career.C.air. Kaufpreis nach rund 30 bis 150 Betriebstagen eingeflogen. traffic.js: timetable(icao,types,own) (gleich für den ganzen Tag), WAVE = Bewegungen je Stunde in Zürich, SIZE = Anteil anderer Plätze, zrhConf = Pistenkonzept; T.clock aus main.js simClock(); ohne Uhr (Menü) wie früher zufällig. Fehlt ein Modell im Vorrat, fliegt ersatzweise ein anderer Typ. Test: je 40 min um 6, 12, 21 und 24 Uhr: 34 von 36 Anflügen und 26 von 29 Starts flogen, im Schnitt höchstens 86 s neben der Planzeit.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

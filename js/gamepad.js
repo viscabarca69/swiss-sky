@@ -46,7 +46,7 @@ export function createGamepad(onConnect){
 // Räumliche Fokus-Navigation für Menüs mit dem Controller
 export function createMenuNav(){
   const N={cur:null};
-  function layer(){for(const id of ['brief','result','pause','mapov','menu']){const el=document.getElementById(id);if(el&&!el.classList.contains('hidden')&&el.getClientRects().length)return el;}return null;}
+  function layer(){for(const id of ['boardOv','brief','result','pause','mapov','menu']){const el=document.getElementById(id);if(el&&!el.classList.contains('hidden')&&el.getClientRects().length)return el;}return null;}
   function items(L){return [...L.querySelectorAll('button,.mis,.pc,input[type=range],input[type=text]')].filter(e=>{if(e.disabled)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&!e.closest('.hidden');});}
   N.focus=el=>{if(N.cur)N.cur.classList.remove('gpf');N.cur=el;if(el){el.classList.add('gpf');el.scrollIntoView({block:'nearest',behavior:'smooth'});}};
   N.move=dir=>{const L=layer();if(!L)return;const its=items(L);if(!its.length)return;

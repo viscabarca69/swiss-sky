@@ -15,6 +15,20 @@ const HUBS=[
   {icao:'LSZA',c:'LUG',arr:[['LUG',1]],dep:[['LUG',-1]],types:['foehn','titlis'],arrT:[260,140],depT:[240,140],cs:'LUIS'},
   {icao:'LSGS',c:'SIO',arr:[['SIO',-1]],dep:[['SIO',-1]],types:['foehn','titlis','l32n'],arrT:[260,140],depT:[240,140],cs:'LUIS'},
   {icao:'LSZR',c:'ACH',arr:[['ACH',-1]],dep:[['ACH',-1]],types:['foehn','titlis'],arrT:[260,140],depT:[240,140],cs:'LUIS'}];
+// ---------- 15.51 (Punkt 40): Flugplan. Für jeden Tag und Platz gleich ausgewürfelt; Dichte nach Tageszeit, in Zürich mit Nachtruhe und wechselnder Pistenrichtung ----------
+const CITY={k:['Genf','London','Berlin','Wien','Amsterdam','Paris','Barcelona','Rom','Hamburg','Kopenhagen','Madrid','Lissabon','Palma','Athen','Warschau','Prag','Budapest','Dublin','Oslo','Mailand'],l:['New York','Singapur','Dubai','Bangkok','Tokio','São Paulo','Johannesburg','Hongkong','San Francisco','Chicago','Boston','Montreal'],r:['Bern','Lugano','Sion','Elba','Florenz','München','Nizza','Wien','Sylt','Genf']};
+const LONG=['l330','l340','l346','l350','l747','l380'],REG=['foehn','titlis'];
+//           Stunde 0 ……………… 6 …                                                                   23
+const WAVE={arr:[0,0,0,0,0,0,18,20,14,20,18,16,20,16,14,12,20,22,20,16,14,14,8,3],dep:[0,0,0,0,0,0,10,24,18,14,20,18,20,20,14,12,16,22,18,18,16,16,10,0]},SIZE={LSZH:1,LSGG:0.62,LFSB:0.42,LSZB:0.12,LSZA:0.1,LSGS:0.08,LSZR:0.1};
+export const zrhConf=h=>h<7?{arr:['ZRH16',-1],dep:[['ZRH14',-1,1]],t:'Südanflug auf Piste 34, Starts auf 32'}:h<21?{arr:['ZRH14',1],dep:[['ZRH10',-1,0.6],['ZRH16',1,0.4]],t:'Landungen auf Piste 14, Starts auf 28 und 16'}:{arr:['ZRH10',-1],dep:[['ZRH14',-1,1]],t:'Ostanflug auf Piste 28, Starts auf 32'};
+const PLANC=new Map();
+export function timetable(icao,types,own=[]){const day=new Date().toDateString(),key=icao+day+JSON.stringify(own);if(PLANC.has(key))return PLANC.get(key);if(PLANC.size>20)PLANC.clear();
+  let s=2166136261;for(const c of icao+day)s=Math.imul(s^c.charCodeAt(0),16777619);const r=()=>{s=Math.imul(s^(s>>>15),1|s);s^=s+Math.imul(s^(s>>>7),61|s);return((s^(s>>>14))>>>0)/4294967296;};
+  const L=[],f=SIZE[icao]??0.1;for(const kind of ['arr','dep'])for(let h=0;h<24;h++){const n=WAVE[kind][h]*f,m=Math.floor(n)+(r()<n%1?1:0);for(let i=0;i<m;i++){const nar=types.filter(q=>!LONG.includes(q)),S=nar.length&&nar.length<types.length&&r()<0.74?nar:types,id=S[Math.floor(r()*S.length)],C=LONG.includes(id)?CITY.l:REG.includes(id)?CITY.r:CITY.k;let city=C[Math.floor(r()*C.length)];
+      if(icao==='LSZB'&&city==='Bern'||icao==='LSZA'&&city==='Lugano'||icao==='LSGS'&&city==='Sion'||icao==='LSGG'&&city==='Genf')city='Zürich';L.push({kind,t:Math.round((h+(i+r()*0.8)/m)*60)*60,id,city,no:'LUIS '+(100+Math.floor(r()*899)),late:r()<0.16?Math.ceil(r()*5)*5:0});}}
+  for(const o of own)for(let i=0;i<o.dep;i++){const t=(6.4+14.2*(i+0.37*((o.n*0.618)%1))/o.dep)*3600;L.push({kind:'dep',t:Math.round(t/60)*60,id:o.id,city:o.city,no:'LUIS '+(10+o.n)+(i*2),own:true,late:0});if(t/3600<20)L.push({kind:'arr',t:Math.round((t+3*3600)/60)*60,id:o.id,city:o.city,no:'LUIS '+(10+o.n)+(i*2+1),own:true,late:0});}
+  for(const e of L)e.at=Math.min(23.4*3600,e.t+e.late*60);
+  L.sort((a,b)=>a.at-b.at);PLANC.set(key,L);return L;}
 const GA_TYPES=['alpina','saentis','alpina','titlis'];
 const CRUISE_TYPES=['l32n','l350','l330','l320','l747','l380','l346'];
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -22,12 +36,14 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
   const T={list:[],pool:{},on:true,n:0,hubs:[],ga:{},timer:{ga:20,gl:15,rega:60,cruise:4}};
   const DUMMY={on:false,list:[],prewarm(){},reset(){},update(){},hit(){return null},dots(){return[]},busy(){return null}};
   for(const H of HUBS){const C=APM[H.c];if(!C)continue;const arr=H.arr.filter(([id])=>APM[id]),dep=H.dep.filter(([id])=>APM[id]);if(!arr.length&&!dep.length)continue;
-    T.hubs.push({...H,C,arr,dep,t:{arr:rnd(5,30),dep:rnd(20,60)}});}
+    T.hubs.push({...H,C,arr,dep,arr0:arr,dep0:dep,t:{arr:rnd(5,30),dep:rnd(20,60)}});}
   if(!T.hubs.length)return DUMMY;
   // 15.31 (28ac): ein neues Modell zu bauen dauert rund 100 ms (Hänger) – im Flug nur Modelle aus dem Vorrat. have = ist eines frei?
   const have=(id,key)=>!!((T.pool[key||id]||[]).length||key&&(T.pool[id]||[]).length);
   function getModel(id,key){const k=key||id,p=T.pool[k]||(T.pool[k]=[]);let m=p.pop();if(!m&&key&&(T.pool[id]||[]).length){m=T.pool[id].pop();if(key==='cruise:'+id)addContrail(m,PLANES[id]);}
     if(!m){m=buildModel(id,{landingLight:true,ai:true});if(key==='cruise:'+id)addContrail(m,PLANES[id]);}m.visible=true;scene.add(m);return m;}
+  T.own=()=>[];T.clock=null;
+  T.board=(icao,sec)=>{const H=T.hubs.find(h=>h.icao===icao);if(!H)return null;const P=timetable(icao,H.types,icao==='LSZH'?T.own():[]);return{dep:P.filter(e=>e.kind==='dep'&&e.at>=sec-300).slice(0,9),arr:P.filter(e=>e.kind==='arr'&&e.at>=sec-300).slice(0,9),conf:icao==='LSZH'?zrhConf(sec/3600).t:''};};
   const pick=(L,key)=>{for(let k=0;k<L.length;k++){const id=L[(T.n++)%L.length];if(have(id,key&&key+id))return id;}return null;};
   function free(a){scene.remove(a.m);a.m.visible=false;(T.pool[a.key||a.id]=T.pool[a.key||a.id]||[]).push(a.m);}
   const yawOf=(A,sd)=>-A.a+(sd<0?Math.PI:0);
@@ -85,12 +101,12 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
   function depDist(A,sd){const k='d'+A.id+sd;if(PCACHE.has(k))return PCACHE.get(k);let ok=0;
     for(let s=400;s<=16000;s+=200){const p=fromLocal(A,sd*(A.len/2+s),0);const y=A.elev+(s+A.len*0.4)*Math.tan(7*DEG);if(y-S.heightAt(p.x,p.z)<Math.min(70,0.5*(y-A.elev)))break;ok=s;}
     PCACHE.set(k,ok>=5000?ok:0);return PCACHE.get(k);}
-  function spawnArr(H,A,sd){const d=arrDist(A,sd);if(!d)return;const id=pick(H.types);if(!id)return;const P=PLANES[id];
+  function spawnArr(H,A,sd,fl){const d=arrDist(A,sd);if(!d)return;const id=fl&&have(fl.id)?fl.id:pick(H.types);if(!id)return;const P=PLANES[id];
     const p=fromLocal(A,-sd*(A.len/2+d),0);
-    const a={kind:'arr',id,P,A,sd,m:getModel(id),s:-d,v:P.Vref*1.25,y:A.elev+P.gearH+15+(d+300)*Math.tan(3*DEG),pitch:2*DEG,gear:1,flap:1,phase:'final',t:0,cs:callsign(H.cs)};
+    const a={kind:'arr',id,P,A,sd,m:getModel(id),s:-d,v:P.Vref*1.25,y:A.elev+P.gearH+15+(d+300)*Math.tan(3*DEG),pitch:2*DEG,gear:1,flap:1,phase:'final',t:0,cs:fl?fl.no:callsign(H.cs),fl};
     a.pos=new THREE.Vector3(p.x,a.y,p.z);T.list.push(a);}
-  function spawnDep(H,A,sd){const lim=depDist(A,sd);if(!lim)return;const id=pick(H.types);if(!id)return;const P=PLANES[id];
-    const a={kind:'dep',id,P,A,sd,m:getModel(id),s:-(A.len/2-80),v:0,y:A.elev+P.gearH,pitch:0,gear:1,flap:1/3,phase:'roll',t:0,lim,cs:callsign(H.cs)};
+  function spawnDep(H,A,sd,fl){const lim=depDist(A,sd);if(!lim)return;const id=fl&&have(fl.id)?fl.id:pick(H.types);if(!id)return;const P=PLANES[id];
+    const a={kind:'dep',id,P,A,sd,m:getModel(id),s:-(A.len/2-80),v:0,y:A.elev+P.gearH,pitch:0,gear:1,flap:1/3,phase:'roll',t:0,lim,cs:fl?fl.no:callsign(H.cs),fl};
     a.pos=new THREE.Vector3();T.list.push(a);}
   // ---------- Bahnfolger (Platzrunde, Rega): Punkte mit Höhe und Tempo, gleichmässig abgefahren ----------
   function mkPath(pts,loop){const P3=pts.map(p=>new THREE.Vector3(p.x,p.y,p.z));const cur=new THREE.CatmullRomCurve3(P3,!!loop,'centripetal',0.5);
@@ -141,9 +157,9 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
   T._dbg={arrDist,depDist,circuitFor};
   T.prewarm=async wait=>{for(const id of [...new Set([...ZRH_TYPES,'alpina','saentis','titlis','foehn','rega','segler'])]){if(!PLANES[id])continue;const m=buildModel(id,{landingLight:true,ai:true});m.visible=false;(T.pool[id]=T.pool[id]||[]).push(m);if(wait)await wait();}};
   // Nachschub für den Vorrat nur im Stand (Menü oder Flugzeug steht), höchstens ein Modell alle 3 s – dort merkt man die 0,1 s nicht
-  let spT=8;const SPARE=['l32n','foehn','titlis','l320','l330','alpina','l350'];
+  let spT=8;const SPARE=['l32n','foehn','titlis','l320','l32n','l330','l320','alpina','l350'];
   const spare=(dt,F,menu)=>{if(!SPARE.length||!(menu||F.onGround&&F.vel&&F.vel.lengthSq()<1))return;spT-=dt;if(spT>0)return;spT=3;const id=SPARE.shift();if(!PLANES[id])return;const m=buildModel(id,{landingLight:true,ai:true});m.visible=false;(T.pool[id]=T.pool[id]||[]).push(m);};
-  T.reset=()=>{for(const a of T.list)free(a);T.list.length=0;T.ga={};for(const H of T.hubs)H.t={arr:rnd(6,16),dep:rnd(25,45)};T.timer={ga:rnd(5,20),gl:rnd(10,30),rega:rnd(60,150),cruise:rnd(2,10)};};
+  T.reset=()=>{for(const a of T.list)free(a);T.list.length=0;T.ga={};for(const H of T.hubs){H.t={arr:rnd(6,16),dep:rnd(25,45)};H.q=null;}T.timer={ga:rnd(5,20),gl:rnd(10,30),rega:rnd(60,150),cruise:rnd(2,10)};};
   function drop(i){PV.delete(T.list[i]);free(T.list[i]);T.list.splice(i,1);}
   let MENU_F=null;
   // weit weg (> 14 km) nur noch Positionslichter und Kondensstreifen zeichnen: spart je Flugzeug ~12 Zeichenaufrufe
@@ -159,14 +175,18 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
     // Linienverkehr an den Plätzen in Reichweite
     for(const H of T.hubs){const near=Math.hypot(F.pos.x-H.C.x,F.pos.z-H.C.z)<45000;
       if(!near){for(let i=T.list.length-1;i>=0;i--)if(T.list[i].hub===H)drop(i);continue;}
-      H.t.arr-=dt;H.t.dep-=dt;
-      if(H.t.arr<=0){H.t.arr=H.arrT[0]+Math.random()*H.arrT[1];const [id,sd]=H.arr[0],A=APM[id];
-        if(T.list.filter(a=>a.hub===H&&a.kind==='arr').length<2&&!playerOn(A,F)&&!owns(A,F)){const n0=T.list.length;spawnArr(H,A,sd);if(T.list.length>n0)T.list[T.list.length-1].hub=H;}}
-      if(H.t.dep<=0){H.t.dep=H.depT[0]+Math.random()*H.depT[1];let pick=H.dep[0];if(H.dep.length>1){let r=Math.random();for(const d of H.dep){r-=d[2]||1;if(r<=0){pick=d;break;}}}
+      // 15.51: nach Flugplan. Anflüge erscheinen so früh, dass sie zur Planzeit aufsetzen; was blockiert ist, verspätet sich, nach 10 Minuten fällt es aus
+      const ck=T.clock;let flA=null,flD=null;H.t.arr-=dt;H.t.dep-=dt;
+      if(ck!=null){const own=H.icao==='LSZH'?T.own():[],Z=H.icao==='LSZH'?zrhConf(ck/3600):null;if(Z){const a=APM[Z.arr[0]];H.arr=a&&arrDist(a,Z.arr[1])?[Z.arr]:H.arr0;const D=Z.dep.filter(q=>APM[q[0]]&&depDist(APM[q[0]],q[1]));H.dep=D.length?D:H.dep0;}
+        const P=timetable(H.icao,H.types,own),lead=a=>arrDist(APM[H.arr[0][0]],H.arr[0][1])/72+15;if(!H.q||H.qP!==P){H.qP=P;const la=lead();H.q={arr:P.filter(e=>e.kind==='arr'&&e.at>ck+la-20),dep:P.filter(e=>e.kind==='dep'&&e.at>ck-30)};}
+        for(const k of ['arr','dep']){const Q=H.q[k],la=k==='arr'?lead():0;while(Q.length&&Q[0].at-la<ck-600)Q.shift();const due=Q.length&&Q[0].at-la<=ck;if(!due)H.t[k]=Math.max(H.t[k],0.5);else if(H.t[k]<0.6){H.t[k]=0;if(k==='arr')flA=Q[0];else flD=Q[0];}}}
+      if(H.t.arr<=0){H.t.arr=flA?12:H.arrT[0]+Math.random()*H.arrT[1];const [id,sd]=H.arr[0],A=APM[id];
+        if(T.list.filter(a=>a.hub===H&&a.kind==='arr').length<(flA?3:2)&&!T.list.some(a=>a.hub===H&&a.kind==='arr'&&a.phase==='final'&&a.t<70)&&!playerOn(A,F)&&!owns(A,F)){const n0=T.list.length;spawnArr(H,A,sd,flA);if(T.list.length>n0){T.list[T.list.length-1].hub=H;if(flA)H.q.arr.shift();}}}
+      if(H.t.dep<=0){H.t.dep=flD?12:H.depT[0]+Math.random()*H.depT[1];let pick=H.dep[0];if(H.dep.length>1){let r=Math.random();for(const d of H.dep){r-=d[2]||1;if(r<=0){pick=d;break;}}}
         const A=APM[pick[0]],sd=pick[1];const pOnGround=F.onGround&&Math.hypot(F.pos.x-H.C.x,F.pos.z-H.C.z)<4500;
         // nicht starten, wenn ein Anflug auf derselben Piste kurz vor der Landung ist
         const conflict=T.list.some(a=>a.hub===H&&a.kind==='arr'&&a.A.id===A.id&&((a.phase==='final'&&a.s>-5000)||a.phase==='flare'||a.phase==='rollout'));
-        if(!T.list.some(a=>a.hub===H&&a.kind==='dep')&&!playerOn(A,F)&&!owns(A,F)&&!pOnGround&&!conflict){const n0=T.list.length;spawnDep(H,A,sd);if(T.list.length>n0)T.list[T.list.length-1].hub=H;}else H.t.dep=12;}}
+        if(!T.list.some(a=>a.hub===H&&a.kind==='dep')&&!playerOn(A,F)&&!owns(A,F)&&!pOnGround&&!conflict){const n0=T.list.length;spawnDep(H,A,sd,flD);if(T.list.length>n0){T.list[T.list.length-1].hub=H;if(flD){H.q.dep.shift();H.t.dep=45;}}}else H.t.dep=12;}}
     // Platzrunden an kleinen Flugplätzen in der Nähe (tagsüber)
     T.timer.ga-=dt;T.timer.gl-=dt;T.timer.rega-=dt;T.timer.cruise-=dt;
     if(menu){T.timer.ga=T.timer.gl=T.timer.rega=T.timer.cruise=5;for(let i=T.list.length-1;i>=0;i--)if(!T.list[i].hub)drop(i);}

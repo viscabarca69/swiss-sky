@@ -306,6 +306,44 @@ export const BADGES=[
 export function encodeShare(o){const s=JSON.stringify(o);return'AF1-'+btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 export function decodeShare(code){try{code=(code||'').trim();if(!code.startsWith('AF1-'))return null;let b=code.slice(4).replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const o=JSON.parse(decodeURIComponent(escape(atob(b))));return o&&typeof o==='object'?o:null;}catch(e){return null;}}
 
+// ---------- 15.51 (Punkt 50): eigene Airline. Eine echte Stunde = ein Betriebstag, höchstens 24 Tage am Stück. Rechnung mit echten Grössen (Sitze, km, Treibstoff), am Schluss auf das Spielgeld skaliert ----------
+// Sitze, Reichweite km, Tempo km/h, Treibstoff kg/km
+export const FLEET={saentis:[3,1500,330,0.22],titlis:[8,2800,500,0.6],foehn:[97,2800,760,2.9],l32n:[180,6000,830,2.6],l320:[220,6500,830,2.9],l330:[287,12500,900,5.6],l340:[270,13000,890,6.8],l346:[350,14000,890,8.2],l350:[325,15000,905,5.7],l747:[364,14000,905,10],l380:[510,14500,905,12.5]};
+// Ziel, km ab Zürich, Reisende pro Tag und Richtung
+export const ROUTES=[['Samedan',140,90],['Lugano',160,150],['Sion',160,90],['Genf',230,420],['Elba',490,110],['Berlin',660,720],['Rom',690,520],['Wien',600,640],['London',790,980],['Barcelona',860,620],['Palma',990,560],['Stockholm',1490,330],['Athen',1620,380],['Lissabon',1720,430],['Dubai',4770,560],['New York',6320,640],['Chicago',7140,300],['Johannesburg',8400,240],['Bangkok',9040,420],['Hongkong',9300,260],['San Francisco',9370,300],['Tokio',9600,310],['São Paulo',9650,280],['Singapur',10300,440]].map(([city,km,dem])=>({city,km,dem}));
+const PRC={low:[0.8,1.45],mid:[1,1],high:[1.25,0.55]},SCALE=0.035,DAY=3600e3;
+export const canFly=(id,rt)=>!!FLEET[id]&&rt.km<=FLEET[id][1]&&!(id==='saentis'&&rt.km>500)&&!(['Samedan','Lugano','Sion'].includes(rt.city)&&FLEET[id][0]>100);
+// Umläufe: Flüge pro Tag (Hin und Rück je einzeln gezählt)
+export const legsPerDay=(id,rt)=>{const [n,,v]=FLEET[id],b=rt.km/v+0.5,turn=n<20?0.5:rt.km>4000?1.8:0.8;return Math.min(rt.km>4000?22/(b+turn):16/(b+turn),n<20?8:12);};
+// Ergebnis eines Tages für ein Flugzeug; share = Anteil an der Nachfrage, wenn mehrere dieselbe Strecke fliegen
+export function dayResult(p,rt,ruf,share=1,luck=1){const [seats,,,burn]=FLEET[p.id],legs=legsPerDay(p.id,rt)*(p.cond<60?0.6+p.cond/150:1),[pf,df]=PRC[p.price]||PRC.mid,small=seats<20;
+  const fare=(70+0.095*rt.km)*pf*(small?2.4:1),seatDir=seats*legs/2,dem=rt.dem*0.6*(small?(rt.km<500&&rt.city!=='Genf'?0.7:0.2):1)*df*(0.55+ruf/110)*share*luck,load=Math.min(0.96,dem/seatDir),pax=load*seatDir*2;
+  const rev=pax*fare,cost=legs*(rt.km*burn*0.9+pax/legs*18+(small?110:900+seats*9)+rt.km*seats*0.012)+seats*28;return{legs,load,pax,rev:rev*SCALE,cost:cost*SCALE,win:(rev-cost)*SCALE};}
+function airlineOf(C,persist){const A=C.air||(C.air={name:'LUIS Airlines',ruf:50,last:Date.now(),fleet:[],hist:[],seq:1});
+  // jeder Flugzeugtyp aus dem Hangar ist als erstes Exemplar dabei
+  const sync=()=>{for(const id of C.owned)if(FLEET[id]&&!A.fleet.some(p=>p.id===id))A.fleet.push({n:A.seq++,id,route:null,price:'mid',cond:100});};
+  const share=p=>1/Math.max(1,A.fleet.filter(q=>q.route===p.route).length);
+  const plan=p=>{const rt=ROUTES.find(r=>r.city===p.route);return rt?dayResult(p,rt,A.ruf,share(p)):null;};
+  return{A,sync,plan,share,
+    // fällige Betriebstage abrechnen; now nur für Tests
+    settle(now=Date.now()){sync();if(now<A.last)A.last=now;const d=Math.floor((now-A.last)/DAY);if(d<1)return null;const n=Math.min(24,d);A.last=now-((now-A.last)%DAY);let sum=0;const stop=[];
+      for(let k=0;k<n;k++){const r=rng(hashStr('A'+Math.floor(now/DAY)+k));let day=0;
+        for(const p of A.fleet){const rt=ROUTES.find(q=>q.city===p.route);if(!rt)continue;if(p.cond<=25){stop.push(p);p.route=null;continue;}const e=dayResult(p,rt,A.ruf,share(p),0.85+r()*0.3);day+=e.win;p.cond=Math.max(20,p.cond-1.1);p.sum=(p.sum||0)+e.win;}
+        sum+=day;A.ruf+=(50-A.ruf)*0.004;A.hist.push(Math.round(day));
+        // kein Verlust ins Bodenlose: ist das Geld weg, bleiben die Verlustbringer am Boden
+        if(C.money+sum<0){sum=-C.money;for(const p of A.fleet){const q=plan(p);if(q&&q.win<0){p.route=null;stop.push(p);}}}}
+      A.hist=A.hist.slice(-24);C.money=Math.max(0,Math.round(C.money+sum));if(sum>0)C.earned+=Math.round(sum);persist();return{days:n,sum:Math.round(sum),stop,active:A.fleet.some(p=>p.route)||!!sum||stop.length>0};},
+    assign(n,city){const p=A.fleet.find(q=>q.n===n);if(!p)return;p.route=city||null;persist();},
+    price(n,k){const p=A.fleet.find(q=>q.n===n);if(p&&PRC[k]){p.price=k;persist();}},
+    fixCost:p=>Math.max(100,Math.round((PRICE[p.id]*0.0016*(100-p.cond)*0.35)/50)*50),
+    repair(n){const p=A.fleet.find(q=>q.n===n);if(!p)return false;const c=this.fixCost(p);if(p.cond>=99||C.money<c)return false;C.money-=c;p.cond=100;persist();return true;},
+    buy(id){if(!C.owned.includes(id)||!FLEET[id]||C.money<PRICE[id]||A.fleet.length>=24)return false;C.money-=PRICE[id];A.fleet.push({n:A.seq++,id,route:null,price:'mid',cond:100});persist();return true;},
+    sell(n){const i=A.fleet.findIndex(q=>q.n===n),p=A.fleet[i];if(!p||A.fleet.filter(q=>q.id===p.id).length<2)return false;C.money+=Math.round(PRICE[p.id]*0.6*(0.5+p.cond/200));A.fleet.splice(i,1);persist();return true;},
+    // eigene Landungen und Unfälle wirken auf den Ruf
+    rep(v){A.ruf=Math.max(5,Math.min(100,A.ruf+v));persist();return A.ruf;},
+    // Flüge für den Flugplan in Zürich
+    flights:()=>A.fleet.filter(p=>p.route).map(p=>({id:p.id,city:p.route,n:p.n,dep:Math.max(1,Math.round(legsPerDay(p.id,ROUTES.find(r=>r.city===p.route))/2))}))};}
+
 // ---------- Zustand ----------
 export function createCareer(save,persist){
   const C=save.career=Object.assign({money:20000,earned:0,owned:['alpina'],jobs:[],seq:1,done:0,badges:{},daily:{},stats:{},name:'',liv:{},ghost:true,best:{},friends:[]},save.career||{});
@@ -318,7 +356,7 @@ export function createCareer(save,persist){
   if(!C.livV1530&&C.liv){const N={};for(const k in C.liv){const n=C.liv[k]&&C.liv[k].name;if(n&&!['rega','feuer','fl18','alpina','saentis','segler'].includes(k)&&n!=='LUIS AIRLINES')N[k]={name:n};}C.liv=N;C.livV1530=1;}
   // Aufträge enthalten Koordinaten: nach dem Kartenwechsel neu erzeugen
   if(CH&&C.jobsW!=='ch1'){C.jobs=[];delete C.jobsBO;C.jobsW='ch1';}
-  const K={C,jobs:()=>C[JK],
+  const K={C,air:airlineOf(C,persist),jobs:()=>C[JK],
     owns:id=>C.owned.includes(id),
     buy(id){if(K.owns(id)||C.money<PRICE[id])return false;C.money-=PRICE[id];C.owned.push(id);persist();return true;},
     add(v){C.money=Math.max(0,C.money+v);if(v>0)C.earned+=v;persist();},

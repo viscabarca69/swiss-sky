@@ -51,7 +51,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 37. [x] (15.48: Bewertung gab es schon, neu «Landung ansehen») (früher 31) Landebewertung mit Wiederholung (Sinkrate, Mittellinie, Punkte, Replay mit Filmkameras)
 38. [x] (15.48) (früher 31b) Wiederholungsmenü überarbeiten (Luis 15.12.) – zusammen mit 31 (Replay)
 39. [x] (15.49: Andockhilfe; Pushback und Linie zum Standplatz gab es schon) (Pushback und Linie zum Standplatz gab es schon. Fehlt: Andockhilfe am Gate) (früher 32) Bodenbetrieb: Pushback, «Follow me»-Linien zum Gate, Andocken
-40. [ ] (früher 57) KI-Verkehr nach Fahrplan in Zürich und Genf
+40. [x] (15.51: Flugplan je Tag ausgewürfelt (keine echten Flugdaten), für alle 7 Linienflughäfen) (früher 57) KI-Verkehr nach Fahrplan in Zürich und Genf
 55. [x] (15.32: nachgestellt (9 von 30 Anflügen unter 150 m) und behoben (0 von 30)) WICHTIG (Luis 18.12., Mission «Lugano: Anflug zwischen den Bergen», Titlis): trotz «Landung frei» flog ein anderes Flugzeug in Luis hinein, ein zweites wollte auch landen. Befund (Code gelesen, noch nicht nachgestellt), js/traffic.js: KI-Verkehr beachtet die Freigabe des Spielers nicht. playerOn() erkennt ihn nur auf der verlängerten Pistenachse (±120 m) – beim gebogenen Anflug auf Lugano nie; Anflüge starten weiter (spawnArr, bis 2 je Platz, dazu spawnGA), und 'goaround' wird nur ausgelöst, wenn der Spieler schon am Boden ist. Ziel: ab Freigabe bzw. im Anflug (unter ca. 10 km) gehört die Piste dem Spieler: keine neuen Anflüge/Starts, KI im Endanflug vor ihm landet oder startet früh durch, hinter ihm hält Abstand; KI weicht dem Spieler in der Luft immer aus; gilt auch für Missionen (dort Verkehr am Zielplatz ganz aus). Test: alle Anflug-Missionen
 41. [x] (15.47: Ansagen waren schon da, neu wahlweise Schweizerdeutsch) (früher 53) Kabinen-Ansagen (Begrüssung, Sinkflug, Landung), auf Wunsch Schweizerdeutsch
 42. [ ] (früher 58) Funk-Stimmen als vorgefertigte Sprachaufnahmen mit Funkeffekt (rauschig, gefiltert, Klick am Anfang/Ende): feste Sätze im Voraus erzeugt, variable Teile (Pisten, Höhen, Rufzeichen) aus einzelnen Wörtern zusammengesetzt; offline, in jedem Browser gleich, Tower und Pilot verschiedene Stimmen
@@ -64,7 +64,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 47. [x] (schon vorhanden: 3 Rennen mit Bestzeit und Geisterflugzeug (geprüft 15.48)) (früher 42) Rennen durch Tore in Alpentälern (Bestzeiten)
 48. [x] (15.48) (früher 55) Wochen-Challenge: jede Woche eine schwierige Landung (z. B. Lugano Seitenwind) mit Bestenliste auf dem Gerät
 49. [x] (15.50: drei Lektionen; Kunstflug-Lektion vom Testprogramm vollständig geflogen, Bergflug und Nebel nur Start geprüft) (früher 56) Flugschule erweitern: Bergflug, Instrumentenflug, Kunstflug mit der F/L-18D
-50. [ ] (früher 41) Eigene Airline aufbauen (LUIS Airlines: Flotte, Routen, Gewinn)
+50. [x] (15.51) (früher 41) Eigene Airline aufbauen (LUIS Airlines: Flotte, Routen, Gewinn)
 51. [x] (15.47) (früher 50) Rundflug-Führer: Namen von Gipfeln, Seen, Dörfern beim Überfliegen, optional mit Infos
 52. [x] (schon vorhanden: Karriere → Logbuch mit Stunden, Flugplätzen und Streckenkarte (geprüft 15.46)) (früher 51) Logbuch: Flugstunden, besuchte Flugplätze, Karte aller Strecken
 53. [x] (schon vorhanden: Taste K (geprüft 15.46)) (früher 43) Fotomodus

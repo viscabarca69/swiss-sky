@@ -184,7 +184,7 @@ async function boot(){
   prog(0.9,'Flughäfen werden gebaut');await new Promise(r=>setTimeout(r,0));
   airports=buildAirports(scene,S,addParked,world&&world.inRealAp);if(world&&airports.foot)world.apFoot=airports.foot;
   try{helipads=buildHelipads(scene,S,world.heavy);}catch(e){console.warn('Landeplätze',e);}
-  traffic=createTraffic(scene,S,buildModel,animateModel,PLANES,helipads);
+  traffic=createTraffic(scene,S,buildModel,animateModel,PLANES,helipads);traffic.own=()=>career?career.air.flights():[];
   attr=createAttractions(scene,S,{collected:ewIds(),area:AREA_ID,realCover:world.inReal,osm:!!world.osmLines});
   try{groundT=createGround(scene,S,Q,world);}catch(e){console.warn('Bodenverkehr',e);}
   {const cl=world.cityLights,n=cl.length/3,col=[],sz=[];cityCol(cl,col,sz);cityGlow=makeGlow(cl,col,sz,cityU);CITYG.push(cityGlow);scene.add(cityGlow);}
@@ -1037,6 +1037,15 @@ function jobLive(m,j){const F=G.F,P=G.P;if(G.cfg&&G.cfg.hour!=null)m.hour=G.cfg.
   toast(`Auftrag angenommen: ${j.title} · Lohn ${fmtCHF(j.pay)} – es geht hier weiter, rolle zur Piste ${G.startAP?G.startAP.name:''}.`,5200);audio.chime&&audio.chime();}
 const AP_NAME=icao=>{const a=AIRPORTS.find(q=>q.icao===icao);return (a&&a.name)||icao;};
 $('jobsX').onclick=()=>jobsClose();
+// 15.51: Uhrzeit im Flug (Sekunden seit Mitternacht) und Abflugtafel
+const simClock=()=>((G.hour??12)*3600+G.t)%86400;
+function showBoard(icao,sec,flug){const B=traffic&&traffic.board&&traffic.board(icao,sec);if(!B){toast('Für diesen Platz gibt es keinen Flugplan.');return;}const hm=t=>`${String(Math.floor(t/3600)%24).padStart(2,'0')}:${String(Math.floor(t/60)%60).padStart(2,'0')}`,A=AIRPORTS.find(a=>a.icao===icao);
+  const st=e=>{const a=flug&&traffic.list.find(q=>q.fl===e);if(a)return a.kind==='dep'?(a.phase==='roll'?'startet':'gestartet'):a.phase==='final'?'im Anflug':'gelandet';return e.late?`neu ${hm(e.at)}`:e.at-sec<0?'verspätet':e.kind==='dep'&&e.at-sec<900?'Boarding':'pünktlich';};
+  const T=(L,h,o)=>`<div><h4>${h}</h4><table class="fids"><tr><th>Zeit</th><th>${o}</th><th>Flug</th><th>Status</th></tr>${L.map(e=>`<tr class="${e.own?'own':''}"><td>${hm(e.t)}</td><td>${esc(e.city)}<small>${PLANES[e.id].name.replace('LUIS ','')}</small></td><td>${e.no}</td><td class="${/neu|versp/.test(st(e))?'lt':''}">${st(e)}</td></tr>`).join('')||'<tr><td colspan="4">Nachtruhe – keine Flüge mehr</td></tr>'}</table></div>`;
+  $('boardB').innerHTML=`<h3>${esc(A?A.name:icao)} · ${hm(sec)} Uhr</h3><div class="fidg">${T(B.dep,'Abflug','nach')}${T(B.arr,'Ankunft','aus')}</div>${B.conf?`<p class="hint">${B.conf}. Gelb: Flüge deiner Airline.</p>`:''}`;$('boardOv').classList.remove('hidden');nav.clear();}
+const boardOn=()=>!$('boardOv').classList.contains('hidden');$('boardX').onclick=()=>{$('boardOv').classList.add('hidden');nav.clear();};
+addEventListener('keydown',e=>{if(!boardOn())return;e.stopImmediatePropagation();if(['Escape','Backspace','KeyP','Enter'].includes(e.code)){e.preventDefault();$('boardX').onclick();}},true);
+$('pBoard').onclick=()=>{let b=null,bd=1e9;for(const H of traffic.hubs||[]){const d=Math.hypot(H.C.x-G.F.pos.x,H.C.z-G.F.pos.z);if(d<bd){bd=d;b=H.icao;}}showBoard(b,simClock(),true);};
 $('jobBtn').onclick=()=>{if(state==='fly')jobsOpen();};
 function wpBrg(F){return((Math.atan2(G.wp.x-F.pos.x,-(G.wp.z-F.pos.z))/DEG)+360)%360;}
 // höchstes Gelände entlang der Strecke + Reserve (für den Autopiloten)
@@ -1145,7 +1154,7 @@ function finish(ok,reason){
       if(m.comfort){const c=Math.round(G.comfort);if(c<70)earn.push([`Komfortabzug (${c} %)`,-Math.round(job.pay*(70-c)/100/50)*50]);}
       if(atc.pen.length)earn.push(['Busse der Flugsicherung',-Math.round(job.pay*0.1*atc.pen.length/50)*50]);
       if(G.ovsDmg)earn.push(['Inspektion nach Strukturschaden',-Math.round(job.pay*0.35/50)*50]);
-      career.jobDone(job.n);career.refill(S);}
+      {const v={S:3,A:2,B:1,C:0,D:-2}[letter]??0;if(v)career.air.rep(v);}career.jobDone(job.n);career.refill(S);}
     career.add(earn.reduce((a,e)=>a+e[1],0));persist();
     checkBadges({ok:true,m,letter,st});try{logCommit({ok:true,letter});}catch(e){}
     const next=!m.dyn&&MISSIONS[MISSIONS.indexOf(m)+1];
@@ -1154,7 +1163,7 @@ function finish(ok,reason){
       <div class="btnrow">${next?'<button id="rNext">Nächste Mission</button>':''}${job&&!job.daily?'<button id="rJobs">Zu den Aufträgen</button>':'<button class="ghost" id="rAgain">Nochmal</button>'}${rp}<button class="ghost" id="rMenu">Menü</button></div>`;
     $('resbody').innerHTML=h;if(next)$('rNext').onclick=()=>showBrief(next.id);
   }else{
-    if(job&&!job.daily&&G.F.crashed){const fee=Math.max(500,Math.round((PRICE[job.plane]||0)*0.02/50)*50);earn.push(['Reparatur des Flugzeugs',-fee]);career.add(-fee);}
+    if(job&&!job.daily&&G.F.crashed){const fee=Math.max(500,Math.round((PRICE[job.plane]||0)*0.02/50)*50);earn.push(['Reparatur des Flugzeugs',-fee]);career.add(-fee);career.air.rep(-6);}
     h=`<div class="eyebrow red">${job?'AUFTRAG GESCHEITERT':m?'MISSION GESCHEITERT':'FLUG BEENDET'}</div><h2>${m?m.name:G.lesson?G.lesson.name:'Freier Flug'}</h2><p class="big">${reason}</p><canvas id="rMap" width="760" height="220"></canvas>${earnHtml()}
     <div class="tip"><b>Tipp:</b> Im Endanflug Klappen setzen (F / Quadrat), Schub reduzieren und mit der Nase leicht unter dem Horizont sinken. Kurz vor dem Aufsetzen sanft ↓ ziehen. Zu schnell? Luftbremse (B / Kreuz).</div>
     <div class="btnrow"><button id="rAgain">Nochmal</button>${rp}<button class="ghost" id="rMenu">Menü</button></div>`;$('resbody').innerHTML=h;}
@@ -1642,6 +1651,7 @@ function padTick(dt){pad.poll(dt);if(!pad.connected)return;if(state==='photo'){P
     if(b===BTN.UP)nav.move('u');else if(b===BTN.DOWN)nav.move('d');else if(b===BTN.LEFT)nav.move('l');else if(b===BTN.RIGHT)nav.move('r');
     else if(b===BTN.X)nav.press();
     else if(b===BTN.L1)nav.tab(-1);else if(b===BTN.R1)nav.tab(1);
+    else if(boardOn()&&(b===BTN.O||b===BTN.OPTIONS))$('boardX').onclick();
     else if(b===BTN.O){if(!$('brief').classList.contains('hidden')){$('brief').classList.add('hidden');nav.clear();}else if(state==='pause')togglePause();}
     else if(b===BTN.OPTIONS&&state==='pause')togglePause();
   }
@@ -1684,7 +1694,7 @@ function loop(now){
     env.gy=S.groundAt(cam.position.x,cam.position.z);pf('Umgebung',()=>env.update(F.pos,cam,P_shadow(G.P)));flareTick();
     audio.update({silent:state!=='fly'&&state!=='map'||F.crashed,kind:G.P.heli?'heli':G.P.glider||(F.cold&&!F.cold.ok&&F.eng<0.004)?'none':sndKind(),rpm:G.P.heli?F.rotor*(0.6+0.4*F.eng):F.cold&&!F.cold.ok?F.eng*4:0.25+0.75*F.eng,speed:F.vel.length(),id:G.P.id,...camSound(F),roll:F.onGround&&!F.crashed?F.vel.length():0,heavy:G.P.mass>4000,rev:!!F.reversing,flapMove:Math.abs((F.flapPos??0)-(G.fpL??0))>1e-4&&((G.fpL=F.flapPos),true),inside:G.cam===1||G.cam===5,stall:F.stalled&&!F.onGround,gearMove:GT.move,gearDrag:F.P.fixedGear?0:F.gearPos,ab:!!F.P.ab&&F.eng>0.955});
   }else if(state==='menu'){GFX.hideFlare();menuCam(T);env.update(cam.position.clone().add(new THREE.Vector3(0,-60,0)),cam,120);audio.update({silent:true});}
-  if(traffic&&state!=='load')safe('Verkehr',()=>{traffic.claim=G&&state!=='menu'&&atc.on&&atc.clrLdg&&atc.ldgAP&&!G.F.onGround?atc.ldgAP.icao:null;traffic.update(state==='pause'?0:dt,G&&state!=='menu'?G.F:null,T,env.night,{s:glowU.uScale.value,f:glowU.uFogD.value},cam.position);});
+  if(traffic&&state!=='load')safe('Verkehr',()=>{traffic.clock=G&&state!=='menu'?simClock():null;traffic.claim=G&&state!=='menu'&&atc.on&&atc.clrLdg&&atc.ldgAP&&!G.F.onGround?atc.ldgAP.icao:null;traffic.update(state==='pause'?0:dt,G&&state!=='menu'?G.F:null,T,env.night,{s:glowU.uScale.value,f:glowU.uFogD.value},cam.position);});
   if(attr&&state!=='load')safe('Attraktionen',()=>attr.update(state==='pause'?0:dt,T,cam,env.night,glowU.uScale.value,wx.wind));
 
   safe('Funk',()=>ctxUpdate(performance.now()/1000));world.lineT=T;FB.reset(raw);world.lineNight=env.night;safe('Gelände',()=>world.updateTrees(cam.position));{const agl=cam.position.y-S.groundAt(cam.position.x,cam.position.z);world.treeLod(agl,cam.position);tileVis(cam.position);tinyCull(scene,cam,world.terrain,G&&G.model,renderer.domElement.height);if(orthoUp)safe('Luftbild',()=>orthoUp(cam.position,agl));if(streamUp)safe('Luftbild-Stream',()=>streamUp.update(cam.position,agl));}
