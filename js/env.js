@@ -62,7 +62,7 @@ export function createEnv(renderer,scene,Q){
   const U={uSun:{value:new THREE.Vector3(0,1,0)},uZen:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uSunC:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},
     uAnti:{value:new THREE.Color()},uSunI:{value:1},uBand:{value:4},uDisk:{value:1},uCir:{value:0},uCirC:{value:new THREE.Color(1,1,1)}};
   const skyMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,fog:false,
-    vertexShader:'varying vec3 vD;void main(){vD=(modelMatrix*vec4(position,0.0)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_Position.z=gl_Position.w*0.99999;}',
+    vertexShader:'varying vec3 vD;void main(){vD=(modelMatrix*vec4(position,0.0)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_Position.z=gl_Position.w;}',
     fragmentShader:`uniform vec3 uSun,uZen,uHor,uSunC,uGlow,uAnti;uniform float uSunI,uBand,uDisk,uCir;uniform vec3 uCirC;varying vec3 vD;
       float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hs(i),hs(i+vec2(1.0,0.0)),f.x),mix(hs(i+vec2(0.0,1.0)),hs(i+vec2(1.0,1.0)),f.x),f.y);}
@@ -84,7 +84,7 @@ export function createEnv(renderer,scene,Q){
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`});
-  const sky=new THREE.Mesh(new THREE.SphereGeometry(1,48,24),skyMat);sky.scale.setScalar(140000);sky.frustumCulled=false;sky.renderOrder=-20;scene.add(sky);
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(1,48,24),skyMat);sky.scale.setScalar(140000);sky.frustumCulled=false;sky.renderOrder=90;scene.add(sky);/* 15.42: Himmel nach Gelände und Häusern – verdeckte Bildpunkte werden gar nicht erst berechnet */
   const envScene=new THREE.Scene(),sky2=new THREE.Mesh(sky.geometry,skyMat);sky2.scale.setScalar(900);envScene.add(sky2);
   // 15.21 (Arbeitsliste 25): Boden in der Umgebungsspiegelung – vorher war unter dem Horizont nur heller Dunst, Bäuche und Unterseiten der
   // Flugzeuge wurden von unten gleich hell beleuchtet wie von oben (wirkt flach). Jetzt: dunkle Landschaft unten, Himmel oben.

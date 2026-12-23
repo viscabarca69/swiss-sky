@@ -20,6 +20,8 @@ TARGETS = {'EMM': 2000, 'BUO': 1700, 'ALP': 1700, 'BIR': 1400, 'HAU': 1300, 'BRN
            'REI': 1200, 'RAR': 1300, 'SIO': 2200, 'GRE': 1700, 'ACH': 1700, 'SMV': 1700, 'PAY': 2000,
            # Genf und Lugano-Agno: Flughafengelände fehlte in den Stadtdaten (dort ausgespart) – sb3d_build ergänzt nur, was noch fehlt
            'GVA': 2400, 'LUG': 1300}
+# Gegenden ohne Flugplatz: Rechteck x0 z0 x1 z1 (15.42: Oftringen, Aarburg, Rothrist, Brittnau rund um Zofingen)
+ZONES = {'ZOFR': (-25200, -50600, -15000, -40400)}
 out = sys.argv[1] if len(sys.argv) > 1 else 'out'
 ids = sys.argv[2:] or list(TARGETS)
 os.makedirs(out, exist_ok=True)
@@ -110,9 +112,12 @@ def ear_clip(P):
 
 summary = {}
 for ap in ids:
-    A = next(a for a in AIRPORTS if a['id'] == ap)
-    R = TARGETS.get(ap, 1500)
-    box = (A['x'] - R, A['z'] - R, A['x'] + R, A['z'] + R)
+    if ap in ZONES:
+        A = {'name': 'Gegend ' + ap}; box = ZONES[ap]
+    else:
+        A = next(a for a in AIRPORTS if a['id'] == ap)
+        R = TARGETS.get(ap, 1500)
+        box = (A['x'] - R, A['z'] - R, A['x'] + R, A['z'] + R)
     la0, lo0 = to_latlon(box[0], box[3]); la1, lo1 = to_latlon(box[2], box[1])
     tiles = tiles_for(lo0, la0, lo1, la1)
     print(ap, A['name'], 'Kacheln', sorted(tiles.items()), flush=True)

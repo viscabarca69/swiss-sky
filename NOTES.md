@@ -920,6 +920,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 15.41 (17.12.2026) – Schärfere Städte und Region Zofingen
 15.41 – stream.js: Ebene 0 wird über FOCUS-Gebieten (main.js, inFocus) unter 1200 m über Grund auf E=2048/S=4096 getauscht (focusTick: ausblenden, Textur tauschen, Generation L.gen verwirft unterwegs befindliche Kacheln). Nicht bei LOWMEM, maxTextureSize<8192 oder uEco. Texturen als FramebufferTexture (kein Upload von Nullen). Test: tw/gsz.mjs mit tw/tilesz (Kacheln aus dem mitgelieferten Bild gerechnet, NOORTHO=1), beim Laden renderer.render stilllegen. Im Artifact ist der Stream gesperrt – wirkt nur auf GitHub Pages und in der Offline-Datei mit Internet.
 
+## Version 15.42 (23.12.2026) – Echte Gebäude rund um Zofingen
+15.42 – Gebäude: sb3d_fetch.py kennt ZONES (Rechtecke ohne Flugplatz), ZOFR = x −25200…−15000, z −50600…−40400; läuft lokal mit /usr/bin/python3.12 (apt python3-gdal), data.geo.admin.ch ist freigegeben. sb3d_build.py ersetzt nur noch die Gebiete, die neu gerechnet werden (vorher fielen alle Flugplatz-Quadrate weg), und überspringt in Gegenden alles in schon gedeckten Vierecken; Cover einer Gegend hat 8 Werte (kein Flugplatz). Danach tools/mkdata.mjs. Boden: streamAt fein → grob mit Abbruch, BRDF_GGX und getIBLRadiance ersetzt, renderOrder der Kacheln nach Entfernung (−10…−9,1), eigenes Flugzeug −30, Himmel 90 mit Tiefe genau 1 (0,99999 übermalte Berge ab ~60 km). Zerlegung Bodenshader (tw/abl*.json): einzelne Teile weglassen bringt im SwiftShader fast nichts, dort nicht weiter optimieren – echte Zahlen nur vom Messflug.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

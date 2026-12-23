@@ -31,10 +31,11 @@ export const STREAM_GLSL=`uniform sampler2D stT0,stT1,stT2,stT3;uniform vec4 stL
 vec4 stLvl(sampler2D T,vec4 L,vec2 wp){if(L.w<0.01)return vec4(0.0);vec2 d=abs(wp-L.xy);float h=L.z*0.5,ed=min(h-d.x,h-d.y);if(ed<=0.0)return vec4(0.0);
  vec2 u=wp/L.z;vec4 c=textureGrad(T,fract(u),dFdx(u),dFdy(u));c.a*=smoothstep(0.0,L.z*0.07,ed)*L.w;return c;}
 // Luftbild aus dem Stream: grobe Ebene zuerst, feinere darüber (wo geladen)
-vec4 streamAt(vec2 wp){vec4 r=stLvl(stT3,stL[3],wp);
- vec4 c=stLvl(stT2,stL[2],wp);r.rgb=mix(r.rgb,c.rgb,c.a);r.a=max(r.a,c.a);
- c=stLvl(stT1,stL[1],wp);r.rgb=mix(r.rgb,c.rgb,c.a);r.a=max(r.a,c.a);
- c=stLvl(stT0,stL[0],wp);r.rgb=mix(r.rgb,c.rgb,c.a);r.a=max(r.a,c.a);return r;}`;
+// 15.42 (Punkt 11): feinste Ebene zuerst, Schluss sobald sie deckt – vorher las jeder Bildpunkt alle vier Bilder (je bis 8 Proben)
+vec4 streamAt(vec2 wp){vec4 c=stLvl(stT0,stL[0],wp);if(c.a>0.996)return c;vec4 r=vec4(c.rgb*c.a,c.a);float w=1.0-c.a;
+ c=stLvl(stT1,stL[1],wp);r.rgb+=c.rgb*c.a*w;w*=1.0-c.a;r.a=max(r.a,c.a);if(c.a<0.996){
+ c=stLvl(stT2,stL[2],wp);r.rgb+=c.rgb*c.a*w;w*=1.0-c.a;r.a=max(r.a,c.a);if(c.a<0.996){
+ c=stLvl(stT3,stL[3],wp);r.rgb+=c.rgb*w;r.a=max(r.a,c.a);}}return r;}`;
 // Spiel (x,z) <-> Länge/Breite <-> Web-Mercator-Kachel
 const lonOf=x=>GEO.lon0+x/GEO.kx,latOf=z=>GEO.lat0-z/GEO.kz;
 const tx=(lon,n)=>(lon+180)/360*n,ty=(lat,n)=>{const r=lat*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;};

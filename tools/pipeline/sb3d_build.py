@@ -8,7 +8,7 @@ import sys, os, glob, json, gzip, base64, struct, argparse
 import numpy as np
 import meshoptimizer as mo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import ROOT
+from common import ROOT, AIRPORTS
 
 ap = argparse.ArgumentParser()
 ap.add_argument('src'); ap.add_argument('--err', type=float, default=1.0); ap.add_argument('--mina', type=float, default=25)
@@ -21,14 +21,31 @@ assert raw[:4] == b'SSB2'
 hl = struct.unpack('<I', raw[4:8])[0]
 H = json.loads(raw[8:8 + hl]); data = bytearray(raw[8 + hl:])
 SC = H['sc']; CH = H['ch']
-# schon vorhandene Flugplatz-Quadrate (Markierung 'ap') ersetzen, damit ein neuer Lauf nichts doppelt
-keep = [c for c in H['chunks'] if not c.get('ap')]
+files = sorted(glob.glob(os.path.join(a.src, 'sb3d_*.npz')))
+if a.only:
+    files = [f for f in files if os.path.basename(f)[5:-4] in a.only.split(',')]
+# Quadrate/Gegenden, die neu gerechnet werden (Markierung 'ap'), zuerst entfernen, damit nichts doppelt ist; alle anderen bleiben
+IDS = {os.path.basename(f)[5:-4]: [float(q) for q in np.load(f)['box']] for f in files}
+keep = [c for c in H['chunks'] if c.get('ap') not in IDS]
 if len(keep) != len(H['chunks']):
-    nd = bytearray(); 
+    nd = bytearray()
     for c in keep:
         o = c['o']; nd += data[o:o + c['l']]; c['o'] = len(nd) - c['l']
     data = nd; H['chunks'] = keep
-    H['cover'] = [q for q in H['cover'] if not (len(q) > 8)]
+def same(q): return any(abs(q[0] - b[0]) < 1 and abs(q[1] - b[1]) < 1 and abs(q[4] - b[2]) < 1 and abs(q[5] - b[3]) < 1 for b in IDS.values())
+H['cover'] = [q for q in H['cover'] if not same(q)]
+def in_quads(x, z):
+    """liegt der Punkt in einem schon gedeckten Viereck? (für Gegenden: dort sind alle echten Häuser schon da)"""
+    for q in H['cover']:
+        s = 0
+        for k in range(4):
+            ax, az, bx, bz = q[2 * k], q[2 * k + 1], q[(2 * k + 2) % 8], q[(2 * k + 3) % 8]
+            c = (bx - ax) * (z - az) - (bz - az) * (x - ax)
+            if c * s < 0: break
+            s = s or c
+        else:
+            return True
+    return False
 # vorhandene Gebäude (Grundriss-Rechtecke) – ein neues Gebäude, dessen Mitte in einem davon liegt, ist schon da
 def existing_boxes():
     u8 = np.frombuffer(bytes(data), np.uint8); out = []
@@ -77,20 +94,19 @@ def hw_order(tri):
 
 stats = {}
 chunks = {}
-files = sorted(glob.glob(os.path.join(a.src, 'sb3d_*.npz')))
-if a.only:
-    files = [f for f in files if os.path.basename(f)[5:-4] in a.only.split(',')]
 new_cover = []
 for fn in files:
     apid = os.path.basename(fn)[5:-4]
     Z = np.load(fn)
     V, T, bv, bt, art, arten, box = Z['V'].astype(np.float64), Z['T'], Z['bv'], Z['bt'], Z['art'], list(Z['arten']), Z['box']
+    zone = not any(A['id'] == apid for A in AIRPORTS)
     nb0 = n_in = tri_in = tri_out = 0
     for i in range(len(art)):
         name = str(arten[art[i]])
         if name in SKIP: continue
         v = V[bv[i]:bv[i + 1]].copy(); t = (T[bt[i]:bt[i + 1]].astype(np.int64) - bv[i])
         cx, cz = v[:, 0].mean(), v[:, 2].mean()
+        if zone and in_quads(cx, cz): continue
         if in_cover(v[:, 0].min(), v[:, 2].min(), v[:, 0].max(), v[:, 2].max()): continue
         y0 = v[:, 1].min(); v[:, 1] -= y0
         x0, x1, z0, z1 = v[:, 0].min(), v[:, 0].max(), v[:, 2].min(), v[:, 2].max()
@@ -117,7 +133,7 @@ for fn in files:
         C['b'].append((vv, tl, tint, ty))
         tri_out += len(tri); nb0 += 1
     x0, z0, x1, z1 = [float(q) for q in box]
-    new_cover.append([x0, z0, x1, z0, x1, z1, x0, z1, 1])  # 9. Wert markiert Flugplatz-Quadrat
+    new_cover.append([x0, z0, x1, z0, x1, z1, x0, z1] + ([] if zone else [1]))  # 9. Wert markiert Flugplatz-Quadrat
     stats[apid] = {'gebaeude': nb0, 'dreiecke_vorher': tri_in, 'dreiecke': tri_out}
     print(apid, stats[apid], flush=True)
 

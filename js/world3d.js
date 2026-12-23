@@ -162,6 +162,9 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   // ---------- Gelände-Mesh ----------
   const tmat=new THREE.MeshStandardMaterial({map:sat,roughness:0.97,metalness:0,envMapIntensity:0.55});
   tmat.onBeforeCompile=sh=>{
+    // 15.42 (Punkt 11): Boden ist matt – Spiegelglanz und Himmelsspiegelung (mehrere Texturproben je Bildpunkt) durch feste Näherung ersetzen
+    sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',THREE.ShaderChunk.lights_physical_pars_fragment.replace('irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material )','irradiance * 0.005'))
+      .replace('#include <lights_fragment_maps>','#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )\niblIrradiance += getIBLIrradiance( geometryNormal );radiance += iblIrradiance * RECIPROCAL_PI;\n#endif');
     sh.uniforms.clsMap={value:clsTex};sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uEco=W.uEco;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU,WDU);
     // Geomorphing: jede Ecke gleitet mit der Entfernung auf die Höhe der nächstgröberen Stufe (aM.x) – beim Stufenwechsel springt nichts
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;attribute vec2 aM;')
@@ -345,7 +348,9 @@ ${ORTHO_GLSL_BODY}
       for(const l of c.leaves)putMesh(l.mesh);
       c.leaves=ls.map((l,k)=>{const m=getMesh();m.geometry=geos[k];return{...l,mesh:m};});c.sig=sig;
       c.prev.clear();for(const l of ls)c.prev.set(l.fi0+','+l.fj0+','+l.size,l.s);built++;
-      if(!force&&built>=6){pending=true;break;}}};
+      if(!force&&built>=6){pending=true;break;}}
+    // 15.42: von vorne nach hinten zeichnen – was hinter einem Berg liegt, wird nicht mehr schattiert
+    for(const c of CK)for(const l of c.leaves)l.mesh.renderOrder=-10+Math.min(0.9,distN(p,l.fi0,l.fj0,l.size,c.hm)/300000);};
   W.terrainInfo=()=>({leaves:CK.reduce((a,c)=>a+c.leaves.length,0),fine:HASF,cache:GC.size});
   progress(0.58,'Seen werden gefüllt');await tick();
 
