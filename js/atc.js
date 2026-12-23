@@ -1,34 +1,49 @@
 // Flugverkehrsleitung: Funk mit dem Tower, Freigaben, Regelverstösse, Sprachausgabe
 import {AIRPORTS,toLocal} from './worldgen.js';
+// 15.49 (Punkt 43): Funk auf Englisch (ICAO-Sprechgruppen) oder Deutsch. Die Sätze stehen deutsch im Code; EN übersetzt Satzteile, Zahlen spricht spell() je Sprache.
+let LANG='en';export const setAtcLang=l=>{LANG=l==='de'?'de':'en';};
+const EN=[[/, rollbereit, Information /g,', request taxi, information '],[/rollen Sie zum Rollhalt(.*?) Piste (.+?) via (.+?), halten Sie vor der Piste/g,'taxi to holding point$1 runway $2 via $3, hold short of the runway'],[/rollen Sie zum Rollhalt Piste (.+?), folgen Sie den grünen Rollweglichtern, halten Sie vor der Piste/g,'taxi to holding point runway $1, follow the green taxiway lights, hold short of the runway'],
+  [/rollen Sie zum Rollhalt Piste (.+?), halten Sie vor der Piste/g,'taxi to holding point runway $1, hold short of the runway'],[/\. Am Rollhalt Turm /g,'. At the holding point contact tower '],[/, am Rollhalt Turm /g,', at the holding point contact tower '],[/bereit zum Abflug Piste /g,'ready for departure, runway '],
+  [/warten Sie auf der Piste/g,'line up and wait'],[/Start frei/g,'cleared for take-off'],[/Landung frei/g,'cleared to land'],[/bitte warten/g,'stand by'],[/weiter steigen\. Ab (.+?) über Grund rufen Sie die Abflugkontrolle/g,'continue climb. Passing $1 above ground contact departure'],[/weiter steigen, danach rufen Sie die Abflugkontrolle/g,'continue climb, then contact departure'],
+  [/in der Luft/g,'airborne'],[/steigend durch /g,'passing '],[/Radarkontakt/g,'radar contact'],[/[Ss]teigen Sie nach eigenem Ermessen/g,'climb at own discretion'],[/[Gg]ute Reise/g,'have a good flight'],[/[Gg]uten Flug/g,'have a good flight'],
+  [/, (\d+) (?:km|Kilometer) vor dem Platz, für Landung Piste /g,(m,k)=>`, ${Math.max(1,Math.round(k/1.852))} miles out, for landing runway `],[/Sie sind Nummer zw(?:ei|o)/g,'you are number two'],[/[Ww]eiter im Anflug/g,'continue approach'],[/kein Platz in Reichweite\. Melden Sie sich 15 km vor dem Ziel/g,'no airfield in range. Report 8 miles from your destination'],[/melden Sie sich fünfzehn Kilometer vor dem Ziel/g,'report eight miles from your destination'],
+  [/[Dd]as wird gemeldet/g,'this will be reported'],[/Start ohne Freigabe/g,'take-off without clearance'],[/Landung ohne Freigabe/g,'landing without clearance'],[/zu schnell im Nahbereich von (.+?) \((.+?) statt höchstens (.+?)\)/g,'speed limit exceeded near $1 ($2, maximum $3)'],[/zu schnell im Nahbereich/g,'speed limit exceeded'],
+  [/willkommen in (.+?)! Verlassen Sie die Piste und rollen Sie zum Vorfeld/g,'welcome to $1! Vacate the runway and taxi to the apron'],[/willkommen in /g,'welcome to '],[/kontaktieren Sie die Abflugkontrolle auf /g,'contact departure on '],[/[Aa]uf Wiederhören/g,'good bye'],[/Unbekanntes Flugzeug im Anflug, melden Sie sich bei (.+?)!/g,'Unknown aircraft on approach, contact $1 immediately!'],[/Unbekanntes Flugzeug im Anflug, melden Sie sich/g,'Unknown aircraft on approach, contact tower immediately'],
+  [/Sie sind im Nahbereich von (.+?): reduzieren Sie auf höchstens /g,'you are in the control zone of $1: reduce speed to maximum '],[/letzte Warnung[:,] reduzieren Sie (?:sofort )?auf /g,'final warning, reduce speed immediately to '],[/reduzieren Sie auf höchstens /g,'reduce speed to maximum '],
+  [/Verkehr im kurzen Endanflug/g,'traffic on short final'],[/Verkehr auf der Piste/g,'traffic on the runway'],[/Verkehr startet gerade/g,'traffic departing'],[/Kleinflugzeug im Endanflug/g,'light aircraft on final'],[/Piste (\S+(?: \S+){0,2}?) in Betrieb/g,'runway $1 in use'],[/Piste /g,'runway '],
+  [/Wind ruhig/g,'wind calm'],[/Wind /g,'wind '],[/ Böen/g,', gusting'],[/ Grad\b/g,' degrees'],[/ Knoten/g,' knots'],[/ Fuss/g,' feet'],[/Sicht über 10 km/g,'visibility 10 km or more'],[/Sicht /g,'visibility '],[/Temperatur /g,'temperature '],[/ Rollkontrolle/g,' Ground'],[/ Abflug/g,' Departure'],[/ (?:Turm|Tour|Torre)\b/g,' Tower'],[/ Info\b/g,' Information'],[/ Funk\b/g,' Radio'],[/Genève|Genf/g,'Geneva'],[/Zürich/g,'Zurich']];
+export const atcEN=t=>{let o=String(t);for(const [a,b] of EN)o=o.replace(a,b);return o.replace(/([.!] )([a-z])/g,(m,a,b)=>a+b.toUpperCase());};
 const TWR={LSZH:{n:'Zürich Turm',c:true},LSME:{n:'Emmen Turm',c:true},LSZC:{n:'Buochs Turm',c:true},LSMA:{n:'Alpnach Turm',c:true},LSZF:{n:'Birrfeld Info',c:false},LSXZ:{n:'Zofingen Info',c:false},LSZN:{n:'Hausen Info',c:false},LSZB:{n:'Bern Turm',c:true},LSMM:{n:'Meiringen Turm',c:true},LSMI:{n:'Interlaken Info',c:false},LSGR:{n:'Reichenbach Info',c:false},LSTA:{n:'Raron Info',c:false},LSGS:{n:'Sion Turm',c:true},LSZG:{n:'Grenchen Turm',c:true},LSGG:{n:'Genève Tour',c:true},LFSB:{n:'Basel Turm',c:true},LSZA:{n:'Lugano Torre',c:true},LSZR:{n:'Altenrhein Turm',c:true},LSZS:{n:'Samedan Turm',c:true},LSMP:{n:'Payerne Tour',c:true}};
 const DIG=['null','eins','zwo','drei','vier','fünf','sechs','sieben','acht','neun'];
-const spell=s=>String(s).split('').map(c=>/[0-9]/.test(c)?DIG[+c]:c==='-'?'':({A:'Alpha',B:'Bravo',C:'Charlie',D:'Delta',E:'Echo',F:'Foxtrot',G:'Golf',H:'Hotel',I:'India',J:'Juliett',K:'Kilo',L:'Lima',M:'Mike',N:'November',O:'Oscar',P:'Papa',Q:'Quebec',R:'Romeo',S:'Sierra',T:'Tango',U:'Uniform',V:'Victor',W:'Whiskey',X:'X-Ray',Y:'Yankee',Z:'Zulu'}[c]||c)).join(' ');
+const DIGE=['zero','one','two','tree','four','fife','six','seven','eight','niner'];
+const dg=c=>(LANG==='en'?DIGE:DIG)[+c];
+const spell=s=>String(s).split('').map(c=>/[0-9]/.test(c)?dg(c):c==='-'?'':({A:'Alpha',B:'Bravo',C:'Charlie',D:'Delta',E:'Echo',F:'Foxtrot',G:'Golf',H:'Hotel',I:'India',J:'Juliett',K:'Kilo',L:'Lima',M:'Mike',N:'November',O:'Oscar',P:'Papa',Q:'Quebec',R:'Romeo',S:'Sierra',T:'Tango',U:'Uniform',V:'Victor',W:'Whiskey',X:'X-Ray',Y:'Yankee',Z:'Zulu'}[c]||c)).join(' ');
 export const CALLSIGN={alpina:'HB-KAL',saentis:'HB-SAE',titlis:'HB-FTI',foehn:'LUIS 100',l320:'LUIS 320',l330:'LUIS 330',l340:'LUIS 340',l346:'LUIS 346',l350:'LUIS 350',l380:'LUIS 380',l32n:'LUIS 324',l747:'LUIS 747',fl18:'J-5232'};
 // Frequenzen: aus dem Platzkürzel abgeleitet (Turm 118–119, Rollkontrolle 121, Abflug/Anflug 119–127), fest pro Platz
 const hsh=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;};
 const FQ=(icao,kind)=>{const h=hsh(icao+kind),b={twr:[118.0,1.9],gnd:[121.6,0.4],dep:[125.0,2.9],app:[119.0,1.9],atis:[128.0,1.9]}[kind];return(b[0]+(h%Math.round(b[1]/0.025))*0.025).toFixed(3);};
-const fqSpeak=f=>f.replace('.',' Komma ').split('').map(c=>/[0-9]/.test(c)?DIG[+c]:c).join(' ').replace(/\s+/g,' ');
+const fqSpeak=f=>f.split('').map(c=>/[0-9]/.test(c)?dg(c):LANG==='en'?'decimal':'Komma').join(' ');/* vorher buchstabiert: «K o m m a» */
 const csSpeak=cs=>cs.startsWith('LUIS')?'Luis '+spell(cs.slice(5)):spell(cs);
 
 const ZONE_V=128;// m/s ≈ 460 km/h ≈ 250 Knoten
-const spdTxt=(v,metric)=>metric?[`${Math.round(v*3.6/10)*10} km/h`,`${Math.round(v*3.6/10)*10} Kilometer pro Stunde`]:[`${Math.round(v*1.944/10)*10} Knoten`,`${Math.round(v*1.944/10)*10} Knoten`];
-const altTxt=(y,metric)=>metric?[`${Math.round(y/100)*100} m`,`${Math.round(y/100)*100} Meter`]:[`${Math.round(y*3.281/100)*100} Fuss`,`${Math.round(y*3.281/100)*100} Fuss`];
+const spdTxt=(v,metric)=>metric&&LANG!=='en'?[`${Math.round(v*3.6/10)*10} km/h`,`${Math.round(v*3.6/10)*10} Kilometer pro Stunde`]:[`${Math.round(v*1.944/10)*10} Knoten`,`${Math.round(v*1.944/10)*10} Knoten`];
+const altTxt=(y,metric)=>metric&&LANG!=='en'?[`${Math.round(y/100)*100} m`,`${Math.round(y/100)*100} Meter`]:[`${Math.round(y*3.281/100)*100} Fuss`,`${Math.round(y*3.281/100)*100} Fuss`];
 export function createATC(audio,opts){
   const A={on:false,log:[],pen:[],queue:[],t:0};
   let voice=null;
-  function pickVoice(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/de-CH/i.test(x.lang))||v.find(x=>/^de/i.test(x.lang))||null;}catch(e){}}
+  function pickVoice(){try{const v=speechSynthesis.getVoices();voice=LANG==='en'?v.find(x=>/en[-_]GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null:v.find(x=>/de-CH/i.test(x.lang))||v.find(x=>/^de/i.test(x.lang))||null;}catch(e){}}
   try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}
   const el=()=>document.getElementById('radio');
   function render(){const r=el();if(!r)return;if(!A.on){r.style.display='none';return;}r.style.display='';
     r.innerHTML=A.log.slice(-3).map(m=>`<div class="rl ${m.who}"><b>${m.who!=='me'?(m.nm||A.twrName).toUpperCase():'DU'}</b><span>${m.txt}</span></div>`).join('')+(A.prompt?`<div class="rp">${A.prompt}</div>`:'');}
-  function say(who,txt,spk,delay){A.queue.push({at:A.t+(delay||0),who,txt,spk,nm:A.twrName});}
+  function say(who,txt,spk,delay){const e=LANG==='en';A.queue.push({at:A.t+(delay||0),who,txt:e?atcEN(txt):txt,spk:e&&spk?atcEN(spk):spk,nm:e?atcEN(' '+A.twrName).trim():A.twrName});}
   function flush(){while(A.queue.length&&A.queue[0].at<=A.t){const m=A.queue.shift();A.log.push(m);if(A.log.length>12)A.log.shift();audio.radio&&audio.radio();
-      if(opts.voice()&&m.spk){try{const u=new SpeechSynthesisUtterance(m.spk);u.lang=voice?voice.lang:'de-DE';if(voice)u.voice=voice;u.rate=m.who!=='me'?1.12:1.05;u.pitch=m.who!=='me'?0.85:1.15;u.volume=0.9;speechSynthesis.speak(u);}catch(e){}}
+      if(opts.voice()&&m.spk){try{const u=new SpeechSynthesisUtterance(m.spk);u.lang=voice?voice.lang:LANG==='en'?'en-GB':'de-DE';if(voice)u.voice=voice;u.rate=m.who!=='me'?1.12:1.05;u.pitch=m.who!=='me'?0.85:1.15;u.volume=0.9;speechSynthesis.speak(u);}catch(e){}}
       render();}}
-  function windTxt(W,metric){const d=Math.round(W.dir/10)*10||360,s=W.base??W.spd;if(s<1.5)return['Wind ruhig','Wind ruhig'];
+  function windTxt(W,metric){if(LANG==='en')metric=false;const d=Math.round(W.dir/10)*10||360,s=W.base??W.spd;if(s<1.5)return['Wind ruhig','Wind ruhig'];
     const v=metric?Math.round(s*3.6):Math.round(s*1.944),u=metric?'km/h':'Knoten';const g=W.gustTxt?' Böen':'';
     return[`Wind ${String(d).padStart(3,'0')}° ${v} ${u}${g}`,`Wind ${spell(String(d).padStart(3,'0'))} Grad, ${v} ${metric?'Kilometer pro Stunde':'Knoten'}${g}`];}
-  A.start=c=>{A.on=c.enabled!==false;A.log=[];A.pen=[];A.queue=[];A.t=0;A.c=c;A.cs=c.callsign;A.csS=csSpeak(c.callsign);
+  A.start=c=>{pickVoice();A.on=c.enabled!==false;A.log=[];A.pen=[];A.queue=[];A.t=0;A.c=c;A.cs=c.callsign;A.csS=csSpeak(c.callsign);
     A.phase=c.onGround?'ground':'enroute';A.clrTO=false;A.clrLdg=false;A.reqTO=false;A.reqLdg=false;A.home=c.startAP;A.dest=c.dest;A.warned={};A.prompt='';A.depCall=false;A.leftHome=false;A.zone=null;A.fast={};
     A.twrA=c.onGround?c.startAP:c.dest;A.twrName=A.twrA?(TWR[A.twrA.icao]||{n:A.twrA.name+' Turm'}).n:'Funk';render();
     if(A.on&&c.onGround){const T=TWR[A.home.icao];if(T&&!T.c)A.clrTO=true;if(T&&T.c)A.atisAt=1.5;}};

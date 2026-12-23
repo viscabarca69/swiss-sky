@@ -27,7 +27,7 @@ import {createFx} from './fx.js';
 import {LESSONS,tutorTick} from './tutorial.js';
 import {createGamepad,createMenuNav,BTN} from './gamepad.js';
 import {createWeather,WIND_PRESETS} from './weather.js';
-import {createATC,CALLSIGN} from './atc.js';
+import {createATC,CALLSIGN,setAtcLang} from './atc.js';
 import {createTraffic} from './traffic.js';
 import {createAttractions,createGuide} from './attractions.js';
 import {buildHelipads} from './helipads.js';
@@ -46,7 +46,7 @@ import {createLogbook,SPECIAL_LIV,logGet} from './logbook.js';
 import {createCamera} from './camera.js';
 import {createMenus} from './menus.js';
 import {setClockTime} from './realcity.js';
-import {LOWMEM,MOBILE,CRASHED,setLite,FB} from './device.js';
+import {LOWMEM,MOBILE,CRASHED,setLite,FB,appReady} from './device.js';
 import {taxiNet,holdFor,standsFor,planPushback,route} from './taxinet.js';
 import {UNITS,uTxt,VORS,brg as navBrg} from './units.js';
 import {initStream} from './stream.js';
@@ -69,7 +69,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const AP=APM;
 
 // ---------- Speicher ----------
-let save={stars:{},grades:{},settings:{units:'metric',assist:true,vol:0.7,quality:'high',invert:false,level:'weak',atc:true,voice:true,traffic:true,padSensS:'1',callouts:true,guide:true,dialekt:false,vib:'1',touch:'auto',keys:{}},free:{plane:'alpina',ap:'ZRH16',rev:false,air:false,hour:12.5,weather:'fair'}};
+let save={stars:{},grades:{},settings:{units:'metric',assist:true,vol:0.7,quality:'high',invert:false,level:'weak',atc:true,voice:true,traffic:true,padSensS:'1',callouts:true,guide:true,dialekt:false,atcLang:'en',vib:'1',touch:'auto',keys:{}},free:{plane:'alpina',ap:'ZRH16',rev:false,air:false,hour:12.5,weather:'fair'}};
 save.lessons={};
 try{const s=JSON.parse(localStorage.getItem('alpenflug-ch1'));if(s){save.lessons=s.lessons||{};save.stars=s.stars||{};save.grades=s.grades||{};Object.assign(save.settings,s.settings||{});Object.assign(save.free,s.free||{});save.edelweiss=s.edelweiss||[];save.edelweissBO=s.edelweissBO||[];save.edelweissCH=s.edelweissCH||[];if(s.career)save.career=s.career;}}catch(e){}
 const persist=()=>{try{localStorage.setItem('alpenflug-ch1',JSON.stringify(save));}catch(e){}};
@@ -148,7 +148,7 @@ addEventListener('resize',resize);resize();
 
 const hud=createHUD(),audio=createAudio();audio.setVolume(save.settings.vol);
 const wx=createWeather(scene);
-const atc=createATC(audio,{voice:()=>save.settings.voice!==false,onPenalty:t=>{toast('Regelverstoss: '+t,5000);pad.rumble(0.3,0.6,250);},onInfo:t=>toast(t,6500)});
+setAtcLang(save.settings.atcLang);const atc=createATC(audio,{voice:()=>save.settings.voice!==false,onPenalty:t=>{toast('Regelverstoss: '+t,5000);pad.rumble(0.3,0.6,250);},onInfo:t=>toast(t,6500)});
 const nav=createMenuNav();
 const pad=createGamepad((on,P)=>{toast(on?`Controller verbunden${P.isPS?' (PlayStation)':''} – los geht's!`:'Controller getrennt',3500);document.body.classList.toggle('haspad',on);setTimeout(()=>{if(!$('tSet').classList.contains('hidden'))renderSettings();},400);{const k=$('padkeys');if(k){k.dataset.ps=k.dataset.ps||k.textContent;k.textContent=on&&!P.isPS?k.dataset.ps.replace(/R2/g,'RT').replace(/L2/g,'LT').replace(/L1/g,'LB').replace(/R1/g,'RB').replace('✕','A').replace('○','B').replace('□','X').replace('△','Y'):k.dataset.ps;}}if(state==='menu')renderSettings();});
 // 15.41 (Punkte 28/29): Gebiete mit doppelt so weit reichendem scharfem Luftbild – Region Zofingen und die grossen Stadtzentren (Mitte, Radius in m)
@@ -202,7 +202,7 @@ async function boot(){
   // zuerst abgestellte Flugzeuge und Verkehrsmodelle (je ~0,1 s Rechenzeit, mit Pausen), gleichzeitig laden die Hausdaten
   dataStart(true);const pause=()=>new Promise(r=>setTimeout(r,state==='fly'?400:30));
   lateP=(async()=>{await pause();try{await finalizeParked(pause);}catch(e){console.warn('Abgestellte Flugzeuge',e);}try{await traffic.prewarm(pause);}catch(e){console.warn('Verkehrsmodelle',e);}})();
-  if(world.late){lateP=lateP.then(()=>world.late()).then(L=>{const n=L.length/3,col=[],sz=[];for(let i=0;i<n;i++){const r=Math.random();col.push(1,0.72+r*0.2,0.38+r*0.25);sz.push(4+r*4);}if(n){const g=makeGlow(L,col,sz,cityU);scene.add(g);lampCull(scene);}window.__lateDone=true;}).catch(e=>console.warn('Nachladen:',e));}else lateP.then(()=>{window.__lateDone=true;});
+  if(world.late){lateP=lateP.then(()=>world.late()).then(L=>{const n=L.length/3,col=[],sz=[];for(let i=0;i<n;i++){const r=Math.random();col.push(1,0.72+r*0.2,0.38+r*0.25);sz.push(4+r*4);}if(n){const g=makeGlow(L,col,sz,cityU);scene.add(g);lampCull(scene);}appReady(null);window.__lateDone=true;}).catch(e=>console.warn('Nachladen:',e));}else lateP.then(()=>{window.__lateDone=true;});
   if(CRASHED&&LOWMEM)setTimeout(()=>toast('Swiss Sky wurde beim letzten Mal unerwartet beendet – der Sparmodus ist jetzt eingeschaltet (Einstellungen → Grafik).',7000),1500);
 }
 // Abgestellte Flugzeuge: je Typ ein Vorbild, gezeichnet als InstancedMesh je Flugplatzgruppe (finalizeParked).
@@ -535,9 +535,10 @@ function step(dt){
     if(L.length){const occ=s=>PARKED.some(q=>q.m.visible&&Math.hypot(q.m.position.x-s.x,q.m.position.z-s.z)<(q.abs?45:30)),e=new THREE.Euler().setFromQuaternion(F.q,'YXZ');
       const cand=L.filter(s=>!occ(s)).sort((a,b)=>Math.hypot(a.x-F.pos.x,a.z-F.pos.z)+(a.ap?0:600)-Math.hypot(b.x-F.pos.x,b.z-F.pos.z)-(b.ap?0:600)).slice(0,5);let best=null;
       for(const s of cand){const r=route(net,F.pos.x,F.pos.z,s.n,{jet:F.P.cls==='jet',maxD:200,heading:[-Math.sin(e.y),-Math.cos(e.y)]});if(r&&(!best||r.len<best.r.len))best={s,r};}
-      G.arrDbg={n:L.length,c:cand.length,ok:!!best};if(best){G.arrDone=true;if(best.s.ex!==undefined)best.r.pts.push([best.s.ex,best.s.ez]);best.r.pts.push([best.s.x,best.s.z]);G.taxiRoute=best.r;G.taxiHold={x:best.s.x,z:best.s.z,ref:best.s.ref,stand:true};buildTaxiDots();audio.chime();
+      G.arrDbg={n:L.length,c:cand.length,ok:!!best};if(best){G.arrDone=true;if(best.s.ex!==undefined)best.r.pts.push([best.s.ex,best.s.ez]);best.r.pts.push([best.s.x,best.s.z]);G.taxiRoute=best.r;G.taxiHold={x:best.s.x,z:best.s.z,fx:best.s.fx,fz:best.s.fz,ref:best.s.ref,stand:true};buildTaxiDots();audio.chime();
         toast(`Willkommen in ${A.name}! Rollen Sie zum Standplatz${best.s.ref?' '+best.s.ref:''}${best.r.names.length?' via '+best.r.names.slice(0,5).join(', '):''} – den grünen Punkten nach.`,7000);}}}
-  if(G.taxiHold&&G.taxiHold.stand&&!G.parked&&F.onGround&&F.vel.length()<1.5&&Math.hypot(F.pos.x-G.taxiHold.x,F.pos.z-G.taxiHold.z)<14){G.parked=true;if(G.taxiDots)G.taxiDots.visible=false;audio.chime();toast('Parkposition erreicht – Bremse setzen, Triebwerke aus. Schöner Flug!',6000);}
+  const dk=dockTick(F);
+  if(G.taxiHold&&G.taxiHold.stand&&!G.parked&&F.onGround&&F.vel.length()<(dk?0.4:1.5)&&(dk?dk.d<2.5&&Math.abs(dk.l)<6:Math.hypot(F.pos.x-G.taxiHold.x,F.pos.z-G.taxiHold.z)<14)){G.parked=true;if(G.taxiDots)G.taxiDots.visible=false;audio.chime();toast(dk?`Angedockt: ${Math.abs(dk.d).toFixed(1)} m ${dk.d<0?'zu weit':'vor der Marke'}, ${Math.abs(dk.l).toFixed(1)} m neben der Linie · ${Math.abs(dk.d)<0.8&&Math.abs(dk.l)<0.8?'perfekt':Math.abs(dk.d)<2&&Math.abs(dk.l)<2?'gut':'geht besser'}`:'Parkposition erreicht – Bremse setzen, Triebwerke aus. Schöner Flug!',6000);dockTick(F);}
   if(G.taxiDots&&G.taxiDots.visible&&G.taxiHold&&!G.taxiHold.stand&&F.onGround&&Math.hypot(F.pos.x-G.taxiHold.x,F.pos.z-G.taxiHold.z)<28){G.taxiDots.visible=false;audio.chime();toast('Rollhalt erreicht – T: Startfreigabe anfordern, dann auf die Piste rollen.',4500);}
   CK.update(F,dt);
   if(G.lesson&&G.lesson.engFail&&!G.done){F.thr=0;F.eng=Math.min(F.eng,0.02);if(F.cold)F.cold.ok=false;}// Notlande-Lektion: Motor steht
@@ -1100,7 +1101,14 @@ function renderPause(){if(!G)return;const o=G.obj[G.oi];$('pEye').textContent='P
   const k=save.settings.keys||{},gp=pad.connected,skip=gp?['photo','push']:[];
   $('pKeys').innerHTML=(gp?'<p class="hint">Controller</p>':'')+'<div class="kgrid">'+ACTS.filter(a=>!skip.includes(a[0])&&!(a[0]==='drop'&&!G.crates&&!G.P.amphib)&&!(a[0]==='push'&&!G.atGate)).map(([a,n,d])=>`<span>${n}</span><kbd>${gp?padN(PADK[a]):keyName(k[a]||d)}</kbd>`).join('')+'</div>';}
 // 15.47: Entfernung und Dopplereffekt für die Vorbeiflug-Kamera (die anderen Kameras fliegen mit)
-const _cs=new THREE.Vector3();const sndKind=()=>G.P.prop?(G.P.id==='alpina'||G.P.id==='saentis'?'piston':'turboprop'):'jet';
+const _cs=new THREE.Vector3();// 15.49 (Punkt 39): Andockhilfe wie an echten Gates – Abstand bis zum Halt, Abweichung von der Mittellinie, STOPP
+function dockTick(F){const el=$('dock'),H=G.taxiHold;if(!H||!H.stand||H.fx==null||G.parked||!F.onGround){if(!el.classList.contains('hidden'))el.classList.add('hidden');return null;}
+  const L=AIRLINER[G.P.id],back=L?L.L*0.32:2.5,dx=H.x-H.fx*back-F.pos.x,dz=H.z-H.fz*back-F.pos.z,d=dx*H.fx+dz*H.fz,l=-(dx*-H.fz+dz*H.fx),e=new THREE.Vector3(0,0,-1).applyQuaternion(F.q),al=e.x*H.fx+e.z*H.fz;
+  const on=d<45&&d>-12&&Math.abs(l)<18&&al>0.6;el.classList.toggle('hidden',!on);if(!on)return null;const v=F.vel.length(),fast=v>4.5&&d<30||v>2.2&&d<8;
+  const st=d<-1.2?'ZU WEIT':d<0.9?'STOPP':fast?'LANGSAM':d<3?'GLEICH':G.P.name.replace(/^LUIS /,'').slice(0,12),k=st+Math.round(d*(d<10?10:1))+Math.round(l*4);
+  if(G.dkK!==k){G.dkK=k;el.className=st==='STOPP'||st==='ZU WEIT'?'stop':fast?'fast':'';el.children[0].textContent=st;el.children[1].textContent=(d<10?Math.max(0,d).toFixed(1).replace('.',','):Math.round(d))+' m';el.querySelector('.dkb i').style.height=clamp(d/30,0,1)*100+'%';const a=Math.abs(l)<0.5?'●':l>0?'◀':'▶';el.children[3].textContent=a==='●'?a:`${a} ${Math.abs(l).toFixed(1).replace('.',',')} m`;}
+  return{d,l};}
+const sndKind=()=>G.P.prop?(G.P.id==='alpina'||G.P.id==='saentis'?'piston':'turboprop'):'jet';
 function camSound(F,m){if(m!=null?(m===3||m===6):G.cam!==2)return{dist:0,dop:1};if(m===0||m===5)return{dist:_cs.copy(cam.position).sub(F.pos).length(),dop:1};_cs.copy(cam.position).sub(F.pos);const d=_cs.length()||1,v=_cs.dot(F.vel)/d;return{dist:d,dop:clamp(343/(343-clamp(v,-250,250)),0.55,2.2)};}
 $('pPhoto').onclick=()=>togglePhoto();$('pReplay').onclick=()=>startReplay();$('pRestart').onclick=()=>startFlight(G.cfg);$('pMenu').onclick=showMenu;
 function finish(ok,reason){

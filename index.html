@@ -40,7 +40,7 @@
   <div id="win" class="hidden">
     <div class="wbar"><div class="wapp"><div class="appic xs"></div><span class="wtitle">Swiss Sky – Info</span></div><div class="caps"><button id="wMin" title="Minimieren"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 5h10" stroke="currentColor" stroke-width="1"/></svg></button><button id="wMax" title="Maximieren"><svg viewBox="0 0 10 10" width="10" height="10"><rect x=".5" y=".5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1"/></svg></button><button id="wClose" class="cx" title="Schliessen"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1"/></svg></button></div></div>
     <div class="wbody">
-      <div class="whead"><div class="appic huge"></div><div><h1>Swiss Sky</h1><p class="sub">Flugsimulator · die ganze Schweiz</p><p class="ver">Version 15.48 · Dezember 2026 · früher «Alpenflug»</p></div></div>
+      <div class="whead"><div class="appic huge"></div><div><h1>Swiss Sky</h1><p class="sub">Flugsimulator · die ganze Schweiz</p><p class="ver">Version 15.49 · Dezember 2026 · früher «Alpenflug»</p></div></div>
       <p class="lead">Fliege über die ganze Schweiz – mit echten Höhendaten, 27 Seen, rund 300 Orten und 21 Flugplätzen auf einer einzigen, durchgehenden Karte: vom Genfersee und dem Matterhorn über Bern, Zürich und Strengelbach bis nach St. Gallen, ins Engadin und ins Tessin. Lerne in der Flugschule fliegen, verdiene Geld in der Karriere oder erkunde alles im freien Flug.</p>
       <div class="cards">
         <div class="card"><b>🗺️ Die ganze Schweiz</b><span>Rund 370 × 370 km ohne Ladepausen: von Genf bis ins Engadin, von Basel bis Chiasso – mit Grenzgebieten bis zum Mont Blanc, Comersee und Bodensee.</span></div>
@@ -58,6 +58,8 @@
         <div><h4>Tastatur</h4><dl><dt>W / S</dt><dd>Schub</dd><dt>↓ / ↑</dt><dd>Nase hoch / runter</dd><dt>A / D</dt><dd>Kurve</dd><dt>Q / E</dt><dd>Seitenruder</dd><dt>F / V</dt><dd>Klappen</dd><dt>G</dt><dd>Fahrwerk</dd><dt>B</dt><dd>Bremse / Luftbremse</dd><dt>C</dt><dd>Kamera</dd><dt>T</dt><dd>Funk</dd><dt>U · H</dt><dd>Autopilot · Flughilfe</dd><dt>M · P</dt><dd>Karte (mit Anflugplaner) · Pause</dd><dt>K · J</dt><dd>Fotomodus · Pushback</dd></dl></div>
         <div><h4>PS5-Controller</h4><dl><dt>Linker Stick</dt><dd>Steuern</dd><dt>R2 / L2</dt><dd>Schub</dd><dt>L1 / R1</dt><dd>Seitenruder</dd><dt>✕</dt><dd>Bremse / Luftbremse</dd><dt>○</dt><dd>Fahrwerk</dd><dt>□ / △</dt><dd>Klappen</dd><dt>R3</dt><dd>Kamera</dd><dt>L3</dt><dd>Funk</dd><dt>◀ / ▶</dt><dd>Autopilot / Flughilfe</dd><dt>Options</dt><dd>Pause</dd></dl></div>
       </div>
+      <h3>Neu in Version 15.49 – Als App installierbar, Funk auf Englisch, Andockhilfe</h3>
+      <ul class="news"><li>Swiss Sky lässt sich über den GitHub-Link als App installieren und startet danach auch ohne Internet (Live-Luftbilder und Echtwetter fehlen dann)</li><li>Funk auf Englisch wie in echt, mit Knoten und Fuss; Deutsch bleibt in den Optionen wählbar</li><li>Andockhilfe am Standplatz: Abstand bis zum Halt, Abweichung von der Linie, STOPP – mit Bewertung</li><li>Behoben: Frequenzen wurden im Funk als «K o m m a» buchstabiert</li></ul>
       <h3>Neu in Version 15.48 – Wiederholung, dichter Nebel, Wochen-Challenge, Joystick</h3>
       <ul class="news"><li>Wiederholung neu mit Bedienleiste: Pause, ±10 Sekunden, Tempo, direkt zur Landung, 7 Kameras (neu: Kino und Fahrwerk) und Triebwerksklang; nach dem Flug Knopf «Landung ansehen»</li><li>Die Wiederholung zeigt jetzt die letzten 15 bis 20 Minuten – auf langen Flügen fehlte bisher die Landung</li><li>Neues Wetter «Dichter Nebel (CAT III)»: am Boden nur rund 300 Meter Sicht, Landung mit ILS oder Autoland</li><li>Wochen-Challenge: jede Woche eine schwierige Landung, bis 1000 Punkte, Bestenliste auf dem Gerät (Karriere)</li><li>Optionen: Joystick, Schubhebel und Pedale selbst belegen – Achse bewegen genügt</li></ul>
       <h3>Neu in Version 15.47 – Triebwerksklang, Rundflug-Führer, Grande Dixence</h3>
@@ -314,6 +316,7 @@
   <div id="keys" class="kb">T Funk · W/S Schub · ↓↑ Nase · A/D Kurve · F/V Klappen · G Fahrwerk · B Bremse · C Kamera · M Karte · H Flughilfe · U Autopilot · P Pause</div>
   <div id="marker"><div class="dia"></div><div class="arr"></div><div id="mdist"></div></div>
   <div id="wpmk"><div class="pin"></div><div class="arr"></div><div id="wpdist"></div></div>
+  <div id="dock" class="hidden"><b></b><span></span><div class="dkb"><i></i></div><em></em></div>
   <div id="gnd"><div class="gl">BODEN</div><div class="gbar"><div class="gtick" style="bottom:25%"></div><div class="gtick" style="bottom:50%"></div><div class="gtick" style="bottom:75%"></div><div id="gtrend"></div><div id="gplane"></div><div class="gground"></div></div><div id="gval">–</div><div id="gtime"></div></div>
   <div id="tdb"><b id="tdbT"></b><span id="tdbS"></span></div>
   <div id="flare">ABFANGEN <span>↓ sanft ziehen</span></div>
@@ -404,7 +407,7 @@
       <h4>Steuerung</h4><div id="sAssist" class="chips"></div><div id="sInvert" class="chips" style="margin-top:6px"></div>
       <h4>Flügel-Rückstellung nach Kurven</h4><div id="sLevel" class="chips"></div>
       <h4>Lautstärke</h4><input type="range" id="sVol" min="0" max="1" step="0.05">
-      <h4>Funk & Verkehr</h4><div id="sAtc" class="chips"></div><div id="sVoice" class="chips" style="margin-top:6px"></div><div id="sTraffic" class="chips" style="margin-top:6px"></div><div id="sCall" class="chips" style="margin-top:6px"></div><div id="sDia" class="chips" style="margin-top:6px"></div><div id="sGuide" class="chips" style="margin-top:6px"></div>
+      <h4>Funk & Verkehr</h4><div id="sAtc" class="chips"></div><div id="sAtcL" class="chips" style="margin-top:6px"></div><div id="sVoice" class="chips" style="margin-top:6px"></div><div id="sTraffic" class="chips" style="margin-top:6px"></div><div id="sCall" class="chips" style="margin-top:6px"></div><div id="sDia" class="chips" style="margin-top:6px"></div><div id="sGuide" class="chips" style="margin-top:6px"></div>
       <h4>Controller-Empfindlichkeit</h4><div id="sPad" class="chips"></div>
       <h4>Joystick, Schubhebel, Pedale</h4><div id="sJoy"></div>
       <h4>Vibration (Controller)</h4><div id="sVib" class="chips"></div>
@@ -417,6 +420,7 @@
       <h4>Luftbilder für die ganze Schweiz (live von swisstopo, braucht Internet)</h4><div id="sStream" class="chips"></div>
       <h4>Sparmodus (Handy, schwache Geräte)</h4><div id="sLite" class="chips"></div><div id="liteInfo" class="tip"></div>
       <h4>Speicherstand (Karriere, Missionen, Logbuch, Einstellungen)</h4><div class="chips"><button class="chip" id="sExp">Als Datei speichern</button><button class="chip" id="sImp">Aus Datei laden</button><input type="file" id="sFile" accept=".json,application/json" style="display:none"></div><div class="tip" id="sSaveI">Für den Wechsel zwischen GitHub, Artefakt und Offline-Datei oder auf ein anderes Gerät.</div>
+      <div id="sApp"></div>
       <h4>Leistung messen</h4><div class="chips"><button class="chip" id="sFps">FPS-Anzeige</button><button class="chip" id="sMess">Messflug Zürich (65 s)</button></div><div class="tip">Misst Bilder pro Sekunde, Draw Calls und Grafikkarte auf deinem Gerät. Ergebnis kopieren und an Claude schicken – so lässt sich die Grafik gezielt für dein Gerät verbessern.</div>
       <div id="qHint" class="tip" style="display:none">Wird nach dem Neuladen übernommen. <button class="ghost small" id="qReload">Jetzt neu laden</button></div>
     </div>

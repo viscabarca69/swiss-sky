@@ -465,3 +465,8 @@ body.chud #tr{top:calc(76px + env(safe-area-inset-top))}
 .dcard ol{margin:6px 0 0;padding-left:20px;font-size:12px;color:var(--mut)}.dcard ol b{display:inline;color:var(--txt)}#daily{display:grid;gap:8px}
 .joy{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 12px;align-items:center;margin-top:8px;font-size:13px}.joy b{font-weight:600;color:var(--mut)}
 @media (max-height:500px){#replay{padding:8px 12px}#replay .rpr button{padding:6px 9px;font-size:12px}}
+/* 15.49: Andockhilfe */
+#dock{position:absolute;left:50%;top:104px;transform:translateX(-50%);width:168px;padding:12px 14px;border-radius:12px;background:#0c0e12;border:2px solid #2a2f39;text-align:center;color:#ffc02e;font-variant-numeric:tabular-nums;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+#dock b{display:block;font-size:18px;letter-spacing:.06em}#dock span{display:block;font-size:28px;font-weight:800;line-height:1.2}#dock em{display:block;font-style:normal;font-weight:700;font-size:17px;min-height:22px}
+.dkb{position:relative;width:14px;height:64px;margin:6px auto;border-radius:4px;background:#23272f;overflow:hidden}.dkb i{position:absolute;left:0;right:0;bottom:0;background:#ffc02e;transition:height .15s}
+#dock.stop{color:#ff4b4b;border-color:#ff4b4b}#dock.fast b{color:#ff8a2e}

@@ -9,6 +9,8 @@ import {runwayAt,approachOptions,planApproach,approachGuide,finalSlope} from './
 import {initOrtho,onOrthoReady,orthoPaved} from './ortho.js';
 import {LOWMEM,LOWMEM_WHY,setLite} from './device.js';
 import {standsFor} from './taxinet.js';
+import {setAtcLang} from './atc.js';
+import {appSettings} from './device.js';
 import {loadP,LOADS} from './loadout.js';
 import {THUMBS} from './thumbs.js';
 import {createLogbook,SPECIAL_LIV,logGet} from './logbook.js';
@@ -206,6 +208,7 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   opt('sInvert',[[false,'↓ = Nase hoch'],[true,'↑ = Nase hoch']],'invert');
   opt('sLevel',[['off','Aus'],['weak','Schwach'],['mid','Mittel'],['strong','Stark']],'level');
   opt('sAtc',[[true,'Funk & Freigaben an'],[false,'Funk aus']],'atc');
+  opt('sAtcL',[['en','Funk auf Englisch'],['de','Funk auf Deutsch']],'atcLang');$('sAtcL').querySelectorAll('.chip').forEach(e=>e.addEventListener('click',()=>setAtcLang(st.atcLang)));
   opt('sVoice',[[true,'Tower-Stimme an'],[false,'Nur Text']],'voice');
   opt('sCall',[[true,'Callouts & Kabinenansagen an'],[false,'aus']],'callouts');
   opt('sDia',[[false,'Kabine: Hochdeutsch'],[true,'Schweizerdeutsch']],'dialekt');
@@ -214,6 +217,7 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   opt('sTouch',[['auto','Touch: automatisch'],['on','immer'],['off','aus']],'touch');
   opt('sTraffic',[[true,'KI-Verkehr an'],[false,'Kein Verkehr']],'traffic');
   opt('sPad',[['0.7','Sanft'],['1','Normal'],['1.3','Direkt']],'padSensS');
+  appSettings($('sApp'));
   // 15.48 (Punkt 17): Joystick, Schubhebel und Pedale selbst belegen
   {const pad=ctx.pad,g=pad&&pad.connected?pad.g:null,box=$('sJoy');if(!st.joy)st.joy={};if(pad){pad.maps=st.joy;pad.onMap=persist;}
     if(!g)box.innerHTML='<div class="tip">Kein Gerät erkannt. Joystick oder Controller anschliessen und einen Knopf drücken.</div>';

@@ -946,6 +946,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 15.48 (23.12.2026) – Wiederholung, dichter Nebel, Wochen-Challenge, Joystick
 15.48 – Wiederholung: G.rec max. 12000 Bilder (dann die ältesten 3000 weg, G.recTd/G.recTo mitverschieben), Spalte 14 = Bits Spoiler 1, Umkehrschub 2, Luftbremse 4, Boden 8. env.cat3: Wetter bleibt intern «fog», Dichte aus catDens (Höhe über env.gy, wird vor env.update gesetzt), nebelfarbene Kugel (5 km) verdeckt Himmel und Horizont. Wochen-Challenge: career.js WEEKS/weekKey/weekJob, gespeichert in career.C.week[Jahr-Wxx] (5 beste, 10 Wochen). Joystick: gamepad.js P.maps (save.settings.joy je Geräte-ID), P.ax, learnStart/learnTick.
 
+## Version 15.49 (23.12.2026) – Als App installierbar, Funk auf Englisch, Andockhilfe
+15.49 – App: sw.js (nur GitHub Pages, zum Testen ?pwa=1), app/ mit Manifest und Symbolen, device.js APP/appReady/appSettings. Mit Netz immer Netz, ohne Netz der letzte vollständig gesicherte Stand (Cache «swiss-sky-app» wird am Stück ersetzt, nie gemischt). Kartendaten weiter über dataload.js. Im Artifact gibt es app/ und sw.js nicht (Dateigrenze) – dort nicht nötig. Funk: atc.js EN = Liste deutscher Satzteile → ICAO-Englisch; neue Sätze dort ergänzen. Andockhilfe: main.js dockTick, Haltepunkt = Standplatz minus 0,32 Rumpflängen.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
