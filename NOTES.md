@@ -923,6 +923,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 15.42 (23.12.2026) – Echte Gebäude rund um Zofingen
 15.42 – Gebäude: sb3d_fetch.py kennt ZONES (Rechtecke ohne Flugplatz), ZOFR = x −25200…−15000, z −50600…−40400; läuft lokal mit /usr/bin/python3.12 (apt python3-gdal), data.geo.admin.ch ist freigegeben. sb3d_build.py ersetzt nur noch die Gebiete, die neu gerechnet werden (vorher fielen alle Flugplatz-Quadrate weg), und überspringt in Gegenden alles in schon gedeckten Vierecken; Cover einer Gegend hat 8 Werte (kein Flugplatz). Danach tools/mkdata.mjs. Boden: streamAt fein → grob mit Abbruch, BRDF_GGX und getIBLRadiance ersetzt, renderOrder der Kacheln nach Entfernung (−10…−9,1), eigenes Flugzeug −30, Himmel 90 mit Tiefe genau 1 (0,99999 übermalte Berge ab ~60 km). Zerlegung Bodenshader (tw/abl*.json): einzelne Teile weglassen bringt im SwiftShader fast nichts, dort nicht weiter optimieren – echte Zahlen nur vom Messflug.
 
+## Version 15.43 (23.12.2026) – Fahrwerk bleibt im Flügel
+15.43 – fgTop/fgClip (aircraft.js): Höhenfeld der Aussenhaut je Modell (56×128, Rumpfrahmen, |x|), eigene Materialkopien je Flugzeug (material.clipSrc = Original, nicht in userData – clone() macht daraus JSON), Matrix in onBeforeRender aus Kamera und Rumpf, Schatten über customDepthMaterial/onBeforeShadow. bakeModel lässt Dreiecke über dem Feld weg und nimmt wieder das Original. Drehpunkt L.c liegt bei L-330/340 bis 8 m hinter den Rädern → Bereich nach zW. Lochfüller: gefaltete Schleifen (Flächensumme < 50 %) nicht füllen. a346: fgPatch bei |x| 4,5 geteilt.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
