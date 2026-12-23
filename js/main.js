@@ -1628,6 +1628,7 @@ function loop(now){
     updateCam(dt);wx.updateRain(dt,cam);
     if(F.stalled&&!F.onGround&&state==='fly'&&(T%0.6)<dt)pad.rumble(0.15,0.35,120);
     if(state!=='result')pf('HUD',()=>updateHUD(dt));{const n=Math.round(env.night*10)/10;if(G.hudN!==n){G.hudN=n;$('hud').style.filter=n>0.05?`brightness(${(1-0.22*n).toFixed(2)})`:'';}}
+    env.eco=world.uEco.value>0.5;
     pf('Umgebung',()=>env.update(F.pos,cam,P_shadow(G.P)));flareTick();
     audio.update({silent:state!=='fly'&&state!=='map'||F.crashed,kind:G.P.heli?'heli':G.P.glider||(F.cold&&!F.cold.ok&&F.eng<0.004)?'none':G.P.prop?(G.P.id==='alpina'?'piston':'turboprop'):'jet',rpm:G.P.heli?F.rotor*(0.6+0.4*F.eng):F.cold&&!F.cold.ok?F.eng*4:0.25+0.75*F.eng,speed:F.vel.length(),inside:G.cam===1,stall:F.stalled&&!F.onGround,gearMove:GT.move,gearDrag:F.P.fixedGear?0:F.gearPos,ab:!!F.P.ab&&F.eng>0.955});
   }else if(state==='menu'){GFX.hideFlare();menuCam(T);env.update(cam.position.clone().add(new THREE.Vector3(0,-60,0)),cam,120);audio.update({silent:true});}

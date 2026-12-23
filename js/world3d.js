@@ -171,7 +171,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
 uniform sampler2D clsMap;uniform sampler2D lkMap;uniform float uWin,uEco;uniform vec3 uSun;varying vec3 vWP;varying vec3 vWN;
 ${ORTHO_GLSL_HEAD}
 ${WALD_GLSL}
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}// 15.40: die alte Formel verlor weit vom Kartenmittelpunkt an Genauigkeit – Fels und Wiesen bekamen Streifen
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm3(vec2 p){return vn(p)*0.62+vn(p*2.7+7.1)*0.38;}
 vec3 fieldCol(float id){vec3 c=id<0.22?vec3(0.38,0.48,0.23):id<0.4?vec3(0.42,0.52,0.25):id<0.52?vec3(0.35,0.45,0.21):id<0.62?vec3(0.47,0.53,0.28):id<0.72?vec3(0.58,0.56,0.33):id<0.8?vec3(0.64,0.6,0.39):id<0.88?vec3(0.5,0.42,0.3):vec3(0.45,0.5,0.27);return pow(c,vec3(2.2));}
@@ -207,7 +207,9 @@ if(o4P.a<0.998-uEco*0.6){
   // Feldwege (Kies) entlang mancher Feldränder
   if(h21(cell+9.3)<0.3){float tw=f.y*cs.y;float tr=(1.0-smoothstep(2.4,2.4+max(mpp,0.5),tw))*smoothstep(0.4,0.4+max(mpp,0.5),tw);pc=mix(pc,pow(vec3(0.62,0.58,0.5),vec3(2.2))*(0.9+0.2*n2),tr*(1.0-smoothstep(6.0,22.0,mpp)));}
   float aa=1.0-smoothstep(25.0,90.0,mpp);base=mix(base,mix(base,pc,aa*0.75),fW);}
- {float wf=waldAt(vWP.xz,cl.g)*step(0.5,lk.a);cl.g*=step(lk.a,0.5);wf=smoothstep(0.36,0.6,wf+(n2-0.5)*0.22)*(1.0-cl.b*0.0);if(wf>0.0){vec3 wc=pow(mix(vec3(0.19,0.275,0.135),vec3(0.15,0.225,0.135),smoothstep(800.0,1100.0,vWP.y)),vec3(2.2));base=mix(base,wc*(0.8+0.5*n),wf);cl.g=max(cl.g,wf);}}
+ {float wf=waldAt(vWP.xz,cl.g)*step(0.5,lk.a);cl.g*=step(lk.a,0.5);wf=smoothstep(0.36,0.6,wf+(n2-0.5)*0.22)*(1.0-cl.b*0.0);if(wf>0.0){vec3 wc=pow(mix(vec3(0.19,0.275,0.135),vec3(0.15,0.225,0.135),smoothstep(800.0,1100.0,vWP.y)),vec3(2.2));// 15.40 (Punkt 25): Bestände statt Einheitsgrün – Alter, Laub- und Nadelflecken, bis in die Ferne sichtbar
+  float t1=vn(vWP.xz*0.0019+vec2(n*0.6)),t2=vn(vWP.xz*0.0075+3.0),t3=vn(vWP.xz*0.028);wc=mix(wc,pow(vec3(0.27,0.34,0.13),vec3(2.2)),smoothstep(0.42,0.72,t2*0.55+lk.b*0.4+t1*0.2)*(1.0-smoothstep(900.0,1300.0,vWP.y))*0.7);
+  wc*=mix(0.72,1.34,t1*0.5+t2*0.3+t3*0.2);base=mix(base,wc*(0.8+0.5*n),wf);cl.g=max(cl.g,wf);}}
  if(cl.g>0.01){float c=vn(vWP.xz*0.11)*vn(vWP.xz*0.33+3.0);float c2=vn(vWP.xz*0.9);base*=mix(1.0,(0.5+1.05*c)*(0.85+0.3*c2),cl.g*(1.0-smoothstep(1500.0,9000.0,dCam)));}
  // Seeufer: schmaler Kies-/Sandstreifen knapp über dem Seespiegel, stellenweise Schilf
  {if(lk.r+lk.g>0.001){float lv=(lk.r*65280.0+lk.g*255.0)/16.0,dh=vWP.y-lv;float bch=(1.0-smoothstep(0.8,2.6,dh+(n-0.5)*1.6))*smoothstep(-1.0,0.1,dh)*(1.0-smoothstep(0.18,0.35,1.0-vWN.y));
@@ -229,13 +231,18 @@ if(o4P.a<0.998-uEco*0.6){
   base=mix(base,mix(uc,far,smoothstep(1500.0,7000.0,dCam)),smoothstep(0.02,0.3,cl.b)*0.85);}
  float slope=1.0-vWN.y;
  // Alpine Zone über der Waldgrenze: kurzes, graugrünes Gras mit Steinen statt sattem Wiesengrün
- {float alp=smoothstep(1850.0,2500.0,vWP.y+(n-0.5)*220.0)*(1.0-cl.b);vec3 ac=pow(mix(vec3(0.44,0.46,0.34),vec3(0.5,0.47,0.4),smoothstep(0.4,0.7,vn(vWP.xz*0.002))),vec3(2.2))*(0.85+0.3*n2);base=mix(base,ac,alp*0.75);}
- float rock=smoothstep(0.16,0.3,slope+(n-0.5)*0.12)*smoothstep(650.0,1100.0,vWP.y);
+ {float alp=smoothstep(1850.0,2500.0,vWP.y+(n-0.5)*220.0)*(1.0-cl.b);vec3 ac=pow(mix(vec3(0.44,0.46,0.34),vec3(0.5,0.47,0.4),smoothstep(0.4,0.7,vn(vWP.xz*0.002))),vec3(2.2))*(0.85+0.3*n2);base=mix(base,ac,alp*0.75);
+  // Alpweiden: Zwergsträucher, Blockfelder und Rinnen statt einer glatten grünen Fläche
+  float al2=smoothstep(1250.0,1700.0,vWP.y)*(1.0-cl.g)*(1.0-cl.b)*(1.0-smoothstep(2500.0,2800.0,vWP.y)),sb=vn(vWP.xz*0.0062+vn(vWP.xz*0.02)*1.6)*0.6+vn(vWP.xz*0.027)*0.4;
+  base=mix(base,base*vec3(0.62,0.74,0.55),al2*smoothstep(0.5,0.68,sb)*0.8);base=mix(base,pow(vec3(0.5,0.49,0.45),vec3(2.2)),al2*smoothstep(0.66,0.78,vn(vWP.xz*0.0091+5.0)*0.6+vn(vWP.xz*0.043)*0.4)*smoothstep(0.05,0.16,slope)*0.7);}
+ float rock=smoothstep(0.16,0.3,slope+(n-0.5)*0.12)*smoothstep(650.0,1100.0,vWP.y);rock*=1.0-0.8*cl.g*(1.0-smoothstep(0.3,0.46,slope));// auf steilen Hängen wächst in der Schweiz Wald: Fels erst, wo es wirklich senkrecht wird
  // Fels: Gesteinsschichten (Bänderung), Farbwechsel Kalk/Gneis, dunkle Klüfte; Geröllhalden am Hangfuss
  float geo=vn(vWP.xz*0.00035);vec3 rc0=mix(vec3(0.5,0.49,0.46),vec3(0.4,0.38,0.36),smoothstep(0.35,0.65,geo));
  float bAA=1.0-smoothstep(6.0,22.0,mpp);float band=1.0+bAA*(0.14*sin(vWP.y*0.11+vn(vWP.xz*0.004)*9.0)+0.07*sin(vWP.y*0.37+n*5.0)-0.04);
- float crack=smoothstep(0.62,0.8,vn(vec2(vWP.x*0.7+vWP.z*0.7,vWP.y*2.2)*0.06));
- vec3 rcol=pow(rc0,vec3(2.2))*(0.7+0.5*vn(vec2(vWP.x+vWP.z,vWP.y*3.0)*0.08))*(0.85+0.3*n2)*band*(1.0-0.45*crack*near);
+ // Wandkoordinate quer zur Falllinie: von zwei Seiten gemischt (x+z allein zog auf schrägen Wänden endlose waagrechte Striche)
+ float wz=vWN.z*vWN.z/max(1e-4,vWN.x*vWN.x+vWN.z*vWN.z);wz=smoothstep(0.35,0.65,wz);float ry=vWP.y+vn(vWP.xz*0.013)*22.0;
+ float crack=smoothstep(0.62,0.8,mix(vn(vec2(vWP.z*1.5,ry*0.9)*0.06),vn(vec2(vWP.x*1.5,ry*0.9)*0.06),wz));
+ vec3 rcol=pow(rc0,vec3(2.2))*(0.7+0.5*mix(vn(vec2(vWP.z*1.2,ry*1.6)*0.07),vn(vec2(vWP.x*1.2,ry*1.6)*0.07),wz))*(0.85+0.3*n2)*band*(1.0-0.45*crack*near)*1.4;
  base=mix(base,rcol,rock*0.85);
  {float scree=smoothstep(0.1,0.16,slope)*(1.0-smoothstep(0.24,0.32,slope))*smoothstep(1500.0,1900.0,vWP.y)*smoothstep(0.45,0.6,vn(vWP.xz*0.003));
   vec3 sc=pow(vec3(0.58,0.56,0.52),vec3(2.2))*(0.75+0.5*h21(floor(vWP.xz*0.7)))*(0.9+0.2*n);base=mix(base,sc,scree*0.7*(1.0-0.5*smoothstep(3.0,12.0,mpp)));}
@@ -263,9 +270,12 @@ ${ORTHO_GLSL_BODY}
 {float e=1.2;float s=(1.0-smoothstep(300.0,2500.0,dCam))*0.55*(1.0-oM*0.85)*(1.0-uEco);if(s>0.01){vec2 p=vWP.xz;float h0=detH(p),hx=detH(p+vec2(e,0.0)),hz=detH(p+vec2(0.0,e));
  vec3 dW=vec3(-(hx-h0)/e,0.0,-(hz-h0)/e)*6.0;normal=normalize(normal+(viewMatrix*vec4(dW,0.0)).xyz*s);}}
 // Grat- und Rinnenrelief in Fels/Schnee: zerklüftete Berge auch aus der Ferne (nur Schattierung, keine Geometrie)
-{float sl2=1.0-vWN.y;float k=smoothstep(0.1,0.22,sl2)*smoothstep(1100.0,1600.0,vWP.y)*(1.0-smoothstep(14000.0,30000.0,dCam))*(1.0-smoothstep(40.0,120.0,mpp))*(1.0-uEco);
+{float sl2=1.0-vWN.y;float k=smoothstep(0.05,0.2,sl2)*mix(0.35,1.0,smoothstep(1000.0,1700.0,vWP.y))*(1.0-oM*0.45)*(1.0-smoothstep(14000.0,30000.0,dCam))*(1.0-smoothstep(40.0,120.0,mpp))*(1.0-uEco);
  if(k>0.01){vec2 p=vWP.xz;float e=6.0;
-  #define RG(p) (1.0-abs(vn((p)*0.0055)*2.0-1.0))*0.7+(1.0-abs(vn((p)*0.017+4.0)*2.0-1.0))*0.3
+  // Rinnen und Rippen: vier verzogene, gedrehte Lagen; feine nur, wo ein Bildpunkt sie noch zeigt
+  vec2 wq=vec2(vn(p*0.0031),vn(p*0.0031+17.0))*2.4;float f3=1.0-smoothstep(5.0,14.0,mpp),f4=1.0-smoothstep(2.0,6.0,mpp);
+  #define RR(q) (1.0-abs(vn(q)*2.0-1.0))
+  #define RG(p) (RR((p)*0.0046+wq)*0.52+RR(mat2(0.8,-0.6,0.6,0.8)*(p)*0.0125+wq*1.7)*0.27+f3*RR(mat2(0.35,-0.94,0.94,0.35)*(p)*0.034+wq)*0.13+f4*RR(mat2(0.9,0.44,-0.44,0.9)*(p)*0.09)*0.06)
   float h0=RG(p),hx=RG(p+vec2(e,0.0)),hz=RG(p+vec2(0.0,e));
   vec3 dW=vec3(-(hx-h0)/e,0.0,-(hz-h0)/e)*55.0;normal=normalize(normal+(viewMatrix*vec4(dW,0.0)).xyz*k*0.9);}}`);
   };

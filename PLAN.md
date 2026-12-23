@@ -33,9 +33,9 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 22. [x] (15.37: shoreFix hebt 30-m-Knoten unter Gebäuden an (30 640 → 97 Gebäude im See, Rest und Häuser im Flussband weggelassen)) (früher 13) Häuser stehen teils im Wasser – Gebäude an Seeufern/Flüssen aussortieren
 23. [x] (15.38: 80 Stellen in LFSB, LSZB, LSZA, LSZG, LSZR, LSGS von Hand markiert; auf Flugplätzen ohne mitgeliefertes Bild (swisstopo live) nicht möglich) (früher 14) Fotografierte Flugzeuge im Luftbild ausserhalb Zürich entfernen
 24. [x] (15.38: Linien als Vektoren (mc.vec, hud.js mapLines), Breite nach Zoom, Seenamen ohne Überlappung) (früher 14b) Karte/Minikarte (Luis 15.12., Screenshot ref/luis-bugs/2026-12-15-karte.png): Flüsse viel zu dick, weisse Linien (Strassen) ergeben keinen Sinn. Lösung schon ausprobiert (world3d.js Kartenbild): Breiten in Metern statt pauschal 1,8·ls px (~650 m) – Flüsse R.w·1,6, Hauptstrassen 90 m dezent, Autobahnen 120 m orange mit dunklem Saum wie Landeskarte, Grenze 300/150 m
-25. [ ] (früher 21) Berghänge: einförmig grün – Luftbild/Fels/Wald-Struktur auch an Hängen und in der Ferne
+25. [x] (15.40: Waldbestände, Alpweiden, Felsrelief, weniger Fels auf bewaldeten Hängen; Streifen im Rauschen behoben) (früher 21) Berghänge: einförmig grün – Luftbild/Fels/Wald-Struktur auch an Hängen und in der Ferne
 26. [x] (15.39: Körnung nahe der Kamera, kein Waldboden in der baumfreien Zone) (früher 23) (15.23 Piste selbst fertig, Umgebung offen) Piste und Umgebung: Asphalt mit Struktur, scharfe Markierungen, Luftbild neben der Piste nicht verschmiert
-27. [ ] (früher 24) Himmel und Tiefe: Dunst nach Distanz, Wolken, weicheres Licht
+27. [x] (15.40: Höhendunst mit Farbstreuung, Schleierwolken, helleres Himmelslicht) (früher 24) Himmel und Tiefe: Dunst nach Distanz, Wolken, weicheres Licht
 28. [ ] (früher 10) Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
 29. [ ] (früher 11) 20 Stadtzentren halbe Auflösung: Basel, Bern, Genf, Lausanne, Luzern, St. Gallen, Winterthur, Lugano, Biel, Thun, Aarau, Olten, Baden, Zug, Schaffhausen, Chur, Freiburg, Neuenburg, Sitten, Solothurn
 30. [ ] (früher 34) Winter: Schnee auf Bergen/Dächern/Feldern je Jahreszeit, geräumte Pisten

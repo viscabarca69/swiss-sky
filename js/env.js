@@ -2,6 +2,30 @@
 import * as THREE from 'three';
 import {mulberry,sstep,clamp} from './noise.js';
 
+// ---------- 15.40 (Punkt 27): Dunst mit Höhe ----------
+// Ersetzt den Nebel-Baustein aller Materialien: zum bisherigen Dichtewert kommt eine Dunstschicht, die mit der Höhe dünner wird (Täler milchig, Gipfel klar),
+// und Blau wird stärker gestreut als Rot – ferne Berge werden bläulich statt grau. Bei echtem Nebel (hohe Dichte) wie bisher.
+THREE.ShaderChunk.fog_pars_vertex='#ifdef USE_FOG\nvarying float vFogDepth;varying float vFogY;\n#endif';
+THREE.ShaderChunk.fog_vertex='#ifdef USE_FOG\nvFogDepth=-mvPosition.z;vFogY=dot(viewMatrix[1].xyz,mvPosition.xyz);\n#endif';
+THREE.ShaderChunk.fog_pars_fragment=`#ifdef USE_FOG
+uniform vec3 fogColor;varying float vFogDepth;varying float vFogY;
+#ifdef FOG_EXP2
+uniform float fogDensity;
+#else
+uniform float fogNear;uniform float fogFar;
+#endif
+#endif`;
+THREE.ShaderChunk.fog_fragment=`#ifdef USE_FOG
+#ifdef FOG_EXP2
+{float fq=fogDensity*vFogDepth,ya=max(cameraPosition.y-450.0,0.0)/1300.0,yb=max(cameraPosition.y+vFogY-450.0,0.0)/1300.0,dy=yb-ya;
+float av=abs(dy)<0.02?exp(-ya):(exp(-ya)-exp(-yb))/dy;
+float hz=(1.0-smoothstep(5e-5,1.1e-4,fogDensity))*fq*av*1.15;
+gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,1.0-exp(-(fq*fq+hz)*mix(vec3(1.0),vec3(0.74,1.0,1.3),clamp((fogColor.b-fogColor.r)/max(fogColor.b,1e-4)*3.2-0.35,0.0,1.0))));}// bei grauem Himmel kein Blaustich
+#else
+gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDepth));
+#endif
+#endif`;
+
 export const glowU={uI:{value:1},uScale:{value:500},uFogD:{value:0.00003}};
 const glowVS=`attribute vec3 gcol;attribute float gsize;uniform float uScale;uniform float uFogD;varying vec3 vC;varying float vF;
 void main(){vC=gcol;vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z;gl_PointSize=clamp(gsize*uScale/max(d,1.0),2.2,90.0);vF=exp(-uFogD*uFogD*d*d*0.45);gl_Position=projectionMatrix*mv;}`;
@@ -36,14 +60,20 @@ export function createEnv(renderer,scene,Q){
   // Himmel (15.0): eigener Verlauf statt Preetham-Modell – Horizont = Nebelfarbe (Gelände geht nahtlos in den Dunst über),
   // tiefes Blau im Zenit, Sonnenscheibe mit Halo, Dämmerung mit Abendrot und Erdschattenbogen, Nacht dunkelblau statt bräunlich
   const U={uSun:{value:new THREE.Vector3(0,1,0)},uZen:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uSunC:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},
-    uAnti:{value:new THREE.Color()},uSunI:{value:1},uBand:{value:4},uDisk:{value:1}};
+    uAnti:{value:new THREE.Color()},uSunI:{value:1},uBand:{value:4},uDisk:{value:1},uCir:{value:0},uCirC:{value:new THREE.Color(1,1,1)}};
   const skyMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,fog:false,
     vertexShader:'varying vec3 vD;void main(){vD=(modelMatrix*vec4(position,0.0)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_Position.z=gl_Position.w*0.99999;}',
-    fragmentShader:`uniform vec3 uSun,uZen,uHor,uSunC,uGlow,uAnti;uniform float uSunI,uBand,uDisk;varying vec3 vD;
+    fragmentShader:`uniform vec3 uSun,uZen,uHor,uSunC,uGlow,uAnti;uniform float uSunI,uBand,uDisk,uCir;uniform vec3 uCirC;varying vec3 vD;
+      float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+      float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hs(i),hs(i+vec2(1.0,0.0)),f.x),mix(hs(i+vec2(0.0,1.0)),hs(i+vec2(1.0,1.0)),f.x),f.y);}
       void main(){vec3 v=normalize(vD);float h=v.y,mu=dot(v,uSun);
         float t=pow(1.0-clamp(h,0.0,1.0),uBand);vec3 c=mix(uZen,uHor,t);
         // unter dem Horizont: Dunst leicht abdunkeln
         if(h<0.0)c=uHor*(1.0-0.25*clamp(-h*4.0,0.0,1.0));
+        // Schleierwolken (Cirrus): dünne, vom Wind gekämmte Fäden hoch über allem
+        if(uCir>0.01&&h>0.015){vec2 q=v.xz/(h+0.09)*1.15+40.0;q=mat2(0.88,-0.47,0.47,0.88)*q;float w=ns(q*0.55)*1.1;vec2 s=vec2(q.x*0.55+w*0.7,q.y*2.6+w*1.6);
+          float a=ns(s*0.7)*0.5+ns(s*1.9+7.0)*0.27+ns(s*4.7+3.0)*0.15+ns(s*11.0)*0.08,g=smoothstep(0.34,0.78,ns(q*0.33+9.0));
+          c=mix(c,uCirC,uCir*g*smoothstep(0.4,0.82,a)*smoothstep(0.015,0.16,h));}
         // Dämmerungsfarben: warm zur Sonne hin, rosa Gegendämmerung gegenüber, beides nur nahe am Horizont
         float hz=exp(-max(h,0.0)*7.0),toS=clamp(0.5+0.5*dot(normalize(v.xz+1e-5),normalize(uSun.xz+1e-5)),0.0,1.0);/* clamp: pow() mit leicht negativer Basis ergibt NaN – das schwärzte über die Umgebungskarte alle Objekte (Menü, Dämmerung) */
         c+=uGlow*hz*pow(toS,5.0)+uAnti*hz*pow(1.0-toS,2.0)*0.6;
@@ -124,7 +154,7 @@ export function createEnv(renderer,scene,Q){
     const warm=sstep(2,30,el);sun.color.setRGB(1,0.55+0.42*warm,0.32+0.6*warm);sun.intensity=sunI;
     moon.intensity=0.35*night;
     const tDay=sstep(4,24,el),tDusk=sstep(-7,4,el);
-    const fd=new THREE.Color(0.66,0.76,0.88),fs=new THREE.Color(1.0,0.66,0.46),fn=new THREE.Color(0.018,0.026,0.05);
+    const fd=new THREE.Color(0.66,0.87,1.14),fs=new THREE.Color(1.0,0.66,0.46),fn=new THREE.Color(0.018,0.026,0.05);
     const fc=fn.clone().lerp(fs,tDusk).lerp(fd,tDay);if(cl)fc.lerp(new THREE.Color(0.62,0.66,0.7),0.6*tDusk);if(wet)fc.lerp(new THREE.Color(0.42,0.46,0.5),0.6*tDusk);if(fog)fc.lerp(new THREE.Color(0.78,0.8,0.82),0.75*tDusk);if(st)fc.lerp(new THREE.Color(0.24,0.27,0.31),0.8*tDusk);if(sn)fc.lerp(new THREE.Color(0.8,0.83,0.87),0.75*tDusk);
     E.fogColor=fc;if(!smooth||!E.fcCur){scene.fog.color.copy(fc);E.fcCur=fc.clone();}
     E.fogBase=st?0.00009:sn?0.00012:wet?0.00007:fog?0.00026:fo?0.000011:(cl?0.00004:weather==='clear'?0.000017:0.000024);if(!smooth||E.fbCur==null){E.fbCur=E.fogBase;scene.fog.density=E.fogBase;glowU.uFogD.value=scene.fog.density;}
@@ -132,9 +162,9 @@ export function createEnv(renderer,scene,Q){
       const zD=new THREE.Color(0.11,0.3,0.95),zU=new THREE.Color(0.06,0.11,0.34),zN=new THREE.Color(0.006,0.01,0.028);
       const z=zN.clone().lerp(zU,tDusk).lerp(zD,sstep(1,14,el));const ov=st?0.95:wet||sn?0.85:fog?0.8:cl?0.55:0;z.lerp(fc.clone().multiplyScalar(0.92),ov);U.uZen.value.copy(z);
       const tw=Math.exp(-Math.pow((el-1)/6.5,2))*(1-0.85*ov);U.uGlow.value.setRGB(1.0,0.48,0.12).multiplyScalar(1.7*tw);U.uAnti.value.setRGB(0.3,0.22,0.36).multiplyScalar(0.35*tw);
-      U.uSunC.value.copy(sun.color);U.uSunI.value=(0.25+0.75*sstep(-4,8,el))*(1-0.8*ov)*(1-night);U.uDisk.value=sstep(-1.5,1,el)*(1-0.92*ov);U.uBand.value=2.6+1.6*tDay;U.uHor.value.copy(fc);}
+      U.uSunC.value.copy(sun.color);U.uSunI.value=(0.25+0.75*sstep(-4,8,el))*(1-0.8*ov)*(1-night);U.uDisk.value=sstep(-1.5,1,el)*(1-0.92*ov);U.uBand.value=2.6+1.6*tDay;E.cir=(cl?0:weather==='foehn'?0.75:weather==='clear'?0.4:0.6)*(1-0.85*night);U.uCirC.value.copy(fc).lerp(sun.color,0.55).multiplyScalar(0.25+0.95*tDusk);U.uHor.value.copy(fc);}
     hemi.color.copy(fc).lerp(new THREE.Color(0.75,0.85,1),0.3);hemi.groundColor.setRGB(0.25,0.27,0.18).multiplyScalar(0.3+0.7*tDusk);
-    hemi.intensity=0.12+0.75*tDusk;E.hemiBase=hemi.intensity;
+    hemi.intensity=0.12+0.86*tDusk;/* weicheres Licht: Schattenhänge nicht mehr fast schwarz */E.hemiBase=hemi.intensity;
     renderer.toneMappingExposure=0.5+0.22*night+(el<10&&el>-2?0.08:0);
     glowU.uI.value=0.18+1.5*sstep(15,-3,el);
     E.starU.uI.value=night*1.2;
@@ -148,6 +178,7 @@ export function createEnv(renderer,scene,Q){
   // Blitz: kurzes Aufhellen des Himmelslichts
   E.flash=k=>{E.fl=Math.max(E.fl||0,k);};
   E.update=(target,camera,size)=>{
+    U.uCir.value=E.eco?0:(E.cir||0);// Schleierwolken entfallen im Sparmodus
     // Himmel und Nebeldecke wandern mit der Kamera (grosse Karte: sonst fehlt am Rand der Himmel)
     sky.position.copy(camera.position);U.uHor.value.copy(scene.fog.color);fogSheet.position.x=Math.round(camera.position.x/3000)*3000;fogSheet.position.z=Math.round(camera.position.z/3000)*3000;
     if(E.fl>0.01){hemi.intensity=E.hemiBase+E.fl*3;E.fl*=0.82;if(E.fl<=0.01)hemi.intensity=E.hemiBase;}

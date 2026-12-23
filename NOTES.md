@@ -914,6 +914,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 15.39 (17.12.2026) – Löscheinsätze, Pistenumgebung, Leistung
 15.39 – 45 main.js: G.ff = {fs:[Brandherde], o: nächster, ep: Punkte Einsatz, pts, lvl}; q.out sofort beim Treffer, q.outT erst beim Aufprall. Test tools/dev/waldbrand.js. 26: gn/gh = Rauschen ohne Streifen (h21 bricht bei feinem Raster in x/z zusammen, deshalb nur dafür gn und p mod 400 m); setForestClear in wald.js. Bildtests nur mit __noPerf, sonst schaltet uEco Teile ab. 11 realcity.js: Index je Kachel nach Gebäudegrösse sortiert, setDrawRange (7 km/13 km). In probe.py zuerst __deskPlay() aufrufen, sonst steht die Hauptschleife und Messungen (dreiecke.js!) zeigen den Startort. messTeile() blendet Teile über layers aus.
 
+## Version 15.40 (17.12.2026) – Berge, Himmel und Dunst
+15.40 – 25 world3d.js: h21 neu (alte Formel verlor bei grossen Koordinaten Genauigkeit → Streifen), Wandkoordinate wz statt x+z, RG mit vier gedrehten Lagen. 27 env.js: THREE.ShaderChunk.fog_* überschrieben, gilt für ALLE Materialien mit fog; wer '#include <fog_fragment>' ersetzt, bekommt keinen Höhendunst (gfx.js Bodenflächen). Farbstreuung nur bei blauem fogColor. Cirrus im Himmelsshader (uCir), im Sparmodus aus (env.eco).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
