@@ -39,7 +39,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 27. [x] (15.40: Höhendunst mit Farbstreuung, Schleierwolken, helleres Himmelslicht) (früher 24) Himmel und Tiefe: Dunst nach Distanz, Wolken, weicheres Licht
 28. [x] (15.41: scharfes Live-Luftbild; 15.42: swissBUILDINGS3D für die ganze Region, 13 070 Gebäude) für Oftringen, Rothrist, Aarburg, Brittnau fehlen – data.geo.admin.ch ist aus der Arbeitsumgebung nicht erreichbar, Häuser dort weiterhin nach OSM-Grundriss) (früher 10) Zürich-Behandlung Region Zofingen (Zofingen, Strengelbach, Oftringen, Rothrist, Aarburg, Brittnau; volle Auflösung + swissBUILDINGS3D)
 29. [x] (15.41: Live-Luftbild 0,5 m/px über 2 × 2 km statt mitgelieferter Bilder (Dateigrenze 512)) (früher 11) 20 Stadtzentren halbe Auflösung: Basel, Bern, Genf, Lausanne, Luzern, St. Gallen, Winterthur, Lugano, Biel, Thun, Aarau, Olten, Baden, Zug, Schaffhausen, Chur, Freiburg, Neuenburg, Sitten, Solothurn
-30. [ ] (früher 34) Winter: Schnee auf Bergen/Dächern/Feldern je Jahreszeit, geräumte Pisten
+30. [x] (15.45: Schnee auf den Ästen statt Einheitsweiss, Waldboden dunkel, graue Flächen im Luftbild geräumt; Schnee auf Bergen, Dächern, Feldern und geräumte Pisten gab es schon) (früher 34) Winter: Schnee auf Bergen/Dächern/Feldern je Jahreszeit, geräumte Pisten
 31. [ ] (früher 35) Seen: Wellen, Spiegelung, Kursschiffe (Vierwaldstättersee, Genfersee)
 32. [ ] (früher 36) Bahnen: SBB-Züge, Seilbahnen/Gondeln (Titlis, Jungfrau) mit Kabeln als Hindernis
 33. [ ] (früher 37) Wahrzeichen 3D: Jet d'eau, Kapellbrücke, Sphinx Jungfraujoch, Grande Dixence

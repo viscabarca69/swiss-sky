@@ -256,7 +256,7 @@ if(o4P.a<0.998-uEco*0.6){
  float asp=clamp(-vWN.z/max(0.05,length(vWN.xz))*smoothstep(0.08,0.25,slope),-1.0,1.0);float sl0=mix(2750.0-900.0*orSea.z-150.0*orSea.y,120.0,uWin)-(1.0-uWin)*(asp>0.0?300.0*asp:120.0*asp);float snow=smoothstep(sl0,sl0+(uWin>0.5?120.0:300.0),vWP.y+(n-0.5)*260.0)*(1.0-smoothstep(0.22+0.3*uWin,0.37+0.42*uWin,slope+(n2-0.5)*0.08));
  snow*=1.0-(1.0-uWin)*0.55*smoothstep(0.62,0.8,n)*smoothstep(0.16,0.3,slope);
  snow*=1.0-0.12*uWin*cl.b;
- if(uWin>0.5)snow*=mix(0.88+0.1*n,1.0,smoothstep(700.0,1100.0,vWP.y))*(1.0-0.35*cl.g);
+ if(uWin>0.5)snow*=mix(0.88+0.1*n,1.0,smoothstep(700.0,1100.0,vWP.y))*(1.0-0.72*cl.g);// Waldboden unter den Kronen bleibt dunkel
  base=mix(base,vec3(0.82,0.86,0.92)*(0.9+0.12*n2)*(1.0-0.16*smoothstep(0.08,0.38,slope))*(1.0-0.14*uWin*(1.0-smoothstep(600.0,1200.0,vWP.y))),snow);
  // Gletscher: flache Firn-/Eisflächen hoch oben leicht bläulich, mit Spaltenmustern
  {float gl=snow*smoothstep(2500.0,2900.0,vWP.y)*(1.0-smoothstep(0.12,0.22,slope))*(1.0-uWin*0.6);
@@ -451,7 +451,7 @@ ${ORTHO_GLSL_BODY}
     osm.lights(L,LOWMEM?40:20,(x,z)=>inReal(x,z)||!!airportNear(x,z,0));W.osmHouses=osm;}catch(e){console.warn('Gebäude (OSM):',e);}};if(HD)mkOsm(HD,lightsPos);
   // nach dem Start: zuerst die Häuser der ganzen Schweiz (bauen sich um die Kamera selbst auf), dann die Stadtgebäude in kleinen Schritten. Rückgabe: Nachtlichter
   W.late=!ST?null:async()=>{const L=[],fr=()=>new Promise(r=>{let d=false;const f=()=>{if(!d){d=true;r();}};requestAnimationFrame(f);setTimeout(f,120);});dataStart(true);
-    try{const D=await loadHouses();await fr();mkOsm(D,L);if(osm&&W.lastCam)osm.update(W.lastCam,false);}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}
+    try{const D=await loadHouses();await fr();HD=D;W.treesDirty();/* 15.45: Bäume weichen den Häusern aus – neu setzen, sobald die Häuser da sind */mkOsm(D,L);if(osm&&W.lastCam)osm.update(W.lastCam,false);}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}
     try{const D=await loadRealCity(),api={};await fr();const g=realCityJob(scene,D,S,L,api);let r;for(;;){const t=performance.now();do r=g.next();while(!r.done&&performance.now()-t<5);if(api.update&&!real)real=api;if(r.done)break;await fr();}
       real=r.value;W.realCount=real.count;W.heavy.push(...real.meshes);}catch(e){console.warn('Echte Gebäude nicht geladen:',e.message);}
     return L;};
@@ -478,7 +478,7 @@ ${ORTHO_GLSL_BODY}
   const tmatT=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});
   // 15.26 (28v): Detail nach Entfernung je Baum: uNr = Umkreis (m) um die Kamera uTc mit vollen Bäumen; das ferne Netz blendet dort aus, das nahe ausserhalb
   const uTr=W.uTr={value:1},uTc={value:new THREE.Vector2()},uNr={value:450};const tmatN=tmatT.clone();
-  const treeSh=near=>sh=>{Object.assign(sh.uniforms,{uWin:W.uWin,uTr,uTc,uNr});sh.vertexShader='uniform float uTr,uNr;uniform vec2 uTc;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed*=uTr*step('+(near?'distance(instanceMatrix[3].xz,uTc),uNr':'uNr,distance(instanceMatrix[3].xz,uTc)')+');');sh.fragmentShader='uniform float uWin;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.86,0.9),uWin*0.5);');};
+  const treeSh=near=>sh=>{Object.assign(sh.uniforms,{uWin:W.uWin,uTr,uTc,uNr});sh.vertexShader='uniform float uTr,uNr;uniform vec2 uTc;varying vec2 vSn;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vSn=vec2(smoothstep(-0.25,0.95,normal.y),smoothstep(700.0,1500.0,instanceMatrix[3].y));transformed*=uTr*step('+(near?'distance(instanceMatrix[3].xz,uTc),uNr':'uNr,distance(instanceMatrix[3].xz,uTc)')+');');sh.fragmentShader='uniform float uWin;varying vec2 vSn;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.80,0.84,0.89),uWin*min(0.75,vSn.x*(0.42+0.3*vSn.y)+0.03));/* 15.45: Schnee liegt oben auf den Ästen, unten bleibt der Baum dunkel – vorher alles gleichmässig halb weiss (cremefarben) */');};
   // 15.36 (Punkt 19): Hangneigung je Baum in zwei freien Feldern der Instanzmatrix (Zeile 4): der Baum wird wie der Hang beleuchtet, auf dem er steht –
   // vorher leuchteten die Kronen auf Schattenhängen hell vor fast schwarzem Boden
   const slopeSh=f=>sh=>{f(sh);sh.vertexShader=sh.vertexShader.replace('void main() {','mat4 imF;vec2 tSl;void loadIM(){imF=instanceMatrix;tSl=vec2(imF[0][3],imF[1][3]);imF[0][3]=0.0;imF[1][3]=0.0;}\n#define instanceMatrix imF\nvoid main() {loadIM();')
@@ -504,14 +504,14 @@ ${ORTHO_GLSL_BODY}
   // Bild und Walddaten zusammen: im Wald steht ein Baum, ausser das Bild ist dort offen (Weg, Lichtung); ausserhalb nur bei klarer Krone im feinen Bild
   const judge=(c,x,z,inC,fine)=>{const t=c&3,w=inC?forestFrac(x,z):t?0.5:0;if(c&4)return 0;if(w>0.55)return 10+(t===2?1:forestKind(x,z));if(!t||!fine&&w<0.25)return 0;return t===2?11:13;};
   function treeAt(i,j,out,free){for(let a=0;a<3;a++){const x=(i+hash2(i+a*31,j*3+1))*SP,z=(j+hash2(i*5+2,j+a*17))*SP;if(Math.abs(x)>HALF||Math.abs(z)>HALF)return;
-    if(!free(x,z))continue;const t=crownKind(x,z);if(!t)continue;if(S.isLake(x,z)||airportNear(x,z,30)||!rwFree(x,z)||inOsmHall(x,z,8)||inOrtho(x,z,-150)&&rwNear(x,z,180))return;
+    if(!free(x,z))continue;const t=crownKind(x,z);if(!t)continue;if(S.isLake(x,z)||W.wetAt(x,z)/* 15.45: auch Flüsse – in Aare und Inn standen Bäume im Wasser */||airportNear(x,z,30)||!rwFree(x,z)||inOsmHall(x,z,8)||inOrtho(x,z,-150)&&rwNear(x,z,180))return;
     if(Math.hypot(S.heightAt(x+12,z)-S.heightAt(x-12,z),S.heightAt(x,z+12)-S.heightAt(x,z-12))>30)return;// Felswand (steiler als ~51°): kein Baum
     const hv=hash2(i+11,j-7),pc=t===2?0.85:t===1?0.35:t===11?0.93:t===12?0.5:0.08,wald=t<10||forestFrac(x,z)>0.4;
     out[hv<pc?0:1].push([x,S.heightAt(x,z)-0.3,z,(wald?0.8:0.6)+hash2(i-3,j+9)*(wald?0.65:0.45),hv,hash2(i*7+3,j*5-9),(PH?0.68:1)*(wald?0.62:0.8)/* Kronen im Ton des Waldbodens */,wald]);return;}}
   const treeCol=(k,hv)=>{const sea=W.season;
     if(k===0){col.setRGB(0.12+hv*0.05,0.2+hv*0.07,0.11);if(sea==='spring')col.setRGB(0.13+hv*0.05,0.23+hv*0.07,0.11);}
     else if(sea==='autumn'){const q=(hv*7.31)%1;if(q<0.3)col.setRGB(0.62,0.22+q*0.3,0.06);else if(q<0.62)col.setRGB(0.70,0.52,0.10);else if(q<0.85)col.setRGB(0.48,0.32,0.12);else col.setRGB(0.22,0.30,0.10);}
-    else if(sea==='winter')col.setRGB(0.36+hv*0.06,0.32+hv*0.05,0.28);// kahle Laubbäume (Schnee kommt im Shader dazu)
+    else if(sea==='winter')col.setRGB(0.135+hv*0.05,0.118+hv*0.042,0.108+hv*0.03);// kahle Laubbäume (Schnee kommt im Shader dazu)
     else if(sea==='spring'){const q=(hv*5.17)%1;if(q<0.12)col.setRGB(0.86,0.84,0.80);else col.setRGB(0.24+hv*0.08,0.36+hv*0.08,0.10);}// Obstblüten
     else col.setRGB(0.115+hv*0.07,0.2+hv*0.08,0.075+hv*0.03);return col;};
   const dropCell=c=>{for(const m of c.ms){TG.remove(m);m.dispose();}};
