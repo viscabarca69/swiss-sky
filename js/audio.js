@@ -15,6 +15,7 @@ export function createAudio(){
     stallO=ctx.createOscillator();stallO.type='square';stallO.frequency.value=780;stallG=ctx.createGain();stallG.gain.value=0;stallO.connect(stallG);stallG.connect(master);stallO.start();
     A.on=true;
   };
+  A.ctx=()=>ctx;A.bus=()=>master;
   A.setVolume=v=>{A.vol=v;if(master)master.gain.value=A.muted?0:v;};
   A.toggleMute=()=>{A.muted=!A.muted;if(master)master.gain.value=A.muted?0:A.vol;return A.muted;};
   A.update=s=>{

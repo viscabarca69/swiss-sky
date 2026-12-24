@@ -48,7 +48,7 @@ export function stepFlight(F,ctl,dt,W){
   if(alpha>as){const CLs=P.CL0+flapCL+P.CLa*as;CL=CLs*Math.max(0.55,1-(alpha-as)*2.4);F.stalled=!F.onGround;}
   else if(alpha<-as*0.8){const CLs=P.CL0+flapCL-P.CLa*as*0.8;CL=CLs*Math.max(0.55,1-(-as*0.8-alpha)*2.4);F.stalled=!F.onGround;}
   else{CL=P.CL0+flapCL+P.CLa*alpha;F.stalled=false;}
-  F.airbrake=!F.onGround&&(F.brake||!!F.apSb);/* apSb: Luftbremse vom Autopiloten (15.23, vorher wirkungslos) */
+  F.airbrake=!F.onGround&&(F.brake||!!F.apSb||F.sbL>0.3);/* apSb: Luftbremse vom Autopiloten (15.23, vorher wirkungslos) */
   F.spoiler=(F.onGround&&F.thr<0.05&&Vs>8&&!P.prop)||F.airbrake;
   if(F.spoiler)CL*=F.airbrake?0.9:0.5;
   const idle=Math.max(0,1-F.eng/0.3)*(P.prop?0.03:0.02);

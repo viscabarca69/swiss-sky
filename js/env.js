@@ -96,7 +96,7 @@ export function createEnv(renderer,scene,Q){
   const moon=new THREE.DirectionalLight(0x8fa8d8,0);moon.position.set(3000,6000,-2000);scene.add(moon);
   const hemi=new THREE.HemisphereLight(0xbcd4ff,0x4b5a3a,0.6);scene.add(hemi);
   scene.fog=new THREE.FogExp2(0xbfd3e6,0.00003);
-  E.sun=sun;E.sunDir=new THREE.Vector3(0,1,0);E.night=0;
+  E.sun=sun;E.hemi=hemi;E.sunDir=new THREE.Vector3(0,1,0);E.night=0;
   // Sterne
   {const r=mulberry(4),n=3500,p=new Float32Array(n*3),c=new Float32Array(n*3),s=new Float32Array(n);
     for(let i=0;i<n;i++){const u=r()*2*Math.PI,v=Math.acos(r()*0.98);p[i*3]=Math.sin(v)*Math.cos(u)*60000;p[i*3+1]=Math.cos(v)*60000;p[i*3+2]=Math.sin(v)*Math.sin(u)*60000;const b=0.3+r()*r()*1.2;c[i*3]=b;c[i*3+1]=b;c[i*3+2]=b*1.1;s[i]=1;}

@@ -32,6 +32,7 @@ const spell=s=>String(s).split('').map(c=>/[0-9]/.test(c)?dg(c):c==='-'?'':({A:'
 export const CALLSIGN={alpina:'HB-KAL',saentis:'HB-SAE',titlis:'HB-FTI',porter:'HB-FPX',ju52:'HB-JUX',foehn:'LUIS 100',l320:'LUIS 320',l330:'LUIS 330',l340:'LUIS 340',l346:'LUIS 346',l350:'LUIS 350',l380:'LUIS 380',l32n:'LUIS 324',l747:'LUIS 747',fl18:'J-5232'};
 // Frequenzen: aus dem Platzkürzel abgeleitet (Turm 118–119, Rollkontrolle 121, Abflug/Anflug 119–127), fest pro Platz
 const hsh=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;};
+export const qnhFor=icao=>1007+hsh(icao+new Date().toDateString())%17;
 const FQ=(icao,kind)=>{const h=hsh(icao+kind),b={twr:[118.0,1.9],gnd:[121.6,0.4],dep:[125.0,2.9],app:[119.0,1.9],atis:[128.0,1.9]}[kind];return(b[0]+(h%Math.round(b[1]/0.025))*0.025).toFixed(3);};
 const fqSpeak=f=>f.split('').map(c=>/[0-9]/.test(c)?dg(c):LANG==='en'?'decimal':'Komma').join(' ');/* vorher buchstabiert: «K o m m a» */
 const csSpeak=cs=>cs.startsWith('LUIS')?'Luis '+spell(cs.slice(5)):spell(cs);
@@ -108,7 +109,7 @@ export function createATC(audio,opts){
   A.update=(dt,ctx)=>{if(!A.on)return;A.t+=dt;flush();const F=ctx.F;let p='';A.zone=null;
     // ATIS: Wetter und Piste vor dem Start (Buchstabe wechselt stündlich)
     if(A.atisAt!=null&&A.t>=A.atisAt){A.atisAt=null;const Ap=A.home,L='ABCDEFGHIKLMNOPQRSTUVWXYZ'[(new Date().getHours()+hsh(Ap.icao))%24],LN={A:'Alpha',B:'Bravo',C:'Charlie',D:'Delta',E:'Echo',F:'Foxtrot',G:'Golf',H:'Hotel',I:'India',K:'Kilo',L:'Lima',M:'Mike',N:'November',O:'Oscar',P:'Papa',Q:'Quebec',R:'Romeo',S:'Sierra',T:'Tango',U:'Uniform',V:'Victor',W:'Whiskey',X:'X-Ray',Y:'Yankee',Z:'Zulu'}[L];
-      A.atisL=LN;const [wt,ws]=windTxt(ctx.wind,ctx.metric),T=Math.round(ctx.temp??14),q=1007+hsh(Ap.icao+new Date().toDateString())%17,vis=ctx.vis||'über 10 km';
+      A.atisL=LN;const [wt,ws]=windTxt(ctx.wind,ctx.metric),T=Math.round(ctx.temp??14),q=qnhFor(Ap.icao),vis=ctx.vis||'über 10 km';
       A.twrName=Ap.name+' ATIS';say('atis',`${Ap.name} Information ${LN}: Piste ${ctx.startRwy} in Betrieb, ${wt}, Sicht ${vis}, Temperatur ${T}°, QNH ${q}. Turm ${FQ(Ap.icao,'twr')}, Rollkontrolle ${FQ(Ap.icao,'gnd')}.`,
         `${Ap.name} Information ${LN}, Piste ${spell(ctx.startRwy)} in Betrieb, ${ws}, Temperatur ${T} Grad, Q N H ${spell(String(q))}`);A.twrName=(TWR[Ap.icao]||{n:Ap.name}).n;}
     const key=ctx.pad?'L3 / Create':'T';

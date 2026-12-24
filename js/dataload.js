@@ -20,7 +20,7 @@ export function dfetch(src){const p=P.get(src)||load(src);P.delete(src);return p
 // alle Dateien sofort anfordern, während der Rest noch rechnet
 // 15.44 (Punkt 13): Häuser und Gebäude (33 MB) erst nach dem Start holen – spät = LATE-Dateien
 const LATE=/data\/(houses|buildings)/;
-export function dataStart(late,all){if(OFF||typeof fetch==='undefined')return;for(const f of Object.keys(DATAV))if(!P.has(f)&&(all||LATE.test(f)===!!late)){const p=load(f);p.catch(()=>{});P.set(f,p);}}
+export function dataStart(late,all){if(OFF||typeof fetch==='undefined')return;for(const f of Object.keys(DATAV))if(!P.has(f)&&!f.startsWith('data/ck/')&&(all||LATE.test(f)===!!late)){const p=load(f);p.catch(()=>{});P.set(f,p);}}
 // Textdateien, die in Teile geteilt sind (name.txt, name_2.txt …)
 export async function dtext(src){const part=k=>k<2?src:src.replace(/\.txt$/,'_'+k+'.txt'),known=DATAV[src];const n=[src];
   if(known){for(let k=2;DATAV[part(k)];k++)n.push(part(k));const T=await Promise.all(n.map(async f=>{const r=await dfetch(f);if(!r.ok)throw new Error(f+' fehlt ('+r.status+')');return (await r.text()).trim();}));return T.join('');}

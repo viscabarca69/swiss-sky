@@ -3,6 +3,11 @@ Flugzeugmodelle aus FlightGear in Swiss Sky
 Modell der L-320neo / L-321neo (js/a32nfg.js): FlightGear A320-family, github.com/FGMEMBERS/A320-family
 Autoren laut Original-README: fredb, curt, mfranz, Ryan Miller, Durk Talsma, janodesbois, F-JJTH, James Turner u. a. Lizenz: GNU GPL v2 (unten). Umgerechnet und für das Spiel angepasst (tools/fg_model.py).
 
+Cockpit der L-320neo / L-321neo (data/ck/a320.bin, js/ck/a320code.js): A320-family, github.com/legoboyvdlp/A320-family
+Autoren: Josh Davidson, Jonathan Redpath, merspieler, Matthew Maring, Thorsten Herrmann, Semir Gebran und weitere. Lizenz: GNU GPL v2 (unten).
+Übernommen: 3D-Cockpit, Texturen (Typenschild geändert), Schriften, Töne (Sounds/Cockpit, Sounds/Hydraulic), Anzeigen (SVG, Nasal) und Bordsysteme (Nasal, JSBSim-XML), mit tools/cockpit/ in ein Netz bzw. in JavaScript umgewandelt.
+Quelltext zum Ändern: das genannte Repository und tools/cockpit/.
+
 Modell der L-340 / L-340 Stretch (js/a343fg.js): FlightGear A340-313X, github.com/FGMEMBERS/A340-313X
 Autoren: Liam Gathercole, Andino. Lizenz: GNU GPL v2 (unten). Umgerechnet und für das Spiel angepasst (tools/fg_model.py).
 

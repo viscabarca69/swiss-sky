@@ -194,7 +194,8 @@ function renderFree(){const {$,AP,fmtH,liveWeather,persist,save}=ctx;
     (PLANES[f.plane]&&PLANES[f.plane].glider?[['rwy','Schleppstart','hinter der Schleppmaschine'],['hold','Windenstart','Seilwinde 1 km voraus'],['air','In der Luft','6 km vor der Piste']]:[['rwy','Auf der Piste','startbereit'],['hold','Am Rollhalt','neben der Piste'],['air','Im Anflug',PLANES[f.plane]&&PLANES[f.plane].prop?'6 km vor der Piste':'10 km vor der Piste']]).map(([k,n,d])=>`<button class="chip ${(k==='air'?f.air:k==='hold'?(!f.air&&f.hold):(!f.air&&!f.hold))?'sel':''}" data-a="${k}">${n}<small>${d}</small></button>`).join('');
   $('fRwy').querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{f.ap=el.dataset.id;f.rev=el.dataset.r==='true';f.gate=false;persist();renderFree();});
   $('fRwy').querySelectorAll('[data-a]').forEach(el=>el.onclick=()=>{f.air=el.dataset.a==='air';f.hold=el.dataset.a==='hold';f.gate=false;persist();renderFree();});
-  {const P=PLANES[f.plane];if(!f.air&&P&&!P.heli&&!P.glider){$('fRwy').insertAdjacentHTML('beforeend',`<button class="chip ${f.cold?'sel':''}" id="fCold">Kaltstart<small>Triebwerke aus · Checkliste (X)</small></button>`);$('fCold').onclick=()=>{f.cold=!f.cold;persist();renderFree();};}}
+  {const P=PLANES[f.plane];if(!f.air&&P&&!P.heli&&!P.glider){$('fRwy').insertAdjacentHTML('beforeend',`<button class="chip ${f.cold?'sel':''}" id="fCold">Kaltstart<small>Triebwerke aus · Checkliste (X)</small></button>`);$('fCold').onclick=()=>{f.cold=!f.cold;persist();renderFree();};}
+    if(P&&ctx.CK3&&ctx.CK3.hat(P)){const n=f.pannen|0;$('fRwy').insertAdjacentHTML('beforeend',`<button class="chip ${n?'sel':''}" id="fPan">Pannen: ${['aus','selten','oft'][n]}<small>im echten Cockpit lösen, Checkliste (X)</small></button>`);$('fPan').onclick=()=>{f.pannen=(n+1)%3;persist();renderFree();};}}
   $('fRwy').querySelectorAll('.apEnd').forEach(el=>el.onclick=()=>{f.ap=el.dataset.id;f.rev=el.dataset.r==='true';f.gate=false;persist();renderFree();});
   if(cur.icao==='LSZH'&&PLANES[f.plane].cls==='jet'){$('fRwy').insertAdjacentHTML('beforeend',`<button class="chip ${f.gate?'sel':''}" id="fGate">Am Gate (mit Pushback)<small>Rollen zur Piste 34</small></button>`);$('fGate').onclick=()=>{f.gate=!f.gate;if(f.gate){f.air=false;f.hold=false;f.ap='ZRH16';f.rev=true;}persist();renderFree();};}
   // andere Flugplätze mit echten Standplätzen (OpenStreetMap): Start am Stand, Rollen zur gewählten Piste
@@ -258,7 +259,7 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   opt('sQual',[['ultra','Ultra'],['high','Hoch'],['medium','Mittel'],['low','Niedrig']],'quality');
   if(!st.lite)st.lite='auto';opt('sLite',[['auto','Automatisch'],['on','Immer an'],['off','Aus']],'lite');
   $('liteInfo').textContent=LOWMEM?`Sparmodus ist aktiv (${LOWMEM_WHY}): halb so grosse Texturen, Qualität «Niedrig», weniger abgestellte Flugzeuge und Luftbild-Kacheln.`:'Sparmodus ist aus. «Automatisch» schaltet ihn auf Handys, Tablets und nach einem Absturz ein.';
-  opt('sAO',[['auto','Auto'],['on','An'],['off','Aus']],'ao');
+  opt('sAO',[['auto','Auto'],['on','An'],['off','Aus']],'ao');opt('sCk3',[['auto','Auto'],['on','An'],['off','Aus']],'ck3');
   if(!st.sharp)st.sharp='on';opt('sSharp',[['on','Möglichst scharf'],['off','Möglichst flüssig']],'sharp');
   if(!st.hudc)st.hudc='auto';opt('sHud',[['auto','Automatisch (kompakt auf Handys)'],['on','Kompakt'],['off','Voll']],'hudc');if(window.__chudApply)window.__chudApply();
   if(!st.stream)st.stream='on';opt('sStream',[['on','An'],['off','Aus']],'stream');

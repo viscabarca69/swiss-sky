@@ -1,0 +1,1 @@
+{"screens": {"pfd1.screen": "pfd1", "pfd2.screen": "pfd2", "ND.screen": "nd1", "ND_R.screen": "nd2", "uecam.screen": "ewd", "lecam.screen": "sd", "iesi.screen": "iesi", "mcdu1.screen": "mcdu1", "mcdu2.screen": "mcdu2"}, "drop": ["uecam.screen2"]}
