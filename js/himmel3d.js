@@ -112,7 +112,7 @@ void main(){vec4 f=uIV*vec4(vU*2.0-1.0,1.0,1.0);vec3 d=normalize(f.xyz/f.w-uCam)
  const float WEIT=78000.0;t1=min(t1,WEIT);if(t0>=t1)return;
  // Gelände beendet den Strahl (grob abgetastet); genauer macht es die Tiefe beim Einzeichnen
  float mu=dot(d,uSun),ph0=mix(hg(mu,0.62),hg(mu,-0.18),0.45),ph1=mix(hg(mu,0.31),1.0,0.5);
- float T=1.0,tz=0.0,tw=0.0,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))+uJit);vec3 col=vec3(0.0);
+ float T=1.0,tz=0.0,tw=0.0,j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(uJit*64.0)*5.588238,vec2(0.06711056,0.00583715))));vec3 col=vec3(0.0);
  float lang=t1-t0,dt=max(38.0,min(t0*0.02+38.0,lang/24.0)),t=t0+dt*j;int leer=0;
  for(int i=0;i<uN;i++){if(t>t1||T<0.012)break;vec3 p=uCam+d*t;float s=dichte(p,true);dt=clamp(t*0.0135,42.0,900.0)*(72.0/float(uN));
   if(s<=0.0){t+=dt*(s<0.0?2.4:1.35);continue;}
@@ -128,7 +128,7 @@ void main(){vec4 f=uIV*vec4(vU*2.0-1.0,1.0,1.0);vec3 d=normalize(f.xyz/f.w-uCam)
   const tM=mat(`precision highp float;in vec2 vU;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;uniform sampler2D tA,tB,tHA,tHB;uniform vec2 uPx;uniform mat4 uPV,uIV;uniform vec3 uCam;uniform float uMix;
 void main(){vec4 c=texture(tA,vU),z=texture(tB,vU),m=c,m2=c*c,zz=z;vec4 mi=c,ma=c;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;vec2 u=vU+vec2(x,y)*uPx;vec4 q=textureLod(tA,u,0.0);m+=q;m2+=q*q;mi=min(mi,q);ma=max(ma,q);zz+=textureLod(tB,u,0.0);}m/=9.0;m2=sqrt(max(m2/9.0-m*m,0.0));
  float t=zz.g>0.001?zz.r/zz.g:30000.0;vec4 f=uIV*vec4(vU*2.0-1.0,1.0,1.0);vec3 w=uCam+normalize(f.xyz/f.w-uCam)*t;vec4 q=uPV*vec4(w,1.0);vec2 u=q.xy/q.w*0.5+0.5;float k=uMix;if(q.w<=0.0||u.x<0.0||u.y<0.0||u.x>1.0||u.y>1.0)k=1.0;
- vec4 ha=texture(tHA,u),hb=texture(tHB,u);vec4 lo=max(mi,m-m2*1.6),hi=min(ma,m+m2*1.6);vec4 hc=clamp(ha,lo,hi);k=max(k,min(1.0,length(ha.rgba-hc.rgba)*0.25));if(k>=1.0)c=m;o0=mix(hc,c,k);o1=mix(hb,z,max(k,0.25));}`,{tA:{value:null},tB:{value:null},tHA:{value:null},tHB:{value:null},uPx:{value:new THREE.Vector2()},uPV:{value:new THREE.Matrix4()},uIV:U.uIV,uCam:U.uCam,uMix:{value:1}});
+ vec4 ha=texture(tHA,u),hb=texture(tHB,u);vec4 lo=max(mi,m-m2*1.6),hi=min(ma,m+m2*1.6);vec4 hc=clamp(ha,lo,hi);k=max(k,min(1.0,length(ha.rgba-hc.rgba)*0.25));c=k>=1.0?m:mix(c,m,0.65);/* 16.21: Nachbarn mitmitteln – sonst bleibt ein feines Streifenmuster in den Wolken */o0=mix(hc,c,k);o1=mix(hb,z,max(k,0.25));}`,{tA:{value:null},tB:{value:null},tHA:{value:null},tHB:{value:null},uPx:{value:new THREE.Vector2()},uPV:{value:new THREE.Matrix4()},uIV:U.uIV,uCam:U.uCam,uMix:{value:1}});
   let cRT=null,hRT=[],hi=0,frisch=true;const pv=new THREE.Matrix4(),lp=new THREE.Vector3(1e9,0,0),mrt=(w,h)=>new THREE.WebGLMultipleRenderTargets(w,h,2,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,generateMipmaps:false});
   const gr=new THREE.Vector2();
   function groesse(){renderer.getDrawingBufferSize(gr);const w=Math.max(160,Math.round(gr.x*X.skala)),h=Math.max(90,Math.round(gr.y*X.skala));if(cRT&&cRT.width===w&&cRT.height===h)return;if(cRT){cRT.dispose();hRT.forEach(r=>r.dispose());}cRT=mrt(w,h);hRT=[mrt(w,h),mrt(w,h)];frisch=true;}

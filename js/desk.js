@@ -1,48 +1,81 @@
-// Einstieg: Desktop im Stil von Windows 11 – eigenes Hintergrundbild (Alpen-Glas), Taskleiste, Startmenü, Info-Fenster
-const $=id=>document.getElementById(id);
-const desk=$('desk'),win=$('win'),cv=$('stars'),ctx=cv.getContext('2d');
-let W=0,H=0,dpr=1,open=false,pct=0,raf=0,bokeh=[],game=false;
-function size(){dpr=Math.min(2,devicePixelRatio||1);W=cv.width=innerWidth*dpr;H=cv.height=innerHeight*dpr;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';
-  bokeh=[];for(let i=0;i<14;i++)bokeh.push({x:Math.random(),y:Math.random()*0.7,r:20+Math.random()*90,a:0.03+Math.random()*0.07,s:0.2+Math.random()*0.6,p:Math.random()*6});}
-// Bergkamm als glatte Kurve aus Sinuswellen
+// Einstieg: Desktop mit Bildern aus dem Spiel, Widgets, Suche, Bildergalerie und dem Swiss-Sky-Fenster (16.21; vorher gemalter Hintergrund)
+const $=id=>document.getElementById(id),Q=(s,r=document)=>[...r.querySelectorAll(s)];
+const desk=$('desk'),win=$('win'),gal=$('gal'),cv=$('stars'),ctx=cv.getContext('2d'),startm=$('startm'),menu=$('dmenu');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+let W=0,H=0,dpr=1,open=false,raf=0,game=false;
+// ---------- Bilder (Dateien in bilder/, in der Offline-Datei als Textblock) ----------
+const BILD=[['l380-abend','L-380','Abend über dem Berner Oberland'],['tante-ju-urnersee','Tante Ju','Über dem Urnersee'],['l340-wallis','L-340','Morgen über den Walliser Alpen'],['fl18-matterhorn','F/L-18','Mit Nachbrenner am Matterhorn'],['l747-zuerich-nacht','L-747-8','Zürich bei Nacht'],['feuerwehr-thunersee','Feuerwehr FV-515','Tief über dem Thunersee'],['l350-nebelmeer','L-350','Über dem Nebelmeer im Mittelland'],
+  ['fl18-formation','F/L-18','Formation über Grindelwald'],['cockpit-l320','L-320neo','Anflug auf Zürich, Piste 16'],['titlis-grindelwald','Titlis T-12 NGX','Unterwegs bei Grindelwald'],['rega-grindelwald','Rega','Rettungsflug bei Grindelwald'],['porter-jungfraujoch','Porter P-6','Winter beim Jungfraujoch'],['segler-saentis','Segler','Hangflug am Säntis'],['l330-gewitter','L-330neo','Gewitter über dem Zürcher Oberland']];
+const url=n=>{const o=window.__OFF&&window.__OFF.bild&&window.__OFF.bild(n);return o?'data:image/jpeg;base64,'+o:'bilder/'+n+'.jpg';},merk=(k,v)=>{try{if(v===undefined)return localStorage.getItem('swissSky-'+k);localStorage.setItem('swissSky-'+k,v);}catch(e){}return null;};
+let bi=0,wT=0,blau=merk('wall')==='blau';const lage=Q('#wall i');let vorn=0;
+function wand(i,fest){bi=(i+BILD.length)%BILD.length;const [f,a,b]=BILD[bi],u=url(f),im=new Image();im.onload=()=>{blau=false;desk.classList.remove('blau');const n=lage[1-vorn];n.style.backgroundImage=`url("${u}")`;n.style.animation='none';void n.offsetWidth;n.style.animation='';n.classList.add('an');lage[vorn].classList.remove('an');vorn=1-vorn;desk.classList.add('bild');$('wcap').innerHTML=`<b>${esc(a)}</b><span>${esc(b)}</span>`;};im.onerror=()=>blauAn();im.src=u;clearTimeout(wT);if(!fest)wT=setTimeout(weiter,28000);}
+function weiter(){if(desk.classList.contains('gone')||document.hidden||blau){wT=setTimeout(weiter,28000);return;}wand(bi+1);}
+function blauAn(){blau=true;desk.classList.add('blau');desk.classList.remove('bild');clearTimeout(wT);cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);}
+// ---------- gemalter Hintergrund (Wahl «wie früher» oder wenn die Bilder fehlen) ----------
+function size(){dpr=Math.min(2,devicePixelRatio||1);W=cv.width=innerWidth*dpr;H=cv.height=innerHeight*dpr;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';}
 const ridge=(x,k,t)=>Math.sin(x*2.1*k+1.3*k+t*0.05)*0.045+Math.sin(x*5.3*k+0.7+t*0.03)*0.022+Math.sin(x*11.7+k*3)*0.008-Math.abs(Math.sin(x*1.6+k))*0.05;
-function draw(ts){if(desk.classList.contains('gone'))return;raf=requestAnimationFrame(draw);const t=ts*0.001;
-  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1d4f');g.addColorStop(0.45,'#1b56c2');g.addColorStop(0.8,'#5e9cf0');g.addColorStop(1,'#a9d0ff');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  // weiches Licht hinter den Bergen
+function draw(ts){if(desk.classList.contains('gone')||!blau)return;raf=requestAnimationFrame(draw);const t=ts*0.001,g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1d4f');g.addColorStop(0.45,'#1b56c2');g.addColorStop(0.8,'#5e9cf0');g.addColorStop(1,'#a9d0ff');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   const gl=ctx.createRadialGradient(W*0.62,H*0.48,0,W*0.62,H*0.48,Math.max(W,H)*0.55);gl.addColorStop(0,'rgba(210,235,255,0.55)');gl.addColorStop(0.35,'rgba(150,200,255,0.18)');gl.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=gl;ctx.fillRect(0,0,W,H);
-  for(const b of bokeh){const x=(b.x*W+Math.sin(t*b.s*0.2+b.p)*30*dpr),y=b.y*H+Math.cos(t*b.s*0.15+b.p)*20*dpr,r=b.r*dpr;const rg=ctx.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,`rgba(255,255,255,${b.a})`);rg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
-  // gläserne Bergketten, hinten hell, vorne dunkel
-  const L=[[0.5,0.62,'rgba(200,228,255,0.55)','rgba(120,170,240,0.25)'],[0.62,0.8,'rgba(130,185,255,0.6)','rgba(40,100,210,0.45)'],[0.72,1.1,'rgba(70,130,230,0.75)','rgba(15,60,160,0.7)'],[0.84,1.45,'rgba(20,60,150,0.9)','rgba(8,28,80,0.95)']];
-  L.forEach(([base,k,c1,c2],i)=>{const pts=[];for(let s=0;s<=80;s++){const x=s/80;pts.push([x*W,(base+ridge(x,k+i*0.37,t*(1+i*0.4)))*H]);}
-    const lg=ctx.createLinearGradient(0,(base-0.12)*H,0,H);lg.addColorStop(0,c1);lg.addColorStop(1,c2);ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(0,H);for(const p of pts)ctx.lineTo(p[0],p[1]);ctx.lineTo(W,H);ctx.closePath();ctx.fill();
-    ctx.strokeStyle=`rgba(255,255,255,${0.32-i*0.06})`;ctx.lineWidth=1.2*dpr;ctx.beginPath();pts.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();});}
-function clock(){const d=new Date();$('tTime').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;$('tDate').textContent=`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;}
-const startm=$('startm');
-function startToggle(on){const v=on??startm.classList.contains('hidden');startm.classList.toggle('hidden',!v);$('tbStart').classList.toggle('on',v);}
-function openWin(){startToggle(false);if(game){play();return;}if(open){win.classList.remove('hidden');return;}open=true;$('dhint').style.display='none';win.classList.remove('hidden','closing');win.classList.add('opening');$('dockApp').classList.add('run');setTimeout(()=>win.classList.remove('opening'),300);$('wPlay').focus();}
-function closeWin(min){if(!open)return;win.classList.add('closing');if(!min){open=false;$('dockApp').classList.remove('run');}setTimeout(()=>{win.classList.add('hidden');win.classList.remove('closing');},180);}
+  [[0.5,0.62,'rgba(200,228,255,0.55)','rgba(120,170,240,0.25)'],[0.62,0.8,'rgba(130,185,255,0.6)','rgba(40,100,210,0.45)'],[0.72,1.1,'rgba(70,130,230,0.75)','rgba(15,60,160,0.7)'],[0.84,1.45,'rgba(20,60,150,0.9)','rgba(8,28,80,0.95)']].forEach(([base,k,c1,c2],i)=>{const lg=ctx.createLinearGradient(0,(base-0.12)*H,0,H);lg.addColorStop(0,c1);lg.addColorStop(1,c2);ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(0,H);for(let s=0;s<=80;s++){const x=s/80;ctx.lineTo(x*W,(base+ridge(x,k+i*0.37,t*(1+i*0.4)))*H);}ctx.lineTo(W,H);ctx.closePath();ctx.fill();});}
+// ---------- Uhr und Pilotenkarte ----------
+const zwei=v=>String(v).padStart(2,'0');
+function clock(){const d=new Date(),u=`${zwei(d.getHours())}:${zwei(d.getMinutes())}`;$('tTime').textContent=$('wUhr').textContent=u;$('tDate').textContent=`${zwei(d.getDate())}.${zwei(d.getMonth()+1)}.${d.getFullYear()}`;$('wTag').textContent=d.toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'});}
+function pilot(){let L=[],S={};try{L=JSON.parse(localStorage.getItem('alpenflug-log1')||'[]')||[];S=JSON.parse(localStorage.getItem('alpenflug-ch1')||'{}')||{};}catch(e){}if(!Array.isArray(L))L=[];const e=$('wPil');
+  if(!L.length){e.innerHTML='<h5>Dein Logbuch</h5><p>Noch leer. Dein erster Flug wartet.</p>';return;}
+  const h=L.reduce((a,q)=>a+(+q.t||0),0)/3600,km=L.reduce((a,q)=>a+(+q.km||0),0),st=Object.values(S.stars||{}).reduce((a,v)=>a+(+v||0),0),q=L[0];
+  e.innerHTML=`<h5>Dein Logbuch</h5><div class="wn"><div><b>${L.length>=120?'120+':L.length}</b><span>${L.length===1?'Flug':'Flüge'}</span></div><div><b>${h>=10?Math.round(h):h.toFixed(1).replace('.',',')}</b><span>Stunden</span></div><div><b>${Math.round(km).toLocaleString('de-CH')}</b><span>km</span></div>${st?`<div><b>${st}</b><span>Sterne</span></div>`:''}</div><p>Zuletzt: ${esc(q.from||'in der Luft')}${q.to?' → '+esc(q.to):''}</p>`;}
+// ---------- Fenster ----------
+function startToggle(on){const v=on??startm.classList.contains('hidden');startm.classList.toggle('hidden',!v);$('tbStart').classList.toggle('on',v);if(v){$('sQ').value='';suche();if(!matchMedia('(pointer:coarse)').matches)$('sQ').focus();}menu.classList.add('hidden');}
+function auf(w){startToggle(false);w.classList.remove('hidden','closing');w.classList.add('opening');setTimeout(()=>w.classList.remove('opening'),300);}
+function ab(w){w.classList.add('closing');setTimeout(()=>{w.classList.add('hidden');w.classList.remove('closing');},180);}
+function tab(t){Q('.wtabs button',win).forEach(b=>b.classList.toggle('sel',b.dataset.w===t));Q('.wtab',win).forEach(s=>s.classList.toggle('hidden',s.dataset.w!==t));win.querySelector('.wbody').scrollTop=0;}
+function openWin(t){startToggle(false);if(game&&typeof t!=='string'){play();return;}if(typeof t==='string')tab(t);$('dhint').style.display='none';if(gal&&!gal.classList.contains('hidden'))galZu();if(!open||win.classList.contains('hidden')){open=true;auf(win);$('dockApp').classList.add('run');}$('wPlay').focus({preventScroll:true});}
+function closeWin(min){if(!open)return;ab(win);if(!min){open=false;if(!game)$('dockApp').classList.remove('run');}}
+let galB=false;function galAuf(){if(!galB){galB=true;$('gGrid').innerHTML=BILD.map(([f,a,b],i)=>`<button data-i="${i}"><img loading="lazy" alt="${esc(a+' – '+b)}"><b>${esc(a)}</b><span>${esc(b)}</span></button>`).join('');Q('#gGrid button').forEach(b=>{b.querySelector('img').src=url(BILD[+b.dataset.i][0]);b.onclick=()=>gross(+b.dataset.i);});}$('gBig').classList.add('hidden');if(!win.classList.contains('hidden'))closeWin(true);auf(gal);$('dockGal').classList.add('run');$('dhint').style.display='none';}
+function galZu(){ab(gal);$('dockGal').classList.remove('run');}
+let gi=0;function gross(i){gi=(i+BILD.length)%BILD.length;const [f,a,b]=BILD[gi],g=$('gBig');g.querySelector('img').src=url(f);g.querySelector('b').textContent=a;g.querySelector('span').textContent=b;g.classList.remove('hidden');}
+$('gBig').querySelector('img').onclick=()=>gross(gi+1);$('gBack').onclick=()=>$('gBig').classList.add('hidden');$('gWall').onclick=()=>{merk('wall',BILD[gi][0]);wand(gi,true);galZu();};$('gClose').onclick=galZu;
+// ---------- Spiel starten ----------
 function play(){game=true;$('dockApp').classList.add('run');desk.classList.add('leaving');setTimeout(()=>{desk.classList.add('gone');cancelAnimationFrame(raf);},550);if(window.__deskPlay)window.__deskPlay();else window.__deskWantPlay=true;}
-// Desktop-Symbole: Klick wählt aus, Doppelklick öffnet (Touch: Tippen öffnet)
-document.querySelectorAll('.dico').forEach(el=>{el.addEventListener('click',e=>{e.stopPropagation();document.querySelectorAll('.dico').forEach(d=>d.classList.toggle('sel',d===el));startToggle(false);});});
-$('dicon').addEventListener('dblclick',openWin);$('dicon').addEventListener('pointerup',e=>{if(e.pointerType==='touch')openWin();});
-$('dbin').addEventListener('dblclick',()=>{$('dbin').animate([{transform:'rotate(0)'},{transform:'rotate(-6deg)'},{transform:'rotate(6deg)'},{transform:'rotate(0)'}],{duration:350});});
-$('dockApp').addEventListener('click',e=>{e.stopPropagation();if(game){play();return;}if(open&&!win.classList.contains('hidden'))closeWin(true);else openWin();});
+// Ziel im Spiel: 'quick', ein Reiter des Menüs (tFree, tCareer, tSchool, tSet) oder {plane,ap}
+function ziel(z){startToggle(false);if(window.__deskZiel)window.__deskZiel(z);else window.__deskGo=z;play();}
+Q('#dwid [data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();ziel(b.dataset.go);});
+function mit(){startToggle(false);if(window.__af&&window.__af.MP)window.__af.MP.oeffnen();else{const h=$('dhint');h.style.display='';h.textContent='Einen Moment – das Spiel lädt noch.';setTimeout(mit,600);return;}$('dhint').style.display='none';}
+// ---------- Suche im Startmenü ----------
+const PL=[['alpina','Alpina','Hochdecker, ideal zum Lernen'],['saentis','Säntis SR22','Reiseflugzeug'],['segler','Segler','Thermik und Hangwind'],['porter','Porter P-6','Kurze Pisten, Gletscher'],['ju52','Tante Ju','Oldtimer mit drei Motoren'],['titlis','Titlis T-12 NGX','Turboprop'],['foehn','Föhn RJ-100','Regionaljet'],['l32n','L-320neo','Airliner'],['l320','L-321neo','Airliner'],['l330','L-330neo','Langstrecke'],['l340','L-340','Vier Triebwerke'],['l346','L-340 Stretch','75 Meter lang'],['l350','L-350','Langstrecke'],['l747','L-747-8','Jumbo'],['l380','L-380','Doppelstöcker'],['fl18','F/L-18','Kampfjet mit Nachbrenner'],['rega','Rega','Rettungshelikopter'],['feuer','Feuerwehr FV-515','Löschflugzeug']],
+  AP=[['ZRH16','Zürich'],['GVA','Genf'],['BSL','Basel-Mulhouse'],['BRN','Bern-Belp'],['LUG','Lugano'],['SIO','Sion'],['SMV','Samedan St. Moritz Engadin'],['ACH','St. Gallen-Altenrhein'],['PAY','Payerne'],['GRE','Grenchen'],['INT','Interlaken'],['MEI','Meiringen'],['BUO','Buochs'],['EMM','Emmen'],['ALP','Alpnach'],['RAR','Raron'],['REI','Reichenbach'],['BIR','Birrfeld'],['HAU','Hausen am Albis'],['ZOF','Strengelbach Zofingen']],
+  TH=[['Zusammen fliegen','Freunde, Mehrspieler, Multiplayer',mit],['Neuigkeiten','Was ist neu',()=>openWin('neu')],['Steuerung','Tasten, Controller, Hilfe',()=>openWin('steuer')],['Bilder','Galerie, Hintergrund',galAuf],['Einstellungen','Optionen, Grafik, Ton',()=>ziel('tSet')],['Flugschule','Lernen, Lektionen',()=>ziel('tSchool')],['Karriere','Missionen, Aufträge, Airline, Hangar',()=>ziel('tCareer')],['Quellen und Datenschutz','Lizenzen',()=>openWin('info')]];
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,'');let treffer=[];
+function suche(){const q=norm($('sQ').value).trim(),r=$('sRes');$('sHome').classList.toggle('hidden',!!q);r.classList.toggle('hidden',!q);if(!q){treffer=[];return;}const ok=(...t)=>norm(t.join(' ')).replace(/ /g,'').includes(q.replace(/ /g,''));
+  treffer=[...PL.filter(p=>ok(p[1],p[2])).map(p=>[p[1],p[2]+' – freier Flug',()=>ziel({plane:p[0]})]),...AP.filter(a=>ok(a[1])).map(a=>['Ab '+a[1].split(' ')[0]+(a[1].startsWith('St.')?' '+a[1].split(' ')[1]:'')+' starten','Flugplatz',()=>ziel({ap:a[0]})]),...TH.filter(t=>ok(t[0],t[1]))].slice(0,7);
+  r.innerHTML=treffer.length?treffer.map(([a,b],i)=>`<button data-i="${i}" class="${i?'':'sel'}"><b>${esc(a)}</b><span>${esc(b)}</span></button>`).join(''):'<p>Nichts gefunden. Versuch «Genf», «L-350» oder «Steuerung».</p>';Q('button',r).forEach(b=>b.onclick=()=>treffer[+b.dataset.i][2]());}
+$('sQ').addEventListener('input',suche);$('sQ').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&treffer.length){e.preventDefault();treffer[0][2]();}if(e.key==='Escape')startToggle(false);});
+// ---------- Symbole: Klick wählt, Doppelklick, Enter oder Tippen öffnet ----------
+const tun={dicon:()=>openWin(),dmit:mit,dbild:galAuf,dneu:()=>openWin('neu'),dbin:()=>$('dbin').animate([{transform:'rotate(0)'},{transform:'rotate(-6deg)'},{transform:'rotate(6deg)'},{transform:'rotate(0)'}],{duration:350})};
+Q('.dico').forEach(el=>{el.addEventListener('click',e=>{e.stopPropagation();Q('.dico').forEach(d=>d.classList.toggle('sel',d===el));startToggle(false);});el.addEventListener('dblclick',()=>tun[el.id]());el.addEventListener('pointerup',e=>{if(e.pointerType==='touch')tun[el.id]();});el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();tun[el.id]();}});});
+$('dockApp').addEventListener('click',e=>{e.stopPropagation();if(game){play();return;}if(open&&!win.classList.contains('hidden'))closeWin(true);else openWin();});$('dockGal').addEventListener('click',e=>{e.stopPropagation();gal.classList.contains('hidden')?galAuf():galZu();});
 $('tbStart').addEventListener('click',e=>{e.stopPropagation();startToggle();});$('tbSearch').addEventListener('click',e=>{e.stopPropagation();startToggle(true);});
-startm.addEventListener('click',e=>e.stopPropagation());$('sApp').addEventListener('click',openWin);$('sRec').addEventListener('click',()=>{openWin();setTimeout(()=>{const n=document.querySelector('#win .news');if(n)n.scrollIntoView({behavior:'smooth',block:'center'});},320);});
-desk.addEventListener('click',()=>{startToggle(false);document.querySelectorAll('.dico').forEach(d=>d.classList.remove('sel'));});
-win.addEventListener('click',e=>e.stopPropagation());
-$('wClose').addEventListener('click',e=>{e.stopPropagation();closeWin();});$('wMin').addEventListener('click',e=>{e.stopPropagation();closeWin(true);});$('wMax').addEventListener('click',e=>{e.stopPropagation();win.classList.toggle('max');});
-document.querySelector('#win .wbar').addEventListener('dblclick',()=>win.classList.toggle('max'));
+startm.addEventListener('click',e=>e.stopPropagation());$('sApp').addEventListener('click',()=>openWin());$('sRec').addEventListener('click',()=>openWin('neu'));Q('#startm [data-o]').forEach(b=>b.onclick=()=>({mit,gal:galAuf,neu:()=>openWin('neu')})[b.dataset.o]());
+desk.addEventListener('click',()=>{startToggle(false);Q('.dico').forEach(d=>d.classList.remove('sel'));});
+desk.addEventListener('contextmenu',e=>{if(e.target.closest('.fen,#taskbar,#startm,input'))return;e.preventDefault();startToggle(false);menu.classList.remove('hidden');const r=menu.getBoundingClientRect();menu.style.left=Math.min(e.clientX,innerWidth-r.width-8)+'px';menu.style.top=Math.min(e.clientY,innerHeight-r.height-56)+'px';});
+Q('[data-m]',menu).forEach(b=>b.onclick=()=>({next:()=>{merk('wall','');wand(blau?0:bi+1);},gal:galAuf,blau:()=>{merk('wall','blau');blauAn();},info:()=>openWin('ueber')})[b.dataset.m]());
+$('wcap').onclick=e=>{e.stopPropagation();merk('wall','');wand(bi+1);};
+for(const w of [win,gal])w.addEventListener('click',e=>{e.stopPropagation();menu.classList.add('hidden');});Q('.wtabs button',win).forEach(b=>b.onclick=()=>tab(b.dataset.w));
+$('wClose').addEventListener('click',()=>closeWin());$('wMin').addEventListener('click',()=>closeWin(true));$('wMax').addEventListener('click',()=>win.classList.toggle('max'));win.querySelector('.wbar').addEventListener('dblclick',()=>win.classList.toggle('max'));
 $('wPlay').addEventListener('click',play);
 try{if(sessionStorage.getItem('alpenflug-skipdesk')){sessionStorage.removeItem('alpenflug-skipdesk');setTimeout(play,50);}}catch(e){}
-addEventListener('keydown',e=>{if(desk.classList.contains('gone'))return;if(e.code==='Enter'||e.code==='Space'){e.preventDefault();open&&!win.classList.contains('hidden')?play():openWin();}else if(e.code==='Escape'){if(!startm.classList.contains('hidden'))startToggle(false);else closeWin();}else if(e.code==='MetaLeft'||e.code==='MetaRight'){e.preventDefault();startToggle();}},true);
+addEventListener('keydown',e=>{if(desk.classList.contains('gone')||e.target.closest&&e.target.closest('#mpOv,input,textarea'))return;const g=!gal.classList.contains('hidden');if(g&&!$('gBig').classList.contains('hidden')&&/^Arrow(Left|Right)$/.test(e.code)){gross(gi+(e.code==='ArrowRight'?1:-1));return;}
+  if(e.code==='Enter'||e.code==='Space'){if(e.target.closest&&e.target.closest('button:not(#wPlay)'))return;e.preventDefault();if(g)return;open&&!win.classList.contains('hidden')?play():openWin();}else if(e.code==='Escape'){if(!startm.classList.contains('hidden'))startToggle(false);else if(g){$('gBig').classList.contains('hidden')?galZu():$('gBig').classList.add('hidden');}else closeWin();}else if(e.code==='MetaLeft'||e.code==='MetaRight'){e.preventDefault();startToggle();}},true);
 // Controller: ✕ öffnet bzw. startet, ○ schliesst
 let padPrev={};function padPoll(){if(desk.classList.contains('gone'))return;requestAnimationFrame(padPoll);let ps=[];if(!window.__noPad){try{ps=navigator.getGamepads?navigator.getGamepads()||[]:[];}catch(e){window.__noPad=true;}}
   for(const g of ps){if(!g)continue;const b=i=>g.buttons[i]&&g.buttons[i].pressed;for(const i of [0,1,9]){const p=b(i);if(p&&!padPrev[i]){if(i===0||i===9)open&&!win.classList.contains('hidden')?play():openWin();if(i===1)closeWin();}padPrev[i]=p;}break;}}
-function show(){startToggle(false);win.classList.add('hidden');open=false;$('dockApp').classList.add('run');
+function show(){startToggle(false);{const w=document.querySelector('#dwid .wgo');if(w)w.style.display=window.__af&&window.__af.state!=='menu'?'none':'';}/* mitten im Flug keine neuen Flüge anbieten */win.classList.add('hidden');gal.classList.add('hidden');open=false;pilot();$('dockApp').classList.add('run');
   const h=$('dhint');h.style.display='';h.innerHTML='Swiss Sky ist pausiert – klicke unten in der Taskleiste auf <b>Swiss Sky</b>, um weiterzuspielen';
   desk.classList.add('leaving');desk.classList.remove('gone');requestAnimationFrame(()=>requestAnimationFrame(()=>desk.classList.remove('leaving')));
-  cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);padPrev={0:true,1:true,9:true};requestAnimationFrame(padPoll);}
-window.__desk={show,progress:(p,t)=>{pct=p;$('wBar').style.width=Math.round(p*100)+'%';$('wStat').textContent=p>=1?'Bereit – viel Spass beim Fliegen!':`Wird im Hintergrund geladen … ${Math.round(p*100)} %`;if(p>=1)$('wStat').classList.add('ok');}};
+  cancelAnimationFrame(raf);if(blau)raf=requestAnimationFrame(draw);padPrev={0:true,1:true,9:true};requestAnimationFrame(padPoll);}
+window.__desk={show,progress:(p,t)=>{$('wBar').style.width=Math.round(p*100)+'%';$('wStat').textContent=p>=1?'Bereit – viel Spass beim Fliegen!':`Wird im Hintergrund geladen … ${Math.round(p*100)} %`;void t;if(p>=1)$('wStat').classList.add('ok');}};
+{const m=(document.querySelector('.ver')||{}).textContent||'',n=document.querySelector('#win .wtab[data-w="neu"] h3');$('sRecT').textContent=n?n.textContent.replace(/^Neu in Version [\d.]+ – /,'Neu: '):'Swiss Sky';$('sRecV').textContent=(m.match(/Version [\d.]+/)||[''])[0];}
 try{if(matchMedia('(pointer:coarse)').matches)$('dhint').innerHTML='Tippe auf <b>Swiss Sky</b>, um zu starten';}catch(e){}
-addEventListener('resize',size);size();clock();setInterval(clock,10000);raf=requestAnimationFrame(draw);requestAnimationFrame(padPoll);
+addEventListener('resize',size);size();clock();pilot();setInterval(clock,10000);
+{const w=merk('wall'),i=BILD.findIndex(b=>b[0]===w);if(blau)blauAn();else if(i>=0)wand(i,true);else{const h=new Date().getHours();wand(h>=21||h<6?4:h<9?2:h>=17?0:1);}const hp=win.querySelector('.wpic');hp.style.backgroundImage=`url("${url('fl18-formation')}")`;}
+requestAnimationFrame(padPoll);

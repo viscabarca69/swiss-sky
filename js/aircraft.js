@@ -2453,15 +2453,15 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
        const step=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.035,0.5),M.metal);step.position.set(sd*0.97,-1.0,Z(3.3));body.add(step);}}
     parts.gear.push({g:new THREE.Group(),fixed:true});
     // Hauptrotor: lagerloser Fünfblatt-Rotor, Blätter mit gepfeilter Spitze, grosser Rotorkopf-Deckel
-    const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.16,0.5,12),M.metal);mast.position.set(0,1.78,Z(3.45));body.add(mast);
-    const rot=new THREE.Group();rot.position.set(0,2.1,Z(3.45));
+    const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.24,0.34,16),M.metal);mast.position.set(0,1.70,Z(3.45));body.add(mast);
+    const rot=new THREE.Group();rot.position.set(0,1.9,Z(3.45));/* 16.21: Rotorkopf sitzt wie beim Vorbild knapp über der Verkleidung */
     const rbG=loft([0.55,1.4,2.95,4.62,5.05,5.4].map((x,i)=>({x,y:0,z:-0.14+(i>=4?(x-4.62)*0.42:0),c:i===5?0.16:i===4?0.28:0.33,t:0.11})));rbG.rotateY(-Math.PI/2);
     const rbM=new THREE.MeshStandardMaterial({map:canvasTex(128,8,(x,w,h)=>{x.fillStyle='#2a2d33';x.fillRect(0,0,w,h);x.fillStyle='#f2c200';x.fillRect(w*0.84,0,w*0.16,h);x.fillStyle='#d8dadc';x.fillRect(w*0.66,0,w*0.03,h);}),roughness:0.45,metalness:0.25,side:THREE.DoubleSide});
     const blades=new THREE.Group();for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const b=new THREE.Mesh(rbG,rbM);b.rotation.y=a;b.rotation.z=0.02;blades.add(b);
       // Steuermanschette über dem Biegebalken
       const cf=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.09,0.62).translate(0,0,0.55),rdm);cf.rotation.y=a;blades.add(cf);}
     const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.38,0.14,20),M.metal);const cap=new THREE.Mesh(new THREE.SphereGeometry(0.36,20,10,0,Math.PI*2,0,Math.PI/2),rdm);cap.scale.y=0.55;cap.position.y=0.07;rot.add(blades,hub,cap);
-    {const sw=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.06,18),M.dark);sw.position.set(0,1.66,Z(3.45));body.add(sw);}
+    {const sw=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.06,18),M.dark);sw.position.set(0,1.62,Z(3.45));body.add(sw);}
     const disc=new THREE.Mesh(new THREE.CircleGeometry(5.45,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x1a1c20,transparent:true,opacity:0.16,depthWrite:false,side:THREE.DoubleSide}));disc.visible=false;rot.add(disc);
     body.add(rot);parts.rotor={g:rot,bl:blades,disc};
     // Rettungswinde rechts über der Schiebetür, Suchscheinwerfer unter dem Bug, Antennen, Pitotrohre, Drahtschneider

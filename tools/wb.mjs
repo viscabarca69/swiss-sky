@@ -1,0 +1,30 @@
+// Szenen im Spiel fotografieren: node sz.mjs '[{"n":"a","f":{plane..},"cam":[x,y,z,tx,ty,tz,fov],"js":"…","k":8}]'  → /tmp/s_<n>.png
+import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {chromium} from '/home/claude/tw/node_modules/playwright/index.mjs';
+const ROOT=process.env.RT||'/home/claude/swiss-sky',T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.txt':'text/plain','.woff2':'font/woff2'};
+const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),f=path.join(ROOT,u==='/'?'index.html':u);if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':T[path.extname(f)]||'x/y'});fs.createReadStream(f).pipe(r);}).listen(8993);
+const SEEN={},W=+(process.env.W||960),H=+(process.env.H||540),b=await chromium.launch({executablePath:process.env.CHROME,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:W,height:H}});
+p.on('pageerror',e=>console.log('ERR',String(e.stack||e).slice(0,600)));p.on('console',m=>{const t=m.text();if((m.type()==='error'||m.type()==='warning')&&!/ERR_|Failed to load|net::|GPU stall|toNonIndexed/.test(t)){const q=t.slice(0,60);SEEN[q]=(SEEN[q]||0)+1;if(SEEN[q]<2)console.log('K',t.slice(0,1500));}});
+await p.route(/^https?:\/\/(?!localhost)/,r=>{const u=r.request().url();if(u.includes('three@')){const f=path.join(process.env.THREE_DIR,u.split(/three@[^/]+\//)[1].split('?')[0]);return fs.existsSync(f)?r.fulfill({path:f,contentType:'text/javascript'}):r.abort();}return r.abort();});
+await p.addInitScript(s=>{localStorage.setItem('alpenflug-ch1',JSON.stringify({settings:s}));},{quality:'high',wolk3:'on',atc:false,guide:false,...JSON.parse(process.env.SET||'{}')});
+await p.goto('http://localhost:8993/index.html?debug',{timeout:180000});await p.waitForFunction('window.__af&&window.__af.state&&window.__af.state!=="load"',null,{timeout:600000});
+await p.evaluate(()=>{const d=document.getElementById('desk');if(d)d.style.display='none';window.__deskPlay&&window.__deskPlay();window.__noPerf=1;const R=window.__af.renderer;window.__r0=R.render.bind(R);window.__on=0;R.render=(...a)=>{if(window.__on)window.__r0(...a);};});
+if(await p.evaluate(()=>!!window.__af.env?.h3)){await p.waitForFunction('window.__af.env?.h3.bereit||!window.__af.env?.h3.wolken',null,{timeout:200000});await p.evaluate(()=>{window.__af.env.h3.schnell=true;});}
+
+// Werbebilder: Flugzeug an echte Koordinaten setzen (la,lo,alt), Lage (hdg,pitch,bank), Kamera im Flugzeugsystem [rechts,oben,hinten] → Blick [rechts,oben,hinten]
+const S=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),NUR=(process.argv[3]||'').split(',').filter(Boolean),OUT=process.env.OUT||'/tmp';let erst=true;
+for(const s of S){if(NUR.length&&!NUR.includes(s.n))continue;const t0=Date.now();try{
+  await p.evaluate(f=>{window.__pose=null;window.__dbgCam=null;if(window.__fo){for(const q of window.__fo)q[0].parent&&q[0].parent.remove(q[0]);window.__fo=null;}window.__af.startFlight({rev:false,weather:'fair',wind:'light',hour:13,season:'summer',ap:'ZRH16',air:true,...f});},{plane:s.plane,...s.f});await p.waitForTimeout(1500);
+  if(erst){await p.waitForFunction('window.__lateDone',null,{timeout:400000}).catch(()=>console.log('Häuser nicht fertig'));erst=false;}
+  await p.evaluate(s=>{const A=window.__af,G=A.G,F=G.F,V=F.pos.constructor,Q=F.q.constructor,D=Math.PI/180;const x=s.x??(s.lo-8.19)*76090.40450499326,z=s.z??-(s.la-46.88)*111132,g=A.S?A.S.groundAt(x,z):400,y=s.agl!=null?g+s.agl:s.alt;
+    const q=new Q().setFromAxisAngle(new V(0,1,0),-(s.hdg||0)*D).multiply(new Q().setFromAxisAngle(new V(1,0,0),(s.pitch||0)*D)).multiply(new Q().setFromAxisAngle(new V(0,0,1),-(s.bank||0)*D));const v=new V(0,0,-1).applyQuaternion(q).multiplyScalar(s.v||90);
+    if(!s.boden){F.gear=!!s.gear;F.gearPos=s.gear?1:0;F.flaps=s.flaps||0;F.flapPos=(s.flaps||0)/3;}F.thr=F.eng=s.thr??0.7;if(F.rotor!=null)F.rotor=1;
+    window.__pose=()=>{if(!s.boden){F.pos.set(x,y,z);F.q.copy(q);F.vel.copy(v);F.onGround=false;}F.ail=s.ail||0;F.elev=0;F.thr=s.thr??F.thr;if(G.vap){for(const m of G.vap.m)A.scene?A.scene.remove(m):m.parent&&m.parent.remove(m);G.vap=null;}const h=A.env.h3;if(h){h.skala=+(s.sk||window.__SK||0.5);h.schritte=window.__ST||90;h.takt=1;h.schnell=true;}
+      if(s.cam){const W=o=>new V(o[0],o[1],o[2]);const c=s.welt?W(s.cam).add(F.pos):W(s.cam).applyQuaternion(q).add(F.pos),l=s.welt?W(s.look||[0,0,0]).add(F.pos):W(s.look||[0,0,0]).applyQuaternion(q).add(F.pos);window.__dbgCam=[c.x,c.y,c.z,l.x,l.y,l.z,s.fov||50];}else{window.__dbgCam=null;G.cam=s.kam??0;G.zoom=s.zoom||1;}};
+    window.__pose();if(s.js)(new Function('A','G','F',s.js))(A,G,F);document.body.classList.add('nohud');let st=document.getElementById('nh');if(!st){st=document.createElement('style');st.id='nh';st.textContent='body.nohud>*:not(#c):not(script){visibility:hidden!important}';document.head.appendChild(st);}},s);
+  if(s.kam===1)await p.waitForFunction('window.__af.CK3.cur&&window.__af.CK3.cur.ok',null,{timeout:120000}).catch(()=>console.log('kein Cockpit'));
+  if(s.blick)await p.evaluate(b=>window.__af.CK3.blick(b),s.blick);
+  await p.waitForTimeout(s.w||2500);
+  // die ersten Bilder ohne Glättung, dann mitteln; letztes Bild vollständig (nach dem Hauptdurchgang) abgreifen
+  const url=await p.evaluate(([k,an])=>new Promise(r=>{let n=0;const R=window.__af.renderer,h=()=>{window.__pose();window.__on=1;const e=window.__af.env.h3;if(n===0&&e)e.neu();if(n>1&&e)e.mix=1/Math.min(n,14);if(++n>k){if(!an)window.__on=0;if(e)e.mix=null;return r();}requestAnimationFrame(h);};requestAnimationFrame(h);}),[s.k||(+process.env.K||8),s.kam===1]);void url;
+  await p.screenshot({path:`${OUT}/w_${s.n}.png`,timeout:300000});await p.evaluate(()=>{window.__on=0;});console.log(s.n,((Date.now()-t0)/1000).toFixed(0)+' s');}catch(e){console.log(s.n,'FEHLER',String(e).slice(0,300));}}
+await b.close();srv.close();
