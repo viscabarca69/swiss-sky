@@ -1,6 +1,7 @@
 // Rollwege aus OpenStreetMap sichtbar machen: Belag, Vorfelder, gelbe Mittellinien, Haltemarkierungen,
 // Rollweg-Befeuerung (Zürich grüne Mittellinienlichter, sonst blaue Randlichter), Stoppbalken und Pistenschilder.
 // Kleine Flugplätze (oft Graspisten) bekommen nur das Netz für die Wegsuche, keinen Belag.
+import {belag} from './belag.js';
 import * as THREE from 'three';
 import {taxiNet} from './taxinet.js';
 import {TAXIWAYS} from './taxiways.js';
@@ -9,7 +10,7 @@ import {inOrtho} from './ortho.js';
 import {LOWMEM} from './device.js';
 // Belag (Piste, Rollweg, Vorfeld): wird nach dem Gelände gezeichnet und schreibt keine Tiefe. So schneidet der nach vorn gezogene Belag
 // (polygonOffset gegen Flimmern) nicht mehr die unteren Teile der Räder ab – vorher steckten die Räder scheinbar halb im Boden.
-export function pave(m,order){m.depthWrite=false;m.userData.pave=order;return m;}
+export function pave(m,order,riss=true){m.depthWrite=false;m.userData.pave=order;return belag(m,riss);}
 const BIG=new Set(['LSZH','LSGG','LFSB']);
 function canvasT(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}t.anisotropy=4;return t;}
@@ -29,8 +30,8 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
     for(let i=0;i<1500;i++){const v=120+r()*60|0;x.fillStyle=`rgba(${v},${v},${v},0.25)`;x.fillRect(r()*w,r()*h,1,1);}
     for(let i=0;i<8;i++){x.fillStyle=`rgba(40,35,30,${0.04+r()*0.07})`;x.beginPath();x.arc(r()*w,r()*h,3+r()*10,0,7);x.fill();}},true);
   const mAsph=pave(new THREE.MeshStandardMaterial({map:asphT,color:0x8a8c8e,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-26}),-4);
-  const mApron=pave(new THREE.MeshStandardMaterial({map:concT,color:0xd8d6d0,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-22}),-4.5);
-  const mYel=pave(new THREE.MeshStandardMaterial({color:0xe3b21c,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-34}),-2);
+  const mApron=pave(new THREE.MeshStandardMaterial({map:concT,color:0xd8d6d0,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-22}),-4.5,false);
+  const mYel=pave(new THREE.MeshStandardMaterial({color:0xe3b21c,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-34}),-2,false);
   const mDark=new THREE.MeshStandardMaterial({color:0x1d1f22,roughness:0.7,side:THREE.DoubleSide});
   // Schilder: Atlas mit allen Texten (rot «16-34» + schwarz/gelb «E11»)
   const signs=[];// {A,x,z,dx,dz,red,loc}

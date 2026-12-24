@@ -195,6 +195,7 @@ export function createEnv(renderer,scene,Q){
   };
   // Blitz: kurzes Aufhellen des Himmelslichts
   // 16.1: räumliche Wolken und Schatten vor dem Zeichnen vorbereiten (h3 = createHimmel aus himmel3d.js)
+  E.zenit=()=>U.uZen.value;
   E.vorBild=(c,t)=>{E.haupt=c;if(!E.h3)return;if(E.h3.licht){const d=Math.exp(-Math.pow((E.elev-4)/8,2));GU.uSoG.value.copy(U.uGlow.value).multiplyScalar(1.5);GU.uSoS.value.copy(U.uSunC.value).multiplyScalar(U.uSunI.value*(0.18+0.75*d));GU.uSoD.value.copy(E.sunDir);SPU.uSpZ.value.copy(U.uZen.value);SPU.uSpH.value.copy(U.uHor.value);}E.h3.bildVor(c,t);};
   E.flash=k=>{E.fl=Math.max(E.fl||0,k);};
   E.update=(target,camera,size)=>{
