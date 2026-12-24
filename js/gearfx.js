@@ -1,6 +1,8 @@
 // Fahrwerk- und Landeeffekte: Linsenreflex, Kondensfahnen, Reifenspuren, Aufsetzwolken, Kamerawackeln, Kontaktschatten
 // Ausgelagert aus main.js (15.0). Gemeinsamer Zustand kommt über ctx (Getter).
+import {createGischt} from './gischt.js';
 import * as THREE from 'three';
+import {AIRLINER} from './aircraft.js';
 import {Lensflare,LensflareElement} from 'three/addons/objects/Lensflare.js';
 export function createGearFx(ctx){
 let G,state,env,S,scene,renderer,cam,audio,clamp;
@@ -58,14 +60,15 @@ function gearTick(F,dt,Vg){const P=F.P,ret=!P.fixedGear&&!P.heli;
   // Gischt auf nasser Piste, Pulverschnee im Winter hinter den Hauptfahrwerken
   // Pisten und Rollwege sind im Winter geräumt: Schnee wirbelt nur bei Schneefall auf, Gischt nur auf nasser Piste – und erst bei Startlauf-/Landetempo
   const wet=['rain','storm'].includes(env.weather)||(G.live&&G.liveWet),snow=G.season==='winter'&&env.weather==='snow';
-  if(F.onGround&&Vg>28&&(wet||snow)&&dt>0&&!F.water){G.sprT=(G.sprT||0)+dt;const iv=0.09;
-    while(G.sprT>iv){G.sprT-=iv;const ws=G.model.userData.parts.wheels||[];if(ws.length&&(G.puffs||[]).length<140){const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(F.q);
-      const pos=ws.map(w=>w.getWorldPosition(new THREE.Vector3()));pos.sort((a,b)=>a.y-b.y);const main=pos.filter(q=>q.clone().sub(F.pos).dot(fwd)>-60&&q.clone().sub(F.pos).dot(fwd)<5);
-      for(const q of main.slice(0,4)){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.55,color:snow&&!wet?0xffffff:0xdfe5ea,fog:true}));
-        m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.6,0.1,(Math.random()-0.5)*0.6));const sz=clamp(P.wingTip*0.05,0.5,1.8)*(0.5+Vg/80);m.scale.setScalar(sz);scene.add(m);
-        (G.puffs=G.puffs||[]).push({m,t:0,life:0.9,op:0.35,v:fwd.clone().multiplyScalar(-Vg*0.18).add(new THREE.Vector3((Math.random()-0.5)*2,1.2+Math.random()*1.5,(Math.random()-0.5)*2)),s0:sz});}}}}
+  if(!GI)GI=createGischt(scene);
+  if(F.onGround&&Vg>22&&(wet||snow)&&dt>0&&!F.water){const ws=G.model.userData.parts.wheels||[];if(ws.length){const c=snow&&!wet?[1.15,1.17,1.2]:[0.95,0.99,1.03],fw=new THREE.Vector3(0,0,-1).applyQuaternion(F.q),ri=new THREE.Vector3(1,0,0).applyQuaternion(F.q);
+      const pos=ws.map((w,i)=>({i,q:w.getWorldPosition(new THREE.Vector3())}));let lo=1e9;for(const p of pos)lo=Math.min(lo,p.q.y);const gy=S.groundAt(F.pos.x,F.pos.z),k=clamp((Vg-22)/45,0,1),R=clamp(P.wingTip*0.045,0.35,1.5);
+      // je Fahrwerkbein eine Fahne (Räder, die näher als 1,3 m beisammen liegen, zählen als eines)
+      const B=[];for(const p of pos){if(p.q.y>lo+0.7)continue;if(!B.some(b=>Math.abs(ri.dot(p.q)-b.r)<1.3&&Math.abs(fw.dot(p.q)-b.f)<4))B.push({i:p.i,q:p.q,r:ri.dot(p.q),f:fw.dot(p.q)});}
+      for(const b of B.slice(0,6)){b.q.y=gy+0.15;for(const s of [-1,1])GI.zug('r'+b.i+s,b.q,0.9+0.5*(1-k),(x,y,z)=>{const u=Math.random(),q=Math.random();GI.neu(x+ri.x*s*0.3,y+u*0.15,z+ri.z*s*0.3,fw.x*Vg*(0.10+0.35*q)+ri.x*s*(1.2+3.2*u)*k,(1.2+3.4*q)*(0.4+0.6*k),fw.z*Vg*(0.10+0.35*q)+ri.z*s*(1.2+3.2*u)*k,R*(0.55+0.7*u),0.55+0.75*q,c,(0.17+0.25*k)*(0.7+0.6*u));});}}}
   // 16.27 (Punkt 26): Umkehrschub wirbelt auf nasser Piste eine Gischtwolke nach vorn und zur Seite, auf trockener etwas Staub
-  if(F.reversing&&F.onGround&&dt>0&&Vg>8&&(F.eng||0)>0.25&&!F.water&&!P.prop){G.rvT=(G.rvT||0)+dt;const iv=wet||snow?0.07:0.2;while(G.rvT>iv){G.rvT-=iv;const E=(P.engines||P.eng||[]),X=Array.isArray(E)&&E.length?E.map(e=>[e.x??e[0]??0,e.z??e[2]??0]):[[P.wingTip*0.32,0],[-P.wingTip*0.32,0]];if((G.puffs||[]).length<150)for(const [x,z] of X.slice(0,4)){const q=new THREE.Vector3(x+(Math.random()-0.5)*2,-(P.gearH||3)+0.5+Math.random()*1.2,z-3-Math.random()*3).applyQuaternion(F.q).add(F.pos),fw=new THREE.Vector3(0,0,-1).applyQuaternion(F.q),sz=clamp(P.wingTip*0.10,1.2,3.4)*(0.7+Math.random()*0.6),m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.4,color:wet||snow?0xe4eaee:0xb9b2a4,fog:true}));m.position.copy(q);m.scale.setScalar(sz);scene.add(m);(G.puffs=G.puffs||[]).push({m,t:0,life:wet||snow?1.4:0.9,op:wet||snow?0.42:0.12,v:fw.multiplyScalar(Vg*0.95+6*F.eng).add(new THREE.Vector3((Math.random()-0.5)*7+Math.sign(x)*3,1.5+Math.random()*2.5,(Math.random()-0.5)*4)),s0:sz});}}}
+  if(F.reversing&&F.onGround&&dt>0&&Vg>8&&(F.eng||0)>0.25&&!F.water&&!P.prop){const E=(AIRLINER[P.id]||{}).eng,X=E&&E.length?E.flatMap(e=>[[e.x],[-e.x]]):[[P.wingTip*0.32],[-P.wingTip*0.32]],nass=wet||snow,c=nass?[1,1.03,1.06]:[0.80,0.74,0.64],kr=clamp((F.eng-0.2)/0.5,0,1),gy=S.groundAt(F.pos.x,F.pos.z)+0.3,fw=new THREE.Vector3(0,0,-1).applyQuaternion(F.q),ri=new THREE.Vector3(1,0,0).applyQuaternion(F.q),Z=clamp(P.wingTip*0.075,0.9,2.6);
+    X.slice(0,4).forEach(([x],i)=>{const q=new THREE.Vector3(x,0,-2).applyQuaternion(F.q).add(F.pos);q.y=gy;GI.zug('u'+i,q,nass?0.55:1.6,(px,py,pz)=>{const u=Math.random(),w=Math.random(),sd=Math.sign(x||(u-0.5))*(0.2+w);GI.neu(px+ri.x*(u-0.5)*3,py+w*0.8,pz+ri.z*(u-0.5)*3,fw.x*Vg*(0.75+0.55*u)*kr+ri.x*sd*7,1.5+4.5*w,fw.z*Vg*(0.75+0.55*u)*kr+ri.z*sd*7,Z*(0.6+0.8*u),0.9+1.0*w,c,(nass?0.30:0.06)*kr*(0.6+0.7*w));});});}
   // 15.17: blockierte Räder rutschen auf der Bremse (zu viel Schub) – Reifenqualm an den Hauptfahrwerken
   if(F.skid&&dt>0){G.skT=(G.skT||0)+dt;G.sqT=(G.sqT||0)+dt;if(G.sqT>0.2){G.sqT=0;audio.squeal&&audio.squeal();}while(G.skT>0.14){G.skT-=0.14;const ws=G.model.userData.parts.wheels||[];if(ws.length&&(G.puffs||[]).length<140){
     const pos=ws.map(w=>w.getWorldPosition(new THREE.Vector3())).sort((a,b)=>a.y-b.y),sz=clamp(P.wingTip*0.08,0.8,3);
@@ -96,11 +99,12 @@ function touchFx(F,ev){const P=F.P,sink=ev.sink,lim=P.ldgSink||2.5;
   for(const q of use)for(let i=0;i<n;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.75,color:0xf0f0ee,fog:true}));
     m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.8,0.2+Math.random()*0.4,(Math.random()-0.5)*0.8));m.scale.setScalar(sz*(0.6+Math.random()*0.5));scene.add(m);
     (G.puffs=G.puffs||[]).push({m,t:-i*0.05,v:F.vel.clone().multiplyScalar(0.18+Math.random()*0.12).add(new THREE.Vector3(0,0.6+Math.random(),0)),s0:m.scale.x});}}
-function puffTick(dt){if(!G.puffs||!G.puffs.length)return;for(let i=G.puffs.length-1;i>=0;i--){const p=G.puffs[i];p.t+=dt;if(p.t<0){p.m.visible=false;continue;}p.m.visible=true;
+function puffTick(dt){if(GI)GI.tick(dt,env);if(!G.puffs||!G.puffs.length)return;for(let i=G.puffs.length-1;i>=0;i--){const p=G.puffs[i];p.t+=dt;if(p.t<0){p.m.visible=false;continue;}p.m.visible=true;
   {const L=1-0.88*env.night;if(p.L!==L){p.L=L;if(p.c0==null)p.c0=p.m.material.color.getHex();p.m.material.color.setHex(p.c0).multiplyScalar(L);}}
   p.m.position.addScaledVector(p.v,dt);p.v.multiplyScalar(Math.exp(-dt*1.6));const k=p.t/(p.life||2.2);p.m.scale.setScalar(p.s0*(1+p.t*2.6));p.m.material.opacity=Math.max(0,(p.op||0.75)*(1-k));
   if(k>=1){scene.remove(p.m);p.m.material.dispose();G.puffs.splice(i,1);}}}
 // 16.27 (Punkt 23): Rollgefühl – Fugen und Mittellinienlichter geben kurze Stösse (zuerst Bugrad, dann Hauptfahrwerk), dazu ein Zittern, das mit dem Tempo wächst. Gefedert gerechnet, nicht gezappelt.
+let GI=null;
 const RO={d:0,q:[],y:0,v:0,p:0,pv:0,r:0,rv:0,n:0,nv:0,t:0};
 function rollen(F,dt){const V=F.vel.length(),L=clamp((F.P.wingTip||8)*0.8,4,24),P=F.P;let k=0;if(F.onGround&&!F.crashed&&!F.water&&dt>0&&V>2){RO.t+=dt;const d0=RO.d;RO.d+=V*dt;const st=P.cls==='small'?6:7.5;
     if(Math.floor(RO.d/st)!==Math.floor(d0/st)){const n=Math.floor(RO.d/st),z=((Math.sin(n*127.1)*43758.5)%1+1)%1,s=(n%2?0.5:1)*(0.45+0.75*z)*clamp(V/45,0.15,1.15);RO.q.push([RO.t,s,1],[RO.t+L/V,s*0.8,-1]);if(V>6&&audio.fuge)audio.fuge(s*clamp(V/40,0.2,1)*(G.cam===1||G.cam===5?1:0.35),V);}

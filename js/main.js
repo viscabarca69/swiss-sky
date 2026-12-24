@@ -1255,7 +1255,8 @@ function calloutTick(F,dt){
     if(big){warn('sink','sink rate',agl>40&&agl<760&&vs<-10.5);warn('pull','pull up, pull up',agl>20&&agl<320&&vs<-17);
       warn('gear','too low, gear',!P.fixedGear&&F.gearPos<0.5&&agl<150&&agl>15&&vs<-1&&F.vel.length()<P.Vref*1.35&&!G.gearStuck);}}
   // Startlauf: «V one» kurz vor, «rotate» bei der Abhebegeschwindigkeit
-  if(big&&F.onGround&&F.thr>0.6){const V=F.ias??F.vel.length();if(V<P.Vr*0.6){C.v1=0;C.vr=0;C.pr=0;}
+  if(big&&F.onGround&&F.thr>0.6){const V=F.ias??F.vel.length();if(V<P.Vr*0.3)C.ts=C.h=0;if(V<P.Vr*0.6){C.v1=0;C.vr=0;C.pr=0;}
+    if(!C.ts&&V>26&&F.eng>0.75){C.ts=1;say('thrust set','en-US',1.2,0.95);}else if(!C.h&&V>=51.4&&P.Vr>60){C.h=1;say('one hundred knots','en-US',1.2,0.95);}
     if(!C.v1&&V>=P.Vr*0.94){C.v1=1;say('V one','en-US',1.2,0.85);}else if(!C.vr&&V>=P.Vr){C.vr=1;say('rotate','en-US',1.2,0.85);}}
   // Kabinenansagen (Passagierflugzeuge)
   if(!big||(G.mission&&G.mission.contract&&!G.mission.contract.pax))return;const cd=!!save.settings.dialekt,K=C.cab,ann=(k,txt)=>{if(K[k])return;K[k]=1;audio.dingdong();setTimeout(()=>say(txt,'de-CH',1.02,1),1300);};

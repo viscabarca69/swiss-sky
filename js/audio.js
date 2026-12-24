@@ -25,7 +25,7 @@ export function createAudio(){
     const on=s.kind==='none'?0:1;if(eng.v)eng.v.set(r,t,s);const D=s.dist||0,q=1/(1+Math.max(0,D-60)/110);eng.out.gain.setTargetAtTime(on*(s.inside?0.6:1)*q,t,0.1);eng.lp.frequency.setTargetAtTime(s.inside?850+r*500:Math.max(500,16000/(1+Math.max(0,D-80)/160)),t,0.15);
     // Rollen: dumpfes Rauschen der Räder und alle rund 7 m die Fuge der Betonplatten
     if(!A.rol){const n=ctx.createBufferSource();n.buffer=noiseBuf;n.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=190;f.Q.value=0.6;A.rolF=f;A.rol=ctx.createGain();A.rol.gain.value=0;n.connect(f);f.connect(A.rol);A.rol.connect(master);n.start();}
-    {const g=s.roll?Math.min(1,s.roll/70):0;A.rol.gain.setTargetAtTime(g*0.30*(s.inside?1:0.6),t,0.12);A.rolF.frequency.setTargetAtTime(120+g*260,t,0.15);if(s.roll>4&&s.roll<75){A.fug=(A.fug||0)+s.roll*Math.min(0.1,t-(A.fugT||t));if(A.fug>7.5){A.fug%=7.5;if(s.heavy!==false)thud(0.05+g*0.09);}}A.fugT=t;}
+    {const g=s.roll?Math.min(1,s.roll/70):0;A.rol.gain.setTargetAtTime(g*0.30*(s.inside?1:0.6),t,0.12);A.rolF.frequency.setTargetAtTime(120+g*260,t,0.15);}
     const sp=Math.min(1,s.speed/120);A.wg.gain.setTargetAtTime(sp*sp*0.22*(s.inside?0.6:1),t,0.2);windF.frequency.setTargetAtTime(250+sp*1600,t,0.2);
     stallG.gain.setTargetAtTime(s.stall&&(t%0.5<0.3)?0.05:0,t,0.01);
     // Fahrwerk: Hydraulik-Surren beim Ein-/Ausfahren, tiefes Rumpeln im Fahrtwind solange es draussen ist

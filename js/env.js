@@ -168,7 +168,7 @@ export function createEnv(renderer,scene,Q){
     U.uSun.value.copy(d);if(E.onSun)E.onSun(d,el);
     const st=weather==='storm',sn=weather==='snow',cl=weather==='cloudy'||weather==='rain'||weather==='fog'||st||sn,wet=weather==='rain'||st,fog=weather==='fog',fo=weather==='foehn';E.weather=weather;E.sheetT=fog?1:0;if(!smooth){E.sheetA=E.sheetT;}fogSheet.visible=E.sheetA>0.002;
     const night=1-sstep(-7,2,el);E.night=night;fogSheet.material.emissive.setRGB(0.55,0.57,0.6).multiplyScalar(1-night);
-    const sunI=3.4*sstep(-2,10,el)*(st?0.14:sn?0.32:wet?0.28:fog?0.55:cl?0.45:1);
+    const sunI=3.4*sstep(-2,10,el)*(st?0.10:sn?0.22:wet?0.17:fog?0.55:cl?0.45:1);{const sw=!!Q.shadows&&!(st||sn||wet);if(sun.castShadow!==sw)sun.castShadow=sw;}/* 16.26: unter geschlossener Regen- oder Schneewolke gibt es keine scharfen Schatten */
     const warm=sstep(2,30,el);sun.color.setRGB(1,0.55+0.42*warm,0.32+0.6*warm);sun.intensity=sunI;
     moon.intensity=0.35*night;
     const tDay=sstep(4,24,el),tDusk=sstep(-7,4,el);
@@ -182,7 +182,7 @@ export function createEnv(renderer,scene,Q){
       const tw=Math.exp(-Math.pow((el-1)/6.5,2))*(1-0.85*ov);U.uGlow.value.setRGB(1.0,0.48,0.12).multiplyScalar(1.7*tw);U.uAnti.value.setRGB(0.3,0.22,0.36).multiplyScalar(0.35*tw);
       U.uSunC.value.copy(sun.color);U.uSunI.value=(0.25+0.75*sstep(-4,8,el))*(1-0.8*ov)*(1-night);U.uDisk.value=sstep(-1.5,1,el)*(1-0.92*ov);U.uBand.value=2.6+1.6*tDay;E.cir=(cl?0:weather==='foehn'?0.75:weather==='clear'?0.4:0.6)*(1-0.85*night);U.uCirC.value.copy(fc).lerp(sun.color,0.55).multiplyScalar(0.25+0.95*tDusk);U.uHor.value.copy(E.fogColor);}
     hemi.color.copy(fc).lerp(new THREE.Color(0.75,0.85,1),0.3);{const h=hemi.color,l=h.r*0.3+h.g*0.59+h.b*0.11;h.lerp(new THREE.Color(l,l,l),0.4);}hemi.groundColor.setRGB(0.42,0.43,0.36).multiplyScalar(0.3+0.7*tDusk);/* 16.24: Boden wirft mehr Licht zurück – Unterseiten waren fast schwarz */
-    hemi.intensity=0.15+0.98*tDusk;/* weicheres Licht: Schattenhänge nicht mehr fast schwarz */E.hemiBase=hemi.intensity;
+    hemi.intensity=(0.15+0.98*tDusk)*(st?1.12:sn||wet?1.22:1);/* weicheres Licht: Schattenhänge nicht mehr fast schwarz */E.hemiBase=hemi.intensity;
     renderer.toneMappingExposure=0.5+0.22*night+(el<10&&el>-2?0.08:0);
     glowU.uI.value=0.18+1.5*sstep(15,-3,el);
     E.starU.uI.value=night*1.2;
