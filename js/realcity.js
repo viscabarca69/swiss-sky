@@ -59,7 +59,7 @@ float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec4 roofPhoto(vec2 wp){vec4 s=orthoStatic(wp);if(s.a>0.999)return s;vec4 a=stLvl(stT1,stL[1],wp),b=stLvl(stT0,stL[0],wp);a.rgb=mix(a.rgb,b.rgb,b.a);a.a=max(a.a,b.a);a.rgb*=orGain;
  float A=s.a+a.a*(1.0-s.a);return vec4((s.rgb*s.a+a.rgb*a.a*(1.0-s.a))/max(A,1e-4),A);}`)
       .replace('#include <map_fragment>',`#include <map_fragment>
-vec3 nW=normalize(cross(dFdx(vWP),dFdy(vWP)));if(dot(nW,cameraPosition-vWP)<0.0)nW=-nW;
+vec3 nW=normalize((vec4(cross(dFdx(vViewPosition),dFdy(vViewPosition)),0.0)*viewMatrix).xyz);/* 16.26: aus der Blickposition (kleine Zahlen), sonst rauscht die Wandrichtung */if(dot(nW,cameraPosition-vWP)<0.0)nW=-nW;
 float t=vInfo.x/255.0;float k=vInfo.y;winLit=0.0;winMask=0.0;farLit=0.0;glassM=0.0;metA=0.0;cool=0.0;flood=0.0;
 vec3 c;
 if(abs(nW.y)<0.4&&k>15.5){

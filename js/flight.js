@@ -119,7 +119,7 @@ export function stepFlight(F,ctl,dt,W){
     {const aL=(vl-vl0)/Math.max(dt,1e-3)*(vl0<0?-1:1),npT=clamp(aL*0.0045,-1.3*DEG,0.5*DEG)*(pitch<0.5*DEG?1:0.25)*npArm(F),om=4.5,ze=0.5;
       F.npv=(F.npv||0)+(-om*om*((F.np||0)-npT)-2*ze*om*(F.npv||0))*dt;F.np=clamp((F.np||0)+F.npv*dt,-2.5*DEG,1.5*DEG);}
     F.vel.copy(ff).multiplyScalar(vl);
-    if(ay>0.2&&pitch>1.5*DEG){F.susp=null;F.np=F.npv=F.npS=0;F.noseUp=false;F.onGround=false;F.lifted=true;F.water=false;F.vel.y=ay*dt;F.w.x=F.elev>0.12?F.elev*P.rotRate:0;F.airTime=0;F.gammaT=Math.max(3*DEG,pitch*0.6);F.rotT=0;F.events.push({type:'liftoff'});}
+    if(ay>0.2&&pitch>1.5*DEG){F.susp=null;F.np=F.npv=F.npS=0;F.noseUp=false;F.onGround=false;F.lifted=true;F.water=false;F.vel.y=ay*dt;F.w.x=F.elev>0.12?F.elev*P.rotRate:0;F.airTime=0;F.gammaT=Math.max(3*DEG,pitch*0.6);F.rotT=0;F.steigA=true;F.steigT=0;F.thT=null;F.steigV=null;F.steigB=2;F.events.push({type:'liftoff'});}
     F.pos.addScaledVector(F.vel,dt);
     if(F.onGround){
       const lk=W.isLake(F.pos.x,F.pos.z);
@@ -147,7 +147,10 @@ export function stepFlight(F,ctl,dt,W){
   // 15.50: Looping – ganz gezogen höchstens 7,5 g und nie über den Strömungsabriss; vorher riss die Strömung ab, und die Querlagen-Regelung drehte ihn im Senkrechten wieder zurück
   const aG=fj?Math.min(as-2.5*DEG,(7.5*F.m*G/qS-P.CL0-flapCL)/P.CLa):0,steil=fj&&Math.abs(gamma)>50*DEG,loop=fj&&(F.elev>0.3&&(steil||Math.abs(F.w.x)>0.12)||steil);
   if(F.assist){
-    if(Math.abs(F.elev)>0.06){F.gammaT=gamma;F.prot=false;aCmd=fj&&F.elev>0?(loop?aLvl*Math.max(0,cB):aRq)*(1-F.elev)+Math.min(aG,(Vs<150?aRq:0)+(9+24*clamp((Vs-90)/60,0,1))*DEG)*F.elev:aRq+F.elev*(F.elev>0?9:7)*DEG;}
+    if(Math.abs(F.elev)>0.06){F.gammaT=gamma;F.prot=false;if(F.steigA){F.thT=null;F.steigT=0;F.steigV=Vs;}aCmd=fj&&F.elev>0?(loop?aLvl*Math.max(0,cB):aRq)*(1-F.elev)+Math.min(aG,(Vs<150?aRq:0)+(9+24*clamp((Vs-90)/60,0,1))*DEG)*F.elev:aRq+F.elev*(F.elev>0?9:7)*DEG;}
+    // 16.27: nach dem Abheben die Fluglage halten: lässt man los, bleibt die Nase stehen und das Flugzeug steigt in die Bahn hinein. Vorher fiel sie sofort um 5° auf die noch flache Flugbahn zurück
+    else if(F.steigA){if(F.thT==null)F.thT=clamp(Math.asin(clamp(fwd.y,-1,1))+F.w.x*0.25,2*DEG,(fj?28:P.cls==='small'?13:17.5)*DEG);const V2=Math.sqrt(2*F.m*G/(rho*P.S*(P.CL0+flapCL+P.CLa*as)))*1.13;if(Vs<V2)F.thT=Math.max(3*DEG,F.thT-(V2-Vs)/V2*0.5*dt);
+      const er=F.thT-Math.asin(clamp(fwd.y,-1,1)),kg=P.kAlpha*ceF,w=P.dampP/1.7;aCmd=alpha+clamp(er*w*w/kg,-5*DEG,5*DEG);F.gammaT=gamma;const be=(Vs-(F.steigV??Vs))/Math.max(dt,1e-3);F.steigV=Vs;F.steigB=(F.steigB??2)+(be-(F.steigB??2))*Math.min(1,dt*0.8);F.steigT=Math.abs(alpha-aRq)<0.5*DEG&&Math.abs(F.steigB)<0.35?(F.steigT||0)+dt:0;/* erst wenn Bahn und Tempo ruhig sind, wieder die Bahn halten */if(F.steigT>1.5||F.airTime>45||cosPhi<0.8){F.steigA=false;F.thT=null;}}
     else aCmd=aRq+clamp((F.gammaT-gamma)*2.6*gs,-6*DEG,6*DEG)-F.w.x*0.15;
     const Vst=Math.sqrt(2*F.m*G/(rho*P.S*(P.CL0+flapCL+P.CLa*as)));F.vst=Vst;
     if(Vs<Vst*1.08&&F.elev<0.5){const agl=F.pos.y-W.heightAt(F.pos.x,F.pos.z);const floor=agl<250?0:-12*DEG;if(F.gammaT>floor){if(!F.prot)F.gPre=F.gammaT;F.gammaT=Math.max(floor,F.gammaT-(Vst*1.12-Vs)/Vst*0.8*dt);F.prot=true;}}

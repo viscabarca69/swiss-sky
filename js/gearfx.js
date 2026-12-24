@@ -25,13 +25,13 @@ function vaporSetup(){const P=G.P;if(P.heli)return;const pl=G.model.userData.par
     g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('al',new THREE.BufferAttribute(al,1));g.setIndex(idx);
     const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'attribute float al;varying float vA;void main(){vA=al;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying float vA;void main(){gl_FragColor=vec4(0.96,0.97,1.0,vA);}'}));
     m.frustumCulled=false;scene.add(m);G.dyn.push(m);return m;};
-  G.vap={tips:tips.map(q=>new THREE.Vector3(...q.p)),m:[mk(),mk()],hist:[[],[]],acc:0,n:1,pv:G.F.vel.clone(),w:P.prop?0.12:0.3};}
+  G.vap={tips,m:[mk(),mk()],hist:[[],[]],acc:0,n:1,pv:G.F.vel.clone(),w:P.prop?0.12:0.3};}
 const _vv=new THREE.Vector3(),_vu=new THREE.Vector3(),_vc=new THREE.Vector3();
 function vaporTick(dt){const V=G.vap;if(!V||dt<=0)return;const F=G.F,body=G.model.children[0];
   // Lastvielfaches aus der Beschleunigung (spezifische Kraft entlang der Hochachse)
   _vv.copy(F.vel).sub(V.pv).divideScalar(Math.max(dt,1e-3));V.pv.copy(F.vel);_vv.y+=9.81;_vu.set(0,1,0).applyQuaternion(F.q);const n=F.onGround?1:_vv.dot(_vu)/9.81;V.n+=(n-V.n)*Math.min(1,dt*6);
   const wet=['rain','fog','cloudy','storm','snow'].includes(env.weather),thr=wet?1.25:1.75,k=F.onGround||F.crashed?0:clamp((V.n-thr)/0.9,0,1)*(F.vel.length()>45?1:0);
-  V.acc+=dt;if(V.acc>=1/40){V.acc=0;G.model.updateMatrixWorld(true);for(let w=0;w<2;w++){const h=V.hist[w];h.unshift({p:body.localToWorld(V.tips[w].clone()),k,t:0});if(h.length>VAP_N)h.pop();}}
+  V.acc+=dt;if(V.acc>=1/40){V.acc=0;G.model.updateMatrixWorld(true);for(let w=0;w<2;w++){const h=V.hist[w];h.unshift({p:body.localToWorld(new THREE.Vector3(...V.tips[w].p)),k,t:0});if(h.length>VAP_N)h.pop();}}
   for(let w=0;w<2;w++){const h=V.hist[w],m=V.m[w],pos=m.geometry.attributes.position.array,al=m.geometry.attributes.al.array;let any=false;
     for(let i=0;i<VAP_N;i++){const q=h[Math.min(i,h.length-1)];if(!q){al[i*2]=al[i*2+1]=0;continue;}q.t+=i<h.length?dt:0;const nx=h[Math.min(i+1,h.length-1)],pr=h[Math.min(Math.max(i-1,0),h.length-1)];
       _vv.copy(pr.p).sub(nx.p);_vc.copy(q.p).sub(cam.position);_vu.crossVectors(_vv,_vc).normalize().multiplyScalar(V.w*(1+i*0.035));
@@ -101,12 +101,12 @@ function puffTick(dt){if(!G.puffs||!G.puffs.length)return;for(let i=G.puffs.leng
   p.m.position.addScaledVector(p.v,dt);p.v.multiplyScalar(Math.exp(-dt*1.6));const k=p.t/(p.life||2.2);p.m.scale.setScalar(p.s0*(1+p.t*2.6));p.m.material.opacity=Math.max(0,(p.op||0.75)*(1-k));
   if(k>=1){scene.remove(p.m);p.m.material.dispose();G.puffs.splice(i,1);}}}
 // 16.27 (Punkt 23): Rollgefühl – Fugen und Mittellinienlichter geben kurze Stösse (zuerst Bugrad, dann Hauptfahrwerk), dazu ein Zittern, das mit dem Tempo wächst. Gefedert gerechnet, nicht gezappelt.
-const RO={d:0,q:[],y:0,v:0,p:0,pv:0,n:0,nv:0,t:0};
+const RO={d:0,q:[],y:0,v:0,p:0,pv:0,r:0,rv:0,n:0,nv:0,t:0};
 function rollen(F,dt){const V=F.vel.length(),L=clamp((F.P.wingTip||8)*0.8,4,24),P=F.P;let k=0;if(F.onGround&&!F.crashed&&!F.water&&dt>0&&V>2){RO.t+=dt;const d0=RO.d;RO.d+=V*dt;const st=P.cls==='small'?6:7.5;
     if(Math.floor(RO.d/st)!==Math.floor(d0/st)){const n=Math.floor(RO.d/st),z=((Math.sin(n*127.1)*43758.5)%1+1)%1,s=(n%2?0.5:1)*(0.45+0.75*z)*clamp(V/45,0.15,1.15);RO.q.push([RO.t,s,1],[RO.t+L/V,s*0.8,-1]);if(V>6&&audio.fuge)audio.fuge(s*clamp(V/40,0.2,1)*(G.cam===1||G.cam===5?1:0.35),V);}
-    while(RO.q.length&&RO.q[0][0]<=RO.t){const [,s,w]=RO.q.shift();RO.v+=s*0.085;RO.pv+=s*w*0.016;}k=clamp(V/75,0,1);}else RO.q.length=0;
-  let t=Math.min(dt,0.1);while(t>0){const h=Math.min(t,0.008);RO.nv+=((Math.random()-0.5)*k*k*26-RO.n*1900-RO.nv*16)*h;RO.n+=RO.nv*h;RO.v+=(-RO.y*760-RO.v*13)*h;RO.y+=RO.v*h;RO.pv+=(-RO.p*340-RO.pv*9)*h;RO.p+=RO.pv*h;t-=h;}}
-function applyShake(dt){const F=G.F;rollen(F,dt);{const c=G.cam===1?1:G.cam===5?0.8:0.18;if(Math.abs(RO.y)+Math.abs(RO.n)+Math.abs(RO.p)>1e-5){cam.position.y+=(RO.y+RO.n)*c;cam.rotateX(RO.p*c*0.9);cam.rotateZ(RO.n*0.35*c);}}let a=G.shake||0;if(a>0.005){G.shake=a*Math.exp(-dt*5);}else G.shake=0;
+    while(RO.q.length&&RO.q[0][0]<=RO.t){const [,s,w]=RO.q.shift();RO.v+=s*0.10;RO.pv+=s*w*0.052;RO.rv+=s*(Math.random()-0.5)*(w<0?0.075:0.03);}k=clamp(V/75,0,1);}else{RO.q.length=0;if(!F.onGround&&!F.crashed&&dt>0&&!P.heli)k=0.42*Math.sqrt(clamp((F.qbar||0)/4200,0,1)*clamp((P.fixedGear?0.12:0.55*(F.gearPos||0))+0.35*(F.flapPos||0)+(F.spoiler?0.5:0),0,1));/* in der Luft: Fahrwerk und Klappen rütteln leise, mit dem Einfahren wird es ruhig */}
+  let t=Math.min(dt,0.1);while(t>0){const h=Math.min(t,0.008);RO.nv+=((Math.random()-0.5)*k*k*26-RO.n*1900-RO.nv*16)*h;RO.n+=RO.nv*h;RO.v+=(-RO.y*760-RO.v*13)*h;RO.y+=RO.v*h;RO.pv+=(-RO.p*340-RO.pv*9)*h;RO.p+=RO.pv*h;RO.rv+=(-RO.r*420-RO.rv*8)*h;RO.r+=RO.rv*h;t-=h;}}
+function applyShake(dt){const F=G.F;rollen(F,dt);{const c=G.cam===1?1:G.cam===5?0.8:0.18;if(Math.abs(RO.y)+Math.abs(RO.n)+Math.abs(RO.p)+Math.abs(RO.r)>1e-5){cam.position.y+=(RO.y+RO.n)*c;cam.rotateX((RO.p+RO.n*0.10)*c);cam.rotateZ((RO.r+RO.n*0.35)*c);}}let a=G.shake||0;if(a>0.005){G.shake=a*Math.exp(-dt*5);}else G.shake=0;
   const roll=F.onGround&&!F.crashed?clamp(F.vel.length()/90,0,1)*0.008:0;a=a+roll;if(a<0.003)return;const t=performance.now()*0.001,k=G.cam===1?0.35:1;
   cam.position.y+=Math.sin(t*61)*a*0.35*k;cam.position.x+=Math.sin(t*47+1)*a*0.18*k;cam.rotateZ(Math.sin(t*53)*a*0.012);cam.rotateX(Math.sin(t*67)*a*0.01);}
 

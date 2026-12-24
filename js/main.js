@@ -88,9 +88,9 @@ try{const s=JSON.parse(localStorage.getItem('alpenflug-ch1'));if(s){save.lessons
 const persist=()=>{try{localStorage.setItem('alpenflug-ch1',JSON.stringify(save));}catch(e){}};
 const career=createCareer(save,persist);
 const myLivery=id=>career.C.liv[id]||null;
-const QUAL={ultra:{tex:4096,trees:50000,treeSpacing:13,treeRadius:4400,farms:2200,houseR:7500,house:1.15,shadows:true,aniso:16,pr:2,reflect:true,bloom:true},
-  high:{tex:4096,trees:36000,treeSpacing:14,treeRadius:4000,farms:1900,houseR:6500,house:1,shadows:true,aniso:8,pr:1.5,reflect:false,bloom:false},
-  medium:{tex:4096,trees:20000,treeSpacing:17,treeRadius:3200,farms:1200,houseR:5000,house:0.75,shadows:true,aniso:4,pr:1.25,reflect:false,bloom:false},
+const QUAL={ultra:{tex:4096,trees:50000,treeSpacing:13,treeRadius:4400,treeCards:260,farms:2200,houseR:7500,house:1.15,shadows:true,aniso:16,pr:2,reflect:true,bloom:true},
+  high:{tex:4096,trees:36000,treeSpacing:14,treeRadius:4000,treeCards:200,farms:1900,houseR:6500,house:1,shadows:true,aniso:8,pr:1.5,reflect:false,bloom:false},
+  medium:{tex:4096,trees:20000,treeSpacing:17,treeRadius:3200,treeCards:120,farms:1200,houseR:5000,house:0.75,shadows:true,aniso:4,pr:1.25,reflect:false,bloom:false},
   low:{tex:2048,trees:7000,treeSpacing:26,treeRadius:2300,farms:500,houseR:4000,house:0.45,shadows:false,aniso:2,pr:1,reflect:false,bloom:false}};
 // Sparmodus (Telefon/Tablet, wenig Speicher oder nach einem Absturz): höchstens «Niedrig», Gelände-Textur 2048
 const Q={...(LOWMEM?QUAL.low:QUAL[save.settings.quality]||QUAL.high),world:WORLD};
@@ -116,7 +116,7 @@ Q.pr=LOWMEM?QUAL.low.pr:prFor(save.settings.quality||'high');
 // 16.22: Die Spiegelung zeichnet die ganze Welt ein zweites Mal (rund ein Drittel der Rechenzeit) – auf eingebauter Laptop-Grafik nie, dort spiegelt das Wasser den Himmel
 if(IGPU){Q.reflect=false;FERN.k=FERN.b=0.75;}
 // Laptop-Grafik: weniger Bäume (echte Wälder sind dichter als die erfundenen – sonst über 1 Mio. Dreiecke nur für Bäume)
-if(IGPU&&!LOWMEM){Q.trees=Math.min(Q.trees,22000);Q.treeRadius=Math.min(Q.treeRadius,3300);Q.houseR=Math.min(Q.houseR,4800);}/* 16.22: weiter weg stehen Häuser als einfache Klötze */
+if(IGPU&&!LOWMEM){Q.trees=Math.min(Q.trees,22000);Q.treeRadius=Math.min(Q.treeRadius,3300);Q.treeCards=Math.min(Q.treeCards||0,130);Q.houseR=Math.min(Q.houseR,4800);}/* 16.22: weiter weg stehen Häuser als einfache Klötze */
 renderer.info.autoReset=false;// Zähler je Bild statt je Durchgang (loop)
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.shadowMap.enabled=Q.shadows;renderer.shadowMap.type=IGPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;if(IGPU)Q.shadowMap=2048;
@@ -532,7 +532,7 @@ function step(dt){
   F.vmo=F.P.heli||F.P.fighter?0:vmoAt(F.P,F.pos.y).tas;
   if(F.onGround&&!G.standTip&&F.brake&&F.thr>0.25&&F.vel.length()<1){G.standTip=1;toast('Start aus dem Stand: Bremse (B) halten, Schub hochfahren – Airliner etwa 40–55 %, dann B loslassen und Vollschub.',5500);}
   if(F.skid&&!G.skidTip){G.skidTip=1;toast('Die Räder rutschen – zu viel Schub auf der Bremse. Schub zurück oder Bremse lösen.',4500);}/* 15.17: Widerstandsanstieg an der Höchstgeschwindigkeit (flight.js) */
-  if(G.push)pushTick(F,dt);else if(F.P.heli){ctl.coll=gp&&pad.ax&&pad.ax.thr!=null?clamp((pad.ax.thr-0.5)*2.2,-1,1):thrUp-thrDn;const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)stepHeli(F,ctl,dt/n,WF);}else{const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)stepFlight(F,ctl,dt/n,WF);}
+  if(G.push)pushTick(F,dt);else if(F.P.heli){ctl.coll=gp&&pad.ax&&pad.ax.thr!=null?clamp((pad.ax.thr-0.5)*2.2,-1,1):thrUp-thrDn;const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)stepHeli(F,ctl,dt/n,WF);}else{if(G.ap&&F.steigA)F.steigA=false;const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)stepFlight(F,ctl,dt/n,WF);}
   // Kisten
   for(const b of G.boxes){if(b.landed){b.t+=dt;if(b.t>12)b.g.visible=false;continue;}b.t+=dt;crateStep(b.g.position,b.v,b.t,dt);const chute=b.t>0.9;b.ch.visible=b.lines.visible=chute;
     const gh=S.groundAt(b.g.position.x,b.g.position.z);if(b.g.position.y<=gh+0.7){b.landed=true;b.t=0;b.g.position.y=gh+0.7;b.ch.visible=b.lines.visible=false;
@@ -1673,7 +1673,7 @@ function loop(now){
   nightU.value=env.night;litU.value=litFrac(G&&G.hour!=null?G.hour:20);
   FX.update(now/1000,dt,G&&G.F?WF.wind:null,BILD.hoehe());
   if((fxChimT-=dt)<0){fxChimT=2.5;FX.chimneys(world&&world.season==='winter'&&world.osmHouses?world.osmHouses.chimneys(cam.position,LOWMEM?80:220,1600):[]);}
-  setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){X.windSpd=wx.cfg.spd;if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T,cam.position,wx.cfg.spd);}
+  world.windS=wx.cfg.spd||0;setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){X.windSpd=wx.cfg.spd;if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T,cam.position,wx.cfg.spd);}
   if(window.__camHold){const h=window.__camHold;cam.position.set(h[0],h[1],h[2]);cam.up.set(0,1,0);cam.lookAt(h[3],h[4],h[5]);cam.fov=h[6]||50;cam.near=1;cam.updateProjectionMatrix();}
   if(window.__dbgCam){const d=window.__dbgCam;cam.position.set(d[0],d[1],d[2]);cam.up.set(0,1,0);cam.lookAt(d[3],d[4],d[5]);cam.fov=d[6]||50;cam.near=0.5;cam.updateProjectionMatrix();}// Testkamera (nur für Bild-Tests)
   safe('Abgestellt',()=>{PK.tick(cam);});safe('Flugzeugbilder',()=>{FLUG.nacht(Math.min(1,env.night*1.4));FLUG.pflege();});safe('Mitflieger',()=>MP.tick(dt||0.016,T));safe('Scheinwerfer',landLight);safe('Cockpit 3D',()=>CK3.tick(state==='fly'?dt*(G?G.warp||1:1):0,T));safe('Cockpit-Ebene',ckSync);safe('Cockpit-Schatten',()=>CK3.vorBild(renderer));

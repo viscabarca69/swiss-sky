@@ -128,13 +128,13 @@ function roofMaterial(){
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSl=iSl;vWPr=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SLF+'varying vec3 vWPr;varying vec3 vWal;varying vec3 vRl;\n'+FILT+ORTHO_GLSL_HEAD)
       .replace('#include <color_fragment>',`#include <color_fragment>
-{vec3 nW=normalize(cross(dFdx(vWPr),dFdy(vWPr)));if(nW.y<0.0)nW=-nW;
+{vec3 nW=normalize(cross(dFdx(vRl),dFdy(vRl)));if(nW.y<0.0)nW=-nW;/* 16.26: aus den kleinen Hauskoordinaten – aus den Weltkoordinaten (60 km) war die Neigung verrauscht, Giebel flimmerten */
  if(nW.y<0.12)diffuseColor.rgb=vWal*(0.92-0.10*fcv(vRl.y,max(fwidth(vRl.y),1e-3),-1.0,0.12));/* Giebel = Wand */
  else{float fr=max(fwidth(vRl.y),1e-3);diffuseColor.rgb*=1.0-0.22*fst(vRl.y,fr,0.26,0.07);diffuseColor.rgb*=0.93+0.14*fract(sin(dot(floor(vRl.yz*vec2(3.8,2.6)),vec2(12.9898,78.233)))*43758.5453)*smoothstep(0.5,0.1,fr);}
  if(nW.y>0.3){vec4 o4=orthoAt(vWPr.xz);diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.8,o4.a*0.75);}
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.82,0.85,0.88),orSea.x*smoothstep(0.1,0.42,nW.y)*0.9);}`).replace('#include <lights_physical_fragment>',SLS('vWPr')+HFADE('vWPr')+'#include <lights_physical_fragment>');
   };
-  m.customProgramCacheKey=()=>'osmRoof2';return m;}
+  m.customProgramCacheKey=()=>'osmRoof3';return m;}
 
 // Kollision: gedrehte Quader (Mitte x,z, cos/sin, halbe Breite/Länge, Oberkante) in einem Raster aus Zellen
 export function hitIndex(C=48){

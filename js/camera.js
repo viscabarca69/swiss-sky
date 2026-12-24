@@ -40,7 +40,7 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
   // weich nachgeführte Kamera: Gier- und Nickwinkel mit leichter Verzögerung
   const k=1-Math.exp(-dt*(F.onGround?6:3.2));if(G.camSnap||G.cYaw===undefined){G.cYaw=e.y;G.cPit=e.x;}
   let dy=e.y-G.cYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));G.cYaw+=dy*k;G.cPit+=(e.x-G.cPit)*k;
-  const yaw=G.cYaw+G.look.x,pc=0.16+G.look.y*0.9+(F.onGround?0:G.cPit*0.35);
+  const yaw=G.cYaw+G.look.x,pc=0.16+G.look.y*0.9+G.cPit*0.35*(G.cAir=G.camSnap||G.cAir==null?(F.onGround?0:1):G.cAir+((F.onGround?0:1)-G.cAir)*(1-Math.exp(-dt*0.9)));/* 16.27: beim Abheben weich übergehen, vorher sprang das Bild um 2° */
   // 15.31 (28af «das Bild bounced»): Die Kamera jagte bisher einem Punkt in der Welt nach – ihr Rückstand (bei 280 m/s rund 31 m) hing von der Dauer jedes einzelnen
   // Bildes ab und das Flugzeug sprang vor und zurück. Jetzt wird nur der Versatz zum Flugzeug geglättet; der Rückstand kommt ruhig aus der geglätteten Geschwindigkeit.
   const hgt=P.camH*0.25,target=F.pos.clone();target.y+=hgt;
