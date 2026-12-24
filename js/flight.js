@@ -30,10 +30,11 @@ function crash(F,reason){F.crashed=true;F.events.push({type:'crash',reason});}
 
 // 16.27: normaler Start mit reduziertem Schub («FLEX»): so viel, dass Piste und Gewicht passen (Laufzeit wie beim Vorbild), nicht immer alles.
 // F.toga = voller Schub auf Wunsch. Nach dem Abheben bleibt der Startschub bis etwa 450 m über Grund und geht dann weich in den normalen Schub über.
-function startschub(F,T,dt,W,fwd){const P=F.P;if(P.prop||P.fighter||P.heli)return 1;
-  if(F.onGround){const V=F.vel.length();if(F.thr<0.5||F.reversing)F.flex=0;else if(!F.flex&&V<25){let L=0;while(L<4200&&W.runwayAt(F.pos.x+fwd.x*L,F.pos.z+fwd.z*L))L+=100;F.bahn=L;const vr=P.Vr||70,a=Math.max(vr/(P.cls==='regional'?21:25.5),vr*vr/(2*0.50*Math.max(500,L))),T0=T/Math.max(0.05,F.eng);F.flex=clamp((a*1.12+0.32)*F.m/T0,0.5,1);F.flexZ=F.flex;}
+const STARTZEIT={saentis:14,alpina:14.5,titlis:15.5,porter:7.5,ju52:19,feuer:17,foehn:24};// Sekunden vom Lösen der Bremse bis zum Abheben, wie beim Vorbild
+function startschub(F,T,dt,W,fwd){const P=F.P,tz=STARTZEIT[P.id];if(P.fighter||P.heli||F.water||P.prop&&!tz)return 1;
+  if(F.onGround){const V=F.vel.length();if(F.thr<0.5||F.reversing)F.flex=0;else if(!F.flex&&V<25&&F.eng>0.02){let L=0;while(L<4200&&W.runwayAt(F.pos.x+fwd.x*L,F.pos.z+fwd.z*L))L+=100;F.bahn=L;const vr=P.Vr||70,a=Math.max(vr/(tz||25.5),vr*vr/(2*(P.prop?0.42:0.50)*Math.max(P.prop?250:500,L))),T0=T/Math.max(0.02,F.eng);F.flex=clamp((a*(P.prop?1.2:1.12)+0.32)*F.m/T0,0.24,1);F.flexZ=F.flex;}
     return F.flex&&!F.toga?F.flex:1;}
-  if(!F.flex||F.flex>=1)return 1;if(F.toga)F.flex=Math.min(1,F.flex+dt*0.25);else if(F.airTime>45||F.pos.y-W.heightAt(F.pos.x,F.pos.z)>450+(P.gearH||0))F.flex=Math.min(1,F.flex+dt*0.022);return F.flex;}
+  if(!F.flex||F.flex>=1)return 1;if(P.prop){if(F.airTime>3)F.flex=Math.min(1,F.flex+dt*0.03);}else if(F.toga)F.flex=Math.min(1,F.flex+dt*0.25);else if(F.airTime>45||F.pos.y-W.heightAt(F.pos.x,F.pos.z)>450+(P.gearH||0))F.flex=Math.min(1,F.flex+dt*0.022);return F.flex;}
 export function stepFlight(F,ctl,dt,W){
   const P=F.P;if(F.crashed)return;
   // Ausschlag folgt der Eingabe, beim Loslassen schneller zurück (kein Nachrollen)

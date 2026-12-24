@@ -18,7 +18,7 @@ void main(){int id=int(aP.w*65535.0+0.5);vec3 p=aP.xyz*uExt+uMin,n=normalize(aN.
  vP=p;vN=n;vec4 tx=texelFetch(tS,ivec2(4,id),0);vU=aU*uUV.zw+uUV.xy;if(tx.z!=0.0){float cs=cos(tx.z),sn=sin(tx.z);vec2 q2=vU-0.5;vU=vec2(cs*q2.x-sn*q2.y,sn*q2.x+cs*q2.y)+0.5;}vU+=tx.xy;vC=aC;vL=aL;vR=aN.w;vec4 mv=modelViewMatrix*vec4(p,1.0);vV=-mv.xyz*mat3(modelViewMatrix);gl_Position=projectionMatrix*mv;}`;
 export const LIGHT_FS=`
 uniform sampler2D tM;uniform float uMap;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uSky;uniform vec3 uGnd;uniform vec3 uAmb;uniform float uT;uniform float uTr;
-uniform highp sampler2DShadow tD;uniform mat4 uSM;uniform float uSh;uniform vec4 uLp[6];uniform vec4 uLd[6];uniform vec3 uLc[6];uniform float uBack;uniform float uFlat;uniform mediump sampler3D tK;
+uniform highp sampler2DShadow tD;uniform mat4 uSM;uniform float uSh;uniform vec4 uLp[6];uniform vec4 uLd[6];uniform vec3 uLc[6];uniform float uBack;uniform float uFlat,uBel,uSchr;uniform mediump sampler3D tK;
 varying vec3 vP;varying vec3 vN;varying vec2 vU;varying vec4 vC;varying vec4 vL;varying vec4 vE;varying float vR;varying vec3 vV;
 float schatten(vec3 p,vec3 n){if(uSh<0.5)return 1.0;float g=1.0-max(dot(n,uSun),0.0);vec4 s=uSM*vec4(p+n*(0.0025+0.007*g),1.0);vec3 c=s.xyz*0.5+0.5;if(c.x<0.0||c.x>1.0||c.y<0.0||c.y>1.0)return 1.0;c.z-=0.0006+0.0008*g;
  // Vogel-Spirale mit gedrehtem Rauschen, Halbschatten rund 5 mm
@@ -36,6 +36,7 @@ void main(){vec4 m=uMap>0.5?texture2D(tM,vU,-0.7):vec4(1.0);/* 16.23: eine schä
  vec3 r=reflect(-v,n);float fr=0.03+0.25*pow(1.0-max(dot(n,v),0.0),5.0);S+=mix(uGnd,uSky,smoothstep(-0.2,0.5,r.y))*fr*(0.25+gl)*ao*max(sk*1.6,0.08);
  for(int i=0;i<6;i++){if(uLc[i].r+uLc[i].g+uLc[i].b<0.001)continue;vec3 d=uLp[i].xyz-vP;float l=length(d);d/=l;float c=uLd[i].w>0.0?smoothstep(uLd[i].w,mix(uLd[i].w,1.0,0.5),dot(-d,uLd[i].xyz)):1.0;float w=max(dot(n,d)*0.8+0.2,0.0)*c/(0.25+l*l*uLp[i].w);L+=uLc[i]*w*ao;S+=uLc[i]*w*pow(max(dot(n,normalize(d+v)),0.0),24.0)*0.25*gl;}
  vec3 c=al*L+S*(1.0-uFlat)+al*vE.rgb+al*vL.w*0.6;
+ if(uSchr*uBel>0.001)c+=vec3(1.0,0.90,0.72)*uSchr*uBel*smoothstep(0.34,0.72,min(m.r,min(m.g,m.b)))*(0.55+0.45*m.rgb);/* 16.26 (Punkt 18): durchleuchtete Beschriftung bei Nacht */
  float f=vE.w;if(f>0.5)c+=vec3(1.0,0.78,0.25)*(f>1.5?0.28+0.28*sin(uT*7.0):0.10)*(0.4+al);
  gl_FragColor=vec4(c,uTr>0.5?a:1.0);
  #include <tonemapping_fragment>
@@ -56,7 +57,7 @@ export async function loadCockpit(raw,o={}){// raw: ArrayBuffer (entpackt); o: {
   const pause=()=>new Promise(r=>setTimeout(r,0));
   const NO=J.obj.length,root=new THREE.Group(),SD=new Float32Array(NO*20),tS=new THREE.DataTexture(SD,5,NO,THREE.RGBAFormat,THREE.FloatType);tS.magFilter=tS.minFilter=THREE.NearestFilter;
   for(let i=0;i<NO;i++){SD[i*20]=SD[i*20+5]=SD[i*20+10]=1;SD[i*20+15]=1;}
-  const U={tS:{value:tS},tK:{value:rausch()},uMin:{value:new V3(...J.min)},uExt:{value:J.ext},uHov:{value:-1},uGuide:{value:-1},uSun:{value:new V3(0,1,0)},uSunC:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color()},uGnd:{value:new THREE.Color()},uAmb:{value:new THREE.Color()},uT:{value:0},tD:{value:null},uSM:{value:new THREE.Matrix4()},uSh:{value:0},uBack:{value:0},uFlat:{value:0},
+  const U={uBel:{value:0},tS:{value:tS},tK:{value:rausch()},uMin:{value:new V3(...J.min)},uExt:{value:J.ext},uHov:{value:-1},uGuide:{value:-1},uSun:{value:new V3(0,1,0)},uSunC:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color()},uGnd:{value:new THREE.Color()},uAmb:{value:new THREE.Color()},uT:{value:0},tD:{value:null},uSM:{value:new THREE.Matrix4()},uSh:{value:0},uBack:{value:0},uFlat:{value:0},
     uLp:{value:Array.from({length:6},()=>new THREE.Vector4())},uLd:{value:Array.from({length:6},()=>new THREE.Vector4(0,-1,0,0))},uLc:{value:Array.from({length:6},()=>new V3())},uRef:{value:new THREE.Color()}};
   // Texturen
   const TX={};await Promise.all(Object.entries(J.tex).map(async([k,q])=>{const b=new Blob([blob(q)],{type:'image/webp'});let im;const mx=o.low?1024:4096;try{im=await createImageBitmap(b,{imageOrientation:'flipY',premultiplyAlpha:'none',...(Math.max(q[2],q[3])>mx?{resizeWidth:Math.round(q[2]*mx/Math.max(q[2],q[3])),resizeHeight:Math.round(q[3]*mx/Math.max(q[2],q[3])),resizeQuality:'high'}:{})});}catch(e){im=await new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=x;i.src=URL.createObjectURL(b);});}
@@ -68,7 +69,7 @@ export async function loadCockpit(raw,o={}){// raw: ArrayBuffer (entpackt); o: {
   for(const g of J.g){const p=plan(u8,base+g.p[0][0],g.p[0][1],g.n,4,2),uv=plan(u8,base+g.p[1][0],g.p[1][1],g.n,2,2),c=plan(u8,base+g.p[2][0],g.p[2][1],g.n,12,1),ix=plan(u8,base+g.p[3][0],g.p[3][1],g.i,1,4);await pause();
     const N=new Int8Array(g.n*4),C=new Uint8Array(g.n*4),L=new Uint8Array(g.n*4);for(let i=0;i<g.n;i++)for(let k=0;k<4;k++){N[i*4+k]=c[i*12+k];C[i*4+k]=c[i*12+4+k];L[i*4+k]=c[i*12+8+k];}
     const geo=new THREE.BufferGeometry();geo.setAttribute('aP',new THREE.BufferAttribute(p,4,true));geo.setAttribute('aN',new THREE.BufferAttribute(N,4,true));geo.setAttribute('aC',new THREE.BufferAttribute(C,4,true));geo.setAttribute('aL',new THREE.BufferAttribute(L,4,true));geo.setAttribute('aU',new THREE.BufferAttribute(uv,2,true));geo.setIndex(new THREE.BufferAttribute(g.n<65536?new Uint16Array(ix):ix,1));
-    const scr=g.t.startsWith('scr:')?g.t.slice(4):null,un={...U,uUV:{value:new THREE.Vector4(...g.u)},tM:{value:TX[g.t]||blank},uMap:{value:TX[g.t]?1:0},uTr:{value:g.a}};
+    const scr=g.t.startsWith('scr:')?g.t.slice(4):null,un={...U,uUV:{value:new THREE.Vector4(...g.u)},tM:{value:TX[g.t]||blank},uMap:{value:TX[g.t]?1:0},uTr:{value:g.a},uSchr:{value:g.b?1:0}};
     let mat;if(scr){un.uB={value:0};mat=new THREE.ShaderMaterial({uniforms:un,vertexShader:LIGHT_VS,fragmentShader:SCR_FS,side:THREE.DoubleSide,...(/^hud/.test(scr)?{transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}:{})});scrM[scr]=mat;}
     else mat=new THREE.ShaderMaterial({uniforms:un,vertexShader:LIGHT_VS,fragmentShader:LIGHT_FS,transparent:!!g.a,depthWrite:!g.a,side:g.d||g.a?THREE.DoubleSide:THREE.FrontSide,polygonOffset:!!g.a,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
     const m=new THREE.Mesh(geo,mat);m.frustumCulled=false;m.name=g.t;m.renderOrder=g.a?2:0;root.add(m);meshes.push(m);if(!g.a&&!scr)shadowGeo.push(m);
