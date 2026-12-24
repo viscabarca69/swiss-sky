@@ -129,7 +129,7 @@ export function createHUD(){
     if(V.border){c.strokeStyle='rgba(255,255,255,0.75)';c.lineWidth=3*f/k;c.stroke(V.border);c.strokeStyle='#d8232a';c.lineWidth=1.5*f/k;c.stroke(V.border);}
     c.restore();}
   H.drawMini=(map,d,objs,oi,AIR)=>{
-    const c=mctx,S=420,R=d.range||6000,k=S/(2*R);c.clearRect(0,0,S,S);c.save();c.beginPath();c.arc(S/2,S/2,S/2-2,0,7);c.clip();
+    const c=mctx,S=420,R=d.range||6000,k=S/(2*R);c.clearRect(0,0,S,S);c.save();c.beginPath();c.rect(0,0,S,S);c.clip();
     c.fillStyle='#1b2430';c.fillRect(0,0,S,S);
     c.translate(S/2,S/2);c.rotate(-d.heading*DEG);
     const mk=map.width/(2*d.half);const sx=(d.x+d.half-R*1.5)*mk,sz=(d.z+d.half-R*1.5)*mk;

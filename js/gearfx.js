@@ -13,7 +13,7 @@ function flareTex(kind){const c=document.createElement('canvas');c.width=c.heigh
   else if(kind===1){g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.72,'rgba(180,220,255,0.0)');g.addColorStop(0.86,'rgba(180,220,255,0.35)');g.addColorStop(1,'rgba(180,220,255,0)');}
   else{g.addColorStop(0,'rgba(255,230,190,0.5)');g.addColorStop(1,'rgba(255,230,190,0)');}
   x.fillStyle=g;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
-function flareTick(){if(!FLARE){const f=new Lensflare(),t0=flareTex(0),t1=flareTex(1),t2=flareTex(2);f.addElement(new LensflareElement(t0,300,0,new THREE.Color(0.62,0.58,0.5)));
+function flareTick(an=true){if(!an){if(FLARE)FLARE.visible=false;return;}if(!FLARE){const f=new Lensflare(),t0=flareTex(0),t1=flareTex(1),t2=flareTex(2);f.addElement(new LensflareElement(t0,300,0,new THREE.Color(0.62,0.58,0.5)));
     for(const [sz,d,col] of [[46,0.35,[0.14,0.19,0.25]],[80,0.55,[0.13,0.11,0.08]],[30,0.7,[0.12,0.17,0.14]],[130,0.95,[0.07,0.1,0.15]]])f.addElement(new LensflareElement(t2,sz,d,new THREE.Color(...col)));
     FLARE=f;scene.add(f);}
   const vis=env.elev>-1&&(env.weather==='clear'||env.weather==='fair'||env.weather==='foehn')&&state!=='menu';FLARE.visible=vis;if(vis)FLARE.position.copy(cam.position).addScaledVector(env.sunDir,8000);}

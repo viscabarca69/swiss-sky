@@ -26,9 +26,8 @@ float schatten(vec3 p,vec3 n){if(uSh<0.5)return 1.0;float g=1.0-max(dot(n,uSun),
 void main(){vec4 m=uMap>0.5?texture2D(tM,vU,-0.7):vec4(1.0);/* 16.23: eine schärfere Texturstufe als üblich – Beschriftungen bleiben lesbar */vec3 al=m.rgb*pow(vC.rgb,vec3(2.2));float a=m.a*vC.a;if(a<0.03)discard;
  vec3 n=normalize(gl_FrontFacing?vN:-vN),v=normalize(vV);float ao=vL.x,sk=vL.y*vL.y,gr=vL.z*vL.z,gl=clamp(vR*2.0,0.0,1.0),ru=mix(0.82,0.32,gl);
  // 16.26 (Punkt 14): Oberfläche – feine Körnung, Flecken und Abrieb aus einer kleinen Rausch-Textur im Raum; Schmutz sammelt sich in den Ecken
- vec4 k1=texture(tK,vP*26.0)*2.0-1.0,k2=texture(tK,vP*3.1+0.37),k3=texture(tK,vP*vec3(9.0,2.0,9.0)+0.71);float mt=1.0-0.75*gl;
- n=normalize(n+(k1.xyz-n*dot(k1.xyz,n))*0.20*mt);al*=(0.93+0.14*k2.a)*(1.0+0.10*k1.a*mt)*mix(0.80,1.0,smoothstep(0.10,0.62,ao));
- float ab=smoothstep(0.66,0.86,k3.a)*smoothstep(0.55,0.95,ao);al+=(vec3(0.30,0.31,0.32)-al)*ab*0.055*step(0.002,dot(al,vec3(1.0)));ru=clamp(ru+0.22*(k2.a-0.5)-0.12*ab,0.16,0.95);
+ vec4 k1=texture(tK,vP*34.0)*2.0-1.0,k2=texture(tK,vP*3.1+0.37);float mt=1.0-0.75*gl;
+ n=normalize(n+(k1.xyz-n*dot(k1.xyz,n))*0.075*mt);al*=(0.95+0.10*k2.a)*(1.0+0.05*k1.a*mt)*mix(0.84,1.0,smoothstep(0.08,0.55,ao));ru=clamp(ru+0.20*(k2.a-0.5),0.18,0.95);
  // Himmel und Boden durch die Scheiben, dazu Streulicht im Raum (mit Verdeckung)
  vec3 L=uSky*sk+uGnd*gr+uAmb*(0.35+0.65*ao)*ao;
  float nl=max(dot(n,uSun),0.0),sh=nl>0.0?schatten(vP,n):0.0;L+=uSunC*nl*sh;
@@ -151,9 +150,12 @@ export function runCockpit(K,P,fns,o={}){const J=K.J,NODE=J.props.map(p=>P.node(
     // kleine Teile sind schwer zu treffen: Kiste allein zählt, wenn kein Dreieck getroffen wurde
     if(best===null){bd=max;for(const id of PICK.keys()){if(SD[id*20+15]<0.5)continue;const b=J.obj[id].b;if(!b||!K.PK[id])continue;const g=Math.max(b[3]-b[0],b[4]-b[1],b[5]-b[2]);if(g>0.05)continue;let r=ray;if(OM[id]){inv.copy(OM[id]).invert();lr.copy(ray).applyMatrix4(inv);r=lr;}box.min.set(b[0]-0.003,b[1]-0.003,b[2]-0.003);box.max.set(b[3]+0.003,b[4]+0.003,b[5]+0.003);if(r.intersectBox(box,hit)){const d=hit.distanceTo(r.origin);if(d<bd){bd=d;best=id;}}}}
     return best===null?null:{id:best,d:bd};}
+  // 16.26 (Punkt 12): was liegt unter dem Strahl? Alle sichtbaren Flächen, auch Bildschirme; bei Bildschirmen dazu die Ecken der getroffenen Fläche
+  function treffer(or,dir){let best=null,bd=3;ray.set(or,dir);const q=new V3(),n=new V3();for(const m of K.root.children){const g=m.geometry;if(!m.isMesh||!g||!g.attributes.aP||m.material.depthWrite===false)continue;const P=g.attributes.aP.array,I=g.index.array,u=v=>v.set(P[_i]*sc+mn[0],P[_i+1]*sc+mn[1],P[_i+2]*sc+mn[2]);let _i=0;for(let t=0;t<I.length;t+=3){_i=I[t]*4;const id=P[_i+3];if(id&&(OM[id]||SD[id*20+15]<0.5))continue;u(A);_i=I[t+1]*4;u(B);_i=I[t+2]*4;u(C);if(ray.intersectTriangle(A,B,C,false,q)){const d=q.distanceTo(or);if(d<bd&&d>0.05){bd=d;n.copy(B).sub(A).cross(C.clone().sub(A)).normalize();if(n.dot(dir)>0)n.negate();best={p:q.clone(),n:n.clone(),d,t,m,s:K.scrM[m.name.slice(4)]&&m.name.startsWith('scr:')?m.name.slice(4):null,e:null};}}}}
+    if(best&&best.s){const P=best.m.geometry.attributes.aP.array,I=best.m.geometry.index.array,o=Math.floor(I[best.t]/4)*4,b=new THREE.Box3();for(let j=0;j<4&&(o+j)*4<P.length;j++)b.expandByPoint(q.set(P[(o+j)*4]*sc+mn[0],P[(o+j)*4+1]*sc+mn[1],P[(o+j)*4+2]*sc+mn[2]));best.e=b;}return best;}
   // Punkte auf einem Teil und freie Sicht darauf (für «zeigen» in der Checkliste): undurchsichtige Teile dazwischen verdecken
   function punkte(id,n=24){const o=[];let m=0;for(const q of K.PK[id]||[])m+=q.n;const s=Math.max(1,Math.floor(m/n));for(const q of K.PK[id]||[])for(let t=q.f;t<q.f+q.n;t+=s){const v=new V3();for(let j=0;j<3;j++){const i=q.ix[t*3+j]*4;v.x+=q.p[i];v.y+=q.p[i+1];v.z+=q.p[i+2];}v.multiplyScalar(sc/3);v.x+=mn[0];v.y+=mn[1];v.z+=mn[2];if(OM[id])v.applyMatrix4(OM[id]);o.push(v);}return o;}
   function frei(or,pt,id){const d0=pt.distanceTo(or)-0.006,dir=pt.clone().sub(or).normalize();ray.set(or,dir);for(let j=0;j<K.NO;j++){if(j===id||!K.PK[j]||j&&SD[j*20+15]<0.5)continue;const b=j&&J.obj[j].b;let r=ray;if(j&&OM[j]){inv.copy(OM[j]).invert();lr.copy(ray).applyMatrix4(inv);r=lr;}if(b){box.min.set(b[0]-0.002,b[1]-0.002,b[2]-0.002);box.max.set(b[3]+0.002,b[4]+0.002,b[5]+0.002);if(!r.intersectBox(box,hit))continue;}
       for(const q of K.PK[j]){if(q.a)continue;for(let t=q.f*3,e=(q.f+q.n)*3;t<e;t+=3){const p=q.p;let i=q.ix[t]*4;A.set(p[i]*sc+mn[0],p[i+1]*sc+mn[1],p[i+2]*sc+mn[2]);i=q.ix[t+1]*4;B.set(p[i]*sc+mn[0],p[i+1]*sc+mn[1],p[i+2]*sc+mn[2]);i=q.ix[t+2]*4;C.set(p[i]*sc+mn[0],p[i+1]*sc+mn[1],p[i+2]*sc+mn[2]);if(r.intersectTriangle(A,B,C,false,hit)&&hit.distanceTo(r.origin)<d0)return j||-1;}}}return 0;}
-  return{update,act,pick,cond,NODE,PICK,OM,MV,punkte,frei};
+  return{update,act,pick,cond,NODE,PICK,OM,MV,punkte,frei,treffer};
 }

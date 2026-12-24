@@ -457,6 +457,8 @@ for K0 in OPT.get('knoepfe',[]):
         up=np.array(K0.get('hoch',[0,1.,0]),float);r=np.cross(up,n);r/=np.linalg.norm(r);w=np.cross(n,r);W=V@w;U=V@r;H=V@n;sz=(U.max()-U.min());c=r*((U.max()+U.min())/2)+w*(W.min()+(W.max()-W.min())*0.2)+n*(H.max()+0.0006)
         TEXTS.append({'name':'aus_'+b,'t':'literal','x':'OFF','m':[round(float(q),6) for q in np.c_[r,w,n,c].flatten()],'al':'center-bottom','s':round(float(sz*0.36),5),'font':'LiberationFonts/LiberationSans-Bold.ttf','e':[1.0,1.0,1.0],'if':['and',['<',['p',prop(p)],0.5],['p',prop('zusatz/strom')]]})
 if OPT.get('zusatz'):exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'zusatz.py')).read());zusatz(OPT['zusatz'])
+if OPT.get('neu'):# Cockpit ganz neu gebaut: Vorlage verwerfen
+    PARTS.clear();ANI.clear();PROPS.clear();PI.clear();FN.clear();FNI.clear();TEXTS.clear();LIGHTS.clear();exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'zusatz.py')).read());exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),OPT['neu']+'.py')).read())
 if OPT.get('schale'):
     if not OPT.get('zusatz'):exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'zusatz.py')).read())
     schale(OPT['schale'])
@@ -508,7 +510,8 @@ if ID!='a320':
         L=[P for P in PARTS if P['V'] and SCR.get(P['name'])==sk]
         if not L:print('Bildschirm fehlt',sk);continue
         n=sum(np.array(x[1]) for P in L for x in P['V']);n=n/np.linalg.norm(n);up=np.array([0,1.,0]) if abs(n[1])<0.93 else np.array([0,0,-1.]);r=np.cross(up,n);r/=np.linalg.norm(r);w=np.cross(n,r);Q=np.array([x[0] for P in L for x in P['V']]);U,W=Q@r,Q@w;u0,u1,w0,w1=U.min(),U.max(),W.min(),W.max()
-        for P in L:P['V']=[(x[0],x[1],(float((np.dot(x[0],r)-u0)/(u1-u0)),float((np.dot(x[0],w)-w0)/(w1-w0))),x[3]) for x in P['V']]
+        if not OPT.get('uvfest'):
+         for P in L:P['V']=[(x[0],x[1],(float((np.dot(x[0],r)-u0)/(u1-u0)),float((np.dot(x[0],w)-w0)/(w1-w0))),x[3]) for x in P['V']]
         print('Bildschirm',sk,'Breite',round(u1-u0,4),'Höhe',round(w1-w0,4),'v',round((w1-w0)/(u1-u0),4),'Mitte',np.round(Q.mean(0),2),'n',np.round(n,2))
 for i,P in enumerate(PARTS):
     if P['name'] in DROP or set(P['groups'])&DROP or not P['V']:continue
@@ -536,6 +539,8 @@ for t in {h['tex'] for h in H}:
 os.makedirs(OUT,exist_ok=True);open(f'{OUT}/{ID}.raw.bin','wb').write(bin_)
 json.dump(dict(groups=H,stride=17,tex={t:texpath[t] for t in {h['tex'] for h in H} if t in texpath}),open(f'{OUT}/{ID}.raw.json','w'))
 for A in ANI:A['o']=[oid[i] if i>=0 else i for i in A['o']]
+if OPT.get('motoren'):# Triebwerksnummern umrechnen (A330 aus dem A340-Cockpit)
+    MO={int(k):v for k,v in OPT['motoren'].items()};PROPS[:]=[re.sub(r'engine(?:\[(\d)\])?/',lambda m:(lambda n:'engine/' if n==0 else f'engine[{n}]/')(MO[int(m[1] or 0)]),p) if 'engine' in p else p for p in PROPS]
 json.dump(dict(props=PROPS,obj=OB,ani=ANI,texts=TEXTS,lights=LIGHTS),open(f'{OUT}/{ID}.ani.json','w'),ensure_ascii=False,separators=(',',':'))
 json.dump(FN,open(f'{OUT}/{ID}.fn.json','w'),ensure_ascii=False)
 print(ID,'Teile',len(PARTS),'beweglich',len(used),'Anim',len(ANI),'Props',len(PROPS),'Skripte',len(FN),'Texte',len(TEXTS),'Lichter',len(LIGHTS));print([(h['tex'],h['tr'],h['two'],h['nv'],h['ni']//3) for h in H])

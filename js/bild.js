@@ -14,9 +14,11 @@ class AOPass extends GTAOPass{constructor(sc,cm,w,h,res){super(sc,cm,Math.round(
   overrideVisibility(){const c=this._visibilityCache;this.scene.traverse(o=>{c.set(o,o.visible);const m=o.material;
   if(o.isPoints||o.isLine||o.isSprite||o.userData.noAO||(m&&!Array.isArray(m)&&(m.transparent||m.depthWrite===false)))o.visible=false;});}}
 // Ausgabe: Belichtung und Farbraum wie bisher (ACES), dazu Schärfen nach Umgebungskontrast (wie AMD CAS) und feines Rauschen gegen Farbstufen im Himmel
-class Ausgabe extends Pass{constructor(){super();this.material=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tDiffuse:{value:null},uPx:{value:new THREE.Vector2()},uS:{value:0.35},uB:{value:0},uRg:{value:0},uRt:{value:0},uRv:{value:0},uWi:{value:0},uEi:{value:0},uKR:{value:new THREE.Matrix3()},uTan:{value:new THREE.Vector2(1,1)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
+class Ausgabe extends Pass{constructor(){super();this.material=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tDiffuse:{value:null},uPx:{value:new THREE.Vector2()},uS:{value:0.35},uB:{value:0},uRg:{value:0},uRt:{value:0},uRv:{value:0},uWi:{value:0},uEi:{value:0},uKR:{value:new THREE.Matrix3()},uTan:{value:new THREE.Vector2(1,1)},uSo:{value:new THREE.Vector4()},uSoC:{value:new THREE.Color(1,1,1)},uSoK:{value:0},uAs:{value:1.6},uVe:{value:new THREE.Vector4()}},
+    // 16.26: Blendung durch die Sonne – ob die Scheibe frei ist, liest der Eckpunkt-Teil direkt aus dem fertigen Bild (die alte Lösung konnte das geglättete Bild nicht lesen und leuchtete durch Berge und Dach)
+    vertexShader:'varying vec2 vUv;varying float vSo;uniform sampler2D tDiffuse;uniform vec4 uSo;uniform float uAs;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);vSo=0.0;if(uSo.z>0.0){float s=0.0;for(int i=0;i<25;i++){vec2 o=(vec2(float(i%5),float(i/5))-2.0)*0.5*uSo.w;vec2 p=uSo.xy+vec2(o.x/uAs,o.y);if(p.x<0.0||p.y<0.0||p.x>1.0||p.y>1.0)continue;s+=smoothstep(3.5,9.0,dot(textureLod(tDiffuse,p,0.0).rgb,vec3(0.3333)));}vSo=uSo.z*min(1.0,s/20.0);}}',
     fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uPx;uniform float uS;varying vec2 vUv;
-uniform float uB;
+uniform float uB;varying float vSo;uniform vec4 uSo;uniform vec3 uSoC;uniform float uSoK,uAs;uniform vec4 uVe;
 vec3 H(vec2 u){return min(texture2D(tDiffuse,u).rgb,vec3(60.0));}
 // Hochrechnen mit Catmull-Rom (5 Proben) statt Bildpunkte linear zu verschmieren
 vec3 K(vec2 u){vec2 s=u/uPx,t1=floor(s-0.5)+0.5,f=s-t1,w0=f*(-0.5+f*(1.0-0.5*f)),w1=1.0+f*f*(-2.5+1.5*f),w2=f*(0.5+f*(2.0-1.5*f)),w3=f*f*(-0.5+0.5*f),w12=w1+w2,o=w2/w12;vec2 a=(t1-1.0)*uPx,b=(t1+o)*uPx,c=(t1+2.0)*uPx;
@@ -46,6 +48,13 @@ void main(){vec2 su=vUv;float bl=0.0,eis=0.0,rnd=0.0;
  vec3 c=T(su);if(rnd>0.0)c*=1.0-0.18*smoothstep(0.55,1.0,rnd);if(eis>0.0)c=mix(c,sqrt(vec3(0.78,0.84,0.90))*clamp(0.35+dot(c,vec3(0.45)),0.0,1.0),eis*0.82);c=mix(c,vec3(0.02),bl);
  if(uS>0.0&&uRg<=0.0){vec3 a=T(vUv+vec2(uPx.x,0.0)),b=T(vUv-vec2(uPx.x,0.0)),d=T(vUv+vec2(0.0,uPx.y)),e=T(vUv-vec2(0.0,uPx.y));vec3 mi=min(c,min(min(a,b),min(d,e))),mx=max(c,max(max(a,b),max(d,e)));
   vec3 k=sqrt(clamp(min(mi,1.0-mx)/max(mx,vec3(1e-4)),0.0,1.0))*(-uS*0.2);c=clamp((c+(a+b+d+e)*k)/(1.0+4.0*k),0.0,1.0);}
+ // 16.26 (Punkt 18): Spiegelung von Blendschutz und Kabinenlicht in der Frontscheibe, nur ganz schwach
+ if(uVe.a>0.0){vec3 d=uKR*vec3((vUv*2.0-1.0)*uTan,-1.0);if(d.z<-0.12){vec2 p=d.xy/-d.z;float b=smoothstep(0.75,-0.35,p.y),m=zn(vec2(p.x*2.3+5.0,p.y*5.0))*0.6+zn(vec2(p.x*7.0,p.y*17.0+3.0))*0.4;c=1.0-(1.0-c)*(1.0-uVe.rgb*uVe.a*b*(0.30+0.95*m));}}
+ if(vSo>0.004){vec2 a=vec2(uAs,1.0),s=(vUv-uSo.xy)*a,m=(vec2(0.5)-uSo.xy)*a,q=(vUv-0.5)*a;float l=length(s),w=atan(s.y,s.x);vec3 f=uSoC*(exp(-l*26.0)*0.55+exp(-l*7.0)*0.26+exp(-l*2.2)*0.085+(pow(abs(sin(w*4.0+0.7)),90.0)+0.6*pow(abs(sin(w*4.0+1.9)),160.0))*exp(-l*8.0)*0.22);
+  for(int i=0;i<5;i++){float k=i==0?0.45:i==1?0.8:i==2?1.35:i==3?1.75:2.3,R=i==0?0.030:i==1?0.016:i==2?0.075:i==3?0.028:0.13,d=length(q-m*(k-1.0));vec3 u=i==0?vec3(0.5,0.75,1.0):i==1?vec3(1.0,0.75,0.45):i==2?vec3(0.45,0.8,0.6):i==3?vec3(1.0,0.6,0.5):vec3(0.45,0.6,1.0);f+=uSoC*u*smoothstep(R,R*0.86,d)*(0.35+0.65*smoothstep(R*0.3,R,d))*(i==4?0.018:i==2?0.024:0.045);}
+  // Frontscheibe: feine Kratzer und Staub leuchten rund um die Sonne auf
+  if(uSoK>0.0){float g=zn(vec2(w*46.0,l*9.0))*zn(vec2(w*130.0+l*11.0,l*3.0)),t=step(0.988,z1(floor(s*230.0)));f+=uSoC*uSoK*(g*exp(-l*3.2)*0.34+t*exp(-l*3.5)*0.16+exp(-l*1.5)*0.045);}
+  c=1.0-(1.0-c)*(1.0-clamp(f*vSo,0.0,0.96));}
  c*=c;gl_FragColor=vec4(c,1.0);
 #include <colorspace_fragment>
  gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0;}`});this.q=new FullScreenQuad(this.material);}
@@ -72,7 +81,10 @@ export function createBild({renderer,scene,cam,cam2,IGPU}){
   const cockpit=m=>{const au=renderer.shadowMap.autoUpdate,ac=renderer.autoClear;renderer.shadowMap.autoUpdate=false;renderer.autoClear=false;renderer.setRenderTarget(null);renderer.clearDepth();nur(scene,m,()=>renderer.render(scene,cam2));renderer.autoClear=ac;renderer.shadowMap.autoUpdate=au;};
   // Scheibe im Cockpit: r = Regen 0–1, v = Fahrt (m/s), w = Wischer 0/1, e = Eis 0–1; q = Lage des Flugzeugs
   const _qa=new THREE.Quaternion(),_ma=new THREE.Matrix4();
-  B.scheibe=(r,t,v,w,e,q)=>{if(!B.aus)return;const u=B.aus.material.uniforms;u.uRg.value=r;u.uEi.value=e;if(!(r>0||e>0))return;u.uRt.value=t%900;u.uRv.value=v;u.uWi.value=w;_qa.copy(q).invert().multiply(cam.quaternion);u.uKR.value.setFromMatrix4(_ma.makeRotationFromQuaternion(_qa));const h=Math.tan(cam.fov*Math.PI/360);u.uTan.value.set(h*cam.aspect,h);};
+  B.scheibe=(r,t,v,w,e,q,ve)=>{if(!B.aus)return;const u=B.aus.material.uniforms;u.uRg.value=r;u.uEi.value=e;if(ve)u.uVe.value.set(ve[0],ve[1],ve[2],ve[3]);else u.uVe.value.w=0;if(!(r>0||e>0||ve))return;u.uRt.value=t%900;u.uRv.value=v;u.uWi.value=w;_qa.copy(q).invert().multiply(cam.quaternion);u.uKR.value.setFromMatrix4(_ma.makeRotationFromQuaternion(_qa));const h=Math.tan(cam.fov*Math.PI/360);u.uTan.value.set(h*cam.aspect,h);};
+  // Sonne für die Blendung: d = Richtung, k = Stärke, ck = Frontscheibe davor (0–1)
+  const _so=new THREE.Vector3(),_sf=new THREE.Vector3();
+  B.sonne=(d,c,k,ck)=>{if(!B.aus)return false;const u=B.aus.material.uniforms;u.uSo.value.z=0;u.uSoK.value=ck;if(k<=0.01)return true;cam.getWorldDirection(_sf);if(_sf.dot(d)<0.1)return true;_so.copy(d).multiplyScalar(5e4).add(cam.position).project(cam);if(Math.abs(_so.x)>1.03||Math.abs(_so.y)>1.03)return true;const r=0.0125/(2*Math.tan(cam.fov*Math.PI/360)),e=Math.min(1,(1.03-Math.max(Math.abs(_so.x),Math.abs(_so.y)))*12);u.uSo.value.set(_so.x*0.5+0.5,_so.y*0.5+0.5,k*e,r);u.uAs.value=cam.aspect;const m=Math.max(c.r,c.g,c.b,1e-3);u.uSoC.value.setRGB(c.r/m,c.g/m,c.b/m);return true;};
   B.zeichne=(mitCk,model)=>{if(B.composer&&!window.__noComp)B.composer.render();else renderer.render(scene,cam);if(mitCk)cockpit(model);};
   // Programme schon beim Laden übersetzen, und zwar für die Fläche, auf die später wirklich gezeichnet wird. Alle zugleich im Hintergrund statt eines nach dem anderen
   B.vor=(obj,camera=cam,schirm)=>{const p=renderer.getRenderTarget();renderer.setRenderTarget(B.composer&&!schirm?B.composer.renderTarget1:null);try{return renderer.compile(obj,camera,scene);}finally{renderer.setRenderTarget(p);}};
