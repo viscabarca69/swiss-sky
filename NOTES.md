@@ -1008,6 +1008,7 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - js/baeume.js: Kartenbäume bis Q.treeCards (260/200/120 m), Übergang zu den Netzen über uCn.
 - bild.js: Glockenkurve des Leuchtens korrigiert (three.js schneidet sie bei einer Standardabweichung ab → eckiger Hof). env.js: kein Schattenwurf bei Regen, Schnee, Gewitter.
 - osmhouses.js/realcity.js: Wandrichtung aus Haus- bzw. Blickkoordinaten statt Weltkoordinaten (Rundung bei 60 km → flimmernde Giebel).
+- Kartendaten sind jetzt Binärdateien (data/terrain_fine.bin, houses.bin, buildings.bin, forest_fine.bin, lines.bin, Teile _2) statt Base64-Text: 22,6 MB weniger. Die Pipeline schreibt weiterhin .txt, umwandeln mit tools/txt2bin.py, danach mkdata.mjs. Grund: Das Artefakt darf höchstens 256 MiB gross sein (heute rund 255 MB von 268 MB). Alte Dateien im Browser-Zwischenspeicher räumt dataload.js putzen() weg.
 - Kaltstart-Test: tw/kalt.js klickt jeden Punkt der Checkliste wirklich an (18 Flugzeuge, alle Triebwerke laufen).
 
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)

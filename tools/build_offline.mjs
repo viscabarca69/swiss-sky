@@ -18,10 +18,9 @@ try{const r=await esbuild.build({entryPoints:[entry],bundle:true,format:'esm',mi
 const blocks=[];const blk=(id,b)=>blocks.push(`<script type="text/plain" id="off-${id}">${b}</script>`);
 for(const l of ['en','de'])blk('funk_'+l,b64(path.join(repo,`data/funk_${l}.mp3`)));
 blk('terrain',b64(path.join(repo,'data/terrain_ch.webp')));
-blk('buildings',fs.readFileSync(path.join(repo,'data/buildings.txt'),'utf8').trim());
-{const f=path.join(repo,'data/houses.txt');if(fs.existsSync(f)){let t=fs.readFileSync(f,'utf8').trim();for(let k=2;k<9;k++){const q=path.join(repo,'data','houses_'+k+'.txt');if(!fs.existsSync(q))break;t+=fs.readFileSync(q,'utf8').trim();}blk('houses',t);}}
-for(const [id,f] of [['tfine','terrain_fine'],['ffine','forest_fine'],['lines','lines']]){if(!fs.existsSync(path.join(repo,'data',f+'.txt')))continue;let t=fs.readFileSync(path.join(repo,'data',f+'.txt'),'utf8').trim();
-  for(let k=2;k<9;k++){const q=path.join(repo,'data',f+'_'+k+'.txt');if(!fs.existsSync(q))break;t+=fs.readFileSync(q,'utf8').trim();}blk(id,t);}
+// Teile (name.bin, name_2.bin …) zusammensetzen
+const ganz=f=>{const T=[];for(let k=1;k<9;k++){const q=path.join(repo,'data',f+(k>1?'_'+k:'')+'.bin');if(!fs.existsSync(q))break;T.push(fs.readFileSync(q));}return T.length?Buffer.concat(T).toString('base64'):null;};
+for(const [id,f] of [['buildings','buildings'],['houses','houses'],['tfine','terrain_fine'],['ffine','forest_fine'],['lines','lines']]){const t=ganz(f);if(t)blk(id,t);}
 // echte Cockpits (16.0)
 if(fs.existsSync(path.join(repo,'data/ck')))for(const f of fs.readdirSync(path.join(repo,'data/ck')))if(f.endsWith('.bin'))blk('ck-'+f.slice(0,-4),b64(path.join(repo,'data/ck',f)));
 if(fs.existsSync(path.join(repo,'bilder')))for(const f of fs.readdirSync(path.join(repo,'bilder')))if(f.endsWith('.jpg'))blk('b-'+f.slice(0,-4),b64(path.join(repo,'bilder',f)));// 16.21: Bilder für den Desktop

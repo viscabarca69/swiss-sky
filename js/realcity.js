@@ -1,7 +1,7 @@
 // Echte Gebäude aus swissBUILDINGS3D 3.0 (Quelle: swisstopo) für ausgewählte Städte
-// Datei: data/buildings.txt (Base64 einer gzip-Datei, weil der Artifact-Server keine .gz ausliefert) – pro 1-km-Kachel Gebäude-Köpfe, Positions-Deltas (Byte-Ebenen) und Index-Codes
+// Datei: data/buildings.bin (gzip) – pro 1-km-Kachel Gebäude-Köpfe, Positions-Deltas (Byte-Ebenen) und Index-Codes
 import {FERN} from './device.js';
-import {dfetch,unpack} from './dataload.js';
+import {bytesOf} from './dataload.js';
 import * as THREE from 'three';
 import {ORU,ORTHO_GLSL_HEAD,inAirportArea} from './ortho.js';
 import {BUILDINGS} from './swissdata.js';
@@ -23,8 +23,7 @@ const LANDMARKS=[
   {n:'Stadtkirche Zofingen',lat:47.28884,lon:7.94527,r:22,hMin:14,ty:2,tint:230,clock:{d:2.6,dy:3,h:45}}].map(L=>({...L,...toXZ(L.lat,L.lon)}));
 
 export async function loadRealCity(){
-  let t;if(BUILDINGS.startsWith('data:'))t=BUILDINGS.slice(BUILDINGS.indexOf(',')+1);else{const r=await dfetch(BUILDINGS);if(!r.ok)throw new Error('Gebäudedaten fehlen ('+r.status+')');t=(await r.text()).trim();}
-  const u8=await unpack(t);
+  const u8=await bytesOf(BUILDINGS);
   if(String.fromCharCode(u8[0],u8[1],u8[2],u8[3])!=='SSB2')throw new Error('Gebäudedaten: falsches Format');
   const hl=u8[4]|(u8[5]<<8)|(u8[6]<<16)|(u8[7]<<24);
   const H=JSON.parse(new TextDecoder().decode(u8.subarray(8,8+hl)));
