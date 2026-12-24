@@ -1,0 +1,37 @@
+// 16.28 (Punkte 28, 29): Bodenmannschaft rund um die abgestellten Flugzeuge. Läuft einmal, wenn die echten Gebäude da sind und alle Flugzeuge ihren endgültigen Platz haben
+// (parkiert.js entwirren). Vorher standen dort Quader (airports3d.js groundCrew). Koordinaten: f = nach vorn, l = nach links vom Flugzeug, in Metern.
+import * as THREE from 'three';
+import {createFuhrpark} from './fahrzeuge.js';
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+// Halbe Grundfläche je Fahrzeug (Breite, Länge) für die Prüfung gegen Gebäude
+const GR={schlepper:[1.4,3.4],tanker:[1.3,5.2],zugmaschine:[.7,1.6],wagen:[.8,1.6],band:[1,3.9],catering:[1.3,4.4],treppe:[1.1,4],lader:[1.8,4.8],bus:[1.6,7],folge:[1,2.6],feuerwehr:[1.6,6],enteiser:[1.3,4.6],strom:[.8,1.4],transporter:[1,2.8],mann:[.3,.3],winker:[.4,.3],kegel:[.2,.2],klotz:[.5,.25]};
+export function createVorfeld({scene,PLANES,AIRLINER}){const FP=createFuhrpark(scene);let D=null;
+  // Rahmen am Flugzeug: Ort und Kurs → Weltpunkte
+  const rahmen=(x,z,ry)=>{const s=Math.sin(ry),c=Math.cos(ry);return{ry,p:(f,l)=>[x-s*f-c*l,z-c*f+s*l]};};
+  // stelle ein Fahrzeug hin, wenn dort Platz ist; dr = Drehung gegenüber dem Flugzeug (0 = gleiche Richtung, π/2 = Nase zum Rumpf von rechts)
+  const legen=(R,typ,f,l,dr,o={})=>{const [x,z]=R.p(f,l),ry=R.ry+dr,[a,b]=GR[typ],s=Math.sin(ry),c=Math.cos(ry);if(D&&!o.frei)for(const u of[-1,0,1])for(const v of[-1,0,1])if(D.haus(x+c*u*a+s*v*b,z-s*u*a+c*v*b))return null;
+    return FP.stell(typ,x,D?D.S.heightAt(x,z):o.y||0,z,ry,{...o,id:R.id});};
+  // Mannschaft an einem Standplatz. bruecke: Fluggastbrücke links vorn; dichte 0–1
+  function mannschaft(id,x,z,ry,{bruecke,saat=1,dichte=1,spieler}={}){const P=PLANES[id],C=AIRLINER[id],R=rahmen(x,z,ry),r=mul(saat),L=[],H=Math.PI/2,st=(...a)=>{const e=legen(R,...a);if(e)L.push(e);return e;};
+    if(!C){// Föhn, Titlis und kleine Maschinen
+      if(id==='foehn'){st('strom',8.6,-2.6,0);st('zugmaschine',3.2,-6.6,Math.PI);st('wagen',.3+6.2,-6.6,Math.PI);st('kegel',14.6,0,0);st('mann',5.0,-5.0,1.2);st('tanker',2.5,-15.5,0);if(r()<.6)st('bus',9,9.5,Math.PI);st('kegel',2.4,13.8,0);st('kegel',2.4,-13.8,0);}
+      else if(id==='titlis'){st('klotz',-1.4,2.3,0);if(r()<.5)st('strom',5.4,-1.9,0);st('kegel',-1.2,8.9,0);st('kegel',-1.2,-8.9,0);if(r()<.4)st('transporter',5,-6.5,2.6);}
+      else{st('kegel',.6,6,0);st('kegel',.6,-6,0);if(r()<.25)st('transporter',3,8.5,1.1);}
+      return L;}
+    const hl=C.L/2,Rb=C.R,gross=C.L>50,ng=-C.ng,W=C.wing,le=l=>-(W.z0+(l-W.x0)/W.span*W.sweep),e1=C.eng[0],bf=hl-.27*C.L;
+    st('klotz',ng+.75,0,0);st('klotz',ng-.75,0,0);if(!spieler&&r()<.8)st('schlepper',ng+7.6,0,Math.PI);
+    st('strom',ng+2.6,-2.5,0);st('kegel',hl+1.4,0,0);for(const s of[-1,1]){st('kegel',le(W.x0+W.span)+1.2,s*(W.x0+W.span+1),0);st('kegel',le(e1.x)+e1.len*.8,s*(e1.x+.2),0);}
+    if(r()<.94*dichte){const h=Math.max(2.2,P.gearH-Rb*.62);if(gross){st('lader',bf,-(Rb+4.7),H,{hub:h});st('band',-(C.L*.24),-(Rb+3.5),H);}else{st('band',bf,-(Rb+3.4),H);if(r()<.55)st('band',-(C.L*.23),-(Rb+3.4),H);}
+      st('mann',bf+1.6,-(Rb+6.2),H+.4);if(r()<.6)st('mann',bf-1.9,-(Rb+7.6),1.9);
+      const n=2+Math.floor(r()*3),lg=-(Rb+(gross?10.8:8.7)),f0=bf-1.5;st('zugmaschine',f0+3.2,lg,0);for(let k=0;k<n;k++)st('wagen',f0-.2-k*3.68,lg,0);}
+    const dl=C.doors[C.doors.length-1],sill=Math.max(2.4,P.gearH-Rb*(C.sy||1)*.42);if(r()<.65*dichte)st('catering',hl-dl*C.L,-(Rb+4.7),H,{hub:sill});if(gross&&r()<.5*dichte)st('catering',hl-C.doors[0]*C.L,-(Rb+4.9),H,{hub:sill});
+    if(r()<.6*dichte){const l=Math.max(Rb+11.6,e1.x+e1.r+2.9);st('tanker',le(l)+6.4,-l,0);st('mann',le(l)+3.2,-(l-2.2),1.2);}
+    if(!bruecke){st('treppe',hl-C.doors[0]*C.L,Rb+4.1,-H,{hub:sill});if(!gross&&r()<.6)st('treppe',hl-dl*C.L,Rb+4.1,-H,{hub:sill});if(r()<.7)st('bus',hl-C.doors[0]*C.L-9,Rb+11.5,Math.PI);st('mann',hl-C.doors[0]*C.L+2.4,Rb+6.5,.4);}
+    else if(r()<.5)st('transporter',hl+1.5,Rb+3.2,2.2);
+    if(r()<.3)st('mann',hl-3,-(Rb+2.6),2.4);return L;}
+  const X={FP,mannschaft,rahmen,legen,
+    // W = Welt (Gebäude). Nach dem Aufstellen aller Flugzeuge aufrufen
+    async aufstellen(PARKED,S,W,wait,knapp){let tri=[];D={S,haus:(px,pz)=>{for(let q=0;q<tri.length;q+=6){const ax=tri[q],az=tri[q+1],bx=tri[q+2],bz=tri[q+3],cx=tri[q+4],cz=tri[q+5],d1=(px-bx)*(az-bz)-(ax-bx)*(pz-bz),d2=(px-cx)*(bz-cz)-(bx-cx)*(pz-cz),d3=(px-ax)*(cz-az)-(cx-ax)*(pz-az);if(!((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0)))return true;}return W.hitHaus(px,pz,S.heightAt(px,pz)+1.5,.6);}};FP.entferne(()=>true);let n=0;for(const p of PARKED){if(p.weg||!p.m.visible)continue;const m=p.m;m.updateWorldMatrix(true,false);const e=new THREE.Vector3().setFromMatrixPosition(m.matrixWorld),q=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromRotationMatrix(m.matrixWorld),'YXZ');
+        tri=W.grund(e.x-75,e.z-75,e.x+75,e.z+75);p.crew=mannschaft(p.id,e.x,e.z,q.y,{bruecke:!!p.fest,saat:(Math.round(e.x)*7349+Math.round(e.z)*31)|0,dichte:knapp?.4:1});if(++n%6===0&&wait)await wait();}return FP.liste.length;},
+    tick(cam){FP.tick(cam);}};
+  return X;}

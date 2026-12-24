@@ -47,7 +47,7 @@ void main(){vec2 c=gl_PointCoord-0.5;float r2=dot(c,c)*4.0;float a=exp(-r2*5.0)*
 export function makeGlow(pos,col,size,uniforms){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('gcol',new THREE.Float32BufferAttribute(col,3));g.setAttribute('gsize',new THREE.Float32BufferAttribute(size,1));
-  const m=new THREE.ShaderMaterial({uniforms:Object.assign({},uniforms||glowU,WKU),vertexShader:glowVS,fragmentShader:glowFS,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  const m=new THREE.ShaderMaterial({uniforms:Object.assign({},uniforms||glowU,WKU),vertexShader:glowVS,fragmentShader:glowFS,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});/* 16.28: Licht addiert nur Farbe, nicht Deckung (sonst schwarze Scheiben im Spiegelbild der nassen Piste) */
   const p=new THREE.Points(g,m);p.frustumCulled=false;p.renderOrder=5;return p;
 }
 
@@ -191,8 +191,9 @@ export function createEnv(renderer,scene,Q){
     CU.uCC.value.copy(cc);CU.uCU.value.copy(cc).multiplyScalar(0.8).lerp(cu,0.35);cmat.opacity=(cl?0.95:0.9)*(E.cf??1);
     E.cOp=cl?0.95:0.9;if(smooth&&prevW!==weather&&CL.mesh){E.pendC={weather,seed:hour|0};}else{E.pendC=null;E.cf=1;buildClouds(weather,hour|0);}
     envGround.material.color.setRGB(0.3,0.31,0.25).multiplyScalar((0.06+0.94*tDay)*(st?0.4:wet||fog?0.6:cl?0.75:1)).lerp(fc.clone().multiplyScalar(0.5),0.25);
-    if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene,0,1,2000);scene.environment=envRT.texture;if(E.h3)E.h3.setTime(weather,smooth);
+    E.umgebung();if(E.h3)E.h3.setTime(weather,smooth);
   };
+  E.umgebung=()=>{if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene,0,1,2000);scene.environment=envRT.texture;};/* Spiegelbild des Himmels für alle Oberflächen */
   // Blitz: kurzes Aufhellen des Himmelslichts
   // 16.1: räumliche Wolken und Schatten vor dem Zeichnen vorbereiten (h3 = createHimmel aus himmel3d.js)
   E.zenit=()=>U.uZen.value;

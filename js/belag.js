@@ -21,8 +21,8 @@ const FARBE=`#include <color_fragment>
   vec2 c=floor(w/vec2(23.0,17.0)),q=fract(w/vec2(23.0,17.0));vec4 z=textureLod(uBn,(c+0.5)/256.0,0.0);float fl=step(0.86,z.r)*step(0.18,q.x)*step(q.x,0.35+0.4*z.g)*step(0.25,q.y)*step(q.y,0.45+0.35*z.b);diffuseColor.rgb*=1.0-0.20*fl*mit;}
 #endif
  // Schneetreiben: Streifen ziehen mit dem Wind über den Belag, an ruhigen Stellen bleibt etwas liegen
- if(uSn>0.001){float L=max(length(uWd),0.5);vec2 r=uWd/L,a=vec2(dot(w,r),dot(w,vec2(-r.y,r.x)));float t=uBt*(1.6+L*0.9);vec2 k=vec2(a.x-t,a.y+sin(a.x*0.05+uBt*0.3)*1.5);float s=bw(k*vec2(0.11,1.0),1.1).r*0.6+bw(k*vec2(0.19,1.7)+7.0,0.8).g*0.4,gu=0.35+0.65*bw(vec2(a.x-t*0.7,a.y)*vec2(0.5,1.0),26.0).b;
-  float sn=smoothstep(0.52,0.80,s+0.12*gu)*gu*0.75+smoothstep(0.62,0.80,g1.g)*0.55;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.80,0.84,0.90),clamp(sn*uSn,0.0,0.9));}
+ if(uSn>0.001){float L=max(length(uWd),0.5);vec2 r=uWd/L,a=vec2(dot(w,r),dot(w,vec2(-r.y,r.x)));float t=uBt*(1.6+L*0.9);vec2 k=vec2(a.x-t,a.y+sin(a.x*0.05+uBt*0.3)*1.5);float s=bw(k*vec2(0.075,1.0),0.42).r*0.5+bw(k*vec2(0.12,1.0)+7.0,0.95).g*0.5,gu=0.25+0.75*bw(vec2(a.x-t*0.7,a.y)*vec2(0.45,1.0),19.0).b;
+  float sn=smoothstep(0.50,0.86,s+0.16*(gu-0.5))*gu*gu*0.72+smoothstep(0.66,0.84,g1.g)*0.42;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.78,0.82,0.88),clamp(sn*uSn,0.0,0.9));}
  bPf=0.0;if(uNa>0.001){bPf=smoothstep(0.56,0.70,0.60*g1.a+0.40*bw(w+77.0,3.1).g)*smoothstep(0.30,0.55,g2.b)*smoothstep(0.25,0.9,uNa);diffuseColor.rgb*=mix(1.0,mix(0.62,0.42,bPf),uNa);}}`;
 const GLANZ=`if(uNa>0.001){vec3 P=vBw+uBo,Vw=normalize(cameraPosition-P);float ab=length(cameraPosition-P);vec2 w=vBw.xz;
  vec2 rp=(texture2D(uBn,w/1.9+uBt*vec2(0.9,-0.7)).rg+texture2D(uBn,w/3.7+uBt*vec2(-0.6,0.8)).ba-1.0)*exp(-ab*0.02)*(0.05+0.05*bPf);

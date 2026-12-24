@@ -1,5 +1,6 @@
 // Flughäfen: Pisten mit Markierungen, Rollwege, Gebäude, Befeuerung, PAPI
 import * as THREE from 'three';
+import {fahrzeug} from './fahrzeuge.js';
 import {inOrtho,lv95ToXZ} from './ortho.js';
 // [Typ, E, N, Kurs, Abstand Flugzeugmitte–Dockfassade in Kursrichtung (0 = Aussenposition ohne Brücke)]
 const ZRH_STANDS=[["l380",2683861.8,1257401.9,156,0],["l350",2683939.9,1257401.9,186,56.75],["l340",2684013.2,1257399.4,186,60.75],["l747",2684096.2,1257394.5,186,63.25],["l350",2684164.6,1257389.6,186,64.5],["l330",2684242.7,1257382.3,186,64.5],["l350",2684313.5,1257375.0,186,63.75],["l340",2684384.3,1257372.6,186,67.25],["l340",2683981.4,1257250.5,6,57.0],["l330",2684052.2,1257243.2,6,57.75],["l350",2684123.0,1257238.3,6,56.25],["l330",2684198.7,1257231.0,6,56.5],["l350",2684269.5,1257223.6,6,57.5],["l747",2684352.5,1257216.3,6,57.5],["l330",2684425.8,1257216.3,6,0],["l320",2684336.6,1256292.0,184.5,0],["l32n",2684377.6,1256285.5,184.5,46.25],["l320",2684419.9,1256279.0,184.5,56.5],["l32n",2684518.9,1256272.5,184.5,59.25],["l320",2684559.9,1256262.7,184.5,52.75],["l32n",2684296.2,1256458.0,4.5,35.75],["l320",2684337.2,1256458.0,4.5,32.25],["l32n",2684377.6,1256448.2,4.5,38.25],["l320",2684418.6,1256441.7,4.5,40.75],["l32n",2684459.0,1256454.8,4.5,24.25],["l320",2684518.9,1256435.2,4.5,38.25],["l330",2684462.2,1256103.2,4.5,66.25]];
@@ -126,7 +127,7 @@ export function buildAirports(scene,S,addParked,inReal){
     g.children.forEach(m=>{m.castShadow=true;m.receiveShadow=true;});return place(A,g,al,ac);};
   const parkRot=s=>s<0?Math.PI/2:-Math.PI/2;
   // ---- Fluggastbrücken (Zürich, echte Standplätze): Festbrücke ab Dockfassade, Rotunde, Teleskoptunnel mit Glasband, Fahrwerk, Kabine mit Faltenbalg
-  const bW=new THREE.MeshStandardMaterial({color:0xd9dcdf,roughness:0.42,metalness:0.3}),bG=new THREE.MeshStandardMaterial({color:0x33424d,roughness:0.06,metalness:0.88});
+  const bW=new THREE.MeshStandardMaterial({color:0xd9dcdf,roughness:0.42,metalness:0.3}),bG=new THREE.MeshStandardMaterial({color:0x6c8294,roughness:0.08,metalness:0.8});
   const bD=new THREE.MeshStandardMaterial({color:0x2b2c2e,roughness:0.85}),bY=new THREE.MeshStandardMaterial({color:0xe8b62a,roughness:0.55}),bS=new THREE.MeshStandardMaterial({color:0x8d939a,roughness:0.5,metalness:0.5});
   const vW=new THREE.MeshStandardMaterial({color:0xeef0f1,roughness:0.5}),vGl=new THREE.MeshStandardMaterial({color:0x1d262d,roughness:0.15,metalness:0.6});
   const SD=Math.PI/180;
@@ -169,24 +170,6 @@ export function buildAirports(scene,S,addParked,inReal){
     const nd=C.L>50?2:1;let lPrev=0;
     for(let i=0;i<nd;i++){const df=C.L/2-C.doors[i]*C.L,rf=F-9;let lr=R+4+0.55*(rf-df);if(i)lr=Math.max(lr+4,lPrev+9);lPrev=lr;
       oneBridge(g,fr,R,floorY,ryF,at(rf,lr,ryF),at(F+1,lr,ryF),df);}}
-  // ---- Bodenfahrzeuge am Stand: Pushback-Schlepper, Förderband am vorderen Frachttor, Gepäckwagen, Catering/Tankwagen bei Grossraumjets
-  function groundCrew(g,id,p,h,F,rq,si){const {C,gy,ry,at}=frame(id,p,h),R=C.R,L=C.L;
-    const tug=at(L/2+5.5,0,0);blk(g,tug.x,gy+0.35,tug.z,2.5,1.05,5.2,ry,bY);const tc=at(L/2+7.0,0.5,0);blk(g,tc.x,gy+1.4,tc.z,1.4,1.0,1.4,ry,vGl);
-    for(const [f,l] of [[L/2+3.6,1.2],[L/2+3.6,-1.2],[L/2+7.4,1.2],[L/2+7.4,-1.2]]){const w=at(f,l,0);blk(g,w.x,gy,w.z,0.45,0.75,0.75,ry,bD);}
-    // Förderband rechts am vorderen Frachtraum (Rampe vom Boden zum Rumpf)
-    const fc=L/2-0.27*L,bl0=at(fc,-(R+6.5),gy+0.9),bl1=at(fc,-(R+0.2),gy+PLANES[id].gearH-R*0.75);beam(g,bl0,bl1,1.1,0.35,bS);
-    const bb=at(fc,-(R+4.6),0);blk(g,bb.x,gy+0.2,bb.z,4.2,0.9,2.0,ry+Math.PI/2,bY);
-    // Gepäckwagen-Zug
-    const nn=2+Math.floor(rq()*3);for(let k=0;k<nn;k++){const d=at(fc-4-k*3.6,-(R+9.5),0);blk(g,d.x,gy+0.35,d.z,1.6,0.12,3.0,ry,bS);blk(g,d.x,gy+0.47,d.z,1.5,1.1,2.6,ry,k%2?vW:bS);}
-    const tr=at(fc-1,-(R+9.5),0);blk(g,tr.x,gy+0.3,tr.z,1.5,1.2,2.6,ry,bY);
-    if(L>50){// Catering-Lastwagen hinten rechts (gehobener Kasten), Tankwagen unter dem rechten Flügel
-      const cd=L/2-C.doors[C.doors.length-1]*L,ct=at(cd,-(R+3.8),0);blk(g,ct.x,gy+0.4,ct.z,2.5,1.3,7.2,ry+Math.PI/2,vW);blk(g,ct.x,gy+PLANES[id].gearH-R*0.5,ct.z,2.4,2.7,5.2,ry+Math.PI/2,vW);
-      const sc=at(cd,-(R+1.2),0);blk(g,sc.x,gy+1.7,sc.z,0.3,PLANES[id].gearH-R*0.5-1.7,0.3,ry,bS);
-      if(rq()<0.6){const fu=at(-L*0.08,-(R+11),0);blk(g,fu.x,gy+0.45,fu.z,2.5,2.6,9.5,ry,vW);const fk=at(-L*0.08+5.5,-(R+11),0);blk(g,fk.x,gy+0.45,fk.z,2.5,2.4,2.2,ry,vW);}
-    }else if(rq()<0.5){const fu=at(-3,-(R+10),0);blk(g,fu.x,gy+0.45,fu.z,2.4,2.3,7.5,ry,vW);}
-    // Stromaggregat (GPU) unter der Nase
-    const gp=at(L/2-3,-(R+1.5),0);blk(g,gp.x,gy,gp.z,1.6,1.3,2.4,ry,vW);
-    }
   // ---- Terminal aus einem OSM-Grundriss: Glasfassade (Module 8 × 4,2 m), Flachdach; Grundrisse je Flugplatz für clearOf
   const hallF=facadeMat(1,1).mat,hallR=new THREE.MeshStandardMaterial({color:0xaeb2b5,roughness:0.85});nightMats.push(hallF);const HALLP={};
   const inPoly=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)c=!c;}return c;};
@@ -205,10 +188,10 @@ export function buildAirports(scene,S,addParked,inReal){
     const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));rg.setIndex(ri);rg.computeVertexNormals();
     const g=grpOf(A);for(const [geo,mat] of [[wg,hallF],[rg,hallR]]){const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;g.add(m);}}
   // Kontakt-Standplätze mit Brücken (Genf, Basel): abgestellte Flugzeuge, Brücken, Bodenfahrzeuge; gibt die Flugzeug-Mitten zurück
-  function gateStands(A,ST,ll){const out=[],rq=mulberry(A.len|0),G0=grpOf(A);let si=0;
+  function gateStands(A,ST,ll){const out=[],G0=grpOf(A);let si=0;
     for(const [id,a,b,h,F,piv,fix] of ST){const p=ll?toXZ(a,b):lv95ToXZ(a,b),occ=!LOWMEM||si%2===0;out.push(p);
       if(addParked&&occ)addParked(id,A,0,0,0,0,{x:p.x,z:p.z,h});
-      jetBridges(G0,id,p,h,F,piv||null,fix||null,ll);if(occ)groundCrew(G0,id,p,h,F,rq,si);si++;}
+      jetBridges(G0,id,p,h,F,piv||null,fix||null,ll);si++;}
     return out;}
   // Rollwege, Vorfelder, Schilder und Rollweg-Lichter aus OpenStreetMap
   const OSM=buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats});out.osm=OSM;
@@ -254,10 +237,10 @@ export function buildAirports(scene,S,addParked,inReal){
     }
     if(A.id==='ZRH16'&&zO){
       // Flugzeuge an den echten Standplätzen (aus dem Luftbild abgelesen): Dock E (Grossraum), Dock A/B (L-320)
-      const rq=mulberry(1607);let si=0;
+      let si=0;
       // Sparmodus: nur jeder zweite Standplatz belegt (jedes Flugzeug kostet Grafikspeicher)
       for(const [id,E,N,h,F] of ZRH_STANDS){const p=lv95ToXZ(E,N),occ=!LOWMEM||si%2===0;if(addParked&&occ)addParked(id,A,0,0,0,0,{x:p.x,z:p.z,h});
-        if(F)jetBridges(grpOf(A),id,p,h,F);if(occ)groundCrew(grpOf(A),id,p,h,F,rq,si);si++;}
+        if(F)jetBridges(grpOf(A),id,p,h,F);si++;}/* Bodenfahrzeuge: vorfeld.js */
       // Vorfeld-Flutlicht an den Docks
       // auf den Docks (Mittellinie zwischen den Standreihen, Dock E und Dock A/B) statt auf dem Vorfeld hinter den Flugzeugen – dort lagen sie in den Pushback-Wegen
       for(const [e0,e1,n] of [[2683860,2684400,1257322],[2684300,2684530,1256372]])
@@ -299,9 +282,7 @@ export function buildAirports(scene,S,addParked,inReal){
           const cab=new THREE.Mesh(new THREE.BoxGeometry(4.2,3.6,4.2),gw);cab.position.set(p1.x,ey+1.6,p1.z);cab.rotation.y=br.rotation.y;scene.add(cab);
           const lp2=fromLocal(A,(sa+ea)/2*0.4+ea*0.6,s*((sc+ec)/2*0.4+ec*0.6));const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,ey-A.elev,6),metal);leg.position.set(lp2.x,(ey+A.elev)/2,lp2.z);scene.add(leg);
           const wh=new THREE.Mesh(new THREE.BoxGeometry(3,1,1.6),new THREE.MeshStandardMaterial({color:0x333333}));wh.position.set(lp2.x,A.elev+0.5,lp2.z);scene.add(wh);});
-        // Bodenfahrzeuge
-        const veh=(dal,dac,w,h,l,col)=>{const v=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),new THREE.MeshStandardMaterial({color:col,roughness:0.6}));v.castShadow=true;place(A,v,al+dal,s*(NOSE-dac),A.elev+h/2+0.3);};
-        veh(-s*(R+9),C.L*0.45,2.6,2.6,7,0xf2c200);veh(-s*(R+5),C.L*0.3,2.5,3.2,9,0xe8e8e8);veh(s*(R+6),C.L*0.62,2.4,2,6,0x2b6cb0);veh(0,-6,2.2,1.4,4,0xf2c200);}
+        }
       // Tower
       const tower=new THREE.Group();const sh1=new THREE.Mesh(new THREE.CylinderGeometry(3.2,5.6,50,20),concrete);sh1.position.y=25;tower.add(sh1);
       const bal=new THREE.Mesh(new THREE.CylinderGeometry(9.6,7,3,20),white);bal.position.y=50.5;tower.add(bal);
@@ -365,14 +346,12 @@ export function buildAirports(scene,S,addParked,inReal){
       {const fw=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(18,8,30),new THREE.MeshStandardMaterial({color:0xd8d2c4,roughness:0.8}));b.position.y=4;fw.add(b);
         for(let k=0;k<3;k++){const d=new THREE.Mesh(new THREE.PlaneGeometry(5,5.5),new THREE.MeshStandardMaterial({color:0xc4302b,roughness:0.5}));d.position.set(-s*9.05,2.8,-9+k*9);d.rotation.y=-s*Math.PI/2;fw.add(d);}
         fw.children.forEach(m=>m.castShadow=true);place(A,fw,aC+200,acA+s*20);
-        const tr=new THREE.Mesh(new THREE.BoxGeometry(3,3.2,10),new THREE.MeshStandardMaterial({color:0xd7263d,roughness:0.5}));tr.castShadow=true;place(A,tr,aC+215,acA-s*5,A.elev+1.9);}
+        const tr=fahrzeug('feuerwehr');tr.userData.baked=1;place(A,tr,aC+215,acA-s*5,A.elev,-s*Math.PI/2);}
       // Parkplatz mit Autos
       {flat(A,aC,acA+s*(75+24+40),70,140,asph2,0.04);const cars=new THREE.InstancedMesh(new THREE.BoxGeometry(1.8,1.4,4.4),new THREE.MeshStandardMaterial({roughness:0.4,metalness:0.4}),120);let ci=0;const rr=mulberry(A.len),m4=new THREE.Matrix4(),cc=new THREE.Color(),q=new THREE.Quaternion();
         for(let r=0;r<5;r++)for(let j=0;j<26&&ci<120;j++){if(rr()<0.35)continue;const p=fromLocal(A,aC-62+j*5,acA+s*(75+24+14+r*12));q.setFromAxisAngle(new THREE.Vector3(0,1,0),-A.a+Math.PI/2);m4.compose(new THREE.Vector3(p.x,A.elev+0.75,p.z),q,new THREE.Vector3(1,1,1));cars.setMatrixAt(ci,m4);cars.setColorAt(ci,cc.setHSL(rr(),rr()*0.5,0.2+rr()*0.6));ci++;}
         cars.count=ci;cars.castShadow=true;G0.add(cars);}
-      // Bodenfahrzeuge
-      const veh=(al,ac,w,h,l,col)=>{const v=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),new THREE.MeshStandardMaterial({color:col,roughness:0.6}));v.castShadow=true;place(A,v,al,ac,A.elev+h/2+0.3);};
-      veh(aC-40,acA+s*30,2.6,2.8,8,0xf2c200);veh(aC+60,acA+s*35,2.4,2.2,6,0xe8e8e8);veh(aC+110,acA+s*20,2.2,1.4,4,0xf2c200);
+      for(const [t,al,ac,ry] of [['tanker',aC-40,acA+s*30,.2],['transporter',aC+60,acA+s*35,1.4],['folge',aC+110,acA+s*20,.6]]){const v=fahrzeug(t);v.userData.baked=1;place(A,v,al,ac,A.elev,ry);}
       clearOf(A,G0.children.slice(n0),s);
       }
       // geparkte Flugzeuge: auf echten Standplätzen, sonst auf dem erfundenen Vorfeld

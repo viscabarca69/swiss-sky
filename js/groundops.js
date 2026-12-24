@@ -6,17 +6,16 @@ import {makeGlow} from './env.js';
 import {orthoPaved} from './ortho.js';
 import {taxiNet,planPushback,smoothPath,holdFor,route} from './taxinet.js';
 import {AIRLINER} from './aircraft.js';
+import {fahrzeug} from './fahrzeuge.js';
 export function createGroundOps(ctx){
-function setupGate(){const {G,AP,scene}=ctx;const F=G.F;G.tug=new THREE.Group();const tb=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.3,5.2),new THREE.MeshStandardMaterial({color:0xf2c200,roughness:0.5}));tb.position.y=0.95;G.tug.add(tb);
-  const cb=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.0,1.6),new THREE.MeshStandardMaterial({color:0x22262c,roughness:0.3,metalness:0.4}));cb.position.set(0,2.0,1.4);G.tug.add(cb);
-  const bar=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.2,4),new THREE.MeshStandardMaterial({color:0x444}));bar.position.set(0,0.6,-4.3);G.tug.add(bar);
+function setupGate(){const {G,AP,scene}=ctx;const F=G.F;G.tug=fahrzeug('schlepper');
   scene.add(G.tug);G.dyn.push(G.tug);placeTug();
   const o=G.obj.find(q=>q.type==='taxi');G.pushPlan=null;G.taxiRoute=null;if(o){const A=AP.ZRH16;const l0=toLocal(A,F.pos.x,F.pos.z);G.taxiPlan={A,l0,o};
     // echtes Rollwegnetz (OSM): Pushback-Weg und Rollweg zum Haltepunkt vorausplanen
     const net=taxiNet('LSZH');if(net&&o.hold!=null){const e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),C=AIRLINER[F.P.id];
       try{const pb=planPushback(net,F.pos.x,F.pos.z,[-Math.sin(e.y),-Math.cos(e.y)],C?C.L:30,o.hold,{jet:F.P.cls==='jet'});if(pb){G.pushPlan=pb;G.taxiRoute=pb.taxi;}}catch(err){console.warn('Pushback-Planung',err);}}}}
 function noseDist(){const {G}=ctx;const b=new THREE.Box3().setFromObject(G.model);return Math.max(8,-(b.min.z-G.model.position.z));}
-function placeTug(){const {G,S}=ctx;if(!G.tug)return;const F=G.F,e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),fx=-Math.sin(e.y),fz=-Math.cos(e.y),d=(G.noseD||(G.noseD=G.F.P.camDist*0.45))+6.5;
+function placeTug(){const {G,S}=ctx;if(!G.tug)return;const F=G.F,e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),fx=-Math.sin(e.y),fz=-Math.cos(e.y),C=AIRLINER[F.P.id],d=C?7.6-C.ng:(G.noseD||(G.noseD=G.F.P.camDist*0.45))+6.5;/* Stange am Bugrad */
   G.tug.position.set(F.pos.x+fx*d,S.groundAt(F.pos.x+fx*d,F.pos.z+fz*d),F.pos.z+fz*d);G.tug.rotation.y=e.y+Math.PI;}
 function startPushback(){const {G,atc,audio,toast}=ctx;if(G.push)return;G.atGate=false;const F=G.F,e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),o=G.obj.find(q=>q.type==='taxi');
   let dir=1;if(o){const back=[Math.sin(e.y)*45,Math.cos(e.y)*45],p=[F.pos.x+back[0],F.pos.z+back[1]],to=[o.x-p[0],o.z-p[1]];const nose=a=>[-Math.sin(e.y+a),-Math.cos(e.y+a)];const d1=nose(Math.PI/2),d2=nose(-Math.PI/2);dir=(d1[0]*to[0]+d1[1]*to[1])>(d2[0]*to[0]+d2[1]*to[1])?1:-1;}
