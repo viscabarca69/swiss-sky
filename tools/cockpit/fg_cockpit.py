@@ -514,7 +514,7 @@ if ID!='a320':
         if not L:print('Bildschirm fehlt',sk);continue
         n=sum(np.array(x[1]) for P in L for x in P['V']);n=n/np.linalg.norm(n);up=np.array([0,1.,0]) if abs(n[1])<0.93 else np.array([0,0,-1.]);r=np.cross(up,n);r/=np.linalg.norm(r);w=np.cross(n,r);Q=np.array([x[0] for P in L for x in P['V']]);U,W=Q@r,Q@w;u0,u1,w0,w1=U.min(),U.max(),W.min(),W.max()
         if not OPT.get('uvfest'):
-         for P in L:P['V']=[(x[0],x[1],(float((np.dot(x[0],r)-u0)/(u1-u0)),float((np.dot(x[0],w)-w0)/(w1-w0))),x[3]) for x in P['V']]
+         for P in L:P['V']=P['V'] if P.get('uvfest') else [(x[0],x[1],(float((np.dot(x[0],r)-u0)/(u1-u0)),float((np.dot(x[0],w)-w0)/(w1-w0))),x[3]) for x in P['V']]
         print('Bildschirm',sk,'Breite',round(u1-u0,4),'Höhe',round(w1-w0,4),'v',round((w1-w0)/(u1-u0),4),'Mitte',np.round(Q.mean(0),2),'n',np.round(n,2))
 for i,P in enumerate(PARTS):
     if P['name'] in DROP or set(P['groups'])&DROP or not P['V']:continue
