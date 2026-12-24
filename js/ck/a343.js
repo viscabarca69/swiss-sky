@@ -4,6 +4,7 @@ import {TASTEN_A} from '../ck_fms.js';
 // Tasten des Bordcomputers heissen im Netz «M.<Taste>» (tools/cockpit/cks.json)
 const MT=Object.fromEntries(Object.entries(TASTEN_A).map(([k,v])=>[/^[a-z]$|^[0-9.\/]$|^(\+\/-|sp|clr|overfly|radio)$/.test(k)?k:'M.'+k,v]));
 import {fcu,schirmeA,seite} from '../ck_jet.js';
+import {gKarte} from '../ck_garmin.js';
 const E=i=>'controls/engines/engine'+(i?'['+i+']':''),OV='ov/',AF='it-autoflight/',LI='controls/lighting/';
 // 16.26: dasselbe Cockpit für die vierstrahlige L-340 und (ohne die äusseren Hebel) die zweistrahlige L-330neo (a339.js) – wie beim Vorbild A330/A340
 export const VIER={I:[0,1,2,3],GEN:['IDG1','IDG2','IDG3','IDG4'],CUT:['Lcutoff.001','Lcutoff','Rcutoff','Rcutoff.001'],FEU:i=>`Eng${i+1}FireGuard`,ff:[330,2350],gt:'Generatoren 1–4 EIN'};
@@ -25,7 +26,7 @@ export const bau=({I,GEN,CUT,FEU,ff,gt})=>{const C={fms:{t:MT},hell:1.7,art:'jet
   liste:({P,ein,aus,klappen,gear,park,ab,ap,run,S,F})=>({KALT:[park('Parkbremse gesetzt',1,['ParkBrk'],'hebel'),ein('Batterien 1, 2 und APU EIN',[OV+'Battery1',OV+'Battery2',OV+'APUBattery'],['Battery1Btn1','Battery2Btn1','APUBatteryBtn1'],'oben'),ein('Treibstoffpumpen EIN',[OV+'pumpen'],/FuelTank.*Btn1$/,'oben'),ein('APU MASTER EIN',[OV+'APUMaster'],['APUMasterBtn1','zs:ov/APUMaster'],'oben'),P('APU START – warten bis AVAIL',()=>S.apu>94,()=>S.set(OV+'APUStart',1),['APUStartBtn1','zs:ov/APUStart'],'oben'),ein('APU-Zapfluft EIN',[OV+'APUBleed'],['APUBleedBtn1','zs:ov/APUBleed'],'oben'),P('ENG MODE auf IGN/START',()=>S.get('controls/engines/engine-start-switch')>1.5,()=>S.set('controls/engines/engine-start-switch',2),['EngMode'],'hebel'),...CUT.map((n,i)=>[i,n]).map(([i,n])=>P(`Triebwerk ${i+1}: Hebel EIN, hochlaufen lassen`,()=>run(i),()=>S.set(E(i)+'/cutoff',0),[n],'hebel'))],
     NACH:[P('ENG MODE auf NORM',()=>S.get('controls/engines/engine-start-switch')===1,()=>S.set('controls/engines/engine-start-switch',1),['EngMode'],'hebel'),ein(gt,GEN.map(g=>OV+g),GEN.map(g=>g+'Btn1'),'oben'),aus('APU-Zapfluft AUS',[OV+'APUBleed'],['APUBleedBtn1'],'oben'),aus('APU MASTER AUS',[OV+'APUMaster'],['APUMasterBtn1'],'oben')],
     START:[klappen('Klappen auf Start',1,['FlapsLever'],'hebel'),ab('Autobrake MAX',3,['abs_max'],'ecam'),P('Flight Director EIN',()=>!S.fdAus,()=>{S.fdAus=0;},['fd_button'],'fcu'),park('Bremse lösen',0,['ParkBrk'],'hebel')],STEIG:[gear('Fahrwerk EIN',0,['box0000037'],'ecam'),ap(['ap1'],'fcu'),klappen('Klappen EIN',0,['FlapsLever'],'hebel')],LAND:[P('ILS: APPR drücken',()=>!!S.il||F.onGround,()=>S.AP.appr(),['gs'],'fcu'),gear('Fahrwerk AUS',1,['box0000037'],'ecam'),klappen('Klappen voll',3,['FlapsLever'],'hebel'),ab('Autobrake LO',1,['abs_low'],'ecam')]}),
-  schirme:(S,F)=>schirmeA(S,F,{v:{mcdu1:0.82,mcdu2:0.82}}),
+  schirme:(S,F)=>schirmeA(S,F,{v:{mcdu1:0.82,mcdu2:0.82}}).concat([{k:'efb',malen:S.mal((x,D)=>gKarte(x,D,1349,(X,Y,w,h)=>S.karteIn(x,X,Y,w,h),'EFB'),{an:()=>1}),w:640,v:1.349,hell:1.05}]),
   lampen:S=>[{p:[0,0.9,0.1],d:[0,-0.9,-0.5],att:[1,0,0.8],cut:70,col:[1,0.9,0.75],g:0.6,v:()=>S.licht()}]};
 return C;};
 export const start=async o=>{const {FN}=await import('./a343fn.js');return basis({...o,C:bau(VIER),FN});};
