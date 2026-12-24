@@ -998,6 +998,19 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Speicher: cockpit3d.js entsorgen(), realcity.js gibt Rohdaten frei, world3d.js kompakt() (Int16 statt Float32) und clsTex ohne Kopie im Hauptspeicher, Lackierungs-Speicher 8 statt 30.
 - HUD: PFD höchstens 30 Hz und nur wenn sichtbar; Minikarte nicht im gleichen Bild; Autos weiter weg jedes vierte Bild.
 
+## Version 16.26 (24.12.2026) – Cockpits wie echt, Starts wie echt
+- Cockpits neu: tools/cockpit/{sr22,pc12,rj,pc6,cl415,f18}neu.py bauen das ganze Cockpit mit dem Baukasten (baukasten.py). {a33,b74,ec145,ju52}huelle.py behalten die Vorlage und ersetzen nur Fenster, Decke, Seiten und Sitze (cks.json: o.huelle). Farben der Vorlagen: farben.py. Bauen: bau.sh <key>, nur packen: packen.sh <key>, L-320: ckpack.py a320 mit a320pack.json.
+- ckpack.py: verdeckt() – Ecken, die unter einem Knopf stecken, übernehmen das Licht der sichtbaren Nachbarn (sonst schwarze Schlieren); noocc = Leuchtschrift-Platten, die keinen Schatten werfen dürfen (MarkingLts, trans …).
+- Start: flight.js STARTZEIT und startschub(); nach dem Abheben F.steigA/F.thT = Fluglage halten, bis Bahn und Tempo ruhig sind (Autopilot schaltet es ab). Messen: /tmp-Skript aus dem Protokoll, Kurven für Neigung, Drehrate, Höhe, g.
+- camera.js G.cAir: Verfolgerkamera wechselt beim Abheben weich.
+- js/biegung.js: Flügelbiegung im Eckpunkt-Shader; Positionslichter und Randwirbel gehen mit (parts.lights.pts werden verschoben).
+- js/gischt.js: Teilchenwolke auf der Grafikkarte, Fahnen nach Weg statt nach Bildern (GI.zug).
+- js/baeume.js: Kartenbäume bis Q.treeCards (260/200/120 m), Übergang zu den Netzen über uCn.
+- bild.js: Glockenkurve des Leuchtens korrigiert (three.js schneidet sie bei einer Standardabweichung ab → eckiger Hof). env.js: kein Schattenwurf bei Regen, Schnee, Gewitter.
+- osmhouses.js/realcity.js: Wandrichtung aus Haus- bzw. Blickkoordinaten statt Weltkoordinaten (Rundung bei 60 km → flimmernde Giebel).
+- Kartendaten sind jetzt Binärdateien (data/terrain_fine.bin, houses.bin, buildings.bin, forest_fine.bin, lines.bin, Teile _2) statt Base64-Text: 22,6 MB weniger. Die Pipeline schreibt weiterhin .txt, umwandeln mit tools/txt2bin.py, danach mkdata.mjs. Grund: Das Artefakt darf höchstens 256 MiB gross sein (heute rund 255 MB von 268 MB). Alte Dateien im Browser-Zwischenspeicher räumt dataload.js putzen() weg.
+- Kaltstart-Test: tw/kalt.js klickt jeden Punkt der Checkliste wirklich an (18 Flugzeuge, alle Triebwerke laufen).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

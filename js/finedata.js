@@ -1,17 +1,11 @@
 // Feindaten (Version 13): Höhen-Abweichung (swissALTIRegio) und Wald (LFI) im Raster CELL/4 (~30 m), Kacheln 256×256 Knoten.
 // Format (tools/pipeline/terrain_fine.py, forest_fine.py): 'SSFT'/'SSFW' | u16 Version | u16 TS | u16 NT | u16 Anzahl | f32 K | Anzahl×(u16 ti,u16 tj) | gzip(Kacheln)
 // Dateien liegen als Base64-Text vor (data/*.txt), weil der Artifact-Server keine Binärdateien ausliefert; offline als Data-URL.
-import {dtext} from './dataload.js';
+import {bytesOf as holen,gunzip} from './dataload.js';
 const OFF=typeof window!=='undefined'&&window.__OFF||null;
-export const FINE_SRC={terrain:OFF&&OFF.tfine||'data/terrain_fine.txt',forest:OFF&&OFF.ffine||'data/forest_fine.txt'};
+export const FINE_SRC={terrain:OFF&&OFF.tfine||'data/terrain_fine.bin',forest:OFF&&OFF.ffine||'data/forest_fine.bin'};
 const tick=()=>new Promise(r=>setTimeout(r,0));
-async function bytesOf(src){
-  let txt;
-  if(src.startsWith('data:'))txt=src.slice(src.indexOf(',')+1);
-  else txt=await dtext(src);
-  const bin=atob(txt),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return u8;}
-async function gunzip(u8){if(typeof DecompressionStream==='undefined')throw new Error('Browser kann gzip nicht entpacken');
-  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}
+const bytesOf=src=>holen(src,1);
 // Höhen Format 2 (tools/pipeline/fine_pack.py): WebP-Atlanten mit Grauwert c+128; Stufen STEP bis LIM, darüber STEP2
 async function loadTerrain2(u8,dv){
   const TS=dv.getUint16(6,true),NT=dv.getUint16(8,true),n=dv.getUint16(10,true),STEP=dv.getFloat32(12,true),LIM=dv.getUint16(16,true),STEP2=dv.getFloat32(18,true),NA=dv.getUint16(22,true),COLS=dv.getUint16(24,true);

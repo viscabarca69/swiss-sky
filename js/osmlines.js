@@ -1,21 +1,14 @@
 // Strassen, Bahnlinien, Hochspannungsleitungen und Seilbahnen aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL)
-// Daten: data/lines.txt (+ _2 …) aus tools/pipeline/osm_lines.py, Format SSL1 (Beschreibung dort).
+// Daten: data/lines.bin (+ _2 …) aus tools/pipeline/osm_lines.py, Format SSL1 (Beschreibung dort).
 // Gezeichnet blockweise (2 km) um die Kamera: Strassen/Gleise als Bänder auf dem Gelände, Masten und Leitungen, Seilbahnen mit fahrenden Kabinen,
 // Strassenlaternen in der Nacht. Leitungen und Seile sind Hindernisse (hit).
 import * as THREE from 'three';
 import {LOWMEM,FB} from './device.js';
 import {ORU,ORTHO_GLSL_HEAD} from './ortho.js';
 
-import {dtext} from './dataload.js';
+import {bytesOf} from './dataload.js';
 const OFF=typeof window!=='undefined'&&window.__OFF||null;
-export const LINES_SRC=OFF&&OFF.lines||'data/lines.txt';
-
-async function bytesOf(src){
-  let txt;
-  if(src.startsWith('data:'))txt=src.slice(src.indexOf(',')+1);
-  else txt=await dtext(src);
-  const bin=atob(txt),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}
+export const LINES_SRC=OFF&&OFF.lines||'data/lines.bin';
 
 export async function loadLines(){
   const u8=await bytesOf(LINES_SRC);

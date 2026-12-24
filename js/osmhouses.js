@@ -1,5 +1,5 @@
 // Echte Gebäude für die ganze Schweiz: Grundrisse aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL), Geschosse/Baujahr aus dem GWR (BFS).
-// Daten: data/houses.txt (+ _2 …) aus tools/pipeline/osm_houses.py + houses_pack.py, Format SSH2 (Beschreibung in houses_pack.py). Jedes Gebäude = 1–4 gedrehte Rechtecke
+// Daten: data/houses.bin (+ _2 …) aus tools/pipeline/osm_houses.py + houses_pack.py, Format SSH2 (Beschreibung in houses_pack.py). Jedes Gebäude = 1–4 gedrehte Rechtecke
 // mit Traufhöhe, Dachform (flach, Sattel, Walm, Turmhelm) und Farben. Gezeichnet wird nur rund um die Kamera, in Blöcken zu 2 km,
 // die im Lauf des Flugs nach und nach (Zeitbudget je Bild) gebaut und weit hinten wieder abgebaut werden.
 import * as THREE from 'three';
@@ -7,11 +7,10 @@ import {windowShader} from './gfx.js';
 import {ORU,ORTHO_GLSL_HEAD} from './ortho.js';
 import {LOWMEM,FB,FERN} from './device.js';
 
-import {dtext,unpack} from './dataload.js';
+import {bytesOf} from './dataload.js';
 const OFF=typeof window!=='undefined'&&window.__OFF||null;
-export const HOUSES_SRC=OFF&&OFF.houses||'data/houses.txt';
+export const HOUSES_SRC=OFF&&OFF.houses||'data/houses.bin';
 
-const bytesOf=async src=>unpack(src.startsWith('data:')?src.slice(src.indexOf(',')+1):await dtext(src));
 
 export async function loadHouses(){
   const u8=await bytesOf(HOUSES_SRC);
