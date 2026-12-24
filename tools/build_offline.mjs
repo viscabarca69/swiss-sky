@@ -36,7 +36,7 @@ html=html.replace('<link rel="stylesheet" href="css/style.css">',()=>'<style>'+c
 const safe=s=>s.replace(/<\/script/gi,'<\\/script');
 html=html.replace(/<script type="module" src="js\/desk\.js"><\/script>\s*<script type="module" src="js\/main\.js"><\/script>/,
   ()=>'<script>'+offJs+'</script>\n<script type="module">'+safe(bundle)+'</script>');
-html=html.replace('</body>',()=>blocks.join('\n')+'\n</body>');
+{const i=html.lastIndexOf('</body>');html=html.slice(0,i)+blocks.join('\n')+'\n'+html.slice(i);}// das letzte </body>: ein früheres kann in einem Skript stehen
 if(html.includes('src="js/main.js"'))throw new Error('Skript-Tags nicht ersetzt');
 if(html.slice(0,900).indexOf('<meta charset="utf-8">')<0)throw new Error('Zeichensatz-Angabe steht zu weit hinten – ohne Server würden alle Umlaute kaputt gehen');
 fs.writeFileSync(dst,html);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Antwort-Link eines Freundes: an das schon offene Spiel weiterreichen statt ein zweites zu laden */
-(function(){var m=location.hash.match(/^#ant=([\w-]{90,})/);if(!m||!window.BroadcastChannel)return;var b=new BroadcastChannel('swiss-sky-mit'),f=0;function s(t){f=1;document.documentElement.innerHTML='<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b1220;color:#fff;font:18px system-ui;text-align:center;padding:24px">'+t+'</body>';}
+(function(){var m=location.hash.match(/^#ant=([\w-]{90,})/);if(!m||!window.BroadcastChannel)return;var b=new BroadcastChannel('swiss-sky-mit'),f=0;function s(t){f=1;document.body?0:document.documentElement.appendChild(document.createElement('body'));document.body.innerHTML='<div style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0b1220;color:#fff;font:18px system-ui;text-align:center;padding:24px">'+t+'</div>';window.stop&&window.stop();}
 b.onmessage=function(e){if(e.data&&e.data.ok)s('<div><b style="font-size:24px">Verbunden ✓</b><br><br>Du kannst diesen Tab schliessen und im anderen weiterfliegen.</div>');else if(e.data&&e.data.nein)alert(e.data.nein);};b.postMessage({ant:m[1]});
 setTimeout(function(){if(!f)alert('Das ist eine Antwort auf eine Einladung. Öffne sie im selben Browser, in dem Swiss Sky mit der Einladung offen ist – oder kopiere den Link dort ins Feld «Antwort-Code».');},1500);})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
