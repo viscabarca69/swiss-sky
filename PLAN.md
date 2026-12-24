@@ -3,12 +3,12 @@
 Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltlich», «Cockpits nicht sehr übersichtlich und schön, viel realer», «alles soll noch echter wirken», «Starts wirken immer noch unnatürlich». Ersetzt die offenen Punkte der früheren Liste (alte Nummer in Klammern). [ ] offen, [~] teilweise, [x] erledigt.
 
 ## A. Zuerst fertig machen (läuft schon)
-1. [~] Ringe im Anflug gerade zur Piste (gebaut, kommt mit 16.24) (früher 69)
-2. [~] Anzeigen ordnen sich selbst an, nichts überlappt mehr (gebaut, kommt mit 16.24) (früher 70)
-3. [~] Schatten: Räder und tiefe Flügel werfen richtige Schatten, nicht mehr körnig, nicht mehr blau (gebaut, kommt mit 16.24) (früher 71)
-4. [ ] Titlis: Winglet weich gebogen (früher 71)
-5. [ ] Räder berühren keine Klappen mehr: L-330neo, L-340, L-340 Stretch, L-350, L-747, L-380; dazu F/L-18 nachrechnen (früher 72)
-6. [ ] Keine abgestellten Flugzeuge in Gebäuden (Genf 2, Emmen 2) (früher 73)
+1. [x] (16.24) Ringe im Anflug gerade zur Piste (gebaut, kommt mit 16.24) (früher 69)
+2. [x] (16.24: js/anordnen.js, in 6 Fenstergrössen geprüft) Anzeigen ordnen sich selbst an, nichts überlappt mehr (gebaut, kommt mit 16.24) (früher 70)
+3. [x] (16.24) Schatten: Räder und tiefe Flügel werfen richtige Schatten, nicht mehr körnig, nicht mehr blau (gebaut, kommt mit 16.24) (früher 71)
+4. [x] (16.24) Titlis: Winglet weich gebogen (früher 71)
+5. [x] (16.24: höchstens 7 cm für einen kurzen Moment bei der L-380, sonst höchstens 2 cm) Räder berühren keine Klappen mehr: L-330neo, L-340, L-340 Stretch, L-350, L-747, L-380; dazu F/L-18 nachrechnen (früher 72)
+6. [x] (16.24: 3 verschoben, 1 weggelassen, 0 von 126 in Gebäuden; dazu keine unsichtbaren Häuser mehr auf dem Vorfeld in Genf) Keine abgestellten Flugzeuge in Gebäuden (Genf 2, Emmen 2) (früher 73)
 
 ## B. Flüssig und schnell
 7. [~] Ruckeln beim Laden: Flugzeuge fertig berechnet mitliefern statt bei jedem Start bauen (rund 15 s Rechenzeit) (früher 65)

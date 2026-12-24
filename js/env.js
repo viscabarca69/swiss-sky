@@ -105,8 +105,10 @@ export function createEnv(renderer,scene,Q){
   const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null;
   const sun=new THREE.DirectionalLight(0xffffff,3);scene.add(sun,sun.target);
   if(Q.shadows){sun.castShadow=true;const big=renderer.capabilities.maxTextureSize>=16384&&!/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);const ms=Q.shadowMap||(big?4096:2048);sun.shadow.mapSize.set(ms,ms);// schärfere Schatten auf dem Desktop
-    const c=sun.shadow.camera;c.left=c.bottom=-80;c.right=c.top=80;c.near=1;c.far=4000;sun.shadow.bias=-0.0003;sun.shadow.normalBias=0.4;}
+    const c=sun.shadow.camera;c.left=c.bottom=-80;c.right=c.top=80;c.near=1;c.far=2000;sun.shadow.bias=-0.00002;sun.shadow.normalBias=0.12;}/* 16.24: vorher 1,2 m Versatz – tiefe Flügel, Räder und Kisten warfen gar keinen Schatten, am Übergang entstand ein körniger Rand */
   const moon=new THREE.DirectionalLight(0x8fa8d8,0);moon.position.set(3000,6000,-2000);scene.add(moon);
+  // 16.24: Himmelslicht im Schatten weniger blau (echter Schatten auf Beton ist nur leicht bläulich) – gilt für alle Materialien
+  if(!THREE.ShaderChunk.lights_fragment_maps.includes('mix(vec3(dot(iblI')){const k='iblIrradiance += getIBLIrradiance( geometryNormal );';THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.replace(k,k+'iblIrradiance=mix(vec3(dot(iblIrradiance,vec3(0.3,0.59,0.11))),iblIrradiance,0.55);');}
   const hemi=new THREE.HemisphereLight(0xbcd4ff,0x4b5a3a,0.6);scene.add(hemi);
   scene.fog=new THREE.FogExp2(0xbfd3e6,0.00003);
   E.sun=sun;E.hemi=hemi;E.sunDir=new THREE.Vector3(0,1,0);E.night=0;
@@ -179,7 +181,7 @@ export function createEnv(renderer,scene,Q){
       const z=zN.clone().lerp(zU,tDusk).lerp(zD,sstep(1,14,el));const ov=st?0.95:wet||sn?0.85:fog?0.8:cl?0.55:0;E.klar=fog&&!E.cat3?{z:z.clone().lerp(fd.clone().multiplyScalar(0.92),0.12),z0:null,s:(0.25+0.75*sstep(-4,8,el))*(1-night),d:sstep(-1.5,1,el),i:3.4*sstep(-2,10,el),f:fn.clone().lerp(fs,tDusk).lerp(fd,tDay).multiplyScalar(1+0.75*tDay),c:0.5*(1-0.85*night)}:null;z.lerp(fc.clone().multiplyScalar(0.92),ov);if(E.klar){E.klar.z0=z.clone();E.klar.s0=E.klar.s*(1-0.8*ov);E.klar.d0=E.klar.d*(1-0.92*ov);E.klar.i0=sunI;}U.uZen.value.copy(z);
       const tw=Math.exp(-Math.pow((el-1)/6.5,2))*(1-0.85*ov);U.uGlow.value.setRGB(1.0,0.48,0.12).multiplyScalar(1.7*tw);U.uAnti.value.setRGB(0.3,0.22,0.36).multiplyScalar(0.35*tw);
       U.uSunC.value.copy(sun.color);U.uSunI.value=(0.25+0.75*sstep(-4,8,el))*(1-0.8*ov)*(1-night);U.uDisk.value=sstep(-1.5,1,el)*(1-0.92*ov);U.uBand.value=2.6+1.6*tDay;E.cir=(cl?0:weather==='foehn'?0.75:weather==='clear'?0.4:0.6)*(1-0.85*night);U.uCirC.value.copy(fc).lerp(sun.color,0.55).multiplyScalar(0.25+0.95*tDusk);U.uHor.value.copy(E.fogColor);}
-    hemi.color.copy(fc).lerp(new THREE.Color(0.75,0.85,1),0.3);hemi.groundColor.setRGB(0.25,0.27,0.18).multiplyScalar(0.3+0.7*tDusk);
+    hemi.color.copy(fc).lerp(new THREE.Color(0.75,0.85,1),0.3);{const h=hemi.color,l=h.r*0.3+h.g*0.59+h.b*0.11;h.lerp(new THREE.Color(l,l,l),0.4);}hemi.groundColor.setRGB(0.42,0.43,0.36).multiplyScalar(0.3+0.7*tDusk);/* 16.24: Boden wirft mehr Licht zurück – Unterseiten waren fast schwarz */
     hemi.intensity=0.15+0.98*tDusk;/* weicheres Licht: Schattenhänge nicht mehr fast schwarz */E.hemiBase=hemi.intensity;
     renderer.toneMappingExposure=0.5+0.22*night+(el<10&&el>-2?0.08:0);
     glowU.uI.value=0.18+1.5*sstep(15,-3,el);
@@ -188,7 +190,7 @@ export function createEnv(renderer,scene,Q){
     if(cl)cc.multiplyScalar(st?0.32:sn?0.9:wet?0.55:0.8);cc.lerp(new THREE.Color(0.045,0.055,0.075),night);/* nachts dunkle, leicht bläuliche Wolken statt brauner Flecken */
     CU.uCC.value.copy(cc);CU.uCU.value.copy(cc).multiplyScalar(0.8).lerp(cu,0.35);cmat.opacity=(cl?0.95:0.9)*(E.cf??1);
     E.cOp=cl?0.95:0.9;if(smooth&&prevW!==weather&&CL.mesh){E.pendC={weather,seed:hour|0};}else{E.pendC=null;E.cf=1;buildClouds(weather,hour|0);}
-    envGround.material.color.setRGB(0.15,0.17,0.12).multiplyScalar((0.06+0.94*tDay)*(st?0.4:wet||fog?0.6:cl?0.75:1)).lerp(fc.clone().multiplyScalar(0.5),0.25);
+    envGround.material.color.setRGB(0.3,0.31,0.25).multiplyScalar((0.06+0.94*tDay)*(st?0.4:wet||fog?0.6:cl?0.75:1)).lerp(fc.clone().multiplyScalar(0.5),0.25);
     if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene,0,1,2000);scene.environment=envRT.texture;if(E.h3)E.h3.setTime(weather,smooth);
   };
   // Blitz: kurzes Aufhellen des Himmelslichts
@@ -200,11 +202,11 @@ export function createEnv(renderer,scene,Q){
     // Himmel und Nebeldecke wandern mit der Kamera (grosse Karte: sonst fehlt am Rand der Himmel)
     sky.position.copy(camera.position);U.uHor.value.copy(scene.fog.color);fogSheet.position.x=Math.round(camera.position.x/3000)*3000;fogSheet.position.z=Math.round(camera.position.z/3000)*3000;
     if(E.fl>0.01){hemi.intensity=E.hemiBase+E.fl*3;E.fl*=0.82;if(E.fl<=0.01)hemi.intensity=E.hemiBase;}
-    sun.target.position.copy(target);sun.position.copy(target).addScaledVector(E.sunDir.y>0.02?E.sunDir:new THREE.Vector3(0.3,1,0.2).normalize(),1500);
+    sun.target.position.copy(target);sun.position.copy(target).addScaledVector(E.sunDir.y>0.02?E.sunDir:new THREE.Vector3(0.3,1,0.2).normalize(),1000);
     // 15.21 (Arbeitsliste 18): kleinere Schattenkarte (Grafik automatisch angepasst) → Ausschnitt mitverkleinern, damit der Schatten des eigenen
     // Flugzeugs scharf bleibt (vorher 512 px auf 240 m = 47 cm je Pixel, treppig); fernere Schatten fallen dafür früher weg
     if(Q.shadows)size*=Math.min(1,Math.max(0.35,sun.shadow.mapSize.x/2048));
-    if(Q.shadows){const c=sun.shadow.camera;if(c.right!==size){c.left=c.bottom=-size;c.right=c.top=size;c.updateProjectionMatrix();}}
+    if(Q.shadows){const c=sun.shadow.camera;if(c.right!==size){c.left=c.bottom=-size;c.right=c.top=size;c.updateProjectionMatrix();}sun.shadow.normalBias=2.8*size/sun.shadow.mapSize.x;/* 1,4 Bildpunkte der Schattenkarte */}
     E.stars.position.copy(camera.position);
     // Wolken öfter nach Abstand sortieren (vorher alle 250 m -> sichtbares Umspringen der Reihenfolge)
     {const z=E.h3&&E.h3.zeigt;cloudGroup.visible=!z||!!E.spiegelt;}

@@ -118,7 +118,7 @@ h2{font-size:30px;font-weight:900;margin:6px 0 10px}
 body.haspad #keys{display:none}body.haspad #hud:not(.hidden)~#padkeys{display:block}
 /* Funk */
 #radio{position:fixed;left:545px;right:265px;bottom:30px;max-width:680px;background:rgba(10,14,20,.62);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 12px;font-size:13px;color:#e8eef5;z-index:5;pointer-events:none}
-#radio .rl{display:flex;gap:10px;padding:2px 0;line-height:1.35}#radio .rl b{flex:0 0 auto;font-size:10.5px;letter-spacing:.08em;padding:2px 6px;border-radius:5px;background:#1f4e79;color:#cfe8ff;align-self:flex-start;margin-top:1px}
+#radio.leer{display:none!important}#hud.eng #jobBtn,#hud.eng #wpInfo{display:none}#radio .rl{display:flex;gap:10px;padding:2px 0;line-height:1.35}#radio .rl b{flex:0 0 auto;font-size:10.5px;letter-spacing:.08em;padding:2px 6px;border-radius:5px;background:#1f4e79;color:#cfe8ff;align-self:flex-start;margin-top:1px}
 #radio .rl.me b{background:#5a4a12;color:#ffe9a6}#radio .rp{margin-top:4px;color:#ffd23a;font-weight:700;font-size:12.5px}
 #windInd{margin-top:10px;display:flex;align-items:center;gap:8px;font-size:12px;color:#cfe8ff}#windInd i{display:inline-block;font-style:normal;color:#7fe0ff;font-size:15px}
 /* Wiederholung */
@@ -404,7 +404,7 @@ body.touchui #keys{display:none}
 
 details.fliv{margin:10px 0 4px;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 12px;background:rgba(255,255,255,.04)}
 details.fliv summary{cursor:pointer;font-weight:700}
-#jobBtn{position:absolute;right:16px;top:150px;z-index:30;padding:10px 14px;border-radius:12px;border:1px solid rgba(127,209,255,.5);background:rgba(14,18,26,.9);color:#eef2f7;font:700 14px Inter,sans-serif;cursor:pointer}
+#jobBtn{pointer-events:auto;padding:10px 14px;border-radius:12px;border:1px solid rgba(127,209,255,.5);background:rgba(14,18,26,.9);color:#eef2f7;font:700 14px Inter,sans-serif;cursor:pointer}
 #jobBtn.hidden{display:none}#jobBtn kbd{margin-left:6px;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.14);font-size:12px}
 #jobsL .job{display:flex;gap:12px;align-items:center;padding:10px 12px;margin:6px 0;border-radius:10px;background:rgba(255,255,255,.06);cursor:pointer;border:1px solid rgba(255,255,255,.08)}
 #jobsL .job:hover,#jobsL .job.focus{background:rgba(127,209,255,.16);border-color:rgba(127,209,255,.5)}

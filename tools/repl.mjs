@@ -11,6 +11,7 @@ await p.evaluate(()=>{window.__deskPlay&&window.__deskPlay();window.__noPerf=1;}
 const cdp=await ctx.newCDPSession(p);await cdp.send('Profiler.enable');await cdp.send('Profiler.setSamplingInterval',{interval:400});
 http.createServer((q,r)=>{let d='';q.on('data',c=>d+=c);q.on('end',async()=>{try{let o;
  if(q.url==='/shot'){await p.screenshot({path:'/tmp/repl.png',timeout:200000});o='/tmp/repl.png';}
+ else if(q.url.startsWith('/size/')){const [w,h]=q.url.slice(6).split('x').map(Number);await p.setViewportSize({width:w,height:h});o='ok';}
  else if(q.url.startsWith('/prof')){const sek=+(q.url.split('/')[2]||6);await cdp.send('Profiler.start');const n0=await p.evaluate(()=>window.__af.__bild||0);await p.evaluate(()=>{window.__bz=0;const f=()=>{window.__bz++;if(window.__bz>0)requestAnimationFrame(f);};requestAnimationFrame(f);});await p.waitForTimeout(sek*1000);const n=await p.evaluate(()=>{const v=window.__bz;window.__bz=-1e9;return v;});const {profile:P}=await cdp.send('Profiler.stop');
   const dt=P.timeDeltas,N=new Map(P.nodes.map(n=>[n.id,n])),par=new Map();P.nodes.forEach(n=>(n.children||[]).forEach(c=>par.set(c,n.id)));const nm=x=>{const c=N.get(x).callFrame;return (c.functionName||'(anon)')+' '+c.url.split('/').pop()+':'+(c.lineNumber+1);},slf=new Map(),tot=new Map();
   P.samples.forEach((id,i)=>{const t=dt[i]/1000;slf.set(nm(id),(slf.get(nm(id))||0)+t);let q=id;const seen=new Set();while(q){const k=nm(q);if(!seen.has(k)){seen.add(k);tot.set(k,(tot.get(k)||0)+t);}q=par.get(q);}});

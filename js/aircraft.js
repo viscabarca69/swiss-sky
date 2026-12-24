@@ -957,7 +957,8 @@ N9.part=(r,pos,idx)=>{const X=N9,k=r.k,n=pos.length/3;
 const A350RIG={fin:'rudderfront',rud:'rudder',elev:['elevator.2','elevator.1'],ail:['aileron1','aileron2'],flaps:[['flap4','flap1'],['flap3','flap2'],['flap10','flap5'],['flap9','flap6'],['flap8','flap7']],spoil:Array.from({length:14},(_,i)=>'sb'+(i+1)),ndoorRe:'^lgdoor.*\\.2$'};
 let FGD=null;
 // 15.35: Randbogen des PC-12 NGX – die Flügelspitze wird weich nach oben und hinten gezogen (das FG-Modell zeigt den älteren, kurzen Bogen)
-function pc12Tip(r,pos,idx){if(r.k==='wing'||r.k==='ail'||r.k==='nac')for(let v=0;v<pos.length/3;v++){const u=(Math.abs(pos[3*v])-7.55)/0.5;if(u>0){const q=Math.min(1.3,u);pos[3*v+1]+=0.42*Math.pow(q,1.5);pos[3*v+2]+=0.3*Math.pow(q,1.4);}}return[pos,idx,null];}
+function pc12Tip(r,pos,idx){// 16.24: gerade Spitze der Vorlage ab x 7,50 weg – das Winglet entsteht als weich gebogene Fläche (fgSmall)
+  if(r.n!=='ailes')return[pos,idx,null];const o=[];for(let t=0;t<idx.length;t+=3)if(Math.max(Math.abs(pos[3*idx[t]]),Math.abs(pos[3*idx[t+1]]),Math.abs(pos[3*idx[t+2]]))<7.505)o.push(idx[t],idx[t+1],idx[t+2]);return[pos,idx.constructor.from(o),null];}
 function fgData(id){if(!FGD){FGD={a350:{...A350FG,id:'a350',rig:A350RIG,fillDoor:1},a343:{...A343FG,id:'a343'},b748:{...B748FG,id:'b748'},a380:{...A380FG,id:'a380'},cl415:{...CL415FG,id:'cl415'},pc12:{...PC12FG,id:'pc12',X:{part:pc12Tip}},f18d:{...F18DFG,id:'f18d'}};
     const L6=A343FG.L+S6.d1+S6.d2,inv=z=>{const s=S6.s;if(z<S6.z1-S6.d1+s)return z-s+S6.d1;if(z<S6.z1+s)return S6.z1;if(z<S6.z2+s)return z-s;if(z<S6.z2+S6.d2+s)return S6.z2;return z-s-S6.d2;};
     const yc3=z=>{const t=Math.min(A343FG.yc.length-1.001,Math.max(0,z+A343FG.L/2)),i=Math.floor(t);return A343FG.yc[i]+(A343FG.yc[i+1]-A343FG.yc[i])*(t-i);};
@@ -973,15 +974,15 @@ function fgData(id){if(!FGD){FGD={a350:{...A350FG,id:'a350',rig:A350RIG,fillDoor
 // Klappen: Name im Modell, h = Scharnierkante (i innen, o aussen; wird aus dem Netz gelesen), d = Öffnungswinkel, k = Ablauf: D nur während der Bewegung offen, A bleibt bei ausgefahrenem
 // Fahrwerk offen, L folgt dem Bein; leg = sitzt fest am Bein; p = hängt an einer anderen Klappe. well = Schacht [x0,x1,z0,z1 aus der Klappe + Rand, Tiefe]
 const FGKL=(()=>{const A32=pf=>({dz:0,doors:[{n:pf+'GearLDoor',h:'i',d:84,k:'D'},{n:pf+'GearRDoor',h:'i',d:84,k:'D'},{n:pf+'GearNFwdDoorL',h:'o',d:90,k:'D'},{n:pf+'GearNFwdDoorR',h:'o',d:90,k:'D'},{n:pf+'GearNAftDoorL',h:'o',d:80,k:'A'},{n:pf+'GearNAftDoorR',h:'o',d:80,k:'A'},{n:pf+'GearNDoorC',leg:'N'}],up:0.34,cut:{n:['Wings'],p:[[2.1,20.05],[2.1,20.5],[3.2,20.72],[4.12,20.72],[4.12,19.95],[3.2,19.95]]},well:[[pf+'GearLDoor',1.15],[pf+'GearRDoor',1.15]]});
-  const A34=c=>({doors:[{n:'GearLDoor',h:'i',d:80,k:'D'},{n:'GearRDoor',h:'i',d:80,k:'D'},{n:'GearNFwdDoorL',h:'o',d:90,k:'D'},{n:'GearNFwdDoorR',h:'o',d:90,k:'D'},{n:'GearNAftDoorL',h:'o',d:80,k:'A'},{n:'GearNAftDoorR',h:'o',d:80,k:'A'},{n:'GearNDoorC',leg:'N'},
+  const A34=c=>({doors:[{n:'GearLDoor',h:'i',d:80,k:'D'},{n:'GearRDoor',h:'i',d:80,k:'D'},{n:'GearNFwdDoorL',h:'o',d:96,k:'D',toe:0.03},{n:'GearNFwdDoorR',h:'o',d:96,k:'D',toe:0.03},{n:'GearNAftDoorL',h:'o',d:80,k:'A'},{n:'GearNAftDoorR',h:'o',d:80,k:'A'},{n:'GearNDoorC',leg:'N'},
     ...(c?[{n:'GearCFwdDoorL',h:'o',d:90,k:'D'},{n:'GearCFwdDoorR',h:'o',d:90,k:'D'},{n:'GearCAftDoorL',h:'o',d:90,k:'A'},{n:'GearCAftDoorR',h:'o',d:90,k:'A'},{n:'GearCDoorC',leg:'C'}]:[])],well:c?[['GearCFwdDoorL+GearCFwdDoorR+GearCAftDoorL+GearCAftDoorR',1.45]]:[]});
-  return{a20n:{g:'a32n',...A32('f0:')},a21n:{g:'a32n',nz:-4.27,...A32('f1:')},a339:{g:'a343',no:'C',...A34(0)},a343:{g:'a343',...A34(1)},a346:{g:'a343',...A34(1)},
-    a350:{g:'a350',blm:0.75,doors:[{n:'left.main.door.3',h:'i',d:90,k:'D'},{n:'right.main.door.3',h:'i',d:90,k:'D'},{n:'left.main.door.2',h:'o',d:100,k:'L'},{n:'right.main.door.2',h:'o',d:100,k:'L'},{n:'lgdoor.left.front',h:'o',d:80,k:'D'},{n:'lgdoor.right.front',h:'o',d:80,k:'D'},{n:'lgdoor.left.front.2',h:'o',d:80,k:'A'},{n:'lgdoor.right.front.2',h:'o',d:80,k:'A'}],
+  return{a20n:{g:'a32n',...A32('f0:')},a21n:{g:'a32n',nz:-4.27,...A32('f1:')},a339:{g:'a343',no:'C',ab:0.05,hub:0.16,...A34(0)},a343:{g:'a343',ab:0.05,hub:0.16,...A34(1)},a346:{g:'a343',ab:0.05,hub:0.2,...A34(1)},
+    a350:{g:'a350',blm:0.75,doors:[{n:'left.main.door.3',h:'i',d:90,k:'D'},{n:'right.main.door.3',h:'i',d:90,k:'D'},{n:'left.main.door.2',h:'o',d:100,k:'L'},{n:'right.main.door.2',h:'o',d:100,k:'L'},{n:'lgdoor.left.front',h:'o',d:95,k:'D',toe:0.115},{n:'lgdoor.right.front',h:'o',d:95,k:'D',toe:0.115},{n:'lgdoor.left.front.2',h:'o',d:80,k:'A'},{n:'lgdoor.right.front.2',h:'o',d:80,k:'A'}],
       well:[['L',1.5,[-3.02,-0.85,-1.98,2.9]],['R',1.5,[0.85,3.02,-1.98,2.9]],['lgdoor.left.front+lgdoor.right.front',1.3,null,1.25],['lgdoor.left.front.2+lgdoor.right.front.2',1.2]]},
-    b748:{g:'b748',blm:0.75,doors:[{n:'FLG_FL_in',h:'i',d:100,k:'D'},{n:'FLG_FL_out',h:'i',d:-155,k:'D',p:'FLG_FL_in'},{n:'FLG_FR_in',h:'i',d:100,k:'D'},{n:'FLG_FR_out',h:'i',d:-155,k:'D',p:'FLG_FR_in'},{n:'FLG_ML_out',h:'o',d:120,k:'D'},{n:'FLG_ML_in',h:'o',d:-110,k:'D',p:'FLG_ML_out'},{n:'FLG_MR_out',h:'o',d:120,k:'D'},{n:'FLG_MR_in',h:'o',d:-110,k:'D',p:'FLG_MR_out'},
+    b748:{g:'b748',blm:0.75,doors:[{n:'FLG_FL_in',h:'i',d:100,k:'D'},{n:'FLG_FL_out',h:'i',d:-155,k:'D',p:'FLG_FL_in'},{n:'FLG_FR_in',h:'i',d:100,k:'D'},{n:'FLG_FR_out',h:'i',d:-155,k:'D',p:'FLG_FR_in'},{n:'FLG_ML_out',h:'o',d:145,k:'D'},{n:'FLG_ML_in',h:'o',d:178,k:'D',p:'FLG_ML_out'},{n:'FLG_MR_out',h:'o',d:145,k:'D'},{n:'FLG_MR_in',h:'o',d:178,k:'D',p:'FLG_MR_out'},
         {n:'FLG_RL_in',h:'i',d:85,k:'A'},{n:'FLG_RL_out',h:'o',d:95,k:'A'},{n:'FLG_RR_in',h:'i',d:85,k:'A'},{n:'FLG_RR_out',h:'o',d:95,k:'A'},{n:'NLG_L_lg',h:'o',d:85,k:'D'},{n:'NLG_R_lg',h:'o',d:85,k:'D'},{n:'NLG_L_sm',h:'o',d:95,k:'A'},{n:'NLG_R_sm',h:'o',d:95,k:'A'}],cut:{n:['wing','wing#2','wing#3','wing_L','wing_R'],p:[[3.3,-2.85],[3.3,-1.65],[4.5,-1.6],[5.72,-1.75],[5.72,-2.75],[4.5,-2.9]]},
       well:[['FLG_FL_in+FLG_FL_out',1.6],['FLG_FR_in+FLG_FR_out',1.6],['FLG_ML_in+FLG_ML_out+FLG_RL_in+FLG_RL_out',1.6],['FLG_MR_in+FLG_MR_out+FLG_RR_in+FLG_RR_out',1.6],['NLG_L_lg+NLG_R_lg+NLG_L_sm+NLG_R_sm',1.5]]},
-    a380:{g:'a380',blm:0.9,doors:[{n:'gear_cover_m_l',h:'i',d:95,k:'D'},{n:'gear_cover_m_r',h:'i',d:95,k:'D'},{n:'gear_cover_r_l1',h:'o',d:100,k:'D'},{n:'gear_cover_r_l2',h:'o',d:95,k:'A'},{n:'gear_cover_r_l3',h:'i',d:95,k:'D'},{n:'gear_cover_r_r1',h:'o',d:100,k:'D'},{n:'gear_cover_r_r2',h:'o',d:95,k:'A'},{n:'gear_cover_r_r3',h:'i',d:95,k:'D'},
+    a380:{g:'a380',blm:0.9,doors:[{n:'gear_cover_m_l',h:'i',d:104,k:'D',sl:[-0.3,0,-0.36]},{n:'gear_cover_m_r',h:'i',d:104,k:'D',sl:[-0.3,0,-0.36]},{n:'gear_cover_r_l1',h:'o',d:100,k:'D',fold:-150},{n:'gear_cover_r_l2',h:'o',d:80,k:'A',sl:[-0.1,0,0]},{n:'gear_cover_r_l3',h:'i',d:95,k:'D',fold:-150},{n:'gear_cover_r_r1',h:'o',d:100,k:'D',fold:-150},{n:'gear_cover_r_r2',h:'o',d:80,k:'A',sl:[-0.1,0,0]},{n:'gear_cover_r_r3',h:'i',d:95,k:'D',fold:-150},
         {n:'nosegrdoor_fl',h:'o',d:95,k:'D'},{n:'nosegrdoor_fr',h:'o',d:95,k:'D'},{n:'nosegrdoor_rl',h:'o',d:80,k:'A'},{n:'nosegrdoor_rr',h:'o',d:80,k:'A'},{n:'door1B',h:'o',d:65,k:'L'},{n:'door4B',h:'o',d:65,k:'L'},{n:'door2B',leg:'L'},{n:'door3B',leg:'R'}],
       well:[['gear_cover_m_l',1.9],['gear_cover_m_r',1.9],['gear_cover_r_l1+gear_cover_r_l3',2.6],['gear_cover_r_r1+gear_cover_r_r3',2.6],['nosegrdoor_fl+nosegrdoor_fr+nosegrdoor_rl+nosegrdoor_rr',1.7]]},
     // PC-12: Räder liegen eingefahren sichtbar in den runden Schächten, nur das Bein hat eine Klappe. CL-415: Räder aussen in der Rumpfseite, Klappe unter dem Rad klappt nach aussen
@@ -1016,6 +1017,14 @@ const KM={};
 function fgGearMesh(m,mir,key){const k=key+(mir?'m':'');if(KM[k])return KM[k];const q=fgB64(m.p),b=m.b,pos=new Float32Array(q.length);for(let i=0;i<q.length;i++){const e=i%3;pos[i]=(b[e]+q[i]/65535*(b[e+3]-b[e]))*(mir&&e===0?-1:1);}
   const I=Array.from(fgB64(m.i));if(mir)for(let t=0;t<I.length;t+=3){const a=I[t+1];I[t+1]=I[t+2];I[t+2]=a;}
   let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(pos.length/3*2),2));g.setIndex(I);g=toCreasedNormals(g,40*Math.PI/180);return KM[k]=g;}
+// 16.24: Falttür (L-380): Die freie Hälfte klappt beim Schliessen nach oben weg – sonst fuhr die Klappe durch die schon ausgefahrenen Räder
+function faltklappe(E,o,geo,H,q,F,inM){const p=geo.attributes.position;let x0=1e9,x1=-1e9;for(let i=0;i<p.count;i++){x0=Math.min(x0,p.getX(i));x1=Math.max(x1,p.getX(i));}const xm=(x0+x1)/2,frei=Math.abs(H.A.x-x0)<Math.abs(H.A.x-x1)?1:-1;
+  const g1=geo.clone(),z=1e3,c=cutSkin(g1,frei>0?[[xm,-z],[x1+1,-z],[x1+1,z],[xm,z]]:[[x0-1,-z],[xm,-z],[xm,z],[x0-1,z]],9);if(!c)return;
+  for(const m of [...E.g.children])if(m!==o)E.g.remove(m);o.geometry=g1;let y=0,n=0,yv=0,nv=0;const cp=c.attributes.position,zs=[1e9,-1e9];for(let i=0;i<cp.count;i++)if(Math.abs(cp.getX(i)-xm)<0.02){y+=cp.getY(i);n++;zs[0]=Math.min(zs[0],cp.getZ(i));zs[1]=Math.max(zs[1],cp.getZ(i));}y/=n||1;
+  {let a=0,b=0,ka=0,kb=0;for(let i=0;i<cp.count;i++)if(Math.abs(cp.getX(i)-xm)<0.02){if(cp.getZ(i)<zs[0]+0.4){a+=cp.getY(i);ka++;}if(cp.getZ(i)>zs[1]-0.4){b+=cp.getY(i);kb++;}}yv=a/(ka||1);nv=b/(kb||1);}
+  const A=new THREE.Vector3(xm,yv,zs[0]),B=new THREE.Vector3(xm,nv,zs[1]),h=new THREE.Group(),m=new THREE.Mesh(c,o.material);h.position.copy(A).sub(H.A);E.g.add(h);m.position.copy(A).negate();m.castShadow=true;h.add(m);
+  const sm=[[],[]];for(const [par,gg,at] of [[E.g,g1,H.A],[h,c,A]]){const bk=klBack(gg);[FGM.seam,inM].forEach((mt,k)=>{const u=new THREE.Mesh(bk,mt);u.position.copy(at).negate();u.userData.nc=true;par.add(u);sm[k].push(u);});}
+  const vis=k=>({set visible(v){for(const u of sm[k])u.visible=v;}});E.sm=[vis(0),vis(1)];F.doors.push({g:h,ax:B.sub(A).normalize(),d:-E.d/Math.abs(E.d)*q.fold*Math.PI/180,k:'F',r:E.r,sm:null});}
 function fgGearBuild(D,body,parts,P,TR,botY,wellTop){gearMats();const K=FGKL[D.id],Q=GEARFG[K.g],SK=parts.fgSk||{},F=parts.fg={legs:[],doors:[]};
   const sz=D.X&&/^a2/.test(D.id)?()=>-(D.variants[D.id].nose+D.L/2):D.id==='a346'?z=>s6z(z)-z:()=>0,MAT={s:M.gearPaint,s0:M.gearPaint,c:M.chrome,d:M.gearDark,dl:M.gearDark,l:M.gearPaint,w:doorMat()},V=THREE.Vector3;
   const legs=[],zMain=sz(0);
@@ -1029,7 +1038,7 @@ function fgGearBuild(D,body,parts,P,TR,botY,wellTop){gearMats();const K=FGKL[D.i
     for(const a of L.ax){const q=pt(a).sub(bc);if(bg&&!L.bz)q.y=0;const par=bg||lo;{const m=new THREE.Mesh(new THREE.CylinderGeometry(r*0.12,r*0.12,dual||T[1]*0.9,10).rotateZ(Math.PI/2),M.gearDark);m.position.copy(q);par.add(m);}for(const e of dual?[-1,1]:[0])parts.wheels.push(wheel(r,T[1],par,q.x+e*dual/2,q.y,q.z,T[2]));}
     const arms=[];for(const A of L.arms){const mm=Q.mesh[A.m].m;if(!A.ch.length){put(A.m,mm==='dl'?lo:g,c);continue;}let par=A.p==='w'?body:A.p==='b'?bg:g,at=A.p==='w'?new V():A.p==='b'?bc:c;const ch=[];for(const [cc,aa,d] of A.ch){const h=new THREE.Group(),pc=pt(cc);h.position.copy(pc).sub(at);par.add(h);ch.push({h,a:ax(aa).normalize(),d:d*Math.PI/180});par=h;at=pc;}put(A.m,par,at);arms.push(...ch);}
     const yb=(L.bc&&!L.bz?L.bc[1]:Math.min(...L.ax.map(a=>a[1])))+uy-r,base=-P.gearH-yb,bl=Math.max(-0.5,Math.min(K.blm||0.45,base));
-    const G={id,g,lo,bg,c,zW:zA+dz,a:ax(L.a).normalize(),d:L.d*Math.PI/180,bt:(L.bt||0)*Math.PI/180,sl:L.sl?new V(L.sl[0]*s,L.sl[1],L.sl[2]):null,oa:L.oa?new V(L.oa[0]*s,L.oa[1],L.oa[2]).normalize():new V(0,1,0),arms,bl,dy:base-bl,oleo:r*(nose?0.45:0.5),bz:(L.bz||0)*s*Math.PI/180,stow:!!L.stow,off:nose?0:id==='R'||id==='B2'?0.05:0.02,q:new THREE.Quaternion(),q0:new THREE.Quaternion().setFromAxisAngle(ax(L.a).normalize(),L.d*Math.PI/180).invert(),nose};
+    const G={id,g,lo,bg,c,zW:zA+dz,a:ax(L.a).normalize(),d:L.d*Math.PI/180,bt:(L.bt||0)*Math.PI/180,sl:L.sl?new V(L.sl[0]*s,L.sl[1],L.sl[2]):null,oa:L.oa?new V(L.oa[0]*s,L.oa[1],L.oa[2]).normalize():new V(0,1,0),arms,bl,dy:base-bl,oleo:r*(nose?0.45:0.5),bz:(L.bz||0)*s*Math.PI/180,stow:!!L.stow,ab:K.ab||0.005,hub:id==='N'&&K.hub||0,off:nose?0:id==='R'||id==='B2'?0.05:0.02,q:new THREE.Quaternion(),q0:new THREE.Quaternion().setFromAxisAngle(ax(L.a).normalize(),L.d*Math.PI/180).invert(),nose};
     F.legs.push(G);}
   // Klappen
   const bx=new THREE.Box3(),GR={},inM=M.klIn||(M.klIn=new THREE.MeshStandardMaterial({color:0xb9beb4,roughness:0.7,metalness:0.15,side:THREE.BackSide}));
@@ -1041,12 +1050,16 @@ function fgGearBuild(D,body,parts,P,TR,botY,wellTop){gearMats();const K=FGKL[D.i
     let dir=null;const add=(par,at)=>{par.add(o);o.position.copy(at).negate();const bk=klBack(geo),n=new THREE.Mesh(bk,inM),u=new THREE.Mesh(bk,FGM.seam||(FGM.seam=new THREE.MeshBasicMaterial({color:0x24272a})));for(const e of [n,u]){e.position.copy(o.position);e.userData.nc=true;par.add(e);}sm=[u,n];};let sm=null;
     if(q.leg){const G=F.legs.find(l=>l.id===q.leg);if(!G)continue;const g=new THREE.Group();g.position.copy(G.c);body.add(g);add(g,G.c);F.doors.push({g,leg:G,sm});GR[q.n]={g,A:G.c};continue;}
     const H=q.hg?{A:new V(...q.hg[0]),ax:new V(...q.hg[1]).sub(new V(...q.hg[0])).normalize(),sx:q.hg[0][0],s:1}:hinge(geo,q.h),g=new THREE.Group(),par=q.p?GR[q.p]:null;dir=H.s;g.position.copy(H.A);if(par)g.position.sub(par.A);(par?par.g:body).add(g);add(g,H.A);GR[q.n]={g,A:H.A};
-    F.doors.push({g,ax:H.ax,d:q.d*Math.PI/180*dir,k:q.k,r:H.sx>0,sm});}
+    const E={g,ax:H.ax,d:q.d*Math.PI/180*dir,k:q.k,r:H.sx>0,sm};F.doors.push(E);
+    if(q.toe){// 16.24: Gelenk mit Schwanenhals – die Klappe dreht sich beim Öffnen vorne etwas nach aussen und steht dann in Flugrichtung statt der schmaler werdenden Nase nach
+      let B=-1e9;const p=geo.attributes.position;for(let i=0;i<p.count;i++)B=Math.max(B,p.getZ(i));E.toe=-Math.sign(H.sx)*q.toe;E.p0=g.position.clone();E.zB=B-H.A.z;}
+    if(q.sl){E.p0=g.position.clone();E.sl=new V(q.sl[0]*Math.sign(H.A.x||1),q.sl[1],q.sl[2]);}/* Schwanenhals: rückt beim Öffnen zur Seite */
+    if(q.fold)E.falt=1;if(q.fold)faltklappe(E,o,geo,H,q,F,inM);}
   if(parts.fgPatch){// Flügelöffnung: das Füllstück ist die Beinklappe – je Seite an der äusseren Kante angeschlagen
     const o=parts.fgPatch,g0=o.geometry;body.remove(o);const ix=g0.index.array,p=g0.attributes.position;
     for(const sd of [-1,1]){const I=[];for(let t=0;t<ix.length;t+=3)if(p.getX(ix[t])*sd>0)I.push(ix[t],ix[t+1],ix[t+2]);const g1=g0.clone();g1.setIndex(I);let gg=g1.toNonIndexed();
-      if(D.id==='a346'){// 15.43: Öffnung ist hier 3,3 m breit – als eine Klappe hing sie bis fast zum Boden vor den Rädern. Nur das äussere Stück hängt am Bein, das innere ist offen weg
-        const c=cutSkin(gg,[[sd*4.5,-30],[sd*9,-30],[sd*9,30],[sd*4.5,30]],0.2);if(c){const r=new THREE.Mesh(gg,o.material);body.add(r);F.doors.push({m:r});gg=c;}}
+      if(D.id==='a346'||D.id==='a343'||D.id==='a339'){const xs=D.id==='a346'?4.5:3.75;// 15.43: Öffnung ist hier 3,3 m breit – als eine Klappe hing sie bis fast zum Boden vor den Rädern. Nur das äussere Stück hängt am Bein, das innere ist offen weg
+        const c=cutSkin(gg,[[sd*xs,-30],[sd*9,-30],[sd*9,30],[sd*xs,30]],0.2);if(c){const r=new THREE.Mesh(gg,o.material);body.add(r);F.doors.push({m:r});gg=c;}}
       const H=hinge(gg,'o'),g=new THREE.Group();g.position.copy(H.A);body.add(g);const m=new THREE.Mesh(gg,o.material);m.position.copy(H.A).negate();g.add(m);const n=new THREE.Mesh(gg,inM);n.position.copy(m.position);g.add(n);F.doors.push({g,ax:H.ax,d:92*Math.PI/180*H.s,k:'L',r:sd>0});}}
   if(K.cut){// Beinklappe aus der Flügelunterseite geschnitten (A320-Familie hat im Modell keine)
     const C=D.cutP||(D.cutP=[-1,1].map(sd=>{const L=[];for(const n of K.cut.n){const r=D.parts.find(q=>q.n===n);if(!r)continue;const c=cutSkin(fgGeo(r,D,D.X),K.cut.p.map(q=>[q[0]*sd,q[1]+(K.cut.abs?0:zMain)]));if(c)L.push(c);}return L.length>1?mergeGeometries(L):L[0]||null;}));
@@ -1095,16 +1108,17 @@ function fgClip(D,body,F){const T=fgTop(D,F);if(!T.t)return;const V=new THREE.Ma
   const obr=(r,sc,cam)=>{V.multiplyMatrices(cam.matrixWorldInverse,body.matrixWorld).invert();};// Kamera- statt Weltraum: weit vom Kartenmittelpunkt genau genug
   const obs=(r,o,cam,sc)=>{V2.multiplyMatrices(sc.matrixWorldInverse,body.matrixWorld).invert();};
   for(const L of F.legs){if(L.nose)continue;for(const g of [L.g,...L.arms.map(a=>a.h),...F.doors.filter(d=>d.leg===L).map(d=>d.g)])g.traverse(o=>{if(!o.isMesh||o.material.clipSrc)return;o.material=cl(o.material);o.onBeforeRender=obr;o.onBeforeShadow=obs;o.customDepthMaterial=dm;});}}
-const _fgq=new THREE.Quaternion(),_fgX=new THREE.Vector3(1,0,0);
+const _fgY=new THREE.Vector3(0,1,0),_fgq=new THREE.Quaternion(),_fgX=new THREE.Vector3(1,0,0);
 function fgGearAnimate(p,st,gp,SM,dt){const F=p.fg,dO=gp<=0.001||gp>=0.999?0:SM(Math.min(gp/0.17,(1-gp)/0.17)),aO=SM(gp/0.17),lk=o=>gp>=0.999?1:gp<=0.001?0:SM((gp-0.18-o)/0.6),on=st.h!=null&&gp>0.98;
-  for(const L of F.legs){const k=lk(L.off),r=1-k;L.g.visible=gp>0.005||L.stow;L.q.setFromAxisAngle(L.a,L.d*r);L.g.quaternion.copy(L.q);L.g.position.copy(L.c);L.g.position.y+=L.dy*k;if(L.sl)L.g.position.addScaledVector(L.sl,r);
+  for(const L of F.legs){const k=lk(L.off),r=1-k;L.g.visible=gp>(L.ab||0.005)||L.stow;L.q.setFromAxisAngle(L.a,L.d*r);L.g.quaternion.copy(L.q);L.g.position.copy(L.c);L.g.position.y+=L.dy*k+(L.hub||0)*r*r;if(L.sl)L.g.position.addScaledVector(L.sl,r);
     if(on&&st.onGround!==false)L.ext=0;else L.ext=(L.ext||0)+((st.onGround===false?1:0)-(L.ext||0))*Math.min(1,dt*1.5);
     const y=L.ct!=null&&on?(st.onGround!==false?L.ct:L.ct||-Math.min((L.ext||0)*L.oleo,L.gap||0)):-(st.susp||0)-(L.ext||0)*L.oleo;
     L.lo.position.copy(L.oa).multiplyScalar((L.bl+y)*k);if(L.nose)L.lo.quaternion.setFromAxisAngle(L.oa,(st.nws||0)*0.9*k);if(L.bs)L.lo.position.addScaledVector(L.bs,r);if(L.bg){if(L.bz)L.bg.rotation.z=L.bz*r;else L.bg.rotation.x=(p.bogT||0)*k+L.bt*r;}
     for(const a of L.arms)a.h.quaternion.setFromAxisAngle(a.a,a.d*r);}
   const sv=(d,o)=>{if(d.sm){d.sm[0].visible=!o;d.sm[1].visible=o;}};// Fuge nur bei geschlossener, Innenblech nur bei offener Klappe
   for(const d of F.doors){if(d.m){d.m.visible=gp<=0.02;continue;}if(d.leg){sv(d,gp>0.005);d.g.quaternion.copy(d.leg.q).multiply(d.leg.q0);d.g.position.copy(d.leg.c);d.g.position.y+=d.leg.dy*lk(d.leg.off);continue;}
-    const o=d.k==='D'?dO:d.k==='A'?aO:SM((gp-0.16-(d.r?0.05:0.02))/0.5);sv(d,o>0.003);d.g.quaternion.setFromAxisAngle(d.ax,d.d*o);}
+    const fu=Math.min(1,Math.max(0,(1-gp)/0.17)),o=d.falt&&gp>0.5?SM((fu-0.32)/0.68):d.k==='D'?dO:d.k==='F'?(gp>0.5?SM((1-fu)/0.28)*SM(fu/0.32):0):d.k==='A'?aO:SM((gp-0.16-(d.r?0.05:0.02))/0.5);sv(d,o>0.003);d.g.quaternion.setFromAxisAngle(d.ax,d.d*o);
+    if(d.toe){const w=d.toe*o,s=Math.sin(w),c=Math.cos(w);d.g.quaternion.premultiply(_fgq.setFromAxisAngle(_fgY,w));/* um das hintere Ende drehen */d.g.position.set(d.p0.x-s*d.zB,d.p0.y,d.p0.z+(1-c)*d.zB);}if(d.sl)d.g.position.copy(d.p0).addScaledVector(d.sl,Math.min(1,o*2));}
   for(const w of F.wells||[])w.visible=gp>0.005;}
 const FGWP={};function fgWingProf(D,x,mov){const key=D.id+'|'+x.toFixed(2)+(mov?'m':'');if(FGWP[key])return FGWP[key];const S=[];
   // Dreiecke einmal je Modell in 1-m-Streifen nach x einsortieren (nur rechte Seite gebraucht)
@@ -1281,7 +1295,7 @@ function fjSplit(g0,pick){const g=g0.index?g0.toNonIndexed():g0.clone(),P=g.attr
 function fjRearPiv(g,mat,body){const m=g.clone(),p=m.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,-p.getZ(i));const [A,B]=fgSpHinge(m);A.z*=-1;B.z*=-1;const h=new THREE.Group(),lg=g.clone();lg.translate(-A.x,-A.y,-A.z);h.position.copy(A);const o=new THREE.Mesh(lg,mat);o.castShadow=o.receiveShadow=true;h.add(o);body.add(h);return{g:h,ax:B.clone().sub(A).normalize()};}
 // Fahrwerksklappen der F/L-18D: jede an ihrer Scharnierkante (Innen- und Aussenblech zusammen); [Teile, Scharnier x,y,z, Achse, Winkel offen]
 function fjDoors(P,GB,body,parts,mat,white){const V=[
-    [['FrontGearFlapInside','GearFlapOutside'],[-0.35,-0.3,0],'z',-1.5],[['FrontGearFlapInside#2','GearFlapOutside#2'],[0.35,-0.3,0],'z',1.5],
+    [['FrontGearFlapInside','GearFlapOutside'],[-0.35,-0.3,0],'z',-1.92],[['FrontGearFlapInside#2','GearFlapOutside#2'],[0.35,-0.3,0],'z',1.92],
     [['FrontGearFlapInside#3','GearFlapOutside#3'],[0.18,-0.39,0],'z',1.5],[['FrontGearFlapInside#4','GearFlapOutside#4'],[0.17,-0.4,0],'z',1.5],
     [['LeftGearFlapInside','GearFlapOutside#5','LeftGearFlapInside#2','GearFlapOutside#7'],[-0.22,-0.73,0],'z',1.45],[['RightGearFlapInside','GearFlapOutside#6','RightGearFlapInside#2','GearFlapOutside#8'],[0.22,-0.73,0],'z',-1.45],
     [['LeftGearFlapInside#3','GearFlapOutside#10'],[0,-0.72,3.78],'x',-1.4],[['RightGearFlapInside#3','GearFlapOutside#9'],[0,-0.72,3.78],'x',-1.4]];
@@ -1378,6 +1392,8 @@ function fgSmall(did,body,parts,PT,P0){const keep=new Set([...(parts.props||[]).
   const CK=parts.fgCk;delete parts.fgCk;if(CK){body.updateMatrixWorld(true);}
   for(const c of [...body.children])if(!keep.has(c))body.remove(c);parts.cabin=[];
   const D=fgData(did);const nb=LV&&LV.tpl==='schwarz';fgModel(D,body,parts,skin.material,PT&&PT.fin,nb?'#141518':LV&&LV.base);
+  if(did==='pc12'){let wm=null;const g0=fgGeo(D.parts.find(r=>r.n==='ailes'),D,D.X);body.traverse(q=>{if(q.isMesh&&q.geometry===g0)wm=q.material;});
+    const x0=7.475,WP=fgWingProf(D,7.43),c=WP.zB-WP.zA,hm=WP.at(WP.zA+c*0.3),t=(hm[1]-hm[0])/c*1.04;if(wm){const g=wingletGeo({x:x0,y:(hm[0]+hm[1])/2-0.012,z:WP.zA},{h:0.8,cant:20,rb:0.52,sw:47,c0:c,c1:c*0.34,t0:t,t1:0.09,tp:0.85,le:0.62});for(const gg of [g,mirror(g)]){const m=new THREE.Mesh(gg,wm);m.castShadow=true;body.add(m);}}}
   if(FGKL[did]){for(const g of parts.gear)body.remove(g.g);parts.gear=[];parts.wheels=[];fgGearBuild(D,body,parts,P0,FGKL[did].small,()=>0);}
   fgOpenGlass(D,body,parts);const W=null;if(W)fgWindows(body,parts,W.rows,W.L,W.PR,D,'fw'+did,W.dz);
   if(CK&&!FGWIN[did]){const inv=new THREE.Matrix4().copy(body.matrixWorld).invert(),L=[];CK.traverse(o=>{if(o.isMesh)L.push([o,new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld)]);});fgProject(body,parts,L,D,'ck'+did);}delete parts.fgWinSpec;delete parts.fgSkinG;}

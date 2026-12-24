@@ -982,6 +982,15 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 16.23 (24.12.2026) – Grafik geht wieder hoch
 16.23 (Punkt 65, Rückmeldung Luis «sieht schlecht aus», Bild mit Stufe 12 bei 13 ms Grafikkarte) – js/leistung.js neu: Stufen sind umkehrbar (an() liefert die Rücknahme), getrennt nach Grafikkarte/Prozessor, Nachladen (laedt) zählt nicht, Versuch nach oben mit Rücknahme und Sperre; Test: tw/leitest.mjs (Rechenmodell verschiedener Geräte). Muster im Winter kam aus seaH() in js/ortho.js (sin-Hash mit 5-m-Kästchen, auf Intel/D3D ungenau), jetzt weiches Rauschen mit Ausblenden nach fwidth. Ausgabe (js/bild.js): Catmull-Rom beim Hochrechnen, Schärfen nur noch 0,3 bei voller Auflösung. wald.js: Kronen im Worker (crownAt darf nur seine Parameter benutzen, wird als Text übergeben). Bilder im echten Browser von Luis: Werkzeug Claude_Browser (Bereich in der Claude-App), requestAnimationFrame ist dort bei verdecktem Bereich auf 1 Hz gedrosselt.
 
+## Version 16.24 (24.12.2026) – Räder, Schatten, Ringe und Anzeigen
+- js/anordnen.js: misst alle 0,25 s die sichtbaren Felder und rückt Checkliste, Funk, FPS-Zeile, Vorschlagsknopf, Warnungen und Zielmarken auseinander. #jobBtn liegt jetzt in #tr.
+- Ringe: objMeshes – d.lengthSq()<1 traf gerundete Einheitsvektoren (0,9999), dann zeigte der Ring immer nach Norden. Schwelle 1e-4.
+- Schatten: env.js hatte bias −0,0003 auf 4000 m Tiefe = 1,2 m Versatz und normalBias 0,4 m. Jetzt Tiefe 2000 m, bias −2e-5, normalBias 1,4 Bildpunkte. Kontaktschatten (gearfx.js) nur noch weiche Abdunklung, wenn die Sonne einen Schatten wirft. ShaderChunk.lights_fragment_maps weltweit entsättigt (0,55), Boden in der Umgebung heller.
+- Fahrwerk: neue Eigenschaften in FGKL: toe (Klappe dreht vorne nach aussen), sl (Schwanenhals-Versatz), fold (Falttür, faltklappe()), ab (ab welcher Stellung das Bein sichtbar ist), hub (Bugrad eingefahren höher). Prüfung: tools/dev/klappen.js (Eindringtiefe Rad × Klappe in 50 Schritten).
+- pc12Tip schneidet die Flügelspitze der Vorlage ab x 7,50 ab, fgSmall setzt wingletGeo an.
+- PK.entwirren (parkiert.js) nach dem Nachladen: Grundrisse über world.grund(); realcity.js teilt verwinkelte Grossbauten für die Kollision in Felder.
+- Test: tools/dev/ueberlappung.js (Fenster), tools/dev/parkiert.js (Flugzeuge in Gebäuden).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

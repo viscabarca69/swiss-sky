@@ -463,6 +463,7 @@ ${ORTHO_GLSL_BODY}
     try{const D=await loadRealCity(),api={};await fr();const g=realCityJob(scene,D,S,L,api);let r;for(;;){const t=performance.now();do r=g.next();while(!r.done&&performance.now()-t<5);if(api.update&&!real)real=api;if(r.done)break;await fr();}
       real=r.value;W.realCount=real.count;W.heavy.push(...real.meshes);}catch(e){console.warn('Echte Gebäude nicht geladen:',e.message);}
     return L;};
+  W.grund=(...q)=>real&&real.grund?real.grund(...q):[];W.hitHaus=(x,z,y,r)=>!!(osm&&osm.hit(x,z,y,r));
   W.hitBuilding=(x,z,y,r)=>(osm&&osm.hit(x,z,y,r))||(real&&real.hit&&real.hit(x,z,y,r))||(W.extras&&W.extras.ships&&W.extras.ships.hit(x,z,y,r))||null;
   let lines=null;if(LD){try{lines=createLines(scene,LD,{S,radius:Math.max(4000,Math.min(9000,(Q.houseR||6000)*1.4)),photo:(x,z)=>inOrtho(x,z,-150)&&!airportNear(x,z,0),skip:(x,z)=>S.isLake(x,z)||!!airportNear(x,z,0),
     // Stromleitungen am Flugplatz (Piste, Vorfeld, An- und Abflugbereich) weglassen – sie standen den Flugzeugen im Weg

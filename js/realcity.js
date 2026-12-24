@@ -219,7 +219,13 @@ export function* realCityJob(scene,RC,S,lights,api){
         const mx=sx/m,mz=sz/m;let cxx=0,czz=0,cxz=0;for(let j=v0;j<v;j++){const dx=pos[j*3]-mx,dz=pos[j*3+2]-mz;cxx+=dx*dx;czz+=dz*dz;cxz+=dx*dz;}
         const a=-0.5*Math.atan2(2*cxz,cxx-czz),ca=Math.cos(a),sa=Math.sin(a);let u0=1e9,u1=-1e9,w0=1e9,w1=-1e9;
         for(let j=v0;j<v;j++){const dx=pos[j*3]-mx,dz=pos[j*3+2]-mz,u=dx*ca-dz*sa,w=dx*sa+dz*ca;if(u<u0)u0=u;if(u>u1)u1=u;if(w<w0)w0=w;if(w>w1)w1=w;}
-        const um=(u0+u1)/2,wm=(w0+w1)/2;HI.add(gx+mx+um*ca+wm*sa,gz+mz-um*sa+wm*ca,ca,sa,Math.max(0.5,(u1-u0)/2-0.6),Math.max(0.5,(w1-w0)/2-0.6),g+y1-(y1-y0)*0.12);}}
+        const um=(u0+u1)/2,wm=(w0+w1)/2,top=g+y1-(y1-y0)*0.12,bu=u1-u0,bw=w1-w0;let ganz=true;
+        // 16.24: verwinkelte Grossbauten (L-, U-Form) in Felder teilen – sonst stiess man im leeren Hof oder auf dem Vorfeld gegen ein unsichtbares Haus
+        if(bu*bw>900){let A=0;const T=[];for(let q=ii0;q<ii;q+=3){const a=idx[q]*3,b2=idx[q+1]*3,c2=idx[q+2]*3,ar=Math.abs((pos[b2]-pos[a])*(pos[c2+2]-pos[a+2])-(pos[c2]-pos[a])*(pos[b2+2]-pos[a+2]))/2;if(ar<0.3||pos[a+1]-g-y0<2)continue;A+=ar;T.push(a,b2,c2);}
+          if(A>0&&A<bu*bw*0.74){ganz=false;const nu=Math.max(1,Math.min(14,Math.round(bu/12))),nw=Math.max(1,Math.min(14,Math.round(bw/12)));
+            const drin=(px,pz)=>{for(let q=0;q<T.length;q+=3){const ax=pos[T[q]],az=pos[T[q]+2],bx=pos[T[q+1]],bz=pos[T[q+1]+2],cx=pos[T[q+2]],cz=pos[T[q+2]+2],d1=(px-bx)*(az-bz)-(ax-bx)*(pz-bz),d2=(px-cx)*(bz-cz)-(bx-cx)*(pz-cz),d3=(px-ax)*(cz-az)-(cx-ax)*(pz-az);if(!((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0)))return true;}return false;};
+            for(let i=0;i<nu;i++)for(let k=0;k<nw;k++){const uu=u0+bu*(i+0.5)/nu,ww=w0+bw*(k+0.5)/nw,qx=mx+uu*ca+ww*sa,qz=mz-uu*sa+ww*ca;if(drin(qx,qz))HI.add(gx+qx,gz+qz,ca,sa,bu/nu/2,bw/nw/2,top);}}}
+        if(ganz)HI.add(gx+mx+um*ca+wm*sa,gz+mz-um*sa+wm*ca,ca,sa,Math.max(0.5,bu/2-0.6),Math.max(0.5,bw/2-0.6),top);}}
       // Flughafen: Lüftungsgeräte und Aufbauten auf grossen Flachdächern (nur wo wirklich Dach ist: Punkt in einem Dach-Dreieck)
       if(roofBoxes&&inAirportArea(gx+(x0+x1)/2,gz+(z0+z1)/2)&&(x1-x0)*(z1-z0)>1200&&y1-y0>6){
         const top=y1+g-0.8,tris=[];let ang=0,best=0;
@@ -253,5 +259,9 @@ export function* realCityJob(scene,RC,S,lights,api){
       const m=new THREE.Mesh(g,mat);m.position.set(ox,0,oz);m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();m.visible=false;scene.add(m);SUP.push({m,L,n0:o,n1:l1});}}
   update=cp=>{upd(cp);for(const s of SUP){let far=true,vis=false;for(const c of s.L){if(c.e<6000){far=false;break;}if(c.m.visible)vis=true;}s.m.visible=far&&vis;if(!far)continue;let n=0;for(const c of s.L){if(c.e<9500)n=1;c.m.visible=false;}const k=n?s.n0:s.n1;if(k!==s.k){s.k=k;s.m.geometry.setDrawRange(0,k);}if(!k)s.m.visible=false;}};if(api)api.update=update;
   function upd(cp){for(const c of meshes){const d=Math.hypot(cp.x-c.cx,cp.z-c.cz);c.m.visible=d<25000+Math.max(0,cp.y-1500)*4;const e=Math.hypot(Math.max(0,d-c.r),Math.max(0,cp.y-600))/FERN.k,n=e<6000?c.n:e<9500?c.lod[0]:c.lod[1];c.e=e;if(n!==c.k){c.k=n;c.m.geometry.setDrawRange(0,n);if(!n)c.m.visible=false;}else if(!n)c.m.visible=false;}}
-  return {meshes:[...meshes,...SUP].map(c=>c.m),update,count:nb,hit:(x,z,y,r)=>HI.hit(x,z,y,r)};
+  // Grundrisse: Dachdreiecke (ax,az,bx,bz,cx,cz) aller Gebäude in einem Rechteck – für abgestellte Flugzeuge
+  const grund=(x0,z0,x1,z1)=>{const O=[];for(const c of meshes){if(c.cx+c.r<x0||c.cx-c.r>x1||c.cz+c.r<z0||c.cz-c.r>z1)continue;const p=c.m.geometry.attributes.position.array,I=c.m.geometry.index.array;
+    for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,d=I[i+2]*3,ax=p[a]+c.cx,bx=p[b]+c.cx,dx=p[d]+c.cx;if(Math.max(ax,bx,dx)<x0||Math.min(ax,bx,dx)>x1)continue;const az=p[a+2]+c.cz,bz=p[b+2]+c.cz,dz=p[d+2]+c.cz;if(Math.max(az,bz,dz)<z0||Math.min(az,bz,dz)>z1)continue;
+      if(Math.abs((bx-ax)*(dz-az)-(dx-ax)*(bz-az))<0.2)continue;if(Math.max(p[a+1],p[b+1],p[d+1])<S.heightAt(ax,az)+2)continue;O.push(ax,az,bx,bz,dx,dz);}}return O;};
+  return {meshes:[...meshes,...SUP].map(c=>c.m),update,count:nb,grund,hit:(x,z,y,r)=>HI.hit(x,z,y,r)};
 }

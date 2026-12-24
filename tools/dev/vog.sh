@@ -1,0 +1,2 @@
+# vog.sh x z hoehe ziel.png [dx dz]: Blick aus der Luft auf einen Punkt
+./re.sh "const g=A.S.heightAt($1,$2);window.__dbgCam=[$1+(${5:-1}),g+$3,$2+(${6:-1}),$1,g,$2,50];let st=document.getElementById('nh');if(!st){st=document.createElement('style');st.id='nh';st.textContent='body>*:not(#c):not(script){visibility:hidden!important}';document.head.appendChild(st);}return 1" >/dev/null; K=${K:-4} bash bildt.sh $4

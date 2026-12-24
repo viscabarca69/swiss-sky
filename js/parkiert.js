@@ -65,7 +65,7 @@ function parkFern(parts,rMin=0.5){const keep=new Set(),mix=[];for(const o of par
 const NOSE={l380:27.36,l350:27.97,l340:26.88,l747:35.91,l330:26.88,l320:17.48,l32n:15.16,titlis:5.6,foehn:13.2,alpina:2.48,saentis:2.8};
 function addParked(id,A,along,across,rot,nose,abs){const m=new THREE.Object3D();m.userData.parkId=id;let info=null;
   // echte Standplätze (Weltkoordinaten + Kurs in Grad)
-  if(abs){m.position.set(abs.x,ctx.S.heightAt(abs.x,abs.z)+PLANES[id].gearH,abs.z);m.rotation.y=-abs.h*DEG;scene.add(m);PARKED.push({id,m,A,along:2000,rot:0,abs:true,h:0});return{m};}if(nose){const nf=NOSE[id]??-parkTemplate(id).box.min.z;across=Math.sign(nose)*(Math.abs(nose)-nf);info={nf,across};}const p=fromLocal(A,along,across);m.position.set(p.x,A.elev+PLANES[id].gearH,p.z);m.rotation.y=-A.a+rot;
+  if(abs){m.position.set(abs.x,ctx.S.heightAt(abs.x,abs.z)+PLANES[id].gearH,abs.z);m.rotation.y=-abs.h*DEG;scene.add(m);PARKED.push({id,m,A,along:2000,rot:0,abs:true,h:0,fest:!abs.frei});return{m};}if(nose){const nf=NOSE[id]??-parkTemplate(id).box.min.z;across=Math.sign(nose)*(Math.abs(nose)-nf);info={nf,across};}const p=fromLocal(A,along,across);m.position.set(p.x,A.elev+PLANES[id].gearH,p.z);m.rotation.y=-A.a+rot;
   scene.add(m);PARKED.push({id,m,A,along,rot});return Object.assign(info||{},{m});}
 // ---------- vereinfachte Netze ----------
 let LOD=null;const lodP=(async()=>{try{let b;const B=OFF&&OFF.ck&&OFF.ck('lod');if(B){const s=atob(B),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);b=u.buffer;}else{const r=await dfetch('data/ck/lod.bin');if(!r.ok)throw new Error('lod.bin '+r.status);b=await r.arrayBuffer();}
@@ -97,5 +97,18 @@ function tick(cam){const cp=cam.position,z=zoom=Math.max(1,0.577/Math.tan(cam.fo
     for(let l=0;l<3;l++){const k=J[l].join();if(k===T.key[l])continue;T.key[l]=k;for(const im of T.ims[l]){J[l].forEach((i,n)=>im.setMatrixAt(n,_M.multiplyMatrices(T.L[i].m.matrixWorld,im.userData.w)));im.count=J[l].length;im.visible=im.count>0;im.instanceMatrix.needsUpdate=true;}}}}
 // Fernmodell als gewöhnliche Netze (für den Verkehr)
 function fern(id,l){if(!TYP.has(id))return null;const g=new THREE.Group();for(const e of stufen(id)[l]){const q=new THREE.Mesh(e.g,e.m);q.castShadow=false;q.renderOrder=e.ro;q.matrixAutoUpdate=false;q.matrix.copy(e.w);g.add(q);}return g;}
-function vis(p,v){p.m.visible=v;}
-return{PARKED,addParked,finalize,tick,vis,fern,stufen,lodKey,template:parkTemplate,PTPL,TYP,get zoom(){return zoom;}};}
+function vis(p,v){p.m.visible=v&&!p.weg;}
+// 16.24: Die echten Gebäude kommen erst nach dem Start dazu. Flugzeuge, die dann in einem stecken, auf einen freien Platz daneben stellen – oder weglassen
+async function entwirren(W,paved,wait){let um=0,weg=0;
+  for(const p of PARKED){const T=PTPL.get(p.id);if(!T)continue;const B=T.box,M=p.m,x=M.position.x,z=M.position.z,ry=M.rotation.y,R=Math.max(B.max.x,B.max.z,-B.min.z),weit=p.fest?0:Math.min(170,R*4+20),e=R+weit+6,tri=W.grund(x-e,z-e,x+e,z+e);
+    const Q=[];for(let i=0;i<=8;i++)Q.push([0,B.min.z+(B.max.z-B.min.z)*i/8]);for(const s of [-1,-0.66,-0.33,0.33,0.66,1])Q.push([B.max.x*s,B.max.z*0.08],[B.max.x*s*0.35,B.max.z*0.93]);
+    const drin=(px,pz)=>{for(let q=0;q<tri.length;q+=6){const ax=tri[q],az=tri[q+1],bx=tri[q+2],bz=tri[q+3],cx=tri[q+4],cz=tri[q+5],d1=(px-bx)*(az-bz)-(ax-bx)*(pz-bz),d2=(px-cx)*(bz-cz)-(bx-cx)*(pz-cz),d3=(px-ax)*(cz-az)-(cx-ax)*(pz-az);if(!((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0)))return true;}
+      return W.hitHaus(px,pz,ctx.S.heightAt(px,pz)+2.5,0.5);};
+    const steckt=(ox,oz,r,rand)=>{const c=Math.cos(r),s=Math.sin(r),f=1+rand/R;for(const [a,b] of Q){const px=ox+(a*c+b*s)*f,pz=oz+(-a*s+b*c)*f;if(drin(px,pz)||rand&&!paved(p.A.icao,px,pz,-1))return true;}return false;};
+    if(!steckt(x,z,ry,0))continue;let neu=null;
+    for(let d=6;d<=weit&&!neu;d+=6)for(let k=0;k<16&&!neu;k++){const a=ry+Math.PI*2*((k+1)>>1)*(k&1?1:-1)/16,nx=x+Math.sin(a)*d,nz=z+Math.cos(a)*d;/* zuerst rückwärts vom Gebäude weg */
+      if(PARKED.some(q=>{if(q===p||q.weg)return false;const t=PTPL.get(q.id),r=t?Math.max(t.box.max.x,t.box.max.z):20;return Math.hypot(q.m.position.x-nx,q.m.position.z-nz)<(r+R)*0.95+4;}))continue;if(!steckt(nx,nz,ry,4))neu=[nx,nz];}
+    if(neu){M.position.set(neu[0],ctx.S.heightAt(neu[0],neu[1])+PLANES[p.id].gearH,neu[1]);M.updateWorldMatrix(true,false);if(p.c)p.c.setFromMatrixPosition(M.matrixWorld);um++;}else{p.weg=true;M.visible=false;weg++;}
+    const Y=TYP.get(p.id);if(Y)Y.key=['','',''];if(wait)await wait();}
+  return{um,weg};}
+return{PARKED,addParked,entwirren,finalize,tick,vis,fern,stufen,lodKey,template:parkTemplate,PTPL,TYP,get zoom(){return zoom;}};}

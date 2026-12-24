@@ -17,7 +17,7 @@ export function createHUD(){
     c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(-600,0);c.lineTo(600,0);c.stroke();
     c.font='600 11px Inter,sans-serif';c.fillStyle='#fff';c.textAlign='right';c.textBaseline='middle';c.lineWidth=1.5;
     for(let p=-40;p<=40;p+=2.5){if(p===0)continue;const y=-p*ppd,w=p%10===0?44:p%5===0?26:12;c.beginPath();c.moveTo(-w,y);c.lineTo(w,y);c.stroke();
-      if(p%10===0){c.fillText(Math.abs(p),-w-5,y);c.textAlign='left';c.fillText(Math.abs(p),w+5,y);c.textAlign='right';}}
+      if(p%10===0&&Math.abs(y-(-d.pitch/DEG*ppd))<118){c.fillText(Math.abs(p),-w-5,y);c.textAlign='left';c.fillText(Math.abs(p),w+5,y);c.textAlign='right';}}
     c.restore();
     // Querneigungsskala
     c.save();c.translate(cx,cy);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(0,0,128,-Math.PI/2-60*DEG,-Math.PI/2+60*DEG);c.stroke();
@@ -39,7 +39,7 @@ export function createHUD(){
       dia(404,cy+clampN(I.gs,-2.5,2.5)*28);dia(cx+clampN(I.loc,-2.5,2.5)*28,294);
       c.font='700 10px Inter,sans-serif';c.textAlign='left';c.fillStyle='#ff4fd8';c.fillText('ILS '+I.rwy,100,286);c.restore();}
     // Modus
-    c.font='700 11px Inter,sans-serif';c.textAlign='center';c.fillStyle=d.assist?'#3dff8a':'#9aa4b0';c.fillText(d.assist?(d.prot?'FLUGHILFE · SCHUTZ':'FLUGHILFE'):'MANUELL',cx,22);
+    c.font='700 11px Inter,sans-serif';c.textAlign='center';c.fillStyle=d.assist?'#3dff8a':'#9aa4b0';{const m=d.assist?(d.prot?'FLUGHILFE · SCHUTZ':'FLUGHILFE'):'MANUELL',w=c.measureText(m).width+14,f=c.fillStyle;c.fillStyle='rgba(12,16,24,0.8)';c.beginPath();rr(c,cx-w/2,11,w,16,5);c.fill();c.fillStyle=f;c.fillText(m,cx,23);}
     if(d.stall&&(Date.now()%600<380)){c.fillStyle='#ff3030';c.font='900 26px Inter,sans-serif';c.fillText('STALL',cx,cy+70);}
     // Geschwindigkeitsband
     const sp=u.metric?d.speed*3.6:d.speed*1.944,spp=u.metric?1.6:3.2,step=u.metric?20:10;
@@ -48,7 +48,7 @@ export function createHUD(){
     if(!d.ground0){const vs=u.metric?d.vs0*3.6:d.vs0*1.944;c.fillStyle='rgba(255,40,40,0.85)';c.fillRect(70,sy(vs),10,400);
     c.fillStyle='rgba(255,180,0,0.8)';c.fillRect(70,sy(vs*1.13),10,sy(vs)-sy(vs*1.13));}
     c.strokeStyle='#fff';c.fillStyle='#fff';c.font='600 12px Inter';c.textAlign='right';c.lineWidth=1.5;
-    for(let v=Math.floor((sp-110/spp)/(step/2))*(step/2);v<sp+110/spp;v+=step/2){if(v<0)continue;const y=sy(v);c.beginPath();c.moveTo(70,y);c.lineTo(62,y);c.stroke();if(v%step===0)c.fillText(Math.round(v),58,y+4);}
+    for(let v=Math.floor((sp-110/spp)/(step/2))*(step/2);v<sp+110/spp;v+=step/2){if(v<0)continue;const y=sy(v);c.beginPath();c.moveTo(70,y);c.lineTo(62,y);c.stroke();if(v%step===0&&Math.abs(y-cy)>24)c.fillText(Math.round(v),58,y+4);}
     const vr=u.metric?d.vr*3.6:d.vr*1.944;c.fillStyle='#29d4ff';c.font='700 10px Inter';c.textAlign='left';c.fillText('R',72,sy(vr)-2);c.fillRect(70,sy(vr)-1,10,2);
     c.restore();
     box(c,10,cy-16,68,32,Math.round(sp)+'',d.overspeed?'#ff4040':d.spdAmber?'#ffb000':'#fff');
@@ -61,7 +61,7 @@ export function createHUD(){
     const ay=v=>cy-(v-alt)*ap;
     const gnd=u.metric?d.ground:d.ground*3.281;c.fillStyle='rgba(150,90,40,0.55)';c.fillRect(428,ay(gnd),82,400);
     c.strokeStyle='#fff';c.fillStyle='#fff';c.font='600 12px Inter';c.textAlign='left';
-    for(let v=Math.floor((alt-160/ap)/ast)*ast;v<alt+160/ap;v+=ast){const y=ay(v);c.beginPath();c.moveTo(428,y);c.lineTo(v%(ast*2)===0?440:435,y);c.stroke();if(v%(ast*2)===0)c.fillText(Math.round(v),444,y+4);}
+    for(let v=Math.floor((alt-160/ap)/ast)*ast;v<alt+160/ap;v+=ast){const y=ay(v);c.beginPath();c.moveTo(428,y);c.lineTo(v%(ast*2)===0?440:435,y);c.stroke();if(v%(ast*2)===0&&Math.abs(y-cy)>24)c.fillText(Math.round(v),444,y+4);}
     c.restore();
     box(c,430,cy-16,78,32,Math.round(alt)+'','#fff');
     c.fillStyle='#9aa4b0';c.font='600 10px Inter';c.textAlign='center';c.fillText(u.metric?'m ü. M.':'ft MSL',469,321);
@@ -73,7 +73,7 @@ export function createHUD(){
     {const vs=d.vspeed,vsv=u.metric?vs:vs*196.85,X=514,Y0=8,HH=300,mid=Y0+HH/2,sc=v=>Math.sign(v)*Math.min(1,Math.sqrt(Math.abs(v)/20))*(HH/2-14);
      c.save();c.beginPath();rr(c,X,Y0,62,HH,8);c.clip();c.fillStyle='rgba(20,24,30,0.7)';c.fillRect(X,Y0,62,HH);
      c.strokeStyle='rgba(255,255,255,0.55)';c.fillStyle='#c9d1db';c.font='600 9px Inter';c.textAlign='left';c.lineWidth=1;
-     for(const m of [-20,-10,-5,-2,0,2,5,10,20]){const y=mid-sc(m);c.beginPath();c.moveTo(X,y);c.lineTo(X+(m===0?14:8),y);c.stroke();if(m)c.fillText(Math.abs(m),X+11,y+3);}
+     for(const m of [-20,-10,-5,-2,0,2,5,10,20]){const y=mid-sc(m);c.beginPath();c.moveTo(X,y);c.lineTo(X+(m===0?14:8),y);c.stroke();if(m&&Math.abs(y-mid)>17)c.fillText(Math.abs(m),X+11,y+3);}
      const y=mid-sc(vs);c.strokeStyle=Math.abs(vs)>8?'#ffb000':'#3dff8a';c.lineWidth=3;c.beginPath();c.moveTo(X+2,mid);c.lineTo(X+30,y);c.stroke();c.restore();
      c.fillStyle='rgba(20,24,30,0.9)';c.beginPath();rr(c,X+4,mid-13,56,26,6);c.fill();
      c.fillStyle=Math.abs(vs)>8?'#ffb000':'#fff';c.font='800 12px Inter';c.textAlign='center';c.fillText((vsv>0.05?'+':'')+(u.metric?vsv.toFixed(1):Math.round(vsv/10)*10),X+32,mid+4);
@@ -87,7 +87,7 @@ export function createHUD(){
     if(d.wpBrg!=null){const off=((d.wpBrg-hd+540)%360)-180,bx=cx+clampN(off,-27,27)*hp;c.fillStyle='#22e0ff';c.strokeStyle='#05202a';c.lineWidth=1.2;c.beginPath();
       if(Math.abs(off)<=27){c.moveTo(bx-7,316);c.lineTo(bx+7,316);c.lineTo(bx+7,324);c.lineTo(bx+3,324);c.lineTo(bx,320);c.lineTo(bx-3,324);c.lineTo(bx-7,324);}else{const sg=Math.sign(off);c.moveTo(bx+sg*6,330);c.lineTo(bx-sg*4,324);c.lineTo(bx-sg*4,336);}c.closePath();c.fill();c.stroke();}
     c.restore();c.fillStyle='#ffd23f';c.beginPath();c.moveTo(cx,318);c.lineTo(cx-6,310);c.lineTo(cx+6,310);c.fill();
-    c.fillStyle='#fff';c.font='700 12px Inter';c.fillText(String(Math.round(hd)%360).padStart(3,'0')+'°',cx,306);
+    c.fillStyle='rgba(12,16,24,0.85)';c.beginPath();rr(c,cx-20,294,40,16,5);c.fill();c.fillStyle='#fff';c.font='700 12px Inter';c.textAlign='center';c.fillText(String(Math.round(hd)%360).padStart(3,'0')+'°',cx,306);
   };
   // Route: Flugzeug → verbleibende Ziele (Ringe usw.) → eigenes Ziel
   const pin=(c,x,y,sc,lbl)=>{c.save();c.translate(x,y);c.scale(sc,sc);c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=6;c.fillStyle='#22e0ff';c.strokeStyle='#05202a';c.lineWidth=2;
