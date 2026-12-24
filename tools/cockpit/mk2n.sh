@@ -1,0 +1,2 @@
+# mk2.sh id [maxDreiecke] [Fehler m]: einlesen, vereinfachen, packen, Skripte → Spiel
+cd /home/claude/ck; bash mk1.sh $1 | grep -v "^ *1 \[" | head -4; node /home/claude/wip/cksimp.mjs $1 ${2:-300000} ${3:-0.0008} | tail -1; python3 /home/claude/wip/ckpack.py $1 $1.ck "$(python3 -c "import json;print(json.dumps(json.load(open('/home/claude/ck/cks.json'))['$1'].get('p',{})))")" 2>&1 | tail -1; cp $1.ck /home/claude/neu/data/ck/$1.bin; node /home/claude/wip/mkfn.mjs $1.fn.json /home/claude/neu/js/ck/$1fn.js; ls -la $1.ck | awk '{print $5}'

@@ -12,7 +12,7 @@ import embreex.rtcore_scene as rtcs;from embreex.mesh_construction import Triang
 sc=rtcs.EmbreeScene();occ=[(g,v,x) for g,v,x in G if not g['tr'] and not g['tex'].startswith('hud')]
 hide=set(O.get('noocc',[]));names=[o['n'] for o in A['obj']];TR=[]
 for g,v,x in occ:
-    t=v[x][:,:,:3];oi=v[x[:,0],16].astype(int);k=np.array([names[i] not in hide for i in range(len(names))]);TR.append(t[k[oi]])
+    t=v[x][:,:,:3];oi=v[x[:,0],16].astype(int);k=np.array([names[i] not in hide for i in range(len(names))]);TR.append(t[k[oi]&(np.abs(v[x[:,0],13]-.0011)>.0003)])
 TR=np.concatenate(TR).astype(np.float32);TriangleMesh(sc,TR)
 nr=O.get('rays',96);rng=np.random.default_rng(3);u=(np.arange(nr)+.5)/nr;ph=np.arange(nr)*2.399963;ld=np.c_[np.sqrt(u)*np.cos(ph),np.sqrt(u)*np.sin(ph),np.sqrt(1-u)] # Kosinus-Verteilung
 def bake(v,x,auf=0.0012):
@@ -53,6 +53,21 @@ def fein(g,v,x):
     for i,a,n in g['r']:r.append([i,int(np.searchsorted(par,a)),int(np.searchsorted(par,a+n)-np.searchsorted(par,a))])
     # Ecken je Objekt zusammenhalten ist nicht nötig, die Objektnummer steht in der Ecke
     return dict(g,r=r),v,x
+# 16.26: Ecken, die ganz unter einem Knopf oder Gehäuse stecken, übernehmen das Licht ihrer sichtbaren Nachbarn – sonst laufen schwarze Schlieren über die Tafel
+def verdeckt(v,x,ao,sky,gr):
+    b=(ao<O.get('vergraben',0.050))&(sky<=1e-6)&(gr<=1e-6)
+    if not b.any() or b.all():return ao,sky,gr
+    from scipy.sparse import coo_matrix
+    nn=v[:,3:6]/(np.linalg.norm(v[:,3:6],axis=1,keepdims=True)+1e-9);K=np.c_[np.round(v[:,:3]*5000),np.round(nn*4)].astype(np.int64);_,w=np.unique(K,axis=0,return_inverse=True);w=w.reshape(-1);m=w.max()+1;cnt=np.bincount(w,minlength=m)
+    F=[np.bincount(w,q,m)/cnt for q in(ao,sky,gr)];B=np.bincount(w,b.astype(float),m)>0;e=w[np.concatenate([x[:,[0,1]],x[:,[1,2]],x[:,[2,0]]])];e=np.concatenate([e,e[:,::-1]]);A=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(m,m)).tocsr();ok=~B
+    for _ in range(12):
+        z=A@ok.astype(float);neu=(~ok)&(z>0)
+        if not neu.any():break
+        for f in F:t=A@(f*ok);f[neu]=t[neu]/z[neu]
+        ok=ok|neu
+    r=[]
+    for q,f in zip((ao,sky,gr),F):q=q.copy();q[b]=f[w[b]];r.append(q)
+    return r
 R=[];data=[]
 def put(b):
     o=sum(len(x) for x in data);data.append(b);return [o,len(b)]
@@ -81,12 +96,13 @@ for g,v,x in G:
     if lm:lichtkarte(g,v,x)
     if not lm and not g['tr'] and not scr and len(v)>8 and O.get('fein',1):n1=len(v);g,v,x=fein(g,v,x);print('fein',g['tex'][-28:],n1,'→',len(v)) if len(v)-n1>300 else 0
     ao,sky,gr=bake(v,x,0.045 if lm else 0.0012) if len(v)>8 and not g['tr'] else (np.ones(len(v)),np.full(len(v),.3),np.full(len(v),.2))
+    if len(v)>8 and not g['tr'] and not lm:ao,sky,gr=verdeckt(v,x,ao,sky,gr)
     uv=v[:,6:8];u0=uv.min(0);us=np.maximum(uv.max(0)-u0,1e-6)
     pos=np.round((v[:,:3]-pmin)/ext*65535);nn=v[:,3:6]/(np.linalg.norm(v[:,3:6],axis=1,keepdims=True)+1e-9)
     planes.w=2;p1=put(planes(np.c_[pos,v[:,16]]));p2=put(planes(np.round((uv-u0)/us*65535)))
     planes.w=1;c=np.c_[np.round(nn*127)%256,np.clip(v[:,12],0,128),np.clip(np.round(v[:,8:12]*255),0,255),np.clip(np.round(np.c_[ao,np.sqrt(sky),np.sqrt(gr)]*255),0,255),np.clip(np.round(v[:,13:16].max(1)*255),0,255)];p3=put(planes(c))
     planes.w=4;p4=put(planes(x.reshape(-1,1)))
-    R.append(dict(t=g['tex'],a=g['tr'],d=g['two'],n=len(v),i=x.size,u=[float(q) for q in (*u0,*us)],p=[p1,p2,p3,p4],r=g['r']))
+    R.append(dict(t=g['tex'],a=g['tr'],d=g['two'],n=len(v),i=x.size,u=[float(q) for q in (*u0,*us)],p=[p1,p2,p3,p4],r=g['r'],**({'b':1} if lm else {})))
 print('gebacken',round(time.time()-t0),'s')
 tex={};mx=O.get('tex',{})
 for t,f in H['tex'].items():

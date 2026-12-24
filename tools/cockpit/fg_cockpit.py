@@ -459,6 +459,9 @@ for K0 in OPT.get('knoepfe',[]):
 if OPT.get('zusatz'):exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'zusatz.py')).read());zusatz(OPT['zusatz'])
 if OPT.get('neu'):# Cockpit ganz neu gebaut: Vorlage verwerfen
     PARTS.clear();ANI.clear();PROPS.clear();PI.clear();FN.clear();FNI.clear();TEXTS.clear();LIGHTS.clear();exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'zusatz.py')).read());exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),OPT['neu']+'.py')).read())
+if OPT.get('huelle'):# Vorlage behalten, aber Fenster, Decke und Seiten neu bauen (Skript mit dem Baukasten)
+    if not OPT.get('zusatz') and not OPT.get('neu'):exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'zusatz.py')).read())
+    exec(open(OPT['huelle'] if OPT['huelle'].startswith('/') else os.path.join(os.path.dirname(os.path.abspath(__file__)),OPT['huelle']+'.py')).read())
 if OPT.get('schale'):
     if not OPT.get('zusatz'):exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'zusatz.py')).read())
     schale(OPT['schale'])

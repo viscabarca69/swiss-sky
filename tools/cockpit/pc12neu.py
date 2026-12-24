@@ -1,7 +1,7 @@
 # Titlis (PC-12 NGX): ganzes Cockpit neu gebaut. Vier grosse Bildschirme in T-Form, Touch-Regler, ein Triebwerkhebel. Auge (-0.42,0.42,-3.08).
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'baukasten.py')).read())
 X0=0.0;MITTE=[0,.30,-3.05];OPT['uvfest']=1
-LED=kachel('pt_leder.png',(27,28,30),'leder');HEL=kachel('pt_hell.png',(150,150,147),'plast');STO=kachel('pt_sitz.png',(74,70,66),'leder');TEP=kachel('pt_teppich.png',(50,51,55),'stoff');DUN=kachel('pt_dunkel.png',(52,53,57),'stoff')
+LED=kachel('pt_leder.png',(27,28,30),'leder');HEL=kachel('pt_hell.png',(160,158,151),'plast');TAU=kachel('pt_taupe.png',(98,92,86),'plast');STO=kachel('pt_sitz.png',(74,70,66),'leder');TEP=kachel('pt_teppich.png',(50,51,55),'stoff');DUN=kachel('pt_dunkel.png',(52,53,57),'stoff')
 IB=rahmen((0,.02,-3.86),-10);FA=(62,64,69);FE=(46,48,53)
 T=Tafel('pt_brett.png',-.70,-.27,.70,.235,2900,FA)
 UM=[(-.695,-.05),(-.690,.06),(-.665,.130),(-.60,.180),(-.48,.206),(-.30,.216),(-.10,.222),(.10,.222),(.30,.216),(.48,.206),(.60,.180),(.665,.130),(.690,.06),(.695,-.05),(.69,-.255),(-.69,-.255)]
@@ -40,7 +40,7 @@ T.txt(-.56,.186,'P-12 NGX',.0052,(150,160,170));T.txt(.56,.186,'HB-LTT',.0066)
 for x,y in((-.68,.02),(.68,.02),(-.675,-.24),(.675,-.24),(-.30,-.24),(.30,-.24),(-.62,.155),(.62,.155),(-.14,.212),(.14,.212)):T.schraube(x,y,.0032)
 P=teil('brett','pt_brett.png');m=_mat(P,(1,1,1),sh=20,sp=.16);platte(P,IB,UM,m,T,0,.0028);T.fertig(.8)
 # ================= Blendschutz mit Bedienteil des Autopiloten =================
-blendschutz([IB((x,y,0)) for x,y in [(-.695,-.10)]+UM[0:14]+[(.695,-.10)]],LED,.52,hoehe=.030,vor=.055,ab=.12,xw=.70)
+blendschutz([IB((x,y,0)) for x,y in [(-.695,-.10)]+UM[0:14]+[(.695,-.10)]],LED,.40,hoehe=.030,vor=.055,ab=.10,xw=.70);ziernaht([IB((x,y+.0165 if abs(x)<.6 else y+.010,.0555)) if abs(x)<.66 else IB((x*1.018,y,.0555)) for x,y in UM[0:14]])
 FB=rahmen((0,.285,-3.795),-6);TF=Tafel('pt_ap.png',-.20,-.030,.20,.030,5200,FE);P=teil('ap','pt_ap.png');m=_mat(P,(1,1,1),sh=25,sp=.2);fase(P,FB,-.20,-.030,.20,.030,-.09,0,.004,m,TF.uv)
 for i,(p,l) in enumerate((('zusatz/ap','AP'),('zusatz/aphdg','HDG'),('zusatz/apnav','NAV'),('zusatz/apapr','APR'),('zusatz/apalt','ALT'))):
     x=-.168+i*.034;TF.txt(x,.0175,l,.0046);druck(FB,p,l,x,.0010,.0260,.0150)
@@ -50,7 +50,6 @@ for s in(-1,1):# Warnlampen
     K=rahmen((s*.42,.268,-3.800),-8);P,m=fm((0.05,0.052,0.056),35,.35);fase(P,K,-.046,-.016,.046,.016,-.06,0,.003,m)
     for q,c,t,p in((-1,(.95,.12,.06),'WARN','zusatz/mw'),(1,(1.0,.62,.05),'CAUT','zusatz/mc')):
         leuchte(K,q*.021,0,0,.036,.022,c);Q=teil('mw');mg=_mat(Q,c,em=c);fase(Q,lambda v:K(np.array([q*.021,0,.0026])+v),-.017,-.010,.017,.010,0,.0008,.0003,mg);ANI.append({'t':'select','o':[ix(Q)],'if':['p',prop(p)]})
-P,m=fm((0.05,0.052,0.056),40,.4);KK=rahmen((0,.640,-3.590),6);fase(P,KK,-.034,-.030,.034,.030,-.03,.022,.008,m);bild('kompass',KK,-.022,-.014,.022,.014,.0225)
 # ================= Mittelkonsole =================
 CK=rahmen((0,-.300,-3.500),-76);TK=Tafel('pt_konsole.png',-.140,-.300,.140,.260,3600,FA);P=teil('konsole','pt_konsole.png');m=_mat(P,(1,1,1),sh=20,sp=.16);fase(P,CK,-.140,-.300,.140,.260,-.10,0,.005,m,TK.uv)
 TK.feld(-.128,.120,.128,.250,FE);P,m=fm((0.05,0.052,0.056),45,.45);ring(P,CK,-.092,.132,.052,.238,.006,0,.010,.002,m,.003);bild('touch',CK,-.092,.132,.052,.238,.004);drehknopf(CK,'zusatz/touch','Karte und Systeme tauschen',.092,.217,.0115,h=.020);TK.txt(.092,.2385,'PAGE',.0040);drehknopf(CK,'zusatz/gpsz','Flugplatz wählen',.092,.176,.0115,h=.020);TK.txt(.092,.1975,'SELECT',.0040);druck(CK,'zusatz/gpsdir','Direkt dorthin',.092,.140,.030,.015,c=(.12,.125,.135));TK.txt(.092,.1555,'DIRECT',.0040)
@@ -66,11 +65,19 @@ TK.feld(-.128,-.290,.128,-.193,FE);TK.txt(.0,-.203,'PARKING BRAKE',.0040);TK.txt
 P=teil('sockel',DUN);m=_mat(P,(1,1,1),sh=8,sp=.05)
 for s in(-1,1):flaeche(P,(s*.139,-.20,-3.86),(s*.139,-.39,-3.215),(s*.139,-.86,-3.215),(s*.139,-.86,-3.95),m,16,12,(6,5),zu=[s*2,-.4,-3.5])
 flaeche(P,(-.139,-.385,-3.213),(.139,-.385,-3.213),(.139,-.86,-3.213),(-.139,-.86,-3.213),m,8,12,(3,5),zu=[0,-.4,0]);flaeche(P,(-.70,-.23,-3.82),(.70,-.23,-3.82),(.70,-.86,-3.98),(-.70,-.86,-3.98),m,26,12,(12,6),zu=[0,.2,-3.0])
+# ================= Schale: Fenster, Decke =================
+SC=Schale([(.0,.292,-4.34),(.42,.276,-4.24),(.715,.228,-3.92),(.757,.200,-3.27),(.760,.200,-2.72),(.760,.200,-2.05)],[(.0,.690,-3.735),(.30,.692,-3.680),(.525,.668,-3.440),(.605,.648,-3.060),(.622,.642,-2.72),(.622,.642,-2.05)],unten=.085,oben=.085,bauch=.012)
+h=SC.H;FEN=[fenster(SC,0,.050,2,.060,.010,h-.026,.060,((0,0),(.010,0),(-.034,-.020),(0,0))),fenster(SC,2,.052,3,.040,.020,h-.036,.075,((-.010,.02),(0,0),(0,0),(.032,-.014))),fenster(SC,3,.045,4,.030,.020,h-.045,.095)]
+verkleide(SC,FEN,HEL,dick=.046,schrauben=.36,fugen=[[(SC.idx[2]-.050,h*.52),(SC.idx[2]+.045,h*.52)],[(.002,h+.012),(.30,h+.022),(SC.idx[2]-.02,h+.020),(SC.L,h+.016)]])
+DE=himmel(SC,HEL,dach=.105,hinten=.05,anlauf=.36,fugen=[((-.33,-3.40),(-.33,-2.1)),((.33,-3.40),(.33,-2.1))])
+wischer(SC,.075,.05,.085,.42,.046)
+for s in(-1,1):leselampe(DE(s*.44,-3.18),.020);duese(DE(s*.43,-3.02),0,0,.024);leselampe(DE(s*.20,-2.80),.028);duese(DE(s*.10,-2.84),0,0,.028);griff(SC.p(s*(SC.idx[3]-.13),h+.030),SC.p(s*(SC.idx[3]+.07),h+.030),SC.n(s*SC.idx[3],h+.02)+np.array([0,-.5,0]),.009,.038,(.30,.30,.29))
+P,m=fm((.42,.43,.45),80,.9);rohr(P,[SC.p(0,h*.98,.010),SC.p(0,h*.62,.030)],.013,m,14);kompass_am_pfosten(SC,h*.24,.050,b=.022,hh=.014)
 # ================= Kopfschalter =================
-OB=rahmen((0,.672,-3.200),83);TO=Tafel('pt_oben.png',-.27,-.155,.27,.155,4200,FA);P=teil('oben','pt_oben.png');m=_mat(P,(1,1,1),sh=20,sp=.16);fase(P,OB,-.27,-.155,.27,.155,-.03,0,.006,m,TO.uv)
+OB,OW=deckenrahmen(DE,-3.375,-3.070,.030);TO=Tafel('pt_oben.png',-.27,-.155,.27,.155,4200,FA);P=teil('oben','pt_oben.png');m=_mat(P,(1,1,1),sh=20,sp=.16);fase(P,OB,-.27,-.155,.27,.155,-.03,0,.006,m,TO.uv)
 EL='controls/electric/';LI='controls/lighting/';FU='controls/fuel/tank';RO=dict(f=[.82,.14,.1])
 def reihe(x0,y,dx,L):
-    for i,q in enumerate(L):schalter(TO,OB,83,0,0.0,x0+i*dx,y,q[0],q[1],.0040,('EIN','AUS'),**(q[2] if len(q)>2 else {}))
+    for i,q in enumerate(L):schalter(TO,OB,OW,0,0.0,x0+i*dx,y,q[0],q[1],.0040,('EIN','AUS'),**(q[2] if len(q)>2 else {}))
 TO.feld(-.262,.012,-.012,.148,FE,titel='ELECTRICAL');reihe(-.235,.092,.046,((EL+'battery-switch','BAT 1+2',RO),(EL+'engine/generator','GEN 1',RO),(EL+'engine[1]/generator','GEN 2',RO),('zusatz/avionik','AVIONICS')))
 for i,t in enumerate(('EXT PWR','STBY BUS','CABIN BUS','INTERIOR')):TO.txt(-.235+i*.046,.0585,t,.0036);kipp(OB,-.235+i*.046,.036,0,-1 if i==0 else 1)
 TO.txt(-.040,.120,'MASTER\nPOWER',.0036);P,m=fm((0.72,0.07,0.05),50,.5);fase(P,OB,-.052,.074,-.028,.106,0,.010,.003,m)
@@ -85,11 +92,19 @@ for x in(-.262,.262):
     for y in(-.148,.148):TO.schraube(x*.985,y*.97,.0030)
 TO.fertig(.9)
 P,m=fm((0.62,0.62,0.60),10,.1);[_dreh(P,lambda v,s=s:np.array([s*.355+v[0],.690-v[2],-3.16+v[1]]),[(0,.030),(.010,.027),(.020,.020),(.021,1e-4)],m,22) for s in(-1,1)]
-# ================= Kabine =================
-kabine([(0,.275,-4.30),(.40,.262,-4.22),(.705,.225,-3.93),(.742,.205,-3.25),(.745,.205,-2.62),(.745,.205,-2.30)],[(.02,.665,-3.62),(.26,.668,-3.58),(.470,.655,-3.40),(.575,.635,-3.05),(.60,.63,-2.62),(.60,.63,-2.30)],[(2,2,.055),(3,3,.060),(4,4,.13)],HEL,TEP,.042,-.86,.03,.115,.060,.044)
-for s in(-1,1):# Sicherungstafeln an den Seitenwänden
-    K=rahmen((s*.690,-.130,-3.33),0,-s*78);sicherungen('pt_sich%s.png'%('L' if s<0 else 'R'),K,.52,.24,('FUEL PUMP,IGNITION,STARTER,GEN 1,GEN 2,BAT 1,BAT 2,AV 1,AV 2,ESIS,PFD 1,MFD 1,MFD 2,PFD 2,MAU 1,MAU 2,ADAHRS,AFCS,TRIM P,TRIM R,FLAPS,GEAR,BRAKE,STALL,NAV LT,BEACON,STROBE,LAND LT,TAXI,CABIN LT,PITOT 1,PITOT 2,AOA,PROP ICE,BOOTS,WSHLD L,WSHLD R,CPCS,ECS,OXY,COM 1,COM 2,XPDR 1,XPDR 2,DME,ADF,RADAR,TAWS').split(','),12,FE,.0032)
-    Q,mq=fm((0.10,0.102,0.108),20,.2);fase(Q,lambda v:np.array([s*(.700-v[2]),-.02+v[1],-2.90+s*v[0]]),-.16,-.030,.16,.030,0,.075,.02,mq)
+# ================= Seiten, Boden, Rückwand =================
+seitenwand(SC,TAU,-.86,s0=SC.idx[1]+.10,ein=.015);boden_rueck(TEP,HEL,.78,-.86,-4.6,-2.06,.80)
+SG,sg=fm((.020,.021,.023),80,.8)
+for s in(-1,1):
+    n='L' if s<0 else 'R';st=[];zz=np.linspace(SC.idx[2]-.02,SC.idx[4]+.3,40)
+    for q in zz:o=SC.roh(s*q,-.085);st.append([o+np.array([-s*(.006+a),b,0]) for a,b in((0,.004),(.022,-.002),(.030,-.018),(.030,-.052),(.020,-.066),(0,-.070))])
+    loft(SG,st,sg,zu=[0,-.1,-3.0])
+    for q in(.10,.34):o=SC.roh(s*(SC.idx[2]+q),-.119);t=SC.roh(s*(SC.idx[2]+q+.01),-.119)-SC.roh(s*(SC.idx[2]+q-.01),-.119);g=math.degrees(math.atan2(-t[2]*s,t[0]*s)) if 0 else 0;ww=rahmen(tuple(o+np.array([-s*.036,0,0])),0,-s*86);duese(ww,0,0,.021)
+    K=rahmen((s*.728,-.160,-3.30),0,-s*86);sicherungen('pt_sich%s.png'%n,K,.50,.22,('FUEL PUMP,IGNITION,STARTER,GEN 1,GEN 2,BAT 1,BAT 2,AV 1,AV 2,ESIS,PFD 1,MFD 1,MFD 2,PFD 2,MAU 1,MAU 2,ADAHRS,AFCS,TRIM P,TRIM R,FLAPS,GEAR,BRAKE,STALL,NAV LT,BEACON,STROBE,LAND LT,TAXI,CABIN LT,PITOT 1,PITOT 2,AOA,PROP ICE,BOOTS,WSHLD L,WSHLD R,CPCS,ECS,OXY').split(','),10,FE,.0032)
+    KO=konsole(s,.655,.765,-3.62,-2.20,-.300,-.86,TAU,neig=.0);P,m=fm((.03,.031,.034),20,.2)
+    for q in(-.30,-.20):_dreh(P,lambda v,KO=KO,q=q,s=s:KO(np.array([s*q+v[0],v[1],v[2]])),[(0,.040),(.005,.040),(.006,.035),(-.06,.032),(-.0601,1e-4)],m,26)
+    kopfhoerer(KO,s*.02,0,.004);LH=teil('lehne',LED);lm=_mat(LH,(1,1,1),sh=12,sp=.1);polster(LH,lambda v,s=s:np.array([s*.705+v[0],-.300+v[2],-2.86-v[1]]),-.050,-.20,.050,.20,-.02,.062,lm,.35)
+    P,m=fm((.05,.052,.056),35,.4);K=rahmen((s*.735,-.055,-3.62),0,-s*70);_dreh(P,K,[(0,.024),(.008,.024),(.010,.019),(.012,.012),(.024,.010),(.0245,1e-4)],m,20)
 horn(-.42,(-.42,-.035,-3.480),(-.42,-.125,-3.830),boden=None);horn(.42,(.42,-.035,-3.480),(.42,-.125,-3.830))
 pedale(-.42,-.62,-3.86);pedale(.42,-.62,-3.86);sitz(-.42,-.27,-2.93,.46,STO);sitz(.42,-.27,-2.93,.46,STO)
 zusatz(ZUS)
