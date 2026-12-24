@@ -94,7 +94,7 @@ const _tc=new THREE.Vector3();let _tn=0;
 export function tinyCull(scene,cam,terrain,own,h){const now=performance.now();if(now-_tn<400)return;_tn=now;const p=cam.position,px=1.1/(h||900)*2,fogD=2.15/Math.max(1e-6,scene.fog?scene.fog.density:1e-6);
   const set=(o,off)=>{const u=o.userData;if(off){if(u.lm===undefined&&o.layers.mask){u.lm=o.layers.mask;o.layers.mask=0;}}else if(u.lm!==undefined){o.layers.mask=u.lm;u.lm=undefined;}};
   const chk=o=>{if(!o.visible)return;if((o.isMesh||o.isPoints||o.isLine)&&o.frustumCulled&&!o.isInstancedMesh&&o.geometry.boundingSphere&&o.name!=='kachel'){const b=o.geometry.boundingSphere,d=_tc.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(p)-b.radius;
-      set(o,o.isPoints?(o.userData.far||1e9)<d:d>700&&b.radius*Math.abs(o.matrixWorld.elements[0]||1)<9&&b.radius/d<px);}
+      set(o,o.isPoints?(o.userData.far||1e9)<d:d>700&&(b.radius*Math.abs(o.matrixWorld.elements[0]||1)<40&&b.radius/d<px||d>9000&&(o.geometry.type==='PlaneGeometry'||o.geometry.type==='CircleGeometry')&&Math.abs(o.matrixWorld.elements[1])+Math.abs(o.matrixWorld.elements[9])<0.02&&b.radius*Math.abs(p.y-_tc.y)/(d*d)<px));}/* 15.53: Pisten und Vorfelder am Horizont sind flach gesehen dünner als ein Pixel */
     for(const c of o.children)chk(c);};
   for(const o of scene.children){if(o===own)continue;if(o===terrain){for(const m of o.children){const b=m.geometry.boundingSphere;if(b)m.visible=_tc.copy(b.center).distanceTo(p)-b.radius<fogD;}continue;}chk(o);}}
 export function buildExtras(scene,S,Q,W,airportNear){

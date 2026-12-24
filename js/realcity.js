@@ -174,7 +174,7 @@ function towerTop(pos,v0,v,tw){const ys=[];for(let j=v0;j<v;j++)ys.push(pos[j*3+
 // Generator: gibt nach je ~30 Gebäuden ab, damit der Aufbau auch während des Flugs laufen kann; Rückgabe wie bisher {meshes,update,count,hit}
 export function buildRealCity(scene,RC,S,lights){const g=realCityJob(scene,RC,S,lights);let r;do r=g.next();while(!r.done);return r.value;}
 export function* realCityJob(scene,RC,S,lights,api){
-  const {H,data,base}=RC,sc=H.sc,mat=cityMaterial(),meshes=[];let nb=0;
+  const {H,data,base}=RC,sc=H.sc,mat=cityMaterial(),meshes=[];let nb=0,update=cp=>upd(cp);
   // Kollision (Hineinfliegen = Absturz): gedrehter Quader je Gebäude (Hauptachse aus den Grundriss-Punkten), ohne Flughafen-Gebäude (dort wird angedockt)
   const HI=hitIndex(),apFlat=(x,z)=>{for(const A of FLATS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW+40&&Math.abs(l.along)<A.flatL+40)return true;}return false;};
   // Dachaufbauten (Flughafen Zürich): ein InstancedMesh für alle Geräte
@@ -242,6 +242,15 @@ export function* realCityJob(scene,RC,S,lights,api){
     scene.add(m);meshes.push({m,cx:C.cx,cz:C.cz,r:geo.boundingSphere.radius,n:ix.length,lod});if(api){api.update=update;api.hit=(x,z,y,r)=>HI.hit(x,z,y,r);}yield;}
   if(roofBoxes.n){roofBoxes.im.instanceMatrix.needsUpdate=true;if(roofBoxes.im.instanceColor)roofBoxes.im.instanceColor.needsUpdate=true;roofBoxes.im.computeBoundingSphere();scene.add(roofBoxes.im);}
   // Kacheln weiter als ~25 km ausblenden
-  function update(cp){for(const c of meshes){const d=Math.hypot(cp.x-c.cx,cp.z-c.cz);c.m.visible=d<25000+Math.max(0,cp.y-1500)*4;const e=Math.hypot(Math.max(0,d-c.r),Math.max(0,cp.y-600)),n=e<7000?c.n:e<13000?c.lod[0]:c.lod[1];if(n!==c.k){c.k=n;c.m.geometry.setDrawRange(0,n);if(!n)c.m.visible=false;}else if(!n)c.m.visible=false;}}
-  return {meshes:meshes.map(c=>c.m),update,count:nb,hit:(x,z,y,r)=>HI.hit(x,z,y,r)};
+  // 15.53 (Punkt 12): Ab 7 km sind nur noch grosse Gebäude übrig; diese je 4-km-Feld zu einem Netz, das alle Einzelkacheln des Felds ersetzt
+  const SUP=[];{const F=new Map();for(const c of meshes){const k=Math.floor(c.cx/4000)+','+Math.floor(c.cz/4000);let l=F.get(k);if(!l)F.set(k,l=[]);l.push(c);}
+    for(const L of F.values()){if(L.length<2)continue;let nv=0,ni=0;const mp=L.map(c=>{const I=c.m.geometry.index.array,M=new Map();for(let i=0;i<c.lod[0];i++)if(!M.has(I[i]))M.set(I[i],nv++);ni+=c.lod[0];return M;});if(!ni)continue;
+      const ox=L[0].cx,oz=L[0].cz,P=new Float32Array(nv*3),N=new Float32Array(nv*2),X=new Uint32Array(ni);let o=0,l1=0;
+      L.forEach((c,j)=>{const p=c.m.geometry.attributes.position,a=c.m.geometry.attributes.aInfo;for(const [i,n] of mp[j]){P[n*3]=p.getX(i)+c.cx-ox;P[n*3+1]=p.getY(i);P[n*3+2]=p.getZ(i)+c.cz-oz;N[n*2]=a.getX(i);N[n*2+1]=a.getY(i);}});
+      for(const s of [0,1]){L.forEach((c,j)=>{const I=c.m.geometry.index.array;for(let i=s?c.lod[1]:0;i<c.lod[1-s];i++)X[o++]=mp[j].get(I[i]);});if(!s)l1=o;}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('aInfo',new THREE.BufferAttribute(N,2));g.setIndex(new THREE.BufferAttribute(X,1));g.computeBoundingSphere();
+      const m=new THREE.Mesh(g,mat);m.position.set(ox,0,oz);m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();m.visible=false;scene.add(m);SUP.push({m,L,n0:o,n1:l1});}}
+  update=cp=>{upd(cp);for(const s of SUP){let far=true,vis=false;for(const c of s.L){if(c.e<7000){far=false;break;}if(c.m.visible)vis=true;}s.m.visible=far&&vis;if(!far)continue;let n=0;for(const c of s.L){if(c.e<13000)n=1;c.m.visible=false;}const k=n?s.n0:s.n1;if(k!==s.k){s.k=k;s.m.geometry.setDrawRange(0,k);}if(!k)s.m.visible=false;}};if(api)api.update=update;
+  function upd(cp){for(const c of meshes){const d=Math.hypot(cp.x-c.cx,cp.z-c.cz);c.m.visible=d<25000+Math.max(0,cp.y-1500)*4;const e=Math.hypot(Math.max(0,d-c.r),Math.max(0,cp.y-600)),n=e<7000?c.n:e<13000?c.lod[0]:c.lod[1];c.e=e;if(n!==c.k){c.k=n;c.m.geometry.setDrawRange(0,n);if(!n)c.m.visible=false;}else if(!n)c.m.visible=false;}}
+  return {meshes:[...meshes,...SUP].map(c=>c.m),update,count:nb,hit:(x,z,y,r)=>HI.hit(x,z,y,r)};
 }

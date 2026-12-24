@@ -145,9 +145,9 @@ export function createLines(scene,D,opt){
       const m=new THREE.Mesh(g,roadMat);m.receiveShadow=true;m.renderOrder=1;ms.push(m);}
     if(towers.length){const nT=towers.length/6,M=new THREE.InstancedMesh(towerG,towerMat,nT),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),v=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
       for(let i=0;i<nT;i++){const o=i*6;q.setFromAxisAngle(UP,towers[o+3]);m4.compose(v.set(towers[o],towers[o+1],towers[o+2]),q,s.set(towers[o+5]*2.2,towers[o+4],towers[o+5]*2.2));M.setMatrixAt(i,m4);}
-      M.computeBoundingSphere();M.castShadow=true;ms.push(M);}
-    if(wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));ms.push(new THREE.LineSegments(g,wireMat));}
-    if(cables.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(cables,3));ms.push(new THREE.LineSegments(g,cableMat));}
+      M.computeBoundingSphere();M.castShadow=true;M.userData.weg=[6500,M.boundingSphere];ms.push(M);}
+    if(wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));g.computeBoundingSphere();const w=new THREE.LineSegments(g,wireMat);w.userData.weg=[1320,g.boundingSphere];ms.push(w);}
+    if(cables.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(cables,3));g.computeBoundingSphere();const w=new THREE.LineSegments(g,cableMat);w.userData.weg=[2450,g.boundingSphere];ms.push(w);}
     if(stations.length){const nS=stations.length/4,M=new THREE.InstancedMesh(stG,stMat,nS),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(12,9,16),v=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
       for(let i=0;i<nS;i++){const o=i*4;q.setFromAxisAngle(UP,stations[o+3]);m4.compose(v.set(stations[o],stations[o+1],stations[o+2]),q,s);M.setMatrixAt(i,m4);}M.computeBoundingSphere();M.castShadow=true;ms.push(M);}
     let cab=null;if(cabins.length){// Kabinen: Gondeln alle 70 m, Sessel alle 35 m, Pendelbahn eine Kabine je Abschnitt
@@ -174,6 +174,8 @@ export function createLines(scene,D,opt){
     const go=()=>force?performance.now()-t0<300:FB.left()>0.8;
     while((job||want.length)&&go()){if(!job){const [,id]=want.pop();if(live.has(id))continue;job={id,g:build(id)};}const r=job.g.next();if(r.done){if(r.value)live.set(job.id,r.value);job=null;}}
     headMat.opacity=Math.min(1,night*1.6);
+    // 15.53 (Punkt 12): Seile sind ab 1,3 km (Bahnen 2,4 km) ganz ausgeblendet, Masten ab 6,5 km nur noch Flimmern: gar nicht erst zeichnen
+    for(const L of live.values())for(const m of L.ms){const w=m.userData.weg;if(w)m.visible=w[1].center.distanceTo(cp)-w[1].radius<w[0];}
     // Autos (nur nahe Blöcke)
     for(const L of live.values()){if(!L.car)continue;const near=Math.hypot(L.x0+BLK/2-cp.x,L.z0+BLK/2-cp.z)<4500;L.car.M.visible=near;L.car.HL.visible=near&&night>0.05;if(!near)continue;
       const HP=L.car.HL.geometry.attributes.position.array;

@@ -27,7 +27,7 @@ Tante Ju J-52 (JU52FG, Netz und Textur): FlightGear Junkers Ju 52/3m, github.com
 Beide umgerechnet mit tools/fg_oldtimer.py; Textur der Ju auf Aluminium umgefärbt.
 
 Funkstimmen (data/funk_en.mp3, data/funk_de.mp3), erzeugt mit Piper (MIT, github.com/rhasspy/piper):
-Englisch: Stimme «LibriTTS», trainiert mit dem Datensatz LibriTTS (openslr.org/60), CC BY 4.0. Deutsch: «Thorsten» (CC0, github.com/thorstenMueller/Thorsten-Voice) und «Kerstin» (CC0, github.com/rhasspy/dataset-voice-kerstin).
+Englisch: Stimme «LibriTTS», trainiert mit dem Datensatz LibriTTS (openslr.org/60), CC BY 4.0. Deutsch: «Thorsten» (CC0, github.com/thorstenMueller/Thorsten-Voice), für den Piloten in höherer Tonlage.
 
 		    GNU GENERAL PUBLIC LICENSE
 		       Version 2, June 1991

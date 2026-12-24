@@ -232,7 +232,7 @@ function parkTemplate(id){let t=PTPL.get(id);if(t)return t;const m=bakeModel(low
     if(Object.prototype.hasOwnProperty.call(mt,'onBeforeCompile')){n.onBeforeCompile=mt.onBeforeCompile;n.customProgramCacheKey=()=>mt.customProgramCacheKey()+'|park';}/* 15.22 (28e): Lackierung der FG-Haut steckt im Shader */
     SM.set(mt,n);return n;};
   m.traverse(o=>{if(!o.isMesh)return;for(let q=o;q;q=q.parent)if(!q.visible)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const sc=o.matrixWorld.getMaxScaleOnAxis(),r=g.boundingSphere.radius*sc;
-    if(r<0.1)return;o.material=Array.isArray(o.material)?o.material.map(std):std(o.material);if(r<1.5)o.castShadow=false;parts.push(o);});
+    if(r<0.1)return;o.material=Array.isArray(o.material)?o.material.map(std):std(o.material);const q0=[].concat(o.material)[0];if(r<1.5||q0.side===THREE.BackSide||q0.isMeshBasicMaterial||q0.emissive&&q0.emissive.getHex()&&r<12)o.castShadow=false;/* 15.53: Innenflächen und Lampenbänder liegen im Schatten der Hülle */parts.push(o);});
   // 15.52 (Punkt 12): einfarbige Teile ohne Textur zu einem Netz mit Farbe je Ecke – vorher ein Zeichenaufruf je Material und Flugzeuggruppe
   {const one=new Map(),rest=[];for(const o of parts){const q=o.material;if(Array.isArray(q)||!q.isMeshStandardMaterial||q.map||q.normalMap||q.roughnessMap||q.transparent||q.alphaTest>0||q.vertexColors||(q.emissive&&q.emissive.getHex()&&q.emissiveIntensity>0)||q.polygonOffset||Object.prototype.hasOwnProperty.call(q,'onBeforeCompile')||o.renderOrder){rest.push(o);continue;}
       const k=(q.metalness>0.55?'m':'p')+(o.castShadow?'s':'')+(q.side===THREE.BackSide?'b':'');if(!one.has(k))one.set(k,[]);one.get(k).push(o);}
@@ -241,7 +241,27 @@ function parkTemplate(id){let t=PTPL.get(id);if(t)return t;const m=bakeModel(low
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeBoundingSphere();
       const mm=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:r/w,metalness:mt/w,side:k.endsWith('b')?THREE.BackSide:dbl?THREE.DoubleSide:THREE.FrontSide}));mm.castShadow=L[0].castShadow;mm.updateMatrixWorld(true);rest.push(mm);}
     parts.length=0;parts.push(...rest);}
-  t={m,parts,box};PTPL.set(id,t);return t;}
+  // 15.53: Seitenflosse und Seitenruder (je zwei Bildseiten, gleiche Bilder) zu einem Netz: 2 statt 4 Zeichenaufrufe, im Schatten ebenso
+  {const by=new Map();for(const o of parts){if(!Array.isArray(o.material)||o.material.length!==2)continue;const k=o.material.map(q=>(q.map?q.map.uuid:'')+q.color.getHexString()+q.side+q.vertexColors+q.roughness+Object.prototype.hasOwnProperty.call(q,'onBeforeCompile')).join()+Object.keys(o.geometry.attributes).sort()+o.renderOrder;if(!by.has(k))by.set(k,[]);by.get(k).push(o);}
+    for(const L of by.values()){if(L.length<2||L.some(o=>o.matrixWorld.determinant()<0||Object.prototype.hasOwnProperty.call(o.material[0],'onBeforeCompile')))continue;const A={},ix=[[],[]];let n=0;for(const o of L){const g=o.geometry.clone().applyMatrix4(o.matrixWorld),I=g.index;for(const a in g.attributes){const at=g.attributes[a],q=A[a]||(A[a]={s:at.itemSize,v:[]});for(let i=0;i<at.count;i++)for(let c=0;c<at.itemSize;c++)q.v.push(at.getComponent(i,c));}
+        for(const G of g.groups){const T=ix[G.materialIndex];for(let i=G.start;i<Math.min(G.start+G.count,I?I.count:g.attributes.position.count);i++)T.push(n+(I?I.getX(i):i));}n+=g.attributes.position.count;g.dispose();}
+      const g=new THREE.BufferGeometry();for(const a in A)g.setAttribute(a,new THREE.Float32BufferAttribute(A[a].v,A[a].s));g.setIndex([...ix[0],...ix[1]]);g.addGroup(0,ix[0].length,0);g.addGroup(ix[0].length,ix[1].length,1);g.computeBoundingSphere();
+      const q=new THREE.Mesh(g,L[0].material);q.castShadow=L.some(o=>o.castShadow);q.renderOrder=L[0].renderOrder;q.updateMatrixWorld(true);parts.splice(0,parts.length,...parts.filter(o=>!L.includes(o)),q);}}
+  t={m,parts,box,fern:parkFern(parts)};PTPL.set(id,t);return t;}
+// 15.53 (Punkt 12): Fernmodell für abgestellte Flugzeuge ab 700 m. Rumpf, Fenster und Beschriftung (grosse Texturen, eigener Shader) bleiben, alle Kleinteile
+// werden ein einziges Netz mit Farbe je Ecke (Textur → Durchschnittsfarbe); Lampen und drehende Fans entfallen. Rund 22 → 4 Zeichenaufrufe je Typ.
+const TEXC=new Map();function texAvg(t){let c=TEXC.get(t);if(c)return c;c=new THREE.Color(1,1,1);try{const q=document.createElement('canvas');q.width=q.height=8;const x=q.getContext('2d',{willReadFrequently:true});x.drawImage(t.image,0,0,8,8);
+    const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0,a=0;for(let i=0;i<256;i+=4){const w=d[i+3];r+=d[i]*w;g+=d[i+1]*w;b+=d[i+2]*w;a+=w;}if(a)c.setRGB(r/a/255,g/a/255,b/a/255,THREE.SRGBColorSpace);}catch(e){/* ohne Bild: weiss */}TEXC.set(t,c);return c;}
+function parkFern(parts){const keep=new Set(),mix=[];for(const o of parts){const M=[].concat(o.material),q=M[0],g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const r=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();
+    if(!q.isMeshStandardMaterial&&!q.isMeshBasicMaterial){if(q.isShaderMaterial)continue;keep.add(o);continue;}const at=q.transparent||q.alphaTest>0;if(r<(at?2.5:0.5))continue;const w=q.map&&q.map.image?q.map.image.width:0;
+    if(at||w>1024||o.material.length||Object.prototype.hasOwnProperty.call(q,'onBeforeCompile')){keep.add(o);continue;}mix.push(o);}
+  if(mix.length<2)return null;const pos=[],nor=[],col=[],ix=[],v=new THREE.Vector3(),n3=new THREE.Matrix3(),c=new THREE.Color();
+  for(const o of mix){const g=o.geometry,p=g.attributes.position,nn=g.attributes.normal,vc=g.attributes.color,b=pos.length/3,M=[].concat(o.material),q=M[0],back=q.side===THREE.BackSide,fl=(o.matrixWorld.determinant()<0)!==back;n3.getNormalMatrix(o.matrixWorld);
+    const C=q.color.clone();if(q.map&&q.map.image)C.multiply(texAvg(q.map));
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);pos.push(v.x,v.y,v.z);if(nn)v.fromBufferAttribute(nn,i).applyMatrix3(n3).normalize();else v.set(0,1,0);if(back)v.negate();nor.push(v.x,v.y,v.z);c.copy(C);if(vc&&q.vertexColors){c.r*=vc.getX(i);c.g*=vc.getY(i);c.b*=vc.getZ(i);}col.push(c.r,c.g,c.b);}
+    const I=g.index,nI=I?I.count:p.count;for(let i=0;i<nI;i+=3){const a=b+(I?I.getX(i):i),e=b+(I?I.getX(i+1):i+1),f=b+(I?I.getX(i+2):i+2);if(fl)ix.push(e,a,f);else ix.push(a,e,f);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeBoundingSphere();
+  const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.5,metalness:0.2,side:THREE.DoubleSide}));mesh.castShadow=true;mesh.updateMatrixWorld(true);return{keep,mesh};}
 // 15.44: Abstand Drehpunkt–Nase je Typ (m), damit die Standplätze ohne fertiges Modell stimmen; die Modelle selbst entstehen nach dem Start (parkLate prüft die Werte)
 const NOSE={l380:27.36,l350:27.97,l340:26.88,l747:35.91,l330:26.88,l320:17.48,l32n:15.16,titlis:5.6,foehn:13.2,alpina:2.48,saentis:2.8};
 function addParked(id,A,along,across,rot,nose,abs){const m=new THREE.Object3D();m.userData.parkId=id;let info=null;
@@ -251,15 +271,16 @@ function addParked(id,A,along,across,rot,nose,abs){const m=new THREE.Object3D();
 const PARKED=[];let parkT=0;
 // Entfernungs-Ausblendung (abgestellte Flugzeuge): über Layers statt «visible», damit Stand-/Gate-Logik unberührt bleibt
 const FARC=[];let farT=0;
-function farCull(cp,dt){farT-=dt;if(farT>0)return;farT=0.4;
+function farCull(cp,dt){farT-=dt;if(farT>0)return;farT=0.4;const z=0.577/Math.tan(cam.fov*DEG/2);/* mit Zoom länger das feine Modell */
   for(const e of FARC){if(!e.c){e.o.updateMatrixWorld(true);e.c=e.o.boundingSphere.center.clone().applyMatrix4(e.o.matrixWorld);}
-    const far=e.c.distanceTo(cp)-e.r>e.d;if(far!==e.far){e.far=far;e.o.layers.mask=far?0:1;}}}
+    const D=e.c.distanceTo(cp)-e.r,far=D>e.d*(e.lod===1?z:1)||e.lod===2&&D<=700*z;if(far!==e.far){e.far=far;e.o.layers.mask=far?0:1;}}}
 // alle Platzhalter einer Gruppe und eines Typs zu Instanzen zusammenfassen (nach dem Bau der Flugplätze)
 async function finalizeParked(wait){const by=new Map();for(const p of PARKED){if(p.inst)continue;const g=p.m.parent||scene,k=g.uuid+'|'+p.id+'|'+Math.floor(p.m.position.x/3000)+'|'+Math.floor(p.m.position.z/3000);/* Zellen à 3 km: wenige Zeichenaufrufe, Sichtkegel kann trotzdem Gruppen weglassen */if(!by.has(k))by.set(k,{g,id:p.id,list:[]});by.get(k).list.push(p);}
   const M=new THREE.Matrix4();
   for(const {g,id,list} of by.values()){const neu=!PTPL.has(id),T=parkTemplate(id),ims=[];if(neu){const nf=-T.box.min.z;if(NOSE[id]!=null&&Math.abs(NOSE[id]-nf)>0.05)console.warn('NOSE veraltet:',id,nf.toFixed(2));if(wait)await wait();}
-    for(const part of T.parts){const im=new THREE.InstancedMesh(part.geometry,part.material,list.length);im.castShadow=part.castShadow;im.receiveShadow=true;im.userData.local=part.matrixWorld.clone();
-      list.forEach((p,i)=>{p.m.updateMatrixWorld(true);M.multiplyMatrices(p.m.matrixWorld,im.userData.local);im.setMatrixAt(i,p.m.visible?M:ZERO);});im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();g.add(im);ims.push(im);FARC.push({o:im,c:null,r:im.boundingSphere.radius,far:false,d:12000});}
+    const L=T.fern?[...T.parts,T.fern.mesh]:T.parts,own=new THREE.Sphere(),bs=new THREE.Box3();for(const p of list)bs.expandByPoint(p.m.position);bs.getBoundingSphere(own);const HR=Math.max(T.box.max.x-T.box.min.x,T.box.max.z-T.box.min.z)/2;
+    for(const part of L){const im=new THREE.InstancedMesh(part.geometry,part.material,list.length);im.castShadow=part.castShadow;im.receiveShadow=true;im.userData.local=part.matrixWorld.clone();
+      list.forEach((p,i)=>{p.m.updateMatrixWorld(true);M.multiplyMatrices(p.m.matrixWorld,im.userData.local);im.setMatrixAt(i,p.m.visible?M:ZERO);});im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();g.add(im);ims.push(im);const lod=!T.fern||T.fern.keep.has(part)?0:part===T.fern.mesh?2:1;FARC.push(lod?{o:im,c:own.center,r:own.radius+HR,far:null,lod,d:lod===1?700:12000}:{o:im,c:null,r:im.boundingSphere.radius,far:false,d:12000});}
     list.forEach((p,i)=>{p.inst={ims,i};});}}
 // sichtbar/unsichtbar (Gate-Start versteckt das Flugzeug am eigenen Stand)
 const ZERO=new THREE.Matrix4().makeScale(0,0,0);
