@@ -38,5 +38,6 @@ html=html.replace(/<script type="module" src="js\/desk\.js"><\/script>\s*<script
   ()=>'<script>'+offJs+'</script>\n<script type="module">'+safe(bundle)+'</script>');
 html=html.replace('</body>',()=>blocks.join('\n')+'\n</body>');
 if(html.includes('src="js/main.js"'))throw new Error('Skript-Tags nicht ersetzt');
+if(html.slice(0,900).indexOf('<meta charset="utf-8">')<0)throw new Error('Zeichensatz-Angabe steht zu weit hinten – ohne Server würden alle Umlaute kaputt gehen');
 fs.writeFileSync(dst,html);
 console.log('geschrieben',dst,(fs.statSync(dst).size/1e6).toFixed(1),'MB · Bündel',(bundle.length/1e6).toFixed(2),'MB · Luftbilder',nOrtho);
