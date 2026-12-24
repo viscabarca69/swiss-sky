@@ -1558,7 +1558,7 @@ function gtEnd(){if(GT2.cur){const gl=renderer.getContext();gl.endQuery(GT2.ext.
 const gtTxt=()=>`${GT2.ms?`Grafikkarte ${GT2.ms.toFixed(0)} ms · `:''}Prozessor ${GT2.cpu.toFixed(0)} ms`;
 function fpsTick(raw){if(FPSM.rec)FPSM.rec.push(raw);if(!FPSM.on)return;FPSM.t+=raw;FPSM.n++;if(FPSM.t<0.5)return;
   if(!FPSM.el){FPSM.el=document.createElement('div');FPSM.el.style.cssText='position:fixed;left:8px;top:8px;z-index:99;padding:4px 8px;border-radius:6px;background:rgba(10,14,22,.72);color:#9fe6a8;font:600 12px/1.3 ui-monospace,Menlo,monospace;pointer-events:none';document.body.appendChild(FPSM.el);}
-  const f=FPSM.n/FPSM.t,I=renderer.info.render;FPSM.el.textContent=`${f.toFixed(0)} FPS · ${I.calls} Draw Calls · ${(I.triangles/1e6).toFixed(2)} Mio △ · Stufe ${LEI.stufe} · Welt ${BILD.pr.toFixed(2)} / Bild ${renderer.getPixelRatio().toFixed(2)} · ${gtTxt()}`;FPSM.t=0;FPSM.n=0;}
+  const f=FPSM.n/FPSM.t,I={calls:GT2.calls|0,triangles:GT2.tri||0};FPSM.el.textContent=`${f.toFixed(0)} FPS · ${I.calls} Draw Calls · ${(I.triangles/1e6).toFixed(2)} Mio △ · Stufe ${LEI.stufe} · Welt ${BILD.pr.toFixed(2)} / Bild ${renderer.getPixelRatio().toFixed(2)} · ${gtTxt()}`;FPSM.t=0;FPSM.n=0;}
 function fpsToggle(v){FPSM.on=v==null?!FPSM.on:!!v;save.settings.fps=FPSM.on;persist();if(FPSM.el)FPSM.el.style.display=FPSM.on?'':'none';const b=$('sFps');if(b)b.classList.toggle('sel',FPSM.on);}
 // 15.39 (Punkt 11): am Schluss des Messflugs jeden Teil der Szene kurz weglassen – zeigt auf Luis' Gerät, was wirklich bremst
 async function messTeile(){const X=world.extras||{},W=ms=>new Promise(r=>setTimeout(r,ms)),out=[];
@@ -1571,7 +1571,7 @@ async function messTeile(){const X=world.extras||{},W=ms=>new Promise(r=>setTime
   for(const [n,fn] of P){let z=null;try{z=fn();const m=await mess();out.push(`  ${n}: ${f(m)}`);}catch(e){out.push(`  ${n}: –`);}if(z)z();}
   return out;}
 function messflug(){if(FPSM.rec)return;const st=()=>{FPSM.rec=[];const lv0=LEI.stufe;window.__noPerf=true;const t0=performance.now();toast('Messflug läuft – rund 65 Sekunden nichts drücken …',4000);
-  setTimeout(async()=>{const r=FPSM.rec.filter(x=>x>0&&x<1),teile=await messTeile();FPSM.rec=null;window.__noPerf=false;if(!r.length)return;const fps=r.map(x=>1/x).sort((a,b)=>a-b),avg=r.length/r.reduce((a,b)=>a+b,0),low=fps[Math.floor(fps.length*0.01)],I=renderer.info.render;
+  setTimeout(async()=>{const r=FPSM.rec.filter(x=>x>0&&x<1),teile=await messTeile();FPSM.rec=null;window.__noPerf=false;if(!r.length)return;const fps=r.map(x=>1/x).sort((a,b)=>a-b),avg=r.length/r.reduce((a,b)=>a+b,0),low=fps[Math.floor(fps.length*0.01)],I={calls:GT2.calls|0,triangles:GT2.tri||0};
     const txt=[`Swiss Sky Messflug ${new Date().toLocaleString('de-CH')}`,`Gerät: ${navigator.userAgent.replace(/^Mozilla\/5\.0 /,'')}`,`Grafik: ${gpuName()}`,`Fenster: ${innerWidth}×${innerHeight} · Pixelverhältnis Welt ${BILD.pr.toFixed(2)}, Bild ${renderer.getPixelRatio().toFixed(2)} (Gerät ${(devicePixelRatio||1).toFixed(2)})`,
       `Qualität: ${save.settings.quality||'auto'} · Sparmodus ${LOWMEM?'an':'aus'} · Stufe vorher ${lv0}`,`Bilder/s: Mittel ${avg.toFixed(1)} · 1 % tief ${low.toFixed(1)} · Minimum ${fps[0].toFixed(1)} · ${r.length} Bilder in ${((performance.now()-t0)/1000).toFixed(0)} s`,`Draw Calls ${I.calls} · Dreiecke ${(I.triangles/1e6).toFixed(2)} Mio`,gtTxt()+' je Bild','Ohne … (ms je Bild):',...teile].join('\n');
     const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.6)';
@@ -1582,7 +1582,7 @@ window.__messflug=messflug;
 {const a=$('sFps'),b=$('sMess');if(a){a.onclick=()=>fpsToggle();a.classList.toggle('sel',!!save.settings.fps);}if(b)b.onclick=()=>{document.querySelectorAll('.overlay.show,.panel.show').forEach(e=>e.classList.remove('show'));messflug();};
  if(save.settings.fps||/[?&]fps\b/.test(location.search))setTimeout(()=>fpsToggle(true),500);}
 const prBase=()=>Math.min(window.devicePixelRatio||1,Q.pr);
-const LEI=createLeistung({BILD,FERN,renderer,LOWMEM,gpu:GPU,prBase,Q,world:()=>world,env:()=>env,save:()=>save,state:()=>state,toast:(...a)=>toast(...a)});
+const LEI=createLeistung({BILD,FERN,renderer,LOWMEM,gpu:GPU,prBase,Q,world:()=>world,env:()=>env,save:()=>save,state:()=>state,toast:(...a)=>toast(...a),laedt:()=>!window.__lateDone});
 // ---------- Controller ----------
 setTimeout(()=>{pad.maps=save.settings.joy||(save.settings.joy={});pad.onMap=persist;},0);const PADFLY={[BTN.O]:'KeyG',[BTN.SQ]:'KeyF',[BTN.TRI]:'KeyV',[BTN.UP]:'KeyM',[BTN.DOWN]:'Space',[BTN.LEFT]:'KeyU',[BTN.RIGHT]:'KeyH',[BTN.R3]:'KeyC',[BTN.L3]:'KeyT',[BTN.CREATE]:'KeyL',[BTN.PAD]:'KeyM',[BTN.OPTIONS]:'KeyP'};
 function padTick(dt){pad.poll(dt);if(!pad.connected)return;if(state==='photo'){PH.yaw-=pad.rx*dt*1.6+pad.lx*dt*1.6;PH.pit=clamp(PH.pit+(pad.ry+pad.ly)*dt*1.2,-0.35,1.45);PH.dist=clamp(PH.dist*(1+(pad.l2-pad.r2)*dt*1.5),4,600);}
@@ -1615,7 +1615,7 @@ const PF=window.__PF={};function pf(t,f){if(!window.__prof)return f();const a=pe
 function safe(tag,fn){try{pf(tag,fn);}catch(e){if(!OOPS.has(tag)){OOPS.add(tag);console.error('Fehler in '+tag,e);try{toast('Interner Fehler ('+tag+') – Spiel läuft weiter. Bitte Screenshot an Claude: '+String(e&&e.message||e).slice(0,80),7000);}catch(_){}}}}
 const RUHIG={menu:1,pause:1,jobs:1,result:1};let ruhT=0,mapN=0;
 function loop(now){
-  requestAnimationFrame(loop);bildNeu();GT2.t0=performance.now();renderer.info.reset();let raw=(now-last)/1000,dt=Math.min(0.05,raw);last=now;T+=dt;
+  requestAnimationFrame(loop);bildNeu();GT2.t0=performance.now();{const I=renderer.info.render;GT2.calls=I.calls;GT2.tri=I.triangles;}renderer.info.reset();let raw=(now-last)/1000,dt=Math.min(0.05,raw);last=now;T+=dt;
   if(!env)return;
   if(deskOn){LEI.pause(2);return;}
   // 16.22: Menü und Pause brauchen keine 60 Bilder – Laptop-Grafik und Akku schonen (warme Laptops drosseln sonst genau im Flug); ist ein Bild sehr teuer, nur zwei je Sekunde, damit die Knöpfe sofort reagieren

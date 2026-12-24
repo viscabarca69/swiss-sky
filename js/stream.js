@@ -126,7 +126,7 @@ export function initStream(renderer,opt={}){
         .finally(()=>{st.inflight--;});}}
   // je Bild höchstens ~3 ms Uploads
   function flush(){const t0=performance.now();let n=0;
-    while(UP.length&&n<12&&performance.now()-t0<Math.max(1.2,Math.min(3,FB.left()))){const u=UP.shift(),L=u.L;if(u.g!==(L.gen||0)){u.bm.close&&u.bm.close();continue;}const cur=L.tiles.get(u.t.k);
+    while(UP.length&&n<3&&performance.now()-t0<Math.max(1,Math.min(2,FB.left()))){const u=UP.shift(),L=u.L;if(u.g!==(L.gen||0)){u.bm.close&&u.bm.close();continue;}const cur=L.tiles.get(u.t.k);
       if(cur&&cur.pending&&L.on&&L.N){
         if(u.bm.width!==u.w||u.bm.height!==u.h){// Browser ohne Skalier-Option: auf Leinwand skalieren
           const c=document.createElement('canvas');c.width=u.w;c.height=u.h;c.getContext('2d').drawImage(u.bm,0,0,u.w,u.h);u.bm.close&&u.bm.close();u.bm=c;}

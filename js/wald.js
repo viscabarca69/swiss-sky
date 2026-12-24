@@ -7,28 +7,36 @@ import {HALF,G,N1,CELL,CF,fineForest,GEO} from './worldgen.js';
 // ---------- Baumkronen im Luftbild ----------
 // Bildpunkt (px,py): Bits 0–1 = 1 Laubkrone, 2 dunkle Nadelkrone (grün, dunkel und rau); Bit 2 = sicher offen (hell oder ganz glatt: Strasse, Feld, Lichtung)
 const RING=[[4,0],[3,3],[0,4],[-3,3],[-4,0],[-3,-3],[0,-4],[3,-3]];
-export function crownAt(D,w,h,px,py,rough){let r=0,g=0,b=0,n=0;
+export function crownAt(D,w,h,px,py,rough,ring=RING){let r=0,g=0,b=0,n=0;
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const o=(Y*w+X)*4;r+=D[o];g+=D[o+1];b+=D[o+2];n++;}
   if(!n)return 0;r/=n;g/=n;b/=n;const l=(r+g+b)/3;if(l>118||r>g+14)return 4;
   let s1=0,s2=0,m=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const o=(Y*w+X)*4,v=(D[o]+D[o+1]+D[o+2])/3;s1+=v;s2+=v*v;m++;}
   const sd=Math.sqrt(Math.max(0,s2/m-(s1/m)*(s1/m)));if(sd<(rough?4.5:2))return 4;
   if(!(l<92&&g>=r-2&&g>=b-4&&g-b>3&&sd>=(rough?11:5)))return 0;
   // ein dunkler Feldrand ist keine Baumreihe: rundum (8 m) muss es entweder heller sein (Einzelbaum, Hecke) oder gleich dunkel und grün (Gehölz)
-  if(rough){let nb=0,nd=0;for(const [a,c] of RING){const X=Math.max(1,Math.min(w-2,px+a)),Y=Math.max(1,Math.min(h-2,py+c));let R=0,G2=0;for(let e=-1;e<=1;e++)for(let q=-1;q<=1;q++){const o=((Y+e)*w+X+q)*4;R+=D[o]+D[o+1]+D[o+2];G2+=D[o+1]-D[o+2];}
+  if(rough){let nb=0,nd=0;for(const [a,c] of ring){const X=Math.max(1,Math.min(w-2,px+a)),Y=Math.max(1,Math.min(h-2,py+c));let R=0,G2=0;for(let e=-1;e<=1;e++)for(let q=-1;q<=1;q++){const o=((Y+e)*w+X+q)*4;R+=D[o]+D[o+1]+D[o+2];G2+=D[o+1]-D[o+2];}
       R/=27;if(R>l+10)nb++;else if(R<96&&G2>18)nd++;}if(nb<6&&nd<7)return 0;}
   return l<62?2:1;}
 
 // Live-Luftbild: je Kachel der Ebenen 1 (2 m) und 2 (8 m) eine kleine Karte merken
 const TM=[null,new Map(),new Map()],QT=[];let cv=null,cx=null,changed=null;
 export const onCrowns=f=>{changed=f;};
-export function crownTile(lv,X,Y,x0,z0,x1,z1,bm){if(lv!==1&&lv!==2)return;
+const fertig=t=>{const M=TM[t.lv];M.delete(t.k);M.set(t.k,t);if(M.size>420)M.delete(M.keys().next().value);if(changed)changed(t);};
+// 16.23: Baumkronen in einem Hintergrund-Thread aus den Luftbildern lesen. Vorher musste die Grafikkarte das Bild dem Hauptprogramm zurückgeben
+// (getImageData, auf dem Laptop bis 8 ms je Bild) und das Auswerten lief zwischen den Bildern mit.
+let WKR=null,wn=0;const WAIT=new Map();
+function werker(){if(WKR!==null)return WKR;WKR=false;try{if(typeof OffscreenCanvas==='undefined')return false;
+    const src=`const RING=${JSON.stringify(RING)};const crownAt=${crownAt.toString()};let c=null,x=null;onmessage=e=>{const {id,bm,w,h,grob}=e.data;try{if(!c||c.width<w||c.height<h){c=new OffscreenCanvas(Math.max(w,512),Math.max(h,512));x=c.getContext('2d',{willReadFrequently:true});}x.drawImage(bm,0,0);bm.close();const D=x.getImageData(0,0,w,h).data,m=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)m[j*w+i]=crownAt(D,w,h,i,j,grob,RING);postMessage({id,m},[m.buffer]);}catch(q){postMessage({id,m:null});}};`;
+    const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),W=new Worker(u);URL.revokeObjectURL(u);W.onmessage=e=>{const t=WAIT.get(e.data.id);WAIT.delete(e.data.id);if(t&&e.data.m){t.m=e.data.m;fertig(t);}};W.onerror=e=>{e.preventDefault&&e.preventDefault();WKR=false;WAIT.clear();};WKR=W;}catch(e){WKR=false;}return WKR;}
+export function crownTile(lv,X,Y,x0,z0,x1,z1,bm){if(lv!==1&&lv!==2)return;const t={lv,k:X*65536+Y,x0,z0,x1,z1,w:bm.width,h:bm.height,D:null};const W=werker();
+  if(W&&typeof ImageBitmap!=='undefined'&&bm instanceof ImageBitmap){createImageBitmap(bm).then(b=>{const id=++wn;WAIT.set(id,t);W.postMessage({id,bm:b,w:t.w,h:t.h,grob:lv===1},[b]);}).catch(()=>{});return;}
   try{if(!cv){cv=document.createElement('canvas');cx=cv.getContext('2d',{willReadFrequently:true});}if(cv.width<bm.width||cv.height<bm.height){cv.width=Math.max(cv.width,bm.width);cv.height=Math.max(cv.height,bm.height);}
-    cx.drawImage(bm,0,0);QT.push({lv,k:X*65536+Y,x0,z0,x1,z1,w:bm.width,h:bm.height,D:cx.getImageData(0,0,bm.width,bm.height).data});}catch(e){}}
-// je Bild höchstens eine Kachel auswerten (rund 3 ms)
+    cx.drawImage(bm,0,0);t.D=cx.getImageData(0,0,bm.width,bm.height).data;QT.push(t);}catch(e){}}
+// Ohne Hintergrund-Thread: je Bild höchstens eine Kachel auswerten (rund 3 ms)
 // 15.31: in Streifen von 16 Zeilen, solange Zeit bleibt (go)
 export function crownStep(go){const t=QT[0];if(!t)return;const m=t.m1||(t.m1=new Uint8Array(t.w*t.h));let y=t.y||0;
   do{const e=Math.min(t.h,y+16);for(;y<e;y++)for(let x=0;x<t.w;x++)m[y*t.w+x]=crownAt(t.D,t.w,t.h,x,y,t.lv===1);}while(y<t.h&&(!go||go()));t.y=y;if(y<t.h)return;QT.shift();t.m1=null;
-  t.D=null;t.m=m;const M=TM[t.lv];M.delete(t.k);M.set(t.k,t);if(M.size>420)M.delete(M.keys().next().value);if(changed)changed(t);}
+  t.D=null;t.m=m;fertig(t);}
 const NZ=[0,65536,16384],merc=z=>{const r=(GEO.lat0-z/GEO.kz)*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2;};
 export function streamCrown(x,z){const u=(GEO.lon0+x/GEO.kx+180)/360;let v=-1;
   for(let lv=1;lv<3;lv++){if(!TM[lv].size)continue;if(v<0)v=merc(z);const t=TM[lv].get(Math.floor(u*NZ[lv])*65536+Math.floor(v*NZ[lv]));if(!t)continue;

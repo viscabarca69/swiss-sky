@@ -7,7 +7,7 @@ p.on('pageerror',e=>console.log('ERR',String(e.stack||e).slice(0,600)));p.on('co
 await p.route(/^https?:\/\/(?!localhost)/,r=>{const u=r.request().url();if(u.includes('three@')){const f=path.join(process.env.THREE_DIR,u.split(/three@[^/]+\//)[1].split('?')[0]);return fs.existsSync(f)?r.fulfill({path:f,contentType:'text/javascript'}):r.abort();}return r.abort();});
 await p.addInitScript(s=>{localStorage.setItem('alpenflug-ch1',JSON.stringify({settings:s}));},{quality:'high',wolk3:'on',atc:false,guide:false,...JSON.parse(process.env.SET||'{}')});
 await p.goto('http://localhost:8993/index.html?debug',{timeout:180000});await p.waitForFunction('window.__af&&window.__af.state&&window.__af.state!=="load"',null,{timeout:600000});
-await p.evaluate(()=>{const d=document.getElementById('desk');if(d)d.style.display='none';window.__deskPlay&&window.__deskPlay();window.__noPerf=1;const R=window.__af.renderer;window.__r0=R.render.bind(R);window.__on=0;R.render=(...a)=>{if(window.__on)window.__r0(...a);};});
+await p.evaluate(()=>{const d=document.getElementById('desk');if(d)d.style.display='none';window.__deskPlay&&window.__deskPlay();window.__noPerf=1;const B=window.__af.BILD;window.__r0=B.zeichne;window.__on=0;B.zeichne=(...a)=>{if(window.__on)window.__r0(...a);};});
 if(await p.evaluate(()=>!!window.__af.env?.h3)){await p.waitForFunction('window.__af.env?.h3.bereit||!window.__af.env?.h3.wolken',null,{timeout:200000});await p.evaluate(()=>{window.__af.env.h3.schnell=true;});}
 
 // Werbebilder: Flugzeug an echte Koordinaten setzen (la,lo,alt), Lage (hdg,pitch,bank), Kamera im Flugzeugsystem [rechts,oben,hinten] → Blick [rechts,oben,hinten]

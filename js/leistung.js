@@ -1,48 +1,56 @@
-// Leistung (16.22): misst laufend Bildrate, Grafikkarte und Prozessor und passt die Grafik schnell und in der richtigen Reihenfolge an.
-// Vorher: eine Stufe alle 3–4 Sekunden, bei 1 Bild pro Sekunde also minutenlang unspielbar; ausserdem sank meist zuerst die Auflösung, auch wenn gar nicht
-// die Bildpunkte bremsten. Jetzt zählt der Median (einzelne Hänger beim Laden stören nicht), bei sehr wenigen Bildern springt es gleich mehrere Stufen,
-// und die gefundene Stufe gilt beim nächsten Start sofort.
-export function createLeistung(ctx){// ctx: BILD, world(), env(), Q, save(), toast, state(), renderer, FERN, LOWMEM, gpu, prBase()
-  const {BILD,FERN,renderer,LOWMEM}=ctx,P={stufe:0,halt:3,F:[],G:[],C:[],an:true,gms:0,cms:0,noRes:0,pr0:0,hoch:0,gesagt:false,probe:null,t:0,fps:60};
-  const KEY='swissSky-stufe',merk=()=>{try{localStorage.setItem(KEY,JSON.stringify({q:ctx.save().settings.quality,g:ctx.gpu.slice(0,60),s:P.stufe,p:BILD.pr,t:Date.now(),v:1}));}catch(e){/* gesperrt */}};
-  const S=()=>ctx.save().settings;
-  // Stufen: [Name, Wirkung auf (g = Grafikkarte, c = Prozessor), Funktion → true, wenn sich etwas geändert hat]
-  const auf=p=>()=>{const z=Math.min(ctx.prBase(),p);if(P.noRes>P.t||BILD.pr<=z+0.03)return false;P.probe={pr:BILD.pr,g:P.gms,f:P.fps};BILD.setPr(z);return true;};
-  const schatten=n=>()=>{const e=ctx.env(),sh=e&&e.sun&&e.sun.shadow;if(!renderer.shadowMap.enabled||!sh||sh.mapSize.x<=n)return false;sh.mapSize.set(n,n);if(sh.map){sh.map.dispose();sh.map=null;}return true;};
-  const weit=k=>()=>{if(FERN.k<=k)return false;FERN.k=k;return true;};
+// Leistung (16.22, neu in 16.23): misst laufend Bildrate, Grafikkarte und Prozessor und passt die Grafik in beide Richtungen an.
+// 16.23: Vorher ging es nur abwärts – das Nachladen am Anfang zählte als «zu langsam», danach blieb das Bild auf der schlechtesten Stufe stehen, obwohl die
+// Grafikkarte nur 13 ms brauchte (Rückmeldung Luis). Jetzt: Bremst die Grafikkarte nicht, wird das Bild auch nicht schlechter; hat sie Luft, geht jede
+// Stufe wieder zurück. Bildpunkte und Effekte richten sich nach der Grafikkarte, Sichtweiten nach dem Prozessor, Nachladen zählt nicht.
+export function createLeistung(ctx){// ctx: BILD, world(), env(), Q, save(), toast, state(), renderer, FERN, LOWMEM, gpu, prBase(), laedt()
+  const {BILD,FERN,renderer,LOWMEM}=ctx,P={halt:3,F:[],gms:0,cms:0,t:0,fps:60,stapel:[],sperre:0,versuch:null,fehl:0,gesagt:false,s:0,ruhe:0};
+  const KEY='swissSky-stufe2',S=()=>ctx.save().settings;try{localStorage.removeItem('swissSky-stufe');}catch(e){/* gesperrt */}
+  const merk=()=>{try{localStorage.setItem(KEY,JSON.stringify({q:S().quality,g:ctx.gpu.slice(0,60),s:P.stapel.map(e=>e.n),t:Date.now()}));}catch(e){/* gesperrt */}};
+  // Stufen: n Name, g wirkt auf die Grafikkarte, c auf den Prozessor; an() → Funktion zum Zurücknehmen oder null, wenn nichts zu tun war
+  const auf=p=>()=>{const v=BILD.pr,z=Math.min(ctx.prBase(),p);if(v<=z+0.03)return null;BILD.setPr(z);return()=>BILD.setPr(Math.min(ctx.prBase(),v));};
+  const schatten=n=>()=>{const e=ctx.env(),sh=e&&e.sun&&e.sun.shadow;if(!renderer.shadowMap.enabled||!sh||sh.mapSize.x<=n)return null;const v=sh.mapSize.x,set=k=>{sh.mapSize.set(k,k);if(sh.map){sh.map.dispose();sh.map=null;}};set(n);return()=>set(v);};
+  const weit=k=>()=>{const v=FERN.k,z=FERN.b*k;if(v<=z+0.01)return null;FERN.k=z;return()=>{FERN.k=v;};};
+  const h3=()=>ctx.env()&&ctx.env().h3;
   const ST=[
-    ['Spiegelung','gc',()=>{const X=ctx.world()&&ctx.world().extras;if(X&&X.disableReflect&&X.reflector&&X.updateWater){X.disableReflect();return true;}return false;}],
-    ['Wolken gröber','g',()=>{const h=ctx.env()&&ctx.env().h3;if(!h||!h.wolken||h.skala<=0.25)return false;h.skala=0.25;h.schritte=44;h.takt=3;h.neu();return true;}],
-    ['Sichtweite Kleinteile','gc',weit(0.6)],
-    ['Auflösung 1','g',auf(1)],
-    ['Leuchten','g',()=>{if(!BILD.bloom||!BILD.bloom.enabled)return false;BILD.bloom.enabled=false;return true;}],
-    ['Schatten 1024','g',schatten(1024)],
-    ['Wolken einfach','g',()=>{const h=ctx.env()&&ctx.env().h3;if(!h||!h.wolken||S().wolk3==='on')return false;h.setzeWolken(false);return true;}],
-    ['Sichtweite Kleinteile 2','gc',weit(0.42)],
-    ['Gelände ohne Feinzeichnung','g',()=>{const w=ctx.world();if(!w||!w.uEco||w.uEco.value)return false;w.uEco.value=1;return true;}],
-    ['Auflösung 0.85','g',auf(0.85)],
-    ['Schatten 512','g',schatten(512)],
-    ['Auflösung 0.7','g',auf(0.7)]];
-  P.neu=()=>{P.stufe=0;P.halt=2;P.noRes=0;P.probe=null;P.hoch=0;FERN.k=FERN.b;P.F.length=0;const w=ctx.world();if(w&&w.uEco)w.uEco.value=0;try{localStorage.removeItem(KEY);}catch(e){/* gesperrt */}};
-  // beim Start: gefundene Stufe von letztes Mal (gleiche Qualität und Grafikkarte, höchstens 14 Tage alt), eine Stufe höher als damals
-  P.start=()=>{if(LOWMEM||window.__noPerf)return;try{const m=JSON.parse(localStorage.getItem(KEY)||'null');if(!m||m.v!==1||m.q!==S().quality||m.g!==ctx.gpu.slice(0,60)||Date.now()-m.t>12096e5)return;const z=Math.min(ST.length,m.s-1);while(P.stufe<z)ST[P.stufe++][2]();P.probe=null;}catch(e){/* leer */}};
-  P.pause=s=>{P.halt=Math.max(P.halt,s);};
+    {n:'Spiegelung',g:1,c:1,an:()=>{const X=ctx.world()&&ctx.world().extras;if(X&&X.disableReflect&&X.reflector&&X.updateWater){X.disableReflect();return()=>{};}return null;}},
+    {n:'Sichtweite 1',c:1,an:weit(0.75)},
+    {n:'Wolken gröber',g:1,an:()=>{const h=h3();if(!h||!h.wolken||h.skala<=0.25)return null;const v=[h.skala,h.schritte,h.takt];h.skala=0.25;h.schritte=48;h.takt=2;h.neu();return()=>{[h.skala,h.schritte,h.takt]=v;h.neu();};}},
+    {n:'Auflösung 1.1',g:1,an:auf(1.1)},
+    {n:'Leuchten',g:1,an:()=>{const b=BILD.bloom;if(!b||!b.enabled)return null;b.enabled=false;return()=>{b.enabled=true;};}},
+    {n:'Schatten 1024',g:1,an:schatten(1024)},
+    {n:'Auflösung 1',g:1,an:auf(1)},
+    {n:'Sichtweite 2',c:1,g:1,an:weit(0.55)},
+    {n:'Wolken einfach',g:1,an:()=>{const h=h3();if(!h||!h.wolken||S().wolk3==='on')return null;h.setzeWolken(false);return()=>h.setzeWolken(true);}},
+    {n:'Gelände einfach',g:1,an:()=>{const w=ctx.world();if(!w||!w.uEco||w.uEco.value)return null;w.uEco.value=1;return()=>{w.uEco.value=0;};}},
+    {n:'Auflösung 0.85',g:1,an:auf(0.85)},
+    {n:'Schatten 512',g:1,an:schatten(512)},
+    {n:'Auflösung 0.7',g:1,an:auf(0.7)}];
+  Object.defineProperty(P,'stufe',{get:()=>P.stapel.length});
+  const drin=n=>P.stapel.some(e=>e.n===n);
+  const runter=art=>{for(const s of ST){if(!s[art]||drin(s.n))continue;const u=s.an();if(u){P.stapel.push({n:s.n,s,u});return s.n;}}return null;};
+  // zurück: die zuletzt gesetzte passende Stufe (Spiegelung bleibt aus: sie käme nur mit neu gebautem See zurück)
+  const hoch=art=>{for(let i=P.stapel.length-1;i>=0;i--){const e=P.stapel[i];if(!e.s[art]||e.n==='Spiegelung')continue;if(art==='g'&&e.s.c&&P.cms>16)continue;P.stapel.splice(i,1);e.u();return e.n;}return null;};
+  P.neu=()=>{P.stapel.length=0;P.halt=2;P.sperre=0;P.versuch=null;P.fehl=0;FERN.k=FERN.b;P.F.length=0;const w=ctx.world();if(w&&w.uEco)w.uEco.value=0;try{localStorage.removeItem(KEY);}catch(e){/* gesperrt */}};
+  // beim Start: Stufen vom letzten Mal (gleiche Qualität und Grafikkarte, höchstens 14 Tage alt); die letzte davon weglassen
+  P.start=()=>{if(LOWMEM||window.__noPerf)return;try{const m=JSON.parse(localStorage.getItem(KEY)||'null');if(!m||m.q!==S().quality||m.g!==ctx.gpu.slice(0,60)||Date.now()-m.t>12096e5)return;for(const n of m.s.slice(0,Math.min(8,m.s.length-1))){const s=ST.find(q=>q.n===n),u=s&&s.an();if(u)P.stapel.push({n,s,u});}}catch(e){/* leer */}};
+  P.pause=s=>{P.halt=Math.max(P.halt,s);};P.liste=()=>P.stapel.map(e=>e.n);
   const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]||0;};
   // je Bild: raw = Sekunden seit dem letzten Bild, g/c = gemessene Millisekunden (0 = unbekannt)
-  P.bild=(raw,g,c)=>{P.t+=Math.min(raw,1);if(g)P.gms=P.gms?P.gms*0.8+g*0.2:g;P.cms=P.cms?P.cms*0.8+c*0.2:c;
+  P.bild=(raw,g,c)=>{P.t+=Math.min(raw,1);if(g&&g<400)P.gms=P.gms?P.gms*0.8+g*0.2:g;if(c&&c<400)P.cms=P.cms?P.cms*0.85+c*0.15:c;
     if(window.__noPerf||document.hidden)return;if(P.halt>0){P.halt-=Math.min(raw,0.4);P.F.length=0;P.s=0;return;}
-    P.F.push(raw);P.s=(P.s||0)+raw;const n=P.F.length,lahm=n>=4&&P.F.slice(-4).every(x=>x>0.14);
-    if(!lahm&&(n<8||P.s<0.8))return;const f=P.fps=1/med(P.F.slice(lahm?-4:0));P.F.length=0;P.s=0;
-    if(P.probe){const q=P.probe;P.probe=null;if(!q.hoch&&f<q.f*1.05&&(!q.g||P.gms>q.g*0.94)){P.noRes=P.t+90;BILD.setPr(q.pr);P.halt=0.6;return;}if(q.hoch&&f<42){P.hoch=9;BILD.setPr(q.pr);P.halt=0.6;return;}}
-    // genug Luft: Auflösung langsam zurück (höchstens viermal, damit sie nicht pendelt)
-    if(f>54){if(P.hoch<4&&BILD.pr<ctx.prBase()-0.02&&++P.gut>=6){P.gut=0;P.hoch++;P.probe={pr:BILD.pr,hoch:1,f};BILD.setPr(Math.min(ctx.prBase(),BILD.pr*1.15));P.halt=0.6;}return;}
-    P.gut=0;if(f>=34)return;
-    const cpu=P.gms>0&&P.cms>P.gms*1.25&&P.cms>18,will=f<9?6:f<15?4:f<23?2:1;let da=0;
-    // bremst der Prozessor, zuerst nur die Stufen, die ihn entlasten
-    if(cpu)for(const s of ST)if(s[1].includes('c')&&da<will&&s[2]())da++;
-    while(!da||(!cpu&&da<will)){if(P.stufe>=ST.length)break;const s=ST[P.stufe++];if(s[2]()){da++;if(P.probe&&f>=15)break;}}
-    if(da){P.halt=f<9?0.3:0.7;merk();if(!P.gesagt&&ctx.state()!=='menu'&&ctx.state()!=='load'){P.gesagt=true;ctx.toast('Grafik automatisch angepasst, damit es flüssig läuft',3500);}}};
-  P.liste=()=>ST.slice(0,P.stufe).map(s=>s[0]);
+    P.F.push(raw);P.s+=raw;const n=P.F.length,lahm=n>=4&&P.F.slice(-4).every(x=>x>0.14);
+    if(!lahm&&(n<10||P.s<1))return;const f=P.fps=1/med(P.F.slice(lahm?-4:0));P.F.length=0;P.s=0;const laedt=ctx.laedt&&ctx.laedt(),uhr=P.gms>0;
+    // letzte Verbesserung zu teuer? zurück, und länger warten bis zum nächsten Versuch
+    if(P.versuch){const v=P.versuch;P.versuch=null;if(f<30||f<v.f*0.72&&f<45||uhr&&P.gms>25){runter(v.art);P.fehl++;P.sperre=P.t+Math.min(180,15*2**P.fehl);P.halt=0.5;return;}P.fehl=Math.max(0,P.fehl-1);}
+    if(f<31){const will=f<10?4:f<17?3:f<24?2:1,gBremst=!uhr||P.gms>20,cBremst=P.cms>18||!gBremst;
+      if(laedt&&(f>=16||P.stapel.length>=5))return;/* Häuser und Modelle kommen noch: kurz langsam ist normal */
+      let da=0;for(let i=0;i<will;i++){const a=(gBremst&&(!uhr||P.gms>=P.cms||!cBremst)?runter('g'):null)||(cBremst?runter('c'):null)||(gBremst?runter('g'):null);if(!a)break;da++;}
+      if(da){P.ruhe=0;P.sperre=Math.max(P.sperre,P.t+8);P.halt=f<10?0.3:0.7;if(!laedt)merk();if(!P.gesagt&&!laedt&&ctx.state()==='fly'){P.gesagt=true;ctx.toast('Grafik automatisch angepasst, damit es flüssig läuft',3500);}}
+      return;}
+    // Luft nach oben: eine Stufe zurück, die Grafikkarte darf bis rund 24 ms brauchen
+    if(!P.stapel.length||P.t<P.sperre)return;const gLuft=uhr?P.gms<18&&f>=31:f>54,cLuft=P.cms<14&&f>31&&(uhr?P.gms<22:f>45);
+    if(!gLuft&&!cLuft){P.ruhe=0;return;}if(++P.ruhe<2)return;P.ruhe=0;const art=gLuft&&P.stapel.some(e=>e.s.g&&e.n!=='Spiegelung')?'g':cLuft?'c':null;if(!art)return;const h=hoch(art);
+    if(h){P.versuch={art,f,n:h};P.halt=0.8;P.sperre=P.t+2;if(!laedt)merk();}};
   return P;}
 // Läuft die 3D-Grafik ohne Grafikkarte? Dann hilft keine Stufe – nur die Einstellung im Browser
 export const OHNE_GPU=n=>/SwiftShader|llvmpipe|Basic Render|softpipe/i.test(n);

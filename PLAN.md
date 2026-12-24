@@ -185,6 +185,9 @@ Alle oben eingeordnet (Punkte 7–53).
 67. [ ] Cockpit der F/L-18 schöner (Vorbild: echte F/A-18C-Schweiz-Fotos)
 68. [ ] Landschaft und Flughafen realistischer, ohne langsamer zu werden: Bäume (heute eckige Körper), Terminalfassaden (schwarzes Glas mit Strichen), Bodenfahrzeuge
 
+69. [ ] Ringe im Anflug stehen teilweise schräg (Luis 24.12., Raron Piste 10, Ring 6/7 fast quer): Endanflugringe genau zur Piste ausrichten
+70. [ ] Anzeigen überlappen (Luis 24.12.): Minikarte über der Checkliste, FPS-Anzeige über dem Auftragsfeld, im Cockpit Funk/ATIS über dem Auftragsfeld, Kursband unter dem künstlichen Horizont – alle Fenstergrössen durchgehen
+
 ## Später / offen
 - Cockpitsicht (alle Jets mit FG-Modell): vorne unten ein rundes Loch in der Cockpit-Innenwand, man sieht den Boden (beim Bau von 15.5 bemerkt, Claude)
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)

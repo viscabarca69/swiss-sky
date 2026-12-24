@@ -88,16 +88,18 @@ function setSlot(k,R){SLOT[k]=R;const P=k?['orB','orBE','orBN','orBBox']:['orA',
 function regionDist(R,x,z){const [E,N]=toEN(R,x,z);return Math.hypot(Math.max(0,R.e0*1000-E,E-R.e1*1000),Math.max(0,R.n0*1000-N,N-R.n1*1000));}
 
 export const ORTHO_GLSL_HEAD=`uniform vec4 orSea;float orLb=1.0;// Laubanteil: setzt der Geländeshader aus lkMap.b
-float seaH(vec2 p){return fract(sin(dot(floor(p),vec2(12.9898,78.233)))*43758.5453);}
+// 16.23: weiches Rauschen statt harter 5-m-Kästchen; unter einem Bildpunkt blendet es aus. Die alte Formel mit sin() ergab auf Intel-Grafik im Winter ein Streifenmuster auf den Hängen
+float seaI(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float seaH(vec2 p){vec2 i=floor(p),f=fract(p),w=fwidth(p);f=f*f*(3.0-2.0*f);float k=1.0-smoothstep(0.35,0.9,max(w.x,w.y));if(k<=0.0)return 0.5;return mix(0.5,mix(mix(seaI(i),seaI(i+vec2(1.0,0.0)),f.x),mix(seaI(i+vec2(0.0,1.0)),seaI(i+vec2(1.0,1.0)),f.x),f.y),k);}
 // Luftbild (Sommer) je Jahreszeit umfärben: Vegetation an der Grün-Dominanz, Wald an der Dunkelheit erkannt; Laubanteil aus dem LFI
 vec3 seasonPhoto(vec3 c,vec3 wp,vec4 sea){
  if(sea.x+sea.y+sea.z<0.001)return c;
  float l=dot(c,vec3(0.3,0.59,0.11));float veg=clamp((c.g-max(c.r,c.b))*9.0+0.1,0.0,1.0);float dark=1.0-smoothstep(0.035,0.12,l);
  if(sea.y>0.0){float lb=orLb;if(lb>0.99)lb=0.7-0.6*smoothstep(900.0,1500.0,wp.y);
-  float n=seaH(wp.xz/14.0),n2=seaH(wp.xz/37.0+3.0);vec3 au=n<0.35?vec3(0.42,0.13,0.03):n<0.7?vec3(0.50,0.30,0.04):vec3(0.30,0.24,0.06);au*=0.55+0.9*n2;
+  float n=seaH(wp.xz/14.0),n2=seaH(wp.xz/37.0+3.0);vec3 au=mix(mix(vec3(0.42,0.13,0.03),vec3(0.46,0.27,0.04),smoothstep(0.25,0.45,n)),vec3(0.30,0.24,0.06),smoothstep(0.55,0.8,n));au*=0.55+0.9*n2;
   float laub=smoothstep(0.2,0.8,lb+(n2-0.5)*0.4);c=mix(c,au*(0.32+l*3.0),veg*dark*sea.y*laub*0.85);
   c=mix(c,c*vec3(1.18,1.0,0.55)+vec3(0.02,0.012,0.0),veg*(1.0-dark)*sea.y*0.75);}
- if(sea.z>0.0){c=mix(c,c*vec3(0.92,1.15,0.82),veg*sea.z*0.7);float fl=step(0.993,seaH(wp.xz/3.0))*(1.0-dark)*veg;c=mix(c,vec3(0.62,0.55,0.10),fl*sea.z*0.45);}
+ if(sea.z>0.0){c=mix(c,c*vec3(0.92,1.15,0.82),veg*sea.z*0.7);float fl=step(0.93,seaH(wp.xz/2.0))*(1.0-dark)*veg;c=mix(c,vec3(0.62,0.55,0.10),fl*sea.z*0.45);}
  if(sea.x>0.0){// 15.45 (Punkt 30): graue Flächen (Strassen, Rollwege, Vorfeld) sind geräumt, mit Schneeresten; alles andere liegt unter Schnee
   float mx=max(c.r,max(c.g,c.b)),ch=(mx-min(c.r,min(c.g,c.b)))/max(mx,0.01),pav=(1.0-smoothstep(0.13,0.24,ch))*smoothstep(0.045,0.085,l)*(0.84+0.14*seaH(wp.xz/7.0));
   float hs=0.86+0.14*smoothstep(380.0,800.0,wp.y);float s=sea.x*hs*((1.0-dark)*0.97+dark*0.36);

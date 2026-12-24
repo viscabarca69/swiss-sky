@@ -29,7 +29,7 @@ export const FERN={k:1,b:1};
 
 // 15.31 (28ac): gemeinsames Zeitbudget je Bild für alles, was beim Fliegen nachgebaut wird (Gelände, Häuser, Strassen, Bäume, Luftbild). Vorher hatte jedes Teil
 // sein eigenes (zusammen über 30 ms) – bei schnellem Flug fielen alle ins selbe Bild. left() = restliche ms, reset() zu Beginn jedes Bildes (main.js).
-export const FB={t0:0,max:5,reset(raw){this.t0=performance.now();/* bei wenigen Bildern pro Sekunde mehr Zeit je Bild, sonst lädt die Welt zu langsam */this.max=Math.min(150,Math.max(5,(raw||0)*250-1));},left(){return this.max-(performance.now()-this.t0);}};
+export const FB={t0:0,max:5,reset(raw){this.t0=performance.now();/* bei wenigen Bildern pro Sekunde mehr Zeit je Bild, sonst lädt die Welt zu langsam */this.max=raw>0.5?150:Math.min(10,Math.max(4,(raw||0)*200-1));},left(){return this.max-(performance.now()-this.t0);}};
 // ---------- 15.49 (Punkt 15): als App installieren und offline spielen – nur dort, wo ein Service Worker möglich ist (GitHub-Link), nicht im Artefakt und nicht in der Offline-Datei ----------
 const APP=typeof location!=='undefined'&&!window.__OFF&&'serviceWorker' in navigator&&(/\.github\.io$/.test(location.hostname)||/[?&]pwa/.test(location.search));let ask=null,appState='',appBox=null;
 const setApp=t=>{appState=t;if(appBox)appSettings(appBox);};

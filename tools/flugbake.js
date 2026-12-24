@@ -1,0 +1,44 @@
+// Läuft im Spiel (Testbrowser): ein Flugzeugmodell in seine fertigen Farben und Netze zerlegen. Aufruf aus tools/mkflug.mjs: backe(__af,id,breite)
+window.backe=async function(A,id,W){const T=A.THREE,R=A.renderer,b64=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s);};
+  const m=A.buildModel(id,{ai:true}),P=m.userData.parts,sc=new T.Scene();sc.add(m);const st={flapPos:0,ail:0,elev:0,rud:0,rpm:0,onGround:true,groundSpeed:0,landingLight:false,night:0};
+  const pose=g=>{for(let i=0;i<60;i++)A.animateModel(m,{...st,gearPos:g},0,0.2);m.updateMatrixWorld(true);};
+  const sicht=o=>{for(let q=o;q&&q!==sc;q=q.parent)if(!q.visible)return false;return true;},prop=new Set();for(const p of P.props||[]){p.disc&&(p.disc.userData.weg=1);p.bl&&p.bl.traverse(o=>prop.add(o));}if(P.rotor&&P.rotor.disc)P.rotor.disc.userData.weg=1;
+  pose(0);const M0=new Map();m.traverse(o=>{if(o.isMesh)M0.set(o,[sicht(o),o.matrixWorld.clone()]);});pose(1);
+  const L=[];m.traverse(o=>{if(!o.isMesh)return;const q=[].concat(o.material)[0];let weg=!sicht(o)||o.userData.weg||q.isShaderMaterial||q.blending===T.AdditiveBlending||(q.transparent&&q.opacity<0.3&&q.depthWrite===false);for(let p=o;p&&!weg;p=p.parent)if(p.userData.weg)weg=true;if(weg){o.visible=false;o.layers.mask=0;return;}
+    const v=M0.get(o);let bew=!v[0];if(!bew)for(let i=0;i<16;i++)if(Math.abs(v[1].elements[i]-o.matrixWorld.elements[i])>2e-3){bew=true;break;}L.push({o,g:prop.has(o)?2:bew?1:0});});
+  // Lampen
+  const li=P.lights?{p:P.lights.pts.map(q=>({...q,p:(()=>{const v=new T.Vector3(...q.p);P.lights.P.parent.localToWorld(v);return v.toArray().map(x=>+x.toFixed(3));})()}))}:null;if(P.lights)P.lights.P.visible=false;
+  const props=(P.props||[]).map(p=>{const c=new T.Vector3();p.g.getWorldPosition(c);const b=new T.Box3().setFromObject(p.bl),s=b.getSize(new T.Vector3());const n=new T.Vector3(0,0,1).transformDirection(p.g.matrixWorld);return{c:c.toArray().map(x=>+x.toFixed(3)),r:+(Math.max(s.x,s.y)/2).toFixed(3),n:n.toArray().map(x=>+x.toFixed(4))};});
+  // Ecken sammeln
+  const pos=[],nor=[],col=[],mat=[],ix=[[],[],[]],v=new T.Vector3(),n3=new T.Matrix3(),avg=t=>{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');try{x.drawImage(t.image,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0,a=0;for(let i=0;i<256;i+=4){const w=d[i+3];r+=d[i]*w;g+=d[i+1]*w;b+=d[i+2]*w;a+=w;}if(a)return new T.Color().setRGB(r/a/255,g/a/255,b/a/255,T.SRGBColorSpace);}catch(e){}return new T.Color(1,1,1);},AV=new Map();
+  const box=new T.Box3();
+  for(const {o,g} of L){const G=o.geometry,p=G.attributes.position,nn=G.attributes.normal,vc=G.attributes.color,I=G.index,nI=I?I.count:p.count,MM=[].concat(o.material),gr=Array.isArray(o.material)?G.groups:[{start:0,count:Math.min(nI,G.drawRange.count),materialIndex:0}];n3.getNormalMatrix(o.matrixWorld);const det=o.matrixWorld.determinant()<0;
+    for(const q of gr){const mt=MM[q.materialIndex||0];if(!mt||!mt.visible)continue;if(mt.map&&!AV.has(mt.map))AV.set(mt.map,avg(mt.map));const c0=(mt.color||new T.Color(1,1,1)).clone();if(mt.map)c0.multiply(AV.get(mt.map));const back=mt.side===T.BackSide,fl=det!==back,re=new Map(),ro=mt.roughness??0.6,me=mt.metalness??0;
+      const ecke=i=>{let k=re.get(i);if(k!==undefined)return k;k=pos.length/3;re.set(i,k);v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);pos.push(v.x,v.y,v.z);box.expandByPoint(v);if(nn)v.fromBufferAttribute(nn,i).applyMatrix3(n3).normalize();else v.set(0,1,0);if(back)v.negate();nor.push(v.x,v.y,v.z);const c=c0.clone();if(vc&&mt.vertexColors){c.r*=vc.getX(i);c.g*=vc.getY(i);c.b*=vc.getZ(i);}c.convertLinearToSRGB();col.push(c.r,c.g,c.b);mat.push(ro,me);return k;};
+      for(let i=q.start;i+2<Math.min(q.start+q.count,nI);i+=3){const a=ecke(I?I.getX(i):i),b=ecke(I?I.getX(i+1):i+1),c=ecke(I?I.getX(i+2):i+2);if(fl)ix[g].push(b,a,c);else ix[g].push(a,b,c);}}}
+  // Farben, Leuchten und Tiefe aus sechs Richtungen
+  const uB={value:0},done=new Set();for(const {o} of L)for(const mt of [].concat(o.material)){if(done.has(mt))continue;done.add(mt);const f=mt.onBeforeCompile,k=mt.customProgramCacheKey(),own=Object.prototype.hasOwnProperty.call(mt,'onBeforeCompile');
+      mt.onBeforeCompile=(sh,r)=>{if(own)f.call(mt,sh,r);sh.uniforms.uBk=uB;sh.fragmentShader='uniform float uBk;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`{vec3 eB=vec3(0.0);${mt.isMeshBasicMaterial?'':'eB=totalEmissiveRadiance;'}gl_FragColor=uBk<0.5?vec4(diffuseColor.rgb,diffuseColor.a):uBk<1.5?vec4(eB,1.0):vec4(vec3(gl_FragCoord.z),1.0);return;}`);};
+      mt.customProgramCacheKey=()=>k+'|bake';mt.needsUpdate=true;}
+  const s=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3()),pad=0.25,Lz=s.z+pad*2,Sx=s.x+pad*2,Hy=s.y+pad*2,SS=2;
+  // Ansichten: [Name, Blickrichtung (zur Kamera), rechts, oben, Breite m, Höhe m, Pixel je m, Ziel x, Ziel y]
+  const kS=W/Lz,kT=W/2/Lz,kF=W/4/Sx,hS=Math.ceil(Hy*kS),hT=Math.ceil(Sx*kT),hF=Math.ceil(Hy*kF),H=Math.ceil((8+2*hS+hT+Math.max(hF,hS+2))/4)*4;
+  const V=[['R',[1,0,0],[0,0,-1],[0,1,0],Lz,Hy,kS,0,8],['L',[-1,0,0],[0,0,1],[0,1,0],Lz,Hy,kS,0,8+hS],['O',[0,1,0],[0,0,-1],[-1,0,0],Lz,Sx,kT,0,8+2*hS],['U',[0,-1,0],[0,0,-1],[1,0,0],Lz,Sx,kT,W/2,8+2*hS],['V',[0,0,-1],[-1,0,0],[0,1,0],Sx,Hy,kF,0,8+2*hS+hT],['H',[0,0,1],[1,0,0],[0,1,0],Sx,Hy,kF,W/4,8+2*hS+hT]];
+  const cv=new Uint8ClampedArray(W*H*4),tief={},far=Math.max(s.x,s.y,s.z)*1.2+2,cam=new T.OrthographicCamera(-1,1,1,-1,0,far),o3=(a)=>new T.Vector3(...a),enc=x=>x<=0.0031308?x*12.92:1.055*Math.pow(x,1/2.4)-0.055;
+  const ex=R.getRenderTarget(),sh0=R.shadowMap.enabled;const les=(w,h,mode,nb)=>{uB.value=mode;for(const mt of done){if(nb){if(mt.userData.bl0===undefined)mt.userData.bl0=mt.blending;mt.blending=T.NoBlending;}else if(mt.userData.bl0!==undefined)mt.blending=mt.userData.bl0;}
+    const rt=new T.WebGLRenderTarget(w,h,{type:T.FloatType,depthBuffer:true,generateMipmaps:false});R.setRenderTarget(rt);R.setClearColor(0x000000,0);R.clear();const au=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;R.render(sc,cam);R.shadowMap.autoUpdate=au;const F=new Float32Array(w*h*4);R.readRenderTargetPixels(rt,0,0,w,h,F);rt.dispose();return F;};
+  if(P.cabin)for(const q of P.cabin)q.emissiveIntensity=1.1;
+  const res=[];for(const [n,d,r,u,bw,bh,k,X,Y] of V){const w=Math.floor(bw*k),h=Math.floor(bh*k),D=o3(d);cam.left=-bw/2;cam.right=cam.left+w/k;cam.top=bh/2;cam.bottom=cam.top-h/k;cam.position.copy(c).addScaledVector(D,far/2);cam.up.copy(o3(u));cam.lookAt(c);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+    const F=les(w*SS,h*SS,0,false),Z=les(w*SS,h*SS,2,true),E=n==='R'||n==='L'?les(w*SS,h*SS,1,true):null;const TZ=new Float32Array(w*h),al=new Uint8Array(w*h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){let q=0,a=[0,0,0],z=1e9,em=0;for(let j=0;j<SS;j++)for(let i=0;i<SS;i++){const b=(((h-1-y)*SS+j)*w*SS+x*SS+i)*4;if(Z[b+3]>0.5){q++;const f=1;a[0]+=F[b]*f;a[1]+=F[b+1]*f;a[2]+=F[b+2]*f;z=Math.min(z,Z[b]);}if(E)em+=Math.max(E[b],E[b+1],E[b+2]);}
+      const t=((Y+y)*W+X+x)*4;TZ[y*w+x]=q?z*far:1e9;al[y*w+x]=q?1:0;if(q){for(let e=0;e<3;e++)cv[t+e]=255*enc(Math.min(1,Math.max(0,a[e]/q)));cv[t+3]=255;}
+      if(E){const ty=8+2*hS+hT+Math.floor((Y-8+y)/2),tx=W/2+Math.floor(x/2),b=(ty*W+tx)*4,e=Math.min(255,em/(SS*SS)*230);if(ty<H){for(let i=0;i<3;i++)cv[b+i]=Math.max(cv[b+i],e);cv[b+3]=254;}}}
+    // Rand auffüllen, damit beim Verkleinern kein Schwarz hineinläuft
+    for(let it=0;it<10;it++){const N=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(al[y*w+x])continue;for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+i,b=y+j;if(a<0||b<0||a>=w||b>=h||!al[b*w+a])continue;N.push([x,y,a,b]);break;}}for(const [x,y,a,b] of N){const t=((Y+y)*W+X+x)*4,q=((Y+b)*W+X+a)*4;cv[t]=cv[q];cv[t+1]=cv[q+1];cv[t+2]=cv[q+2];cv[t+3]=255;}for(const [x,y] of N)al[y*w+x]=1;}
+    res.push({n,d,r,u,bw,bh,k,X,Y,w,h,z:b64(TZ)});}
+  R.setRenderTarget(ex);uB.value=0;
+  for(let i=0;i<W*H;i++){if(!cv[i*4+3]){cv[i*4]=cv[i*4+1]=cv[i*4+2]=150;}cv[i*4+3]=255;}for(let y=0;y<8;y++)for(let x=0;x<W;x++)for(let e=0;e<3;e++)cv[(y*W+x)*4+e]=255;
+  // Leuchtfeld: wo nichts leuchtet schwarz
+  for(let y=8+2*hS+hT;y<H;y++)for(let x=W/2;x<W;x++){const t=(y*W+x)*4;if(cv[t]===150&&cv[t+1]===150)cv[t]=cv[t+1]=cv[t+2]=0;}
+  const K=document.createElement('canvas');K.width=W;K.height=H;K.getContext('2d').putImageData(new ImageData(cv,W,H),0,0);const bl=await new Promise(r=>K.toBlob(r,'image/webp',0.87)),tex=b64(new Uint8Array(await bl.arrayBuffer()));
+  sc.remove(m);return{id,W,H,em:[8/H,(2*hS)/H,(8+2*hS+hT)/H],tex,box:[...box.min.toArray(),...box.max.toArray()].map(x=>+x.toFixed(4)),far,c:c.toArray(),V:res,li,props,pos:b64(new Float32Array(pos)),nor:b64(new Float32Array(nor)),col:b64(new Float32Array(col)),mat:b64(new Float32Array(mat)),ix:ix.map(a=>b64(new Uint32Array(a)))};};
