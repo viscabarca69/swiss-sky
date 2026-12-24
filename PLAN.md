@@ -9,9 +9,10 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 4. [x] (16.24) Titlis: Winglet weich gebogen (früher 71)
 5. [x] (16.24: höchstens 7 cm für einen kurzen Moment bei der L-380, sonst höchstens 2 cm) Räder berühren keine Klappen mehr: L-330neo, L-340, L-340 Stretch, L-350, L-747, L-380; dazu F/L-18 nachrechnen (früher 72)
 6. [x] (16.24: 3 verschoben, 1 weggelassen, 0 von 126 in Gebäuden; dazu keine unsichtbaren Häuser mehr auf dem Vorfeld in Genf) Keine abgestellten Flugzeuge in Gebäuden (Genf 2, Emmen 2) (früher 73)
+44. [ ] (Luis 24.12., per Sprache) L-321neo: Cockpitscheiben und Maske stimmen noch nicht mit dem Foto überein («so genau wie bei den anderen Flugzeugen») – L-320neo gleich mit
 
 ## B. Flüssig und schnell
-7. [~] Ruckeln beim Laden: Flugzeuge fertig berechnet mitliefern statt bei jedem Start bauen (rund 15 s Rechenzeit) (früher 65)
+7. [ ] Ruckeln beim Laden: Flugzeuge fertig berechnet mitliefern statt bei jedem Start bauen (rund 15 s Rechenzeit) (früher 65)
 8. [ ] Wald und Häuser entlasten den Prozessor (heute bis 33 ms pro Bild) (früher 65)
 9. [ ] Speicher aufräumen beim Flugzeugwechsel (Test: Absturz nach mehreren Wechseln) (neu)
 10. [~] Messflug auf dem Laptop (Luis), danach Nachbessern (früher 11)

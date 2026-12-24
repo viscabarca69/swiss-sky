@@ -162,7 +162,7 @@ export function createLines(scene,D,opt){
     return {ms,SI,cab,car,x0,z0};
   }
   function drop(id){const L=live.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);if(m.geometry!==towerG&&m.geometry!==stG&&m.geometry!==cabG&&m.geometry!==carG)m.geometry.dispose();if(m.isInstancedMesh)m.dispose();}live.delete(id);}
-  let lastX=1e9,lastZ=1e9,want=[],job=null;const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
+  let lastX=1e9,lastZ=1e9,want=[],job=null,bz2=0;const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
   function update(cp,force,t,nightV){
     const t0=performance.now();night=nightV||0;lampMat.opacity=Math.min(1,night*1.4);lampMat.visible=night>0.01;headMat.visible=night>0.01;/* 15.52: am Tag gar nicht zeichnen */
     if(force||Math.hypot(cp.x-lastX,cp.z-lastZ)>250){lastX=cp.x;lastZ=cp.z;
@@ -177,7 +177,7 @@ export function createLines(scene,D,opt){
     // 15.53 (Punkt 12): Seile sind ab 1,3 km (Bahnen 2,4 km) ganz ausgeblendet, Masten ab 6,5 km nur noch Flimmern: gar nicht erst zeichnen
     for(const L of live.values())for(const m of L.ms){const w=m.userData.weg;if(w)m.visible=w[1].center.distanceTo(cp)-w[1].radius<w[0];}
     // Autos (nur nahe Blöcke)
-    for(const L of live.values()){if(!L.car)continue;const near=Math.hypot(L.x0+BLK/2-cp.x,L.z0+BLK/2-cp.z)<4500;L.car.M.visible=near;L.car.HL.visible=near&&night>0.05;if(!near)continue;
+    bz2++;for(const L of live.values()){if(!L.car)continue;const dl=Math.hypot(L.x0+BLK/2-cp.x,L.z0+BLK/2-cp.z,cp.y-(L.car.list[0]?L.car.list[0].ys[0]:cp.y)),near=dl<4500;L.car.M.visible=near;L.car.HL.visible=near&&night>0.05;if(!near)continue;if(dl>BLK&&!force&&(bz2+Math.round((L.x0+HALF)/BLK))%4)continue;/* 16.25: weiter weg genügt jedes vierte Bild (ein Auto ist dort kleiner als zwei Bildpunkte) */
       const HP=L.car.HL.geometry.attributes.position.array;
       L.car.list.forEach((c,i)=>{c.s+=c.sp*Math.min(5,t-(c.t??t))*c.dir;c.t=t;c.s=((c.s%c.len)+c.len)%c.len;
         let k=Math.min(c.h,c.cum.length-2);while(k<c.cum.length-2&&c.cum[k+1]<c.s)k++;while(k>0&&c.cum[k]>c.s)k--;c.h=k;

@@ -33,9 +33,9 @@ export function timetable(icao,types,own=[]){const day=new Date().toDateString()
 const GA_TYPES=['alpina','saentis','alpina','titlis'];
 const CRUISE_TYPES=['l32n','l350','l330','l320','l747','l380','l346'];
 const rnd=(a,b)=>a+Math.random()*(b-a);
-export function createTraffic(scene,S,buildModel0,animateModel0,PLANES,HP){
+export function createTraffic(scene,S,buildModel0,animateModel0,PLANES,HP,FLUG){
   // 16.22: Modelle zusammengefasst (rund 25 statt 140 Netze), Ruder und Räder nur in der Nähe bewegen
-  const buildModel=(id,o)=>optimizeModel(buildModel0(id,o)),animateModel=(m,...a)=>{if(!(m.userData.lz>0))animateModel0(m,...a);};
+  const buildModel=(id,o)=>FLUG&&FLUG.hat(id)?FLUG.flieger(id):optimizeModel(buildModel0(id,o)),animateModel=(m,...a)=>{if(m.userData.flug)FLUG.bewege(m,...a);else if(!(m.userData.lz>0))animateModel0(m,...a);};
   const T={list:[],pool:{},on:true,n:0,hubs:[],ga:{},timer:{ga:20,gl:15,rega:60,cruise:4}};
   const DUMMY={on:false,list:[],prewarm(){},reset(){},update(){},hit(){return null},dots(){return[]},busy(){return null}};
   for(const H of HUBS){const C=APM[H.c];if(!C)continue;const arr=H.arr.filter(([id])=>APM[id]),dep=H.dep.filter(([id])=>APM[id]);if(!arr.length&&!dep.length)continue;
@@ -48,7 +48,7 @@ export function createTraffic(scene,S,buildModel0,animateModel0,PLANES,HP){
   T.own=()=>[];T.clock=null;
   T.board=(icao,sec)=>{const H=T.hubs.find(h=>h.icao===icao);if(!H)return null;const P=timetable(icao,H.types,icao==='LSZH'?T.own():[]);return{dep:P.filter(e=>e.kind==='dep'&&e.at>=sec-300).slice(0,9),arr:P.filter(e=>e.kind==='arr'&&e.at>=sec-300).slice(0,9),conf:icao==='LSZH'?zrhConf(sec/3600).t:''};};
   const pick=(L,key)=>{for(let k=0;k<L.length;k++){const id=L[(T.n++)%L.length];if(have(id,key&&key+id))return id;}return null;};
-  function free(a){scene.remove(a.m);a.m.visible=false;lod(a.m,false,a.id,false);(T.pool[a.key||a.id]=T.pool[a.key||a.id]||[]).push(a.m);}
+  function free(a){scene.remove(a.m);a.m.visible=false;if(!a.m.userData.flug)lod(a.m,false,a.id,false);(T.pool[a.key||a.id]=T.pool[a.key||a.id]||[]).push(a.m);}
   const yawOf=(A,sd)=>-A.a+(sd<0?Math.PI:0);
   const callsign=p=>p+' '+(100+Math.floor(Math.random()*899));
   // Kondensstreifen: zwei gekreuzte, lange Bänder hinter den Triebwerken, nach hinten ausblendend
@@ -255,7 +255,7 @@ export function createTraffic(scene,S,buildModel0,animateModel0,PLANES,HP){
         if(a.m.userData.trail){a.m.userData.trail.scale.z=Math.max(0.01,Math.min(1,a.s/8000));a.m.userData.trailMat.opacity=0.8*Math.max(0,1-night*1.2);}
         animateModel(a.m,{flapPos:0,gearPos:0,rpm:0.8,groundSpeed:0,landingLight:false,night},t,dt);}
       const pl=a.m.userData.parts.lights;if(pl&&glow){pl.u.uScale.value=glow.s;pl.u.uFogD.value=glow.f;pl.u.uI.value=0.6+1.6*night;}
-      a.hdg=((-a.m.rotation.y/DEG)%360+360)%360;a.span=(P.wingTip||(P.rotorR||10))*2;if(cp){const d2=a.pos.distanceToSquared(cp),g=(a.gear??(a.kind==='ga'?1:0))>0.9;a.lz=lod(a.m,d2>FAR2,a.id,d2>(g?700:2200)**2*(T.zoom?T.zoom()**2:1));}}
+      a.hdg=((-a.m.rotation.y/DEG)%360+360)%360;a.span=(P.wingTip||(P.rotorR||10))*2;if(cp){const d2=a.pos.distanceToSquared(cp),g=(a.gear??(a.kind==='ga'?1:0))>0.9;a.lz=a.m.userData.flug?FLUG.stufe(a.m,Math.sqrt(d2)/(T.zoom?T.zoom():1),d2>FAR2):lod(a.m,d2>FAR2,a.id,d2>(g?700:2200)**2*(T.zoom?T.zoom()**2:1));}}
   };
   // Kollision mit dem Spieler
   T.hit=F=>{for(const a of T.list){const r=Math.max(8,a.span*0.42);if(Math.abs(a.pos.x-F.pos.x)<r+60&&a.pos.distanceTo(F.pos)<r)return a;}return null;};

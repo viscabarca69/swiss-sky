@@ -12,8 +12,12 @@ export function createCockpit3D(ctx){const $=ctx.$;
   let cur=null,lad=null,KC={},hov=-1,down=null,mv=null,tip=null,bar=null,fehler={};
   const V={cx:0,cy:0,cz:0,yaw:0,pit:0,fov:62,n:'flug',tz:0};
   const hat=P=>!!VON[P.id],aktiv=G=>!!(cur&&cur.G===G&&cur.ok&&!ctx.noCk3);
+  // 16.25: Texturen und Netze des letzten Cockpits wirklich freigeben (vorher blieben bis zu 90 grosse Bilder je Flugzeugtyp auf der Grafikkarte)
+  function entsorgen(K){const bild=t=>{if(!t||!t.isTexture)return;const i=t.image;t.dispose();if(typeof ImageBitmap!=='undefined'&&i instanceof ImageBitmap)i.close();},S=new Set();
+    K.root.traverse(o=>{if(o.geometry)o.geometry.dispose();for(const m of [].concat(o.material||[]))S.add(m);});for(const m of S){for(const k of ['map','alphaMap','lightMap'])bild(m[k]);}
+    for(const k in K.TX)bild(K.TX[k]);if(K.tS)K.tS.dispose();if(K.sh){K.sh.rt.depthTexture.dispose();K.sh.rt.dispose();}for(const k in K.scrM)K.scrM[k].dispose();}
   // ---------- Laden ----------
-  async function holen(k){if(KC[k])return KC[k];KC={};/* nur ein Cockpit im Speicher */const M=await DEF[k].js();const B=typeof window!=='undefined'&&window.__OFF&&window.__OFF.ck&&window.__OFF.ck(k);let buf;
+  async function holen(k){if(KC[k])return KC[k];for(const o of Object.values(KC))entsorgen(o.K);KC={};/* nur ein Cockpit im Speicher – auch auf der Grafikkarte */const M=await DEF[k].js();const B=typeof window!=='undefined'&&window.__OFF&&window.__OFF.ck&&window.__OFF.ck(k);let buf;
     if(B){const s=atob(B),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);buf=u.buffer;}else{const r=await dfetch('data/ck/'+k+'.bin');if(!r.ok)throw new Error(k+'.bin '+r.status);buf=await r.arrayBuffer();}
     const K=await loadCockpit(await gunzip(buf),{low:ctx.low});return KC[k]={K,M};}
   function start(G){if(!hat(G.P)||fehler[VON[G.P.id]]||lad)return;const k=VON[G.P.id];if(cur){weg();}const c={G,k,ok:false,t:0,acc:0,fr:0,cv:{},dN:0};cur=c;lad=(async()=>{const Q=await holen(k);if(cur!==c)return;c.K=Q.K;if(!c.K.sh)schatten(c.K);

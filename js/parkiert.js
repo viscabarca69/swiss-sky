@@ -68,8 +68,8 @@ function addParked(id,A,along,across,rot,nose,abs){const m=new THREE.Object3D();
   if(abs){m.position.set(abs.x,ctx.S.heightAt(abs.x,abs.z)+PLANES[id].gearH,abs.z);m.rotation.y=-abs.h*DEG;scene.add(m);PARKED.push({id,m,A,along:2000,rot:0,abs:true,h:0,fest:!abs.frei});return{m};}if(nose){const nf=NOSE[id]??-parkTemplate(id).box.min.z;across=Math.sign(nose)*(Math.abs(nose)-nf);info={nf,across};}const p=fromLocal(A,along,across);m.position.set(p.x,A.elev+PLANES[id].gearH,p.z);m.rotation.y=-A.a+rot;
   scene.add(m);PARKED.push({id,m,A,along,rot});return Object.assign(info||{},{m});}
 // ---------- vereinfachte Netze ----------
-let LOD=null;const lodP=(async()=>{try{let b;const B=OFF&&OFF.ck&&OFF.ck('lod');if(B){const s=atob(B),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);b=u.buffer;}else{const r=await dfetch('data/ck/lod.bin');if(!r.ok)throw new Error('lod.bin '+r.status);b=await r.arrayBuffer();}
-    b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();const n=new DataView(b).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));LOD={J,b,o:Math.ceil((4+n)/4)*4};}catch(e){console.warn('Fernmodelle:',e.message);}})();
+let LOD=null,lodP=null;const lodStart=()=>lodP||(lodP=(async()=>{try{let b;const B=OFF&&OFF.ck&&OFF.ck('lod');if(B){const s=atob(B),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);b=u.buffer;}else{const r=await dfetch('data/ck/lod.bin');if(!r.ok)throw new Error('lod.bin '+r.status);b=await r.arrayBuffer();}
+    b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();const n=new DataView(b).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));LOD={J,b,o:Math.ceil((4+n)/4)*4};}catch(e){console.warn('Fernmodelle:',e.message);}})());
 // Notlösung: Ecken auf ein Raster ziehen, entartete Dreiecke weglassen
 function raster(g,z){const p=g.attributes.position,I=g.index,n=I?I.count:p.count,C=new Map(),out=[],rep=i=>{const k=Math.round(p.getX(i)/z)+','+Math.round(p.getY(i)/z)+','+Math.round(p.getZ(i)/z);let r=C.get(k);if(r===undefined)C.set(k,r=i);return r;};
   for(let i=0;i<n;i+=3){const a=rep(I?I.getX(i):i),b=rep(I?I.getX(i+1):i+1),c=rep(I?I.getX(i+2):i+2);if(a!==b&&b!==c&&a!==c)out.push(a,b,c);}return Uint32Array.from(out);}
@@ -83,20 +83,23 @@ function stufen(id){const T=parkTemplate(id);if(T.st)return T.st;const st=[T.par
   for(const [l,r] of [[1,0.25],[2,0.6]]){const F=parkFern(T.parts,r),L=[...F.keep];if(F.mesh)L.push(F.mesh);st.push(L.map((o,i)=>({g:einfach(id,l,i,o),m:o.material,w:o.matrixWorld,s:o.castShadow&&l===1,ro:o.renderOrder,q:o})));}
   return T.st=st;}
 // ---------- Zeichnen ----------
-const D0=170,D1=750,D2=13000;
-async function finalize(wait,mehr=[]){await lodP;const by=new Map(mehr.map(id=>[id,[]]));for(const p of PARKED){if(!by.has(p.id))by.set(p.id,[]);by.get(p.id).push(p);}
-  for(const [id,L] of by){if(TYP.has(id))continue;const T=parkTemplate(id);{const nf=-T.box.min.z;if(NOSE[id]!=null&&Math.abs(NOSE[id]-nf)>0.05)console.warn('NOSE veraltet:',id,nf.toFixed(2));}if(wait)await wait();
-    const st=stufen(id);if(wait)await wait();const N=L.length,ims=st.map((S,l)=>S.map(e=>{const im=new THREE.InstancedMesh(e.g,e.m,N);im.castShadow=e.s;im.receiveShadow=l<2;im.renderOrder=e.ro;im.frustumCulled=false;im.matrixAutoUpdate=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.count=0;im.visible=false;im.name='parkiert';im.userData.w=e.w;im.userData.fest=1;scene.add(im);return im;}));
+const D0=170,D1=750,D2=13000,_I=new THREE.Matrix4();
+async function finalize(wait,mehr=[]){const FL=ctx.FLUG;if(!(FL&&FL.da))await lodStart();const by=new Map(mehr.map(id=>[id,[]]));for(const p of PARKED){if(!by.has(p.id))by.set(p.id,[]);by.get(p.id).push(p);}
+  for(const [id,L] of by){if(TYP.has(id))continue;const fertig=FL&&FL.hat(id),T=fertig?{box:FL.T.get(id).box}:parkTemplate(id);if(fertig)PTPL.set(id,T);{const nf=-T.box.min.z;if(NOSE[id]!=null&&Math.abs(NOSE[id]-nf)>0.05)console.warn('NOSE veraltet:',id,nf.toFixed(2));}if(wait&&!fertig)await wait();
+    const st=fertig?FL.T.get(id).L.map((g,l)=>[{g:g.alles,m:FL.T.get(id).m,w:_I,s:l<2,ro:0}]):stufen(id);if(wait)await wait();const N=L.length,ims=st.map((S,l)=>S.map(e=>{const im=new THREE.InstancedMesh(e.g,e.m,N);im.castShadow=e.s;im.receiveShadow=l<2;im.renderOrder=e.ro;im.frustumCulled=false;im.matrixAutoUpdate=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.count=0;im.visible=false;im.name='parkiert';im.userData.w=e.w;im.userData.fest=1;scene.add(im);return im;}));
+    if(fertig){// weicher Schatten als vierte Schicht
+      const im=FL.schatten(id,N);im.frustumCulled=false;im.matrixAutoUpdate=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.count=0;im.visible=false;im.userData.w=new THREE.Matrix4().makeTranslation(0,0.1-PLANES[id].gearH,0);im.userData.fest=1;scene.add(im);T.sch=im;}
     for(const p of L){p.m.updateWorldMatrix(true,false);p.c=new THREE.Vector3().setFromMatrixPosition(p.m.matrixWorld);p.l=-1;}
-    const hx=T.box.max.x-T.box.min.x,hz=T.box.max.z-T.box.min.z;TYP.set(id,{L,ims,r:Math.hypot(hx,hz)/2,key:['','','']});}}
+    const hx=T.box.max.x-T.box.min.x,hz=T.box.max.z-T.box.min.z;TYP.set(id,{id,L,ims,sch:T.sch,ks:'',r:Math.hypot(hx,hz)/2,key:['','','']});}}
 const _f=new THREE.Frustum(),_pm=new THREE.Matrix4(),_s=new THREE.Sphere(),_M=new THREE.Matrix4();let zoom=1;
 function tick(cam){const cp=cam.position,z=zoom=Math.max(1,0.577/Math.tan(cam.fov*DEG/2))*FERN.k;cam.updateMatrixWorld();_f.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-  for(const T of TYP.values()){const J=[[],[],[]];for(let i=0;i<T.L.length;i++){const p=T.L[i];if(!p.m.visible)continue;const d=p.c.distanceTo(cp)-T.r;if(d>D2*z)continue;
+  for(const T of TYP.values()){const J=[[],[],[]];for(let i=0;i<T.L.length;i++){const p=T.L[i];if(!p.m.visible)continue;const d=p.c.distanceTo(cp)-T.r;if(ctx.FLUG)ctx.FLUG.nah(T.id,d);if(d>D2*z)continue;
       _s.center.copy(p.c);_s.radius=d<900?T.r*3+60:T.r+8;/* nah: Schatten kann ins Bild fallen, auch wenn das Flugzeug daneben steht */if(!_f.intersectsSphere(_s))continue;
       const h=p.l===0?1.08:1,h1=p.l===1?1.08:1;p.l=d<D0*z*h?0:d<D1*z*h1?1:2;J[p.l].push(i);}
-    for(let l=0;l<3;l++){const k=J[l].join();if(k===T.key[l])continue;T.key[l]=k;for(const im of T.ims[l]){J[l].forEach((i,n)=>im.setMatrixAt(n,_M.multiplyMatrices(T.L[i].m.matrixWorld,im.userData.w)));im.count=J[l].length;im.visible=im.count>0;im.instanceMatrix.needsUpdate=true;}}}}
+    for(let l=0;l<3;l++){const k=J[l].join();if(k===T.key[l])continue;T.key[l]=k;for(const im of T.ims[l]){J[l].forEach((i,n)=>im.setMatrixAt(n,_M.multiplyMatrices(T.L[i].m.matrixWorld,im.userData.w)));im.count=J[l].length;im.visible=im.count>0;im.instanceMatrix.needsUpdate=true;}}
+    if(T.sch){const A=[...J[0],...J[1]],k=A.join();if(k!==T.ks){T.ks=k;const im=T.sch;A.forEach((i,n)=>im.setMatrixAt(n,_M.multiplyMatrices(T.L[i].m.matrixWorld,im.userData.w)));im.count=A.length;im.visible=im.count>0;im.instanceMatrix.needsUpdate=true;}}}}
 // Fernmodell als gewöhnliche Netze (für den Verkehr)
-function fern(id,l){if(!TYP.has(id))return null;const g=new THREE.Group();for(const e of stufen(id)[l]){const q=new THREE.Mesh(e.g,e.m);q.castShadow=false;q.renderOrder=e.ro;q.matrixAutoUpdate=false;q.matrix.copy(e.w);g.add(q);}return g;}
+function fern(id,l){if(!TYP.has(id)||ctx.FLUG&&ctx.FLUG.hat(id))return null;const g=new THREE.Group();for(const e of stufen(id)[l]){const q=new THREE.Mesh(e.g,e.m);q.castShadow=false;q.renderOrder=e.ro;q.matrixAutoUpdate=false;q.matrix.copy(e.w);g.add(q);}return g;}
 function vis(p,v){p.m.visible=v&&!p.weg;}
 // 16.24: Die echten Gebäude kommen erst nach dem Start dazu. Flugzeuge, die dann in einem stecken, auf einen freien Platz daneben stellen – oder weglassen
 async function entwirren(W,paved,wait){let um=0,weg=0;
@@ -109,6 +112,6 @@ async function entwirren(W,paved,wait){let um=0,weg=0;
     for(let d=6;d<=weit&&!neu;d+=6)for(let k=0;k<16&&!neu;k++){const a=ry+Math.PI*2*((k+1)>>1)*(k&1?1:-1)/16,nx=x+Math.sin(a)*d,nz=z+Math.cos(a)*d;/* zuerst rückwärts vom Gebäude weg */
       if(PARKED.some(q=>{if(q===p||q.weg)return false;const t=PTPL.get(q.id),r=t?Math.max(t.box.max.x,t.box.max.z):20;return Math.hypot(q.m.position.x-nx,q.m.position.z-nz)<(r+R)*0.95+4;}))continue;if(!steckt(nx,nz,ry,4))neu=[nx,nz];}
     if(neu){M.position.set(neu[0],ctx.S.heightAt(neu[0],neu[1])+PLANES[p.id].gearH,neu[1]);M.updateWorldMatrix(true,false);if(p.c)p.c.setFromMatrixPosition(M.matrixWorld);um++;}else{p.weg=true;M.visible=false;weg++;}
-    const Y=TYP.get(p.id);if(Y)Y.key=['','',''];if(wait)await wait();}
+    const Y=TYP.get(p.id);if(Y){Y.key=['','',''];Y.ks='';}if(wait)await wait();}
   return{um,weg};}
 return{PARKED,addParked,entwirren,finalize,tick,vis,fern,stufen,lodKey,template:parkTemplate,PTPL,TYP,get zoom(){return zoom;}};}

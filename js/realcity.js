@@ -175,9 +175,9 @@ function towerTop(pos,v0,v,tw){const ys=[];for(let j=v0;j<v;j++)ys.push(pos[j*3+
 // Generator: gibt nach je ~30 Gebäuden ab, damit der Aufbau auch während des Flugs laufen kann; Rückgabe wie bisher {meshes,update,count,hit}
 export function buildRealCity(scene,RC,S,lights){const g=realCityJob(scene,RC,S,lights);let r;do r=g.next();while(!r.done);return r.value;}
 export function* realCityJob(scene,RC,S,lights,api){
-  const {H,data,base}=RC,sc=H.sc,mat=cityMaterial(),meshes=[];let nb=0,update=cp=>upd(cp);
+  const {H,base}=RC,sc=H.sc,mat=cityMaterial(),meshes=[];let nb=0,update=cp=>upd(cp);
   // Kollision (Hineinfliegen = Absturz): gedrehter Quader je Gebäude (Hauptachse aus den Grundriss-Punkten), ohne Flughafen-Gebäude (dort wird angedockt)
-  const HI=hitIndex(),apFlat=(x,z)=>{for(const A of FLATS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW+40&&Math.abs(l.along)<A.flatL+40)return true;}return false;};
+  let data=RC.data;const HI=hitIndex(),apFlat=(x,z)=>{for(const A of FLATS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW+40&&Math.abs(l.along)<A.flatL+40)return true;}return false;};
   // Dachaufbauten (Flughafen Zürich): ein InstancedMesh für alle Geräte
   const roofBoxes=(()=>{const max=2500,geo=new THREE.BoxGeometry(1,1,1),m=new THREE.MeshStandardMaterial({color:0xb9bec3,roughness:0.55,metalness:0.35});
     const im=new THREE.InstancedMesh(geo,m,max);im.count=0;im.castShadow=true;im.receiveShadow=true;const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),SC=new THREE.Vector3(),col=new THREE.Color();
@@ -247,6 +247,7 @@ export function* realCityJob(scene,RC,S,lights,api){
     geo.setIndex(new THREE.BufferAttribute(ix,1));geo.computeBoundingSphere();
     const m=new THREE.Mesh(geo,mat);m.position.set(C.cx,0,C.cz);m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();
     scene.add(m);meshes.push({m,cx:C.cx,cz:C.cz,r:geo.boundingSphere.radius,n:ix.length,lod});if(api){api.update=update;api.hit=(x,z,y,r)=>HI.hit(x,z,y,r);}yield;}
+  data=null;RC.data=null;/* 16.25: Rohdaten (33 MB) freigeben */
   if(roofBoxes.n){roofBoxes.im.instanceMatrix.needsUpdate=true;if(roofBoxes.im.instanceColor)roofBoxes.im.instanceColor.needsUpdate=true;roofBoxes.im.computeBoundingSphere();scene.add(roofBoxes.im);}
   // Kacheln weiter als ~25 km ausblenden
   // 15.53 (Punkt 12): Ab 7 km sind nur noch grosse Gebäude übrig; diese je 4-km-Feld zu einem Netz, das alle Einzelkacheln des Felds ersetzt

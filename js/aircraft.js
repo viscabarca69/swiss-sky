@@ -9,6 +9,7 @@ import {A343FG} from './a343fg.js';
 import {B748FG} from './b748fg.js';
 import {A380FG} from './a380fg.js';
 import {A32NFG} from './a32nfg.js';
+import {kanzel,kanzelGlas} from './kanzel.js';
 import {CL415FG} from './cl415fg.js';
 import {PC12FG,PC6FG,JU52FG} from './pc12fg.js';
 import {F18DFG} from './f18dfg.js';
@@ -387,7 +388,7 @@ function livery(L,R,cfg){
     for(const t of cfg.text||[]){x.fillStyle=t.col;x.font=`${t.weight||'bold'} ${t.size*pa}px Arial`;x.textAlign='center';x.textBaseline='middle';
       for(const s of [1,-1]){x.save();x.translate(t.x*L*pa,s>0?h*t.a:h*(1-t.a));if(s<0)x.rotate(Math.PI);x.scale(1,pr/pa);x.fillText(t.str,0,0);x.restore();}}
   });
-  LIVC.set(key,tex);if(LIVC.size>30){const k0=LIVC.keys().next().value,t0=LIVC.get(k0);LIVC.delete(k0);t0.dispose();}
+  LIVC.set(key,tex);if(LIVC.size>8){const k0=LIVC.keys().next().value,t0=LIVC.get(k0);LIVC.delete(k0);t0.dispose();}
   return tex;
 }
 const MASKF={};
@@ -964,7 +965,7 @@ function fgData(id){if(!FGD){FGD={a350:{...A350FG,id:'a350',rig:A350RIG,fillDoor
     const yc3=z=>{const t=Math.min(A343FG.yc.length-1.001,Math.max(0,z+A343FG.L/2)),i=Math.floor(t);return A343FG.yc[i]+(A343FG.yc[i+1]-A343FG.yc[i])*(t-i);};
     // A320neo / A321neo: ein Modell, Rumpf je Variante (Präfix f0:/f1:), Leitwerk bei der A321 2,67 m weiter hinten
     for(const [id,pf,tdz] of [['a20n','f0:',0],['a21n','f1:',2.67]]){const V=A32NFG.variants[id],z0=V.nose+V.L/2,TAIL=new Set(['stab','fin','rud','elev']);
-      FGD[id]={...A32NFG,id,L:V.L,yc:V.yc,parts:A32NFG.parts.filter(r=>!/^f\d:/.test(r.n)||r.n.startsWith(pf)),mask:'auto',maskM:0.085,rig:{...A32NFG.rig,ndoor:[pf+'GearNAftDoorL',pf+'GearNAftDoorR']},
+      FGD[id]={...A32NFG,id,L:V.L,yc:V.yc,parts:A32NFG.parts.filter(r=>!/^f\d:/.test(r.n)||r.n.startsWith(pf)),ck:A32NFG.ck.map(([d,y])=>[+(d-tdz*0.0262).toFixed(3),y]),kz:-tdz*0.0262,/* 16.25: Scheiben, Maske und Rahmenlinien nach Fotos: tools/pipeline/neo_front.py */rig:{...A32NFG.rig,ndoor:[pf+'GearNAftDoorL',pf+'GearNAftDoorR']},
         X:{part:(r,pos,idx)=>{const dz=-z0+(TAIL.has(r.k)?tdz:0);for(let i=2;i<pos.length;i+=3)pos[i]+=dz;return [pos,idx,null];}}};}
     FGD.a339={...A343FG,parts:A343FG.parts.filter(r=>!/^winglet/.test(r.n)),/* 15.34: eigene, weich gebogene Flügelspitze */id:'a339',X:N9,rig:{...A343FG.rig,ndoor:['GearNAftDoorL','GearNAftDoorR']},mask:[[1.525,0.715],[1.695,0.705],[1.857,0.692],[2.011,0.676],[2.156,0.656],[2.294,0.634],[2.442,0.617],[2.601,0.606],[2.770,0.600],[2.950,0.600],[3.098,0.604],[3.213,0.611],[3.295,0.623],[3.345,0.637],[3.386,0.660],[3.419,0.690],[3.442,0.727],[3.458,0.773],[3.466,0.821],[3.467,0.874],[3.461,0.930],[3.449,0.990],[3.429,1.049],[3.401,1.108],[3.366,1.166],[3.324,1.224],[3.269,1.269],[3.203,1.303],[3.125,1.325],[3.035,1.335],[2.936,1.342],[2.829,1.347],[2.712,1.348],[2.587,1.347],[2.475,1.343],[2.375,1.337],[2.288,1.328],[2.212,1.317],[2.133,1.308],[2.048,1.301],[1.958,1.296],[1.863,1.294],[1.763,1.264],[1.659,1.206],[1.551,1.121],[1.439,1.009],[1.354,0.917],[1.298,0.848],[1.270,0.799],[1.270,0.771],[1.312,0.748],[1.397,0.729]]};
     FGD.a346={...A343FG,id:'a346',L:L6,X:S6,yc:Array.from({length:Math.floor(L6)+6},(_,i)=>+yc3(inv(i-L6/2)).toFixed(3))};}
@@ -1187,12 +1188,10 @@ function fgMaskGLSL(P){let c='float mIn=0.0;vec2 mq=vec2(zz,vFgP.y);float md=1e3
   for(let i=0,j=P.length-1;i<P.length;j=i++){const [ax,ay]=P[i],[bx,by]=P[j];
     c+=`{vec2 a=vec2(${ax.toFixed(3)},${ay.toFixed(3)}),b=vec2(${bx.toFixed(3)},${by.toFixed(3)}),e=b-a,w=mq-a;float t=clamp(dot(w,e)/dot(e,e),0.0,1.0);md=min(md,length(w-e*t));if(((a.y>mq.y)!=(b.y>mq.y))&&(mq.x<(b.x-a.x)*(mq.y-a.y)/(b.y-a.y)+a.x))mIn=1.0-mIn;}`;}
   return c+'float mk=mIn>0.5?smoothstep(0.0,0.04,md):0.0;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.018,0.02,0.024),mk);/* 15.12: schwarz wie beim Vorbild, Umriss eng um die Scheiben */';}
-// Maske automatisch: konvexe Hülle aller Cockpitscheiben im Seitenriss, um maskM Meter vergrössert (runde Ecken) – A320neo/A321neo (28g, Fotos l320/5_nase, l321/5_nase)
-function fgMaskAuto(D){const P=[];for(const r of D.parts)if(r.k==='glass'){const p=fgGeo(r,D,D.X).attributes.position;for(let i=0;i<p.count;i++)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,m=D.maskM;P.push([p.getZ(i)+D.L/2+Math.cos(a)*m*(Math.cos(a)>0?1.5:1),p.getY(i)+Math.sin(a)*m]);}}
-  P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=Q=>{const h=[];for(const q of Q){while(h.length>1&&cr(h[h.length-2],h[h.length-1],q)<=1e-4)h.pop();h.push(q);}h.pop();return h;};
-  return [...half(P),...half([...P].reverse())];}
+// 16.25: Haut unter den Cockpitscheiben ausschneiden (Seitenriss-Vieleck), damit man durch das Glas in den Innenraum sieht
+function fgAusGLSL(P){let c='if(zz<3.6&&vFgP.y>0.25){bool aus=false;vec2 mq=vec2(zz,vFgP.y);';for(let i=0,j=P.length-1;i<P.length;j=i++){const [ax,ay]=P[i],[bx,by]=P[j];if(ay===by)continue;c+=`if((${ay.toFixed(3)}>mq.y)!=(${by.toFixed(3)}>mq.y)&&mq.x<(mq.y-${ay.toFixed(3)})*${((bx-ax)/(by-ay)).toFixed(4)}+${ax.toFixed(3)})aus=!aus;`;}return c.replace(/--/g,'- -')+'if(aus)discard;}';}
 const FGSK=new Map();
-function fgSkinMat(base,D){const ck=D.id;if(!FGSK.has(ck))FGSK.set(ck,new Map());const SK=FGSK.get(ck);if(SK.has(base))return SK.get(base);if(D.mask==='auto')D.mask=fgMaskAuto(D);const m=base.clone(),YC=new Float32Array(D.yc),L=D.L.toFixed(3),NY=D.yc.length;
+function fgSkinMat(base,D){const ck=D.id;if(!FGSK.has(ck))FGSK.set(ck,new Map());const SK=FGSK.get(ck);if(SK.has(base))return SK.get(base);const m=base.clone(),YC=new Float32Array(D.yc),L=D.L.toFixed(3),NY=D.yc.length;
   m.userData.well={r:{value:Array.from({length:6},()=>new THREE.Vector4(1,0,1,0))}};m.onBeforeCompile=function(sh){sh.uniforms.uYc={value:YC};sh.uniforms.uWl=this.userData&&this.userData.well?this.userData.well.r:{value:Array.from({length:6},()=>new THREE.Vector4(1,0,1,0))};/* 15.22: offene Fahrwerksschächte werden aus der Haut ausgeschnitten */
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFgP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFgP=position;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFgP;uniform float uYc['+NY+'];uniform vec4 uWl[6];').replace('#include <map_fragment>',
@@ -1202,7 +1201,7 @@ function fgSkinMat(base,D){const ck=D.id;if(!FGSK.has(ck))FGSK.set(ck,new Map())
       float vv=fract(atan(vFgP.x,vFgP.y-yc)/6.2831853+1.0),v2=fract(vv+0.5)-0.5;vec2 uvL=vec2(vMapUv.x,vv);
       float ax=dFdx(vv),bx=dFdx(v2),ay=dFdy(vv),by=dFdy(v2);
       vec4 sampledDiffuseColor=textureGrad(map,uvL,vec2(dFdx(uvL.x),abs(ax)<abs(bx)?ax:bx),vec2(dFdy(uvL.x),abs(ay)<abs(by)?ay:by));
-      diffuseColor*=sampledDiffuseColor;${D.mask?fgMaskGLSL(D.mask):''}
+      diffuseColor*=sampledDiffuseColor;${D.mask?fgMaskGLSL(D.mask):''}${D.ck?fgAusGLSL(D.ck):''}
       #endif`);
     if(D.mask)sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n#ifdef USE_MAP\nroughnessFactor=mix(roughnessFactor,0.55,mk);\n#endif').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#if defined(USE_MAP)&&defined(USE_CLEARCOAT)\nmaterial.clearcoat*=1.0-0.85*mk;\n#endif');/* Maske matt, sonst spiegelt sie den Himmel grau */};
   m.vertexColors=true;m.customProgramCacheKey=()=>'fgskin'+D.id;SK.set(base,m);return m;}
@@ -1483,7 +1482,7 @@ function fgModel(D,body,parts,skinMat,FS,base){if(D.rig&&D.rig.flaps&&D.parts.so
   const ndoor=new Set(RG.ndoor||[]);
   for(const r of D.parts){const k=r.k;if(/^door\dB#2$/.test(r.n)||r.n==='vitrebaie')continue;/* 15.28: im A380-Modell doppelt – flimmerte und blieb beim Öffnen stehen */
     if(k==='skin'){const sm=fgSkinMat(skinMat,D),o=add(r.n,sm);parts.wellU=sm.userData.well.r.value;(parts.fgSk=parts.fgSk||{})[r.n]=o;(parts.fgSkinG=parts.fgSkinG||[]).push(o.geometry);if(!FGKL[D.id]&&(ndoor.has(r.n)||(ndRe&&ndRe.test(r.n)))){(parts.fgNdoor=parts.fgNdoor||[]).push(o);/* hintere Fahrwerksklappen: offen bei ausgefahrenem Fahrwerk, dahinter dunkler Schacht */
-      const key=D.id+'|'+r.n+'|well';let wg=FGG[key];if(!wg){wg=G(r.n).clone();wg.translate(0,0.35,0);FGG[key]=wg;}const w=new THREE.Mesh(wg,FGM.inner||(FGM.inner=new THREE.MeshBasicMaterial({color:0x14161a,side:THREE.DoubleSide})));body.add(w);}}else if(k==='mask')add(r.n,FGM.mask);else if(k==='glass')add(r.n,FGM.glass,false);else if(k==='grey')add(r.n,r.n==='echappe'?FGM.exh||(FGM.exh=new THREE.MeshStandardMaterial({color:0x5a4a3c,roughness:0.36,metalness:0.8,side:THREE.DoubleSide})):FGM.grey,false);/* Auspuff: angelaufenes Metall */else if(k==='win'){const wm=new THREE.MeshStandardMaterial({color:0x2a3a50,roughness:0.14,metalness:0.55,envMapIntensity:1.4,/* 15.11: bläuliches Glas wie bei den eigenen Fenstern (vorher fast schwarze Punkte) */emissive:new THREE.Color(1,0.78,0.5),emissiveIntensity:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});add(r.n,wm,false);(parts.cabin=parts.cabin||[]).push(wm);}
+      const key=D.id+'|'+r.n+'|well';let wg=FGG[key];if(!wg){wg=G(r.n).clone();wg.translate(0,0.35,0);FGG[key]=wg;}const w=new THREE.Mesh(wg,FGM.inner||(FGM.inner=new THREE.MeshBasicMaterial({color:0x14161a,side:THREE.DoubleSide})));body.add(w);}}else if(k==='mask')add(r.n,FGM.mask);else if(k==='glass'){const kz=D.id==='a20n'||D.id==='a21n';add(r.n,kz?FGM.glasN||(FGM.glasN=kanzelGlas()):FGM.glass,false);if(kz)body.add(kanzel(-D.L/2+D.kz));}else if(k==='rand'||k==='rand1')add(r.n,FGM[k]||(FGM[k]=new THREE.MeshStandardMaterial({color:k==='rand'?0xe8e5de:0x9aa0a5,roughness:0.45,metalness:0.35,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})),false);else if(k==='grey')add(r.n,r.n==='echappe'?FGM.exh||(FGM.exh=new THREE.MeshStandardMaterial({color:0x5a4a3c,roughness:0.36,metalness:0.8,side:THREE.DoubleSide})):FGM.grey,false);/* Auspuff: angelaufenes Metall */else if(k==='win'){const wm=new THREE.MeshStandardMaterial({color:0x2a3a50,roughness:0.14,metalness:0.55,envMapIntensity:1.4,/* 15.11: bläuliches Glas wie bei den eigenen Fenstern (vorher fast schwarze Punkte) */emissive:new THREE.Color(1,0.78,0.5),emissiveIntensity:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});add(r.n,wm,false);(parts.cabin=parts.cabin||[]).push(wm);}
     else if(k==='wing'||k==='stab'){const o=add(r.n,WG);if(/door|Gear/i.test(r.n))(parts.fgSk=parts.fgSk||{})[r.n]=o;}
     else if(k==='nac')add(r.n,FGM['nac'+(base||'')]||(FGM['nac'+(base||'')]=fgVC(paintMat({color:new THREE.Color(base||'#f8f8f7'),roughness:0.3,metalness:0.08}))));/* Gondeln, Schwimmer: Grundfarbe */
     else if(k==='fincol')add(r.n,fgVC(solidMat(FS?FS[1]:'#0b2545',0.3)));/* Hilfsflossen in Leitwerksfarbe */else if(k==='inner'&&/Gear.*Well|gearbay/i.test(r.n)){const o=new THREE.Mesh(fgWellGeo(G(r.n)),(gearMats(),M.wellIn));o.receiveShadow=true;body.add(o);}else if(k==='inner'&&r.n==='trous'&&FGKL[D.id]){gearMats();const B=FGKL[D.id].bay,key=D.id+'|bay';let q=FGG[key];if(!q){const g=G(r.n).toNonIndexed(),p=g.attributes.position,a=[],b=[];for(let t=0;t<p.count;t+=3){const x=(p.getX(t)+p.getX(t+1)+p.getX(t+2))/3,z=(p.getZ(t)+p.getZ(t+1)+p.getZ(t+2))/3;(B.some(e=>(e[0]<0?x>e[0]:Math.abs(x)>e[0])&&Math.abs(x)<e[1]&&z>e[2]&&z<e[3])?a:b).push(t,t+1,t+2);}q=FGG[key]=[a,b].map(I=>{const h=g.clone();h.setIndex(I);return h;});q[0]=fgWellGeo(q[0]);}

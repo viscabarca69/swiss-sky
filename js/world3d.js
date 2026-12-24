@@ -35,7 +35,9 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   const RWS=AIRPORTS.filter(a=>inOrtho(a.x,a.z,-2000)).map(a=>({x:a.x,z:a.z,dx:Math.sin(a.a),dz:-Math.cos(a.a),h:a.len/2}));
   const rwNear=(x,z,d)=>RWS.some(r=>{const px=x-r.x,pz=z-r.z,t=Math.max(-r.h,Math.min(r.h,px*r.dx+pz*r.dz));return Math.hypot(px-t*r.dx,pz-t*r.dz)<d;});
   // ---------- Hilfsgitter ----------
-  const SL=new Float32Array(N1*N1),FO=new Float32Array(N1*N1),VA=new Float32Array(N1*N1),TW=new Float32Array(N1*N1);
+  let SL=new Float32Array(N1*N1),FO=new Float32Array(N1*N1),TW=new Float32Array(N1*N1);const VA=new Float32Array(N1*N1);
+  // 16.25: nach dem Aufbau genügen 16 Bit je Wert (spart rund 57 MB)
+  const kompakt=()=>{const k=(A,s)=>{const B=new Int16Array(A.length);for(let i=0;i<A.length;i++)B[i]=Math.max(-32767,Math.min(32767,Math.round(A[i]*s)));B.q=1/s;return B;};SL=k(SL,6000);FO=k(FO,5000);TW=k(TW,20000);};
   for(let j=0;j<N1;j++){const z=-HALF+j*CELL;
     for(let i=0;i<N1;i++){const x=-HALF+i*CELL,k=j*N1+i;
       const hx=H[j*N1+Math.min(G,i+1)]-H[j*N1+Math.max(0,i-1)],hz=H[Math.min(G,j+1)*N1+i]-H[Math.max(0,j-1)*N1+i];
@@ -50,7 +52,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   const FLR=new Map(FLATS.map(A=>[A,Math.hypot(A.flatW,A.flatL)]));
   const airportNear=(x,z,m)=>{const F=flatCells(x,z,m);for(let i=0;i<F.length;i++){const A=F[i],r=FLR.get(A)+(m>0?m*1.5:0),dx=x-A.x,dz=z-A.z;if(dx*dx+dz*dz>r*r)continue;const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW+m&&Math.abs(l.along)<A.flatL+m)return A;}return null;};
   function sample(arr,x,z){let gx=(x+HALF)/CELL,gz=(z+HALF)/CELL;gx=clamp(gx,0,G-1e-4);gz=clamp(gz,0,G-1e-4);const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*N1+i;
-    return arr[k]*(1-fx)*(1-fz)+arr[k+1]*fx*(1-fz)+arr[k+N1]*(1-fx)*fz+arr[k+N1+1]*fx*fz;}
+    return(arr[k]*(1-fx)*(1-fz)+arr[k+1]*fx*(1-fz)+arr[k+N1]*(1-fx)*fz+arr[k+N1+1]*fx*fz)*(arr.BYTES_PER_ELEMENT===2?arr.q:1);}
   function forestThr(h,sl){return 0.3+(h<650?0.06:0)+(h>1750?(h-1750)/200:0)-Math.min(sl,0.7)*0.45;}
   // Schweiz-Maske aus der Landesgrenze (240 m): dort gelten die echten Walddaten (LFI), ausserhalb der erfundene Wald
   const CHM=(()=>{if(!BORDER.length||!FINE.W)return null;const N=1536,cv=document.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d',{willReadFrequently:true});
@@ -553,6 +555,8 @@ ${ORTHO_GLSL_BODY}
     for(const [k,c] of TKA)if(Math.hypot(c.x-camPos.x,c.z-camPos.z)>RAD+TC*0.8){dropCell(c);TKA.delete(k);}
   };
   progress(0.68,'Wälder werden gepflanzt');await tick();
+  await tick();kompakt();
+  if(NL)clsTex.onUpdate=()=>{clsTex.onUpdate=null;clsTex.image.data=null;};/* liegt jetzt auf der Grafikkarte (75 MB) */
   W.LK=LK;W.extras=buildExtras(scene,S,Q,W,airportNear);
   W.setWinter=on=>W.setSeason(on?'winter':'summer');
   // Jahreszeit: Gelände/Luftbild (ORU.orSea), Bäume werden neu eingefärbt
