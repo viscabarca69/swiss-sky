@@ -28,12 +28,21 @@ export function stallSpeed(F){if(F.P.heli)return 0;const P=F.P,rho=1.225*Math.ex
 
 function crash(F,reason){F.crashed=true;F.events.push({type:'crash',reason});}
 
+// 16.27: normaler Start mit reduziertem Schub («FLEX»): so viel, dass Piste und Gewicht passen (Laufzeit wie beim Vorbild), nicht immer alles.
+// F.toga = voller Schub auf Wunsch. Nach dem Abheben bleibt der Startschub bis etwa 450 m über Grund und geht dann weich in den normalen Schub über.
+function startschub(F,T,dt,W,fwd){const P=F.P;if(P.prop||P.fighter||P.heli)return 1;
+  if(F.onGround){const V=F.vel.length();if(F.thr<0.5||F.reversing)F.flex=0;else if(!F.flex&&V<25){let L=0;while(L<4200&&W.runwayAt(F.pos.x+fwd.x*L,F.pos.z+fwd.z*L))L+=100;F.bahn=L;const vr=P.Vr||70,a=Math.max(vr/(P.cls==='regional'?21:25.5),vr*vr/(2*0.50*Math.max(500,L))),T0=T/Math.max(0.05,F.eng);F.flex=clamp((a*1.12+0.32)*F.m/T0,0.5,1);F.flexZ=F.flex;}
+    return F.flex&&!F.toga?F.flex:1;}
+  if(!F.flex||F.flex>=1)return 1;if(F.toga)F.flex=Math.min(1,F.flex+dt*0.25);else if(F.airTime>45||F.pos.y-W.heightAt(F.pos.x,F.pos.z)>450+(P.gearH||0))F.flex=Math.min(1,F.flex+dt*0.022);return F.flex;}
 export function stepFlight(F,ctl,dt,W){
   const P=F.P;if(F.crashed)return;
   // Ausschlag folgt der Eingabe, beim Loslassen schneller zurück (kein Nachrollen)
   const sm=(c,v)=>Math.min(1,dt*(Math.abs(c)<Math.abs(v)?14:7));F.elev+=(ctl.pitch-F.elev)*sm(ctl.pitch,F.elev);F.ail+=(ctl.roll-F.ail)*(P.fighter?Math.min(1,dt*18):sm(ctl.roll,F.ail));F.rud+=(ctl.yaw-F.rud)*sm(ctl.yaw,F.rud);
   const TM=1.22,SP=P.prop?1.3:1.7;if(F.cold&&!F.cold.ok)F.eng+=(F.cold.spin-F.eng)*Math.min(1,dt*1.5);// Kaltstart: nur Anlasser-Drehzahl, kein Schub
-  else F.eng+=(F.thr-F.eng)*Math.min(1,dt*P.spool*SP*(F.thr<F.eng?1.4:1));
+  else{// 16.27: Strahltriebwerke laufen aus dem Leerlauf träge an und ziehen erst ab etwa einem Drittel zügig durch. Beim Start zuerst auf rund 40 % stabilisieren, dann Startschub
+    let zi=F.thr,g=1;if(!P.prop&&F.thr>F.eng){const q=clamp((F.eng-0.08)/0.3,0,1);g=P.fighter?0.7+0.5*q:0.42+0.8*q*q*(3-2*q);
+      if(!P.fighter&&F.onGround&&F.thr>0.55&&F.vel.lengthSq()<144){if(F.stab==null)F.stab=1;if(F.stab>0){zi=Math.min(zi,0.44);if(F.eng>0.4)F.stab-=dt;}}else if(F.vel.lengthSq()>144)F.stab=0;}else if(F.thr<0.5)F.stab=null;
+    F.eng+=(zi-F.eng)*Math.min(1,dt*P.spool*SP*(F.thr<F.eng?1.4:g));}
   F.flapPos+=clamp(F.flaps/(P.flapCL.length-1)-F.flapPos,-dt*0.2,dt*0.2);
   if(P.fixedGear){F.gear=true;F.gearPos=1;}else F.gearPos+=clamp((F.gear?1:0)-F.gearPos,-dt/10,dt/10)/* 15.24: 10 s wie beim Vorbild (vorher 7 s) */;
   const fwd=_f.set(0,0,-1).applyQuaternion(F.q),up=_u.set(0,1,0).applyQuaternion(F.q),right=_r.set(1,0,0).applyQuaternion(F.q);
@@ -60,7 +69,7 @@ export function stepFlight(F,ctl,dt,W){
   if(F.vmo){const r=Vs/F.vmo;if(r>0.96){const s=clamp((r-0.96)/0.12,0,1.6);CDw+=P.CD0*4*s*s;}}/* 15.17: Widerstandsanstieg kurz vor der Höchstgeschwindigkeit */
   const CD=CDw+P.CD0+P.K*kInd*CL*CL+P.flapCD*F.flapPos+P.gearCD*F.gearPos+(F.spoiler?(F.airbrake?(P.prop?0.045:0.07):0.08):0)+idle+(F.stalled?0.22:0)+Math.abs(beta)*0.6;
   let T=P.prop?TM*P.Tmax*F.eng*Math.max(0.15,1-Vs/P.Vprop*0.75):TM*P.Tmax*F.eng*(1-Vs/(P.Vjet||650))*(P.ab?1+(P.ab-1)*clamp((F.eng-0.955)/0.045,0,1):1);/* Nachbrenner im letzten Schubbereich */
-  T*=(P.fighter?Math.pow(rho/1.225,0.7)*(1+0.25*(F.mach||0)):Math.pow(rho/1.225,0.75))*(F.thrMul??1);/* Kampfjet: Staudruck hilft dem Triebwerk */if(P.load&&!burnFuel(F,dt))T=0;F.thrust=T;
+  T*=(P.fighter?Math.pow(rho/1.225,0.7)*(1+0.25*(F.mach||0)):Math.pow(rho/1.225,0.75))*(F.thrMul??1);/* Kampfjet: Staudruck hilft dem Triebwerk */T*=startschub(F,T,dt,W,fwd);if(P.load&&!burnFuel(F,dt))T=0;F.thrust=T;
   _F.set(0,-F.m*G,0);
   if(Vs>0.5){_l.crossVectors(right,vdir).normalize();_F.addScaledVector(_l,qbar*P.S*CL);_F.addScaledVector(vdir,-qbar*P.S*CD);_F.addScaledVector(right,-qbar*P.S*2.4*beta);}
   _F.addScaledVector(fwd,T);if(F.extF)_F.add(F.extF);/* Schleppseil (tow.js) */
@@ -74,7 +83,7 @@ export function stepFlight(F,ctl,dt,W){
     const sr=P.steer*1.9*clamp(Math.abs(vl0)/2,0,1)/(1+Math.abs(vl0)/9+(vl0/25)*(vl0/25));
     yaw+=(F.rud+F.ail*0.4)*sr*dt*(vl0<0?-1:1);
     const rotOK=Vs>P.Vr*0.82;let dnR=0;
-    if(F.elev>0.12&&rotOK)pitch+=F.elev*P.rotRate*dt;
+    if(F.elev>0.12&&rotOK){F.rotT=(F.rotT||0)+dt;pitch+=F.elev*P.rotRate*dt*(P.tail?1:Math.min(1,0.3+F.rotT*0.8));/* 16.27: weich anziehen statt ruckartig */}
     else if(F.tow&&F.assist&&Vs>P.Vr*1.05&&F.elev>-0.1)pitch+=0.05*dt;/* im Schlepp hebt der Segler mit Flughilfe von selbst leicht ab */
     // 15.18 (Arbeitsliste 28c): Bugrad senken wie im Video – mit neutralem Höhenruder sinkt die Nase zuerst langsam (Höhenruder trägt noch),
     // mit abnehmendem Tempo schneller; Drücken senkt sie zügig. Vorher: Nase blieb bis 0,65·Vr oben und fiel dann mit 5,7°/s.
@@ -109,7 +118,7 @@ export function stepFlight(F,ctl,dt,W){
     {const aL=(vl-vl0)/Math.max(dt,1e-3)*(vl0<0?-1:1),npT=clamp(aL*0.0045,-1.3*DEG,0.5*DEG)*(pitch<0.5*DEG?1:0.25)*npArm(F),om=4.5,ze=0.5;
       F.npv=(F.npv||0)+(-om*om*((F.np||0)-npT)-2*ze*om*(F.npv||0))*dt;F.np=clamp((F.np||0)+F.npv*dt,-2.5*DEG,1.5*DEG);}
     F.vel.copy(ff).multiplyScalar(vl);
-    if(ay>0.2&&pitch>1.5*DEG){F.susp=null;F.np=F.npv=F.npS=0;F.noseUp=false;F.onGround=false;F.lifted=true;F.water=false;F.vel.y=ay*dt;F.w.x=F.elev>0.12?F.elev*P.rotRate:0;F.airTime=0;F.gammaT=Math.max(3*DEG,pitch*0.6);F.events.push({type:'liftoff'});}
+    if(ay>0.2&&pitch>1.5*DEG){F.susp=null;F.np=F.npv=F.npS=0;F.noseUp=false;F.onGround=false;F.lifted=true;F.water=false;F.vel.y=ay*dt;F.w.x=F.elev>0.12?F.elev*P.rotRate:0;F.airTime=0;F.gammaT=Math.max(3*DEG,pitch*0.6);F.rotT=0;F.events.push({type:'liftoff'});}
     F.pos.addScaledVector(F.vel,dt);
     if(F.onGround){
       const lk=W.isLake(F.pos.x,F.pos.z);
@@ -146,6 +155,8 @@ export function stepFlight(F,ctl,dt,W){
     aCmd=clamp(aCmd,-7*DEG,as-2.5*DEG);
   }else aCmd=fj&&F.elev>0?2*DEG*(1-F.elev)+aG*F.elev:2*DEG+clamp(aReq-aLvl,0,6*DEG)+F.elev*(F.elev>0?P.alphaStall+4:9)*DEG;
   F.w.x+=(P.kAlpha*(aCmd-alpha)*ceF-P.dampP*F.w.x)*dt;
+  // 16.27: kurz nach dem Abheben dreht die Nase höchstens so schnell wie beim Vorbild (Airbus: rund 3° je Sekunde)
+  if(F.airTime<8&&F.lifted){const m=(P.fighter?8.5:P.cls==='jet'?3.1:P.cls==='regional'?3.8:5)*DEG;F.w.x=clamp(F.w.x,-m*1.4,m*(1+Math.max(0,F.airTime-5)));}
   let rt;
   const mb=(P.maxBank||55)*DEG;
   const over=Math.abs(bankL)-mb;

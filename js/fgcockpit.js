@@ -18,13 +18,17 @@ void main(){int id=int(aP.w*65535.0+0.5);vec3 p=aP.xyz*uExt+uMin,n=normalize(aN.
  vP=p;vN=n;vec4 tx=texelFetch(tS,ivec2(4,id),0);vU=aU*uUV.zw+uUV.xy;if(tx.z!=0.0){float cs=cos(tx.z),sn=sin(tx.z);vec2 q2=vU-0.5;vU=vec2(cs*q2.x-sn*q2.y,sn*q2.x+cs*q2.y)+0.5;}vU+=tx.xy;vC=aC;vL=aL;vR=aN.w;vec4 mv=modelViewMatrix*vec4(p,1.0);vV=-mv.xyz*mat3(modelViewMatrix);gl_Position=projectionMatrix*mv;}`;
 export const LIGHT_FS=`
 uniform sampler2D tM;uniform float uMap;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uSky;uniform vec3 uGnd;uniform vec3 uAmb;uniform float uT;uniform float uTr;
-uniform highp sampler2DShadow tD;uniform mat4 uSM;uniform float uSh;uniform vec4 uLp[6];uniform vec4 uLd[6];uniform vec3 uLc[6];uniform float uBack;uniform float uFlat;
+uniform highp sampler2DShadow tD;uniform mat4 uSM;uniform float uSh;uniform vec4 uLp[6];uniform vec4 uLd[6];uniform vec3 uLc[6];uniform float uBack;uniform float uFlat;uniform mediump sampler3D tK;
 varying vec3 vP;varying vec3 vN;varying vec2 vU;varying vec4 vC;varying vec4 vL;varying vec4 vE;varying float vR;varying vec3 vV;
 float schatten(vec3 p,vec3 n){if(uSh<0.5)return 1.0;float g=1.0-max(dot(n,uSun),0.0);vec4 s=uSM*vec4(p+n*(0.0025+0.007*g),1.0);vec3 c=s.xyz*0.5+0.5;if(c.x<0.0||c.x>1.0||c.y<0.0||c.y>1.0)return 1.0;c.z-=0.0006+0.0008*g;
  // Vogel-Spirale mit gedrehtem Rauschen, Halbschatten rund 5 mm
  float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))*6.2832,o=0.0,R=0.0018;for(int i=0;i<10;i++){float f=float(i)+0.5,r=sqrt(f*0.1)*R,t=f*2.39996+a;o+=texture(tD,vec3(c.xy+vec2(cos(t),sin(t))*r,c.z));}return o*0.1;}
 void main(){vec4 m=uMap>0.5?texture2D(tM,vU,-0.7):vec4(1.0);/* 16.23: eine schärfere Texturstufe als üblich – Beschriftungen bleiben lesbar */vec3 al=m.rgb*pow(vC.rgb,vec3(2.2));float a=m.a*vC.a;if(a<0.03)discard;
  vec3 n=normalize(gl_FrontFacing?vN:-vN),v=normalize(vV);float ao=vL.x,sk=vL.y*vL.y,gr=vL.z*vL.z,gl=clamp(vR*2.0,0.0,1.0),ru=mix(0.82,0.32,gl);
+ // 16.26 (Punkt 14): Oberfläche – feine Körnung, Flecken und Abrieb aus einer kleinen Rausch-Textur im Raum; Schmutz sammelt sich in den Ecken
+ vec4 k1=texture(tK,vP*26.0)*2.0-1.0,k2=texture(tK,vP*3.1+0.37),k3=texture(tK,vP*vec3(9.0,2.0,9.0)+0.71);float mt=1.0-0.75*gl;
+ n=normalize(n+(k1.xyz-n*dot(k1.xyz,n))*0.20*mt);al*=(0.93+0.14*k2.a)*(1.0+0.10*k1.a*mt)*mix(0.80,1.0,smoothstep(0.10,0.62,ao));
+ float ab=smoothstep(0.66,0.86,k3.a)*smoothstep(0.55,0.95,ao);al+=(vec3(0.30,0.31,0.32)-al)*ab*0.055*step(0.002,dot(al,vec3(1.0)));ru=clamp(ru+0.22*(k2.a-0.5)-0.12*ab,0.16,0.95);
  // Himmel und Boden durch die Scheiben, dazu Streulicht im Raum (mit Verdeckung)
  vec3 L=uSky*sk+uGnd*gr+uAmb*(0.35+0.65*ao)*ao;
  float nl=max(dot(n,uSun),0.0),sh=nl>0.0?schatten(vP,n):0.0;L+=uSunC*nl*sh;
@@ -38,17 +42,22 @@ void main(){vec4 m=uMap>0.5?texture2D(tM,vU,-0.7):vec4(1.0);/* 16.23: eine schä
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
-const SCR_FS=`uniform sampler2D tM;uniform float uB;uniform vec3 uRef;varying vec2 vU;varying vec3 vN;varying vec3 vV;
-void main(){vec3 c=texture2D(tM,vU,-0.6).rgb*uB;vec3 v=normalize(vV),n=normalize(vN);float f=0.015+0.35*pow(1.0-max(dot(n,v),0.0),4.0);c+=uRef*(f+0.004);gl_FragColor=vec4(c,1.0);
+const SCR_FS=`uniform sampler2D tM;uniform float uB;uniform vec3 uRef;uniform mediump sampler3D tK;varying vec3 vP;varying vec2 vU;varying vec3 vN;varying vec3 vV;
+void main(){vec3 c=texture2D(tM,vU,-0.6).rgb*uB;vec3 v=normalize(vV),n=normalize(vN);float f=0.015+0.35*pow(1.0-max(dot(n,v),0.0),4.0);/* Himmel im Glas: oben heller; Fingerspuren und Staub */vec3 r=reflect(-v,n);float w=texture(tK,vP*7.0).a,st=smoothstep(0.62,0.9,texture(tK,vP*41.0).a);c+=uRef*(f*(0.55+0.9*smoothstep(-0.25,0.65,r.y))*(0.75+0.5*w)+0.004+0.010*st*smoothstep(0.45,0.8,w));gl_FragColor=vec4(c,1.0);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
+// Rausch-Textur 32³ (nahtlos): rgb = Neigung, a = Höhe
+let TK=null;function rausch(){if(TK)return TK;const n=32,h=new Float32Array(n*n*n);let sd=7;const zu=()=>((sd=(sd*1103515245+12345)&0x7fffffff)/0x7fffffff);
+  for(const [z,g] of [[4,.30],[8,.30],[16,.25],[32,.15]]){const L=new Float32Array(z*z*z).map(zu),f=z/n,A=(i,j,k)=>L[((i%z)*z+(j%z))*z+k%z];for(let i=0,q=0;i<n;i++)for(let j=0;j<n;j++)for(let k=0;k<n;k++,q++){const x=i*f,y=j*f,w=k*f,a=x|0,b=y|0,c=w|0,s=t=>t*t*(3-2*t),u=s(x-a),v=s(y-b),t=s(w-c),m=(p,r,e)=>p+(r-p)*e;h[q]+=g*m(m(m(A(a,b,c),A(a,b,c+1),t),m(A(a,b+1,c),A(a,b+1,c+1),t),v),m(m(A(a+1,b,c),A(a+1,b,c+1),t),m(A(a+1,b+1,c),A(a+1,b+1,c+1),t),v),u);}}
+  const H=(i,j,k)=>h[(((i+n)%n)*n+(j+n)%n)*n+(k+n)%n],d=new Uint8Array(n*n*n*4),c=v=>Math.max(0,Math.min(255,Math.round(v)));for(let i=0,q=0;i<n;i++)for(let j=0;j<n;j++)for(let k=0;k<n;k++,q+=4){d[q]=c(127.5+(H(i,j,k-1)-H(i,j,k+1))*520);d[q+1]=c(127.5+(H(i,j-1,k)-H(i,j+1,k))*520);d[q+2]=c(127.5+(H(i-1,j,k)-H(i+1,j,k))*520);d[q+3]=c(127.5+(H(i,j,k)-.5)*430);}
+  TK=new THREE.Data3DTexture(d,n,n,n);TK.format=THREE.RGBAFormat;TK.type=THREE.UnsignedByteType;TK.wrapS=TK.wrapT=TK.wrapR=THREE.RepeatWrapping;TK.minFilter=THREE.LinearMipmapLinearFilter;TK.magFilter=THREE.LinearFilter;TK.generateMipmaps=true;TK.needsUpdate=true;return TK;}
 export async function loadCockpit(raw,o={}){// raw: ArrayBuffer (entpackt); o: {screens:{name:canvas}, low}
   const dv=new DataView(raw),jl=dv.getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,4,jl))),base=4+jl,u8=new Uint8Array(raw),blob=q=>new Uint8Array(raw,base+q[0],q[1]);
   const pause=()=>new Promise(r=>setTimeout(r,0));
   const NO=J.obj.length,root=new THREE.Group(),SD=new Float32Array(NO*20),tS=new THREE.DataTexture(SD,5,NO,THREE.RGBAFormat,THREE.FloatType);tS.magFilter=tS.minFilter=THREE.NearestFilter;
   for(let i=0;i<NO;i++){SD[i*20]=SD[i*20+5]=SD[i*20+10]=1;SD[i*20+15]=1;}
-  const U={tS:{value:tS},uMin:{value:new V3(...J.min)},uExt:{value:J.ext},uHov:{value:-1},uGuide:{value:-1},uSun:{value:new V3(0,1,0)},uSunC:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color()},uGnd:{value:new THREE.Color()},uAmb:{value:new THREE.Color()},uT:{value:0},tD:{value:null},uSM:{value:new THREE.Matrix4()},uSh:{value:0},uBack:{value:0},uFlat:{value:0},
+  const U={tS:{value:tS},tK:{value:rausch()},uMin:{value:new V3(...J.min)},uExt:{value:J.ext},uHov:{value:-1},uGuide:{value:-1},uSun:{value:new V3(0,1,0)},uSunC:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color()},uGnd:{value:new THREE.Color()},uAmb:{value:new THREE.Color()},uT:{value:0},tD:{value:null},uSM:{value:new THREE.Matrix4()},uSh:{value:0},uBack:{value:0},uFlat:{value:0},
     uLp:{value:Array.from({length:6},()=>new THREE.Vector4())},uLd:{value:Array.from({length:6},()=>new THREE.Vector4(0,-1,0,0))},uLc:{value:Array.from({length:6},()=>new V3())},uRef:{value:new THREE.Color()}};
   // Texturen
   const TX={};await Promise.all(Object.entries(J.tex).map(async([k,q])=>{const b=new Blob([blob(q)],{type:'image/webp'});let im;const mx=o.low?1024:4096;try{im=await createImageBitmap(b,{imageOrientation:'flipY',premultiplyAlpha:'none',...(Math.max(q[2],q[3])>mx?{resizeWidth:Math.round(q[2]*mx/Math.max(q[2],q[3])),resizeHeight:Math.round(q[3]*mx/Math.max(q[2],q[3])),resizeQuality:'high'}:{})});}catch(e){im=await new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=x;i.src=URL.createObjectURL(b);});}

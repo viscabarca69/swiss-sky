@@ -16,6 +16,7 @@ import {createGround} from './ground.js';
 import {createHeli,stepHeli} from './heli.js';
 import {createCareer,PRICE,ORDER,fmtCHF,jobMission,dailyJob,freeJobs,BADGES,encodeShare,decodeShare,todayKey} from './career.js';
 import {createFlight,stepFlight,stallSpeed} from './flight.js';
+import {biegeAn,biege,stoss} from './biegung.js';
 import {MISSIONS as ALL_MISSIONS,buildObjectives,objPath,turnRadius} from './missions.js';
 import {runwayAt,approachOptions,planApproach,approachGuide,finalSlope} from './approach.js';
 import {initOrtho,onOrthoReady,orthoPaved} from './ortho.js';
@@ -353,7 +354,7 @@ function startFlight(cfg){
   if(gateP){F.brake=true;}
   CK.reset(cfg,F);{const e=$('warp');if(e)e.classList.add('hidden');}
   if(lesson&&lesson.airAt){F.gammaT=0;F.thr=F.eng=0.62;}if(lesson&&lesson.noAssist)F.assist=false;
-  const model=optimizeModel(buildModel(planeId,{landingLight:true,livery:myLivery(planeId)}));scene.add(model);if(SHOW.m)SHOW.m.visible=false;cam.clearViewOffset();setMFade(0);
+  const model=optimizeModel(buildModel(planeId,{landingLight:true,livery:myLivery(planeId)}));biegeAn(model,P);scene.add(model);if(SHOW.m)SHOW.m.visible=false;cam.clearViewOffset();setMFade(0);
   F.ct=model.userData.parts.contacts||null;
   G={cfg,mission,F,P,model,dyn:[model],obj:mission?buildObjectives(mission,S,{vref:P.heli?0:P.Vref}):[],oi:0,t:0,cam:0,camSnap:true,look:new THREE.Vector2(),zoom:1,
      crates:mission?(/\bDL?\(/.test(mission.obj.toString())?P.crates:0):lesson?0:P.crates,lesson,tut:lesson?{k:0,alt00:pos.y}:null,boxes:[],fx:[],trail:[],lastTouch:null,done:false,liftMsg:false,comfort:100,rec:[],recT:0,startAP,startRev,flyby:null,camPos:new THREE.Vector3(),lastWarn:'',gh:[],ghN:0};
@@ -498,7 +499,10 @@ function step(dt){
     if(Math.abs(ctl.pitch)>0.15||Math.abs(ctl.roll)>0.15){apOff('Autopilot AUS (Steuereingabe)');}
     else apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR);
   }
-  if(!G.ap&&thrUp)F.thr=Math.min(1,F.thr+dt*0.6*thrUp);
+  if(!G.ap&&thrUp){F.thr=Math.min(1,F.thr+dt*0.6*thrUp);
+    // 16.27: voller Startschub (TOGA), wenn man den Schubknopf am Anschlag weiter hält
+    if(F.thr>=1&&F.flex>0&&F.flex<0.995&&!F.toga&&(G.togaT=(G.togaT||0)+dt)>0.8){F.toga=true;toast('TOGA – voller Startschub',1800);}}else G.togaT=0;if(F.thr<0.5)F.toga=false;
+  if(F.onGround&&F.flex>0&&F.flex<0.93&&!G.flexT&&F.vel.length()>4){G.flexT=1;toast(`Startschub reduziert auf ${Math.round(F.flex*100)} % – reicht für Piste und Gewicht. Voller Schub: Schubtaste am Anschlag weiter halten.`,4200);}
   if(!G.ap&&gp&&pad.ax&&pad.ax.thr!=null&&!F.P.heli){const v=pad.ax.thr<0.03?0:pad.ax.thr>0.97?1:pad.ax.thr;if(G.axT==null)G.axT=v;else if(Math.abs(v-G.axT)>0.012){G.axT=v;F.thr=v;}}
   if(!G.ap&&thrDn)F.thr=Math.max(0,F.thr-dt*0.6*thrDn);
   F.brake=K.has('KeyB')||(gp&&pad.down.has(BTN.X))||!!(G.ap&&G.ap.abrk)||!!(G.pbrk&&F.onGround);F.sbL=F.onGround?0:G.sbrk||0;
@@ -539,7 +543,7 @@ function step(dt){
     if(ev.type==='nosedown'&&!F.water){audio.nose&&audio.nose(ev.rate);G.shake=Math.max(G.shake||0,0.04+Math.min(0.25,ev.rate*3));pad.rumble(0.25,0.2,120);}
     if(ev.type==='touchdown'&&ev.rw&&!ev.water&&F.airTime>20&&!G.mission){G.arrAP=ev.rw;G.arrDone=false;G.arrTry=0;G.parked=false;}
     if(ev.type==='touchdown'){G.recTd=G.rec.length;pad.rumble(Math.min(1,0.25+ev.sink*0.18),0.5,180+ev.sink*60);if(!G.lesson){const ap0=ev.rw||WF.airportZone(F.pos.x,F.pos.z);if(ap0)markVisit(ap0);}atc.event('touchdown',{ap:ev.rw||WF.airportZone(F.pos.x,F.pos.z)});if(G.mission&&G.mission.comfort&&ev.sink>2.2)G.comfort-=Math.min(30,(ev.sink-2.2)*15);audio.touch(ev.sink);if(ev.heli){const gr=heliGrade(ev);G.lastTouch=gr;toast(`Landung ${gr.letter} · Sinkrate ${ev.sink.toFixed(1)} m/s`,2600);}else if(ev.rw){const gr=gradeLanding(ev,F);G.lastTouch=gr;G.tdLetter=gr.letter;G.tdAppr=gr.appr?gr.appr.letter:null;if(gr.appr&&!G.mission&&!G.lesson)toast('Anflug: '+gr.appr.txt,5000);}}
-    if(ev.type==='touchdown'&&!ev.water){touchFx(F,ev);if(ev.pitch<-2.5)toast('Bugrad zuerst aufgesetzt – harte Landung. Kurz vor dem Aufsetzen die Nase leicht anheben (↓).',4500);}
+    if(ev.type==='touchdown'&&!ev.water){stoss(ev.sink);touchFx(F,ev);if(ev.pitch<-2.5)toast('Bugrad zuerst aufgesetzt – harte Landung. Kurz vor dem Aufsetzen die Nase leicht anheben (↓).',4500);}
     if(ev.type==='touchdown'&&ev.water){audio.splash(1.5);G.waterTouch=ev.sink;}
     if(ev.type==='touchdown'){const so=G.obj[G.oi];if(so&&so.type==='spot'&&(ev.rw===so.ap)){const al=toLocal(so.ap,ev.x,ev.z).along,d=Math.abs(al-(-so.ap.len/2+so.tgt));(G.spots=G.spots||[]).push(d);G.oi++;audio.chime();toast(`Ziellandung ${so.k}/${so.n}: ${d.toFixed(1)} m neben der Linie${so.k<so.n?' – Vollgas und durchstarten!':''}`,3200);}}
     if(ev.type==='outlanding'){audio.touch(ev.sink||1);const gr=gradeOutlanding(ev,F);G.lastTouch=gr;G.tdLetter=gr.letter;toast(`Aussenlandung geglückt · Note ${gr.letter}`,3200);}
@@ -1241,6 +1245,10 @@ function calloutTick(F,dt){
     const warn=(k,txt,cond)=>{if(cond&&G.t-(C.w[k]||-99)>5){C.w[k]=G.t;say(txt,'en-US',1.2,0.8);}};
     const bk=Math.abs(F.bank||0)/DEG;warn('bank','bank angle, bank angle',bk>(P.cls==='jet'?37:47));
     if(big&&F.airTime>1.5&&F.airTime<8&&vs>1.5&&!C.pr){C.pr=1;say('positive rate','en-US',1.2,0.85);}
+    // 16.27: Ablauf nach dem Abheben – Fahrwerk, Steigschub, Klappen
+    if(big&&C.pr&&F.airTime<150){if(!C.gu&&F.airTime>4.5&&vs>1&&F.gear&&!P.fixedGear){C.gu=1;say('gear up','en-US',1.15,0.95);toast('Positive Steigrate – Fahrwerk einziehen (G)',3200);}
+      if(!C.cl&&agl>455&&F.flex>0&&!G.ap){C.cl=1;say('climb thrust','en-US',1.15,0.95);}
+      if(!C.fl&&agl>330&&F.flaps>0&&(F.ias??F.vel.length())>P.Vr*1.24){C.fl=1;say('flaps up','en-US',1.15,0.95);toast('Tempo passt – Klappen stufenweise einfahren (V)',3200);}}
     if(big){warn('sink','sink rate',agl>40&&agl<760&&vs<-10.5);warn('pull','pull up, pull up',agl>20&&agl<320&&vs<-17);
       warn('gear','too low, gear',!P.fixedGear&&F.gearPos<0.5&&agl<150&&agl>15&&vs<-1&&F.vel.length()<P.Vref*1.35&&!G.gearStuck);}}
   // Startlauf: «V one» kurz vor, «rotate» bei der Abhebegeschwindigkeit
@@ -1638,7 +1646,7 @@ function loop(now){
     animateModel(G.model,{onGround:!!F.onGround,nws:F.onGround?Math.max(-1,Math.min(1,(F.rud||0)+(F.ail||0)*0.4))/(1+Vg/12):0,susp:F.susp?F.susp.y:0,h:F.ct&&!F.water&&!F.crashed&&F.gearPos>0.98?F.pos.y-S.heightAt(F.pos.x,F.pos.z):null,q:G.model.quaternion,pitch:F.gearPos>0.98?Math.max(0,Math.min(0.25,Math.asin(Math.max(-1,Math.min(1,new THREE.Vector3(0,0,-1).applyQuaternion(F.q).y))))):0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:GT.spin,brakeGlow:GT.glow,taxiLight:(env.night>0.2||!!F.onGround)&&F.gearPos>0.9,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night,spoiler:!!F.spoiler,airbrake:!!F.airbrake&&!F.onGround,rev:!!F.reversing,thr:F.crashed?0:F.eng,mach:F.mach||0},T,state==='fly'||state==='map'?dt:0);
     if(G.deadProp!=null){const pr=G.model.userData.parts.props[G.deadProp];if(pr){pr.bl.visible=true;pr.disc.visible=false;pr.g.rotation.z+=(state==='fly'?dt:0)*(F.onGround?0:1.2);}}
     const pl=G.model.userData.parts.lights;if(pl){pl.u.uScale.value=glowU.uScale.value;pl.u.uFogD.value=glowU.uFogD.value;pl.u.uI.value=0.6+1.6*env.night;}
-    puffTick(state==='fly'||state==='map'?dt:0);vaporTick(state==='fly'||state==='map'?dt:0);
+    biege(F,state==='fly'||state==='map'?dt:0,G);puffTick(state==='fly'||state==='map'?dt:0);vaporTick(state==='fly'||state==='map'?dt:0);
     for(const f of G.fx){f.t+=dt;f.m.scale.setScalar(1+f.t*9);f.m.material.opacity=Math.max(0,1-f.t*0.8);f.sm.scale.setScalar(1+f.t*6);f.sm.position.y+=dt*6;f.sm.material.opacity=Math.max(0,0.8-f.t*0.12);}
     // Abwurf-Vorhersage
     const o=G.obj[G.oi];if(o&&o.type==='drop'&&!F.onGround&&G.crates>0){const p=F.pos.clone().add(new THREE.Vector3(0,-F.P.bellyH-1.5,0)),v=F.vel.clone();let t=0;for(let i=0;i<400;i++){crateStep(p,v,t,0.1);t+=0.1;const gh=S.groundAt(p.x,p.z);if(p.y<=gh+0.5){p.y=gh+1.5;break;}}G.pred.position.copy(p);G.pred.visible=true;}else G.pred.visible=false;
@@ -1666,7 +1674,8 @@ function loop(now){
   if(window.__camHold){const h=window.__camHold;cam.position.set(h[0],h[1],h[2]);cam.up.set(0,1,0);cam.lookAt(h[3],h[4],h[5]);cam.fov=h[6]||50;cam.near=1;cam.updateProjectionMatrix();}
   if(window.__dbgCam){const d=window.__dbgCam;cam.position.set(d[0],d[1],d[2]);cam.up.set(0,1,0);cam.lookAt(d[3],d[4],d[5]);cam.fov=d[6]||50;cam.near=0.5;cam.updateProjectionMatrix();}// Testkamera (nur für Bild-Tests)
   safe('Abgestellt',()=>{PK.tick(cam);});safe('Flugzeugbilder',()=>{FLUG.nacht(Math.min(1,env.night*1.4));FLUG.pflege();});safe('Mitflieger',()=>MP.tick(dt||0.016,T));safe('Scheinwerfer',landLight);safe('Cockpit 3D',()=>CK3.tick(state==='fly'?dt*(G?G.warp||1:1):0,T));safe('Cockpit-Ebene',ckSync);safe('Cockpit-Schatten',()=>CK3.vorBild(renderer));
-  bildZeichnen();gtBegin();if(env)safe('Himmel',()=>env.vorBild(cam,T));if(BILD.bloom)BILD.bloom.strength=0.22+0.5*env.night;if(BILD.ao){const p=cam.position;aoBox.min.set(p.x-700,p.y-700,p.z-700);aoBox.max.set(p.x+700,p.y+700,p.z+700);BILD.ao.setSceneClipBox(aoBox);}if(state!=='map'||mapN++%4===0)pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));
+  bildZeichnen();gtBegin();if(env)safe('Himmel',()=>env.vorBild(cam,T));if(BILD.bloom)BILD.bloom.strength=0.22+0.5*env.night;if(BILD.ao){const p=cam.position;aoBox.min.set(p.x-700,p.y-700,p.z-700);aoBox.max.set(p.x+700,p.y+700,p.z+700);BILD.ao.setSceneClipBox(aoBox);}{const ci=ckOn&&G&&G.F&&(G.cam===1||G.cam===5),nass=ci&&wx.rain>0&&!wx.snow,kalt=ci&&env.tempC!=null&&env.tempC<-2;G&&(G.regS=(G.regS||0)+((nass?wx.rain:0)-(G.regS||0))*Math.min(1,dt*0.8));const R=ci&&(G.regS||0)>0.02?G.regS:0,V=ci?G.F.vel.length():0;BILD.scheibe&&BILD.scheibe(R,T,V,R>0.05&&V<130&&(G.P.cls==='jet'||G.P.cls==='regional')?1:0,ci&&(wx.snow&&wx.rain>0?0.8:world.season==='winter'?0.45:kalt?0.3:0)||0,ci?G.model.quaternion:cam.quaternion);}
+  if(state!=='map'||mapN++%4===0)pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));
   gtEnd();
 }
 const P_shadow=P=>P.shadow;
