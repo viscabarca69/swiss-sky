@@ -1,14 +1,16 @@
 // Himmel, Sonne, Nebel, Wolken, Sterne, Leuchtpunkte
 import * as THREE from 'three';
 import {mulberry,sstep,clamp} from './noise.js';
+import {GU,WKU,SPU} from './himmel3d.js';
 
 // ---------- 15.40 (Punkt 27): Dunst mit Höhe ----------
 // Ersetzt den Nebel-Baustein aller Materialien: zum bisherigen Dichtewert kommt eine Dunstschicht, die mit der Höhe dünner wird (Täler milchig, Gipfel klar),
 // und Blau wird stärker gestreut als Rot – ferne Berge werden bläulich statt grau. Bei echtem Nebel (hohe Dichte) wie bisher.
-THREE.ShaderChunk.fog_pars_vertex='#ifdef USE_FOG\nvarying float vFogDepth;varying float vFogY;\n#endif';
-THREE.ShaderChunk.fog_vertex='#ifdef USE_FOG\nvFogDepth=-mvPosition.z;vFogY=dot(viewMatrix[1].xyz,mvPosition.xyz);\n#endif';
+THREE.ShaderChunk.fog_pars_vertex='#ifdef USE_FOG\nvarying float vFogDepth;varying vec3 vFogW;\n#endif';
+THREE.ShaderChunk.fog_vertex='#ifdef USE_FOG\nvFogDepth=-mvPosition.z;vFogW=mvPosition.xyz*mat3(viewMatrix);\n#endif';
 THREE.ShaderChunk.fog_pars_fragment=`#ifdef USE_FOG
-uniform vec3 fogColor;varying float vFogDepth;varying float vFogY;
+uniform vec3 fogColor;varying float vFogDepth;varying vec3 vFogW;
+uniform vec3 uSoD,uSoG,uSoS;// 16.1: Dunst zur Sonne hin (Werte aus himmel3d.js, sonst 0)
 #ifdef FOG_EXP2
 uniform float fogDensity;
 #else
@@ -17,24 +19,35 @@ uniform float fogNear;uniform float fogFar;
 #endif`;
 THREE.ShaderChunk.fog_fragment=`#ifdef USE_FOG
 #ifdef FOG_EXP2
-{float fq=fogDensity*vFogDepth,ya=max(cameraPosition.y-450.0,0.0)/1300.0,yb=max(cameraPosition.y+vFogY-450.0,0.0)/1300.0,dy=yb-ya;
+{float fq=fogDensity*vFogDepth,ya=max(cameraPosition.y-450.0,0.0)/1300.0,yb=max(cameraPosition.y+vFogW.y-450.0,0.0)/1300.0,dy=yb-ya;
 float av=abs(dy)<0.02?exp(-ya):(exp(-ya)-exp(-yb))/dy;
 float hz=(1.0-smoothstep(5e-5,1.1e-4,fogDensity))*fq*av*1.15;
-gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,1.0-exp(-(fq*fq+hz)*mix(vec3(1.0),vec3(0.74,1.0,1.3),clamp((fogColor.b-fogColor.r)/max(fogColor.b,1e-4)*3.2-0.35,0.0,1.0))));}// bei grauem Himmel kein Blaustich
+vec3 fd=normalize(vFogW),fc=fogColor;
+#ifdef TONE_MAPPING
+fc=mix(pow(fc*0.9478672986+0.0521327014,vec3(2.4)),fc*0.0773993808,vec3(lessThanEqual(fc,vec3(0.04045))));// three liefert die Nebelfarbe beim direkten Zeichnen schon als sRGB
+#endif
+fc+=uSoG*pow(clamp(0.5+0.5*dot(normalize(fd.xz+1e-5),normalize(uSoD.xz+1e-5)),0.0,1.0),5.0)*exp(-max(fd.y,0.0)*7.0)+uSoS*pow(max(dot(fd,uSoD),0.0),12.0);
+
+#ifdef TONE_MAPPING
+fc=linearToOutputTexel(vec4(toneMapping(max(fc,vec3(0.0))),1.0)).rgb;// 16.1: ohne Nachbearbeitung kommt der Dunst nach der Tonwertkurve – vorher heller als der Himmel am Horizont
+#endif
+gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,1.0-exp(-(fq*fq+hz)*mix(vec3(1.0),vec3(0.74,1.0,1.3),clamp((fogColor.b-fogColor.r)/max(fogColor.b,1e-4)*3.2-0.35,0.0,1.0))));}// bei grauem Himmel kein Blaustich
 #else
 gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDepth));
 #endif
 #endif`;
 
 export const glowU={uI:{value:1},uScale:{value:500},uFogD:{value:0.00003},uCity:{value:0}};
-const glowVS=`attribute vec3 gcol;attribute float gsize;uniform float uScale;uniform float uFogD;uniform float uCity;varying vec3 vC;varying float vF;
-void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z,s=gsize*uScale/max(d,1.0);vC=gcol*mix(1.0,clamp(pow(s/2.2,0.6),0.15,1.0),uCity);/* 15.50: ferne Stadtlichter werden schwächer statt nur kleiner */if(uCity>0.5&&s>4.0)s=4.0+(s-4.0)*0.35;gl_PointSize=clamp(s,2.2,90.0);vF=exp(-uFogD*uFogD*d*d*0.45);gl_Position=projectionMatrix*mv;}`;
-const glowFS=`uniform float uI;varying vec3 vC;varying float vF;
-void main(){vec2 c=gl_PointCoord-0.5;float r2=dot(c,c)*4.0;float a=exp(-r2*5.0)*0.8+exp(-r2*40.0)*1.6;if(a<0.01)discard;gl_FragColor=vec4(vC*a*uI*vF,1.0);}`;
+const glowVS=`attribute vec3 gcol;attribute float gsize;uniform float uScale;uniform float uFogD;uniform float uCity;varying vec3 vC;varying float vF,vD;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z,s=gsize*uScale/max(d,1.0);vC=gcol*mix(1.0,clamp(pow(s/2.2,0.6),0.15,1.0),uCity);/* 15.50: ferne Stadtlichter werden schwächer statt nur kleiner */if(uCity>0.5&&s>4.0)s=4.0+(s-4.0)*0.35;gl_PointSize=clamp(s,2.2,90.0);vD=d;vF=exp(-uFogD*uFogD*d*d*0.45);gl_Position=projectionMatrix*mv;}`;
+const glowFS=`uniform float uI;varying vec3 vC;varying float vF,vD;uniform sampler2D tWk,tWz;uniform vec3 uWa;
+void main(){vec2 c=gl_PointCoord-0.5;float r2=dot(c,c)*4.0;float a=exp(-r2*5.0)*0.8+exp(-r2*40.0)*1.6;if(a<0.01)discard;
+ if(uWa.z>0.5){vec2 u=gl_FragCoord.xy*uWa.xy;float k=texture2D(tWk,u).a;if(k>0.01){vec4 z=texture2D(tWz,u);if(vD>z.r/max(z.g,1e-3))a*=1.0-min(1.0,k*1.05);}}/* 16.1: hinter räumlichen Wolken */
+ gl_FragColor=vec4(vC*a*uI*vF,1.0);}`;
 export function makeGlow(pos,col,size,uniforms){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('gcol',new THREE.Float32BufferAttribute(col,3));g.setAttribute('gsize',new THREE.Float32BufferAttribute(size,1));
-  const m=new THREE.ShaderMaterial({uniforms:uniforms||glowU,vertexShader:glowVS,fragmentShader:glowFS,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  const m=new THREE.ShaderMaterial({uniforms:Object.assign({},uniforms||glowU,WKU),vertexShader:glowVS,fragmentShader:glowFS,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
   const p=new THREE.Points(g,m);p.frustumCulled=false;p.renderOrder=5;return p;
 }
 
@@ -106,12 +119,12 @@ export function createEnv(renderer,scene,Q){
   // Alle Wolken in EINEM Draw-Call: instanzierte Billboards mit Textur-Atlas (3×2), von hinten nach vorne sortiert
   const atlas=(()=>{const c=document.createElement('canvas');c.width=768;c.height=512;const x=c.getContext('2d');ctex.forEach((t,i)=>x.drawImage(t.image,(i%3)*256,Math.floor(i/3)*256));
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
-  const CU={uCC:{value:new THREE.Color(1,1,1)},uCU:{value:new THREE.Color(0.8,0.8,0.8)},uCam:{value:new THREE.Vector3()},uP:{value:150000}};
+  const CU={uCC:{value:new THREE.Color(1,1,1)},uCU:{value:new THREE.Color(0.8,0.8,0.8)},uCam:{value:new THREE.Vector3()},uP:{value:150000},uVis:{value:1}};
   const cmat=new THREE.MeshBasicMaterial({map:atlas,transparent:true,depthWrite:false,fog:true});
   cmat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,CU);
-    sh.vertexShader='uniform vec3 uCam;uniform float uP;attribute vec3 aOff;attribute vec2 aScl;attribute vec2 aTile;attribute float aLo;varying float vLo;\n'+sh.vertexShader
+    sh.vertexShader='uniform vec3 uCam;uniform float uP,uVis;attribute vec3 aOff;attribute vec2 aScl;attribute vec2 aTile;attribute float aLo;varying float vLo;\n'+sh.vertexShader
       .replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv=(uv+aTile)*vec2(1.0/3.0,0.5);vLo=aLo;')
-      .replace('#include <project_vertex>','vec3 wo=aOff;wo.xz=uCam.xz+mod(aOff.xz-uCam.xz+0.5*uP,uP)-0.5*uP;vec4 mvPosition=modelViewMatrix*vec4(wo,1.0);mvPosition.xy+=position.xy*aScl;gl_Position=projectionMatrix*mvPosition;');
+      .replace('#include <project_vertex>','vec3 wo=aOff;wo.xz=uCam.xz+mod(aOff.xz-uCam.xz+0.5*uP,uP)-0.5*uP;vec4 mvPosition=modelViewMatrix*vec4(wo,1.0);mvPosition.xy+=position.xy*aScl*uVis;gl_Position=projectionMatrix*mvPosition;');
     sh.fragmentShader='uniform vec3 uCC;uniform vec3 uCU;varying float vLo;\n'+sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = vec4( mix(uCC,uCU,vLo), opacity );');};
   cmat.customProgramCacheKey=()=>'cloudsInst';
   const CL={n:0,off:null,scl:null,tile:null,lo:null,mesh:null,last:new THREE.Vector3(1e9,0,0),t:0};
@@ -140,7 +153,7 @@ export function createEnv(renderer,scene,Q){
     CL.off=new THREE.InstancedBufferAttribute(new Float32Array(N*3),3);CL.scl=new THREE.InstancedBufferAttribute(new Float32Array(N*2),2);CL.tile=new THREE.InstancedBufferAttribute(new Float32Array(N*2),2);CL.lo=new THREE.InstancedBufferAttribute(new Float32Array(N),1);
     for(const a of [CL.off,CL.scl,CL.tile,CL.lo])a.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aOff',CL.off);g.setAttribute('aScl',CL.scl);g.setAttribute('aTile',CL.tile);g.setAttribute('aLo',CL.lo);g.instanceCount=N;
-    const mesh=new THREE.Mesh(g,cmat);mesh.frustumCulled=false;mesh.renderOrder=1;cloudGroup.add(mesh);CL.mesh=mesh;CL.last.set(1e9,0,0);CL.ord=new Uint32Array(N).map((_,i)=>i);CL.d=new Float32Array(N);sortClouds(new THREE.Vector3());
+    const mesh=new THREE.Mesh(g,cmat);mesh.frustumCulled=false;mesh.renderOrder=1;cloudGroup.add(mesh);CL.mesh=mesh;mesh.onBeforeRender=(r,s,c)=>{CU.uVis.value=E.h3&&E.h3.zeigt&&c===E.haupt?0:1;};CL.last.set(1e9,0,0);CL.ord=new Uint32Array(N).map((_,i)=>i);CL.d=new Float32Array(N);sortClouds(new THREE.Vector3());
   }
   function sortClouds(cp){const L=CL.src,n=CL.n,d=CL.d,o=CL.ord,P=CU.uP.value,wr=v=>v-Math.floor(v/P+0.5)*P;CU.uCam.value.copy(cp);for(let i=0;i<n;i++){const c=L[i];const dx=wr(c[0]-cp.x),dy=c[1]-cp.y,dz=wr(c[2]-cp.z);d[i]=dx*dx+dy*dy+dz*dz;}
     o.sort((a,b)=>d[b]-d[a]);const A=CL.off.array,B=CL.scl.array,T=CL.tile.array,Lo=CL.lo.array;
@@ -157,17 +170,17 @@ export function createEnv(renderer,scene,Q){
     const warm=sstep(2,30,el);sun.color.setRGB(1,0.55+0.42*warm,0.32+0.6*warm);sun.intensity=sunI;
     moon.intensity=0.35*night;
     const tDay=sstep(4,24,el),tDusk=sstep(-7,4,el);
-    const fd=new THREE.Color(0.66,0.87,1.14),fs=new THREE.Color(1.0,0.66,0.46),fn=new THREE.Color(0.018,0.026,0.05);
+    const fd=new THREE.Color(0.61,0.86,1.2),fs=new THREE.Color(1.0,0.66,0.46),fn=new THREE.Color(0.018,0.026,0.05);
     const fc=fn.clone().lerp(fs,tDusk).lerp(fd,tDay);if(cl)fc.lerp(new THREE.Color(0.62,0.66,0.7),0.6*tDusk);if(wet)fc.lerp(new THREE.Color(0.42,0.46,0.5),0.6*tDusk);if(fog)fc.lerp(new THREE.Color(0.78,0.8,0.82),0.75*tDusk);if(st)fc.lerp(new THREE.Color(0.24,0.27,0.31),0.8*tDusk);if(sn)fc.lerp(new THREE.Color(0.8,0.83,0.87),0.75*tDusk);
-    E.fogColor=fc;if(!smooth||!E.fcCur){scene.fog.color.copy(fc);E.fcCur=fc.clone();}
+    E.fogColor=fc.clone().multiplyScalar(1+0.75*tDay*(st?0:wet?0.15:fog?0.3:cl?0.35:1));if(!smooth||!E.fcCur){scene.fog.color.copy(E.fogColor);E.fcCur=E.fogColor.clone();}
     E.fogBase=st?0.00009:sn?0.00012:wet?0.00007:fog?0.00026:fo?0.000011:(cl?0.00004:weather==='clear'?0.000017:0.000024);if(!smooth||E.fbCur==null){E.fbCur=E.fogBase;scene.fog.density=E.fogBase;glowU.uFogD.value=scene.fog.density;}
     {// Himmelsfarben: Zenit Tag/Dämmerung/Nacht, bei Bewölkung grau; Abendrot nur nahe Sonnenauf-/-untergang
       const zD=new THREE.Color(0.11,0.3,0.95),zU=new THREE.Color(0.06,0.11,0.34),zN=new THREE.Color(0.006,0.01,0.028);
-      const z=zN.clone().lerp(zU,tDusk).lerp(zD,sstep(1,14,el));const ov=st?0.95:wet||sn?0.85:fog?0.8:cl?0.55:0;z.lerp(fc.clone().multiplyScalar(0.92),ov);U.uZen.value.copy(z);
+      const z=zN.clone().lerp(zU,tDusk).lerp(zD,sstep(1,14,el));const ov=st?0.95:wet||sn?0.85:fog?0.8:cl?0.55:0;E.klar=fog&&!E.cat3?{z:z.clone().lerp(fd.clone().multiplyScalar(0.92),0.12),z0:null,s:(0.25+0.75*sstep(-4,8,el))*(1-night),d:sstep(-1.5,1,el),i:3.4*sstep(-2,10,el),f:fn.clone().lerp(fs,tDusk).lerp(fd,tDay).multiplyScalar(1+0.75*tDay),c:0.5*(1-0.85*night)}:null;z.lerp(fc.clone().multiplyScalar(0.92),ov);if(E.klar){E.klar.z0=z.clone();E.klar.s0=E.klar.s*(1-0.8*ov);E.klar.d0=E.klar.d*(1-0.92*ov);E.klar.i0=sunI;}U.uZen.value.copy(z);
       const tw=Math.exp(-Math.pow((el-1)/6.5,2))*(1-0.85*ov);U.uGlow.value.setRGB(1.0,0.48,0.12).multiplyScalar(1.7*tw);U.uAnti.value.setRGB(0.3,0.22,0.36).multiplyScalar(0.35*tw);
-      U.uSunC.value.copy(sun.color);U.uSunI.value=(0.25+0.75*sstep(-4,8,el))*(1-0.8*ov)*(1-night);U.uDisk.value=sstep(-1.5,1,el)*(1-0.92*ov);U.uBand.value=2.6+1.6*tDay;E.cir=(cl?0:weather==='foehn'?0.75:weather==='clear'?0.4:0.6)*(1-0.85*night);U.uCirC.value.copy(fc).lerp(sun.color,0.55).multiplyScalar(0.25+0.95*tDusk);U.uHor.value.copy(fc);}
+      U.uSunC.value.copy(sun.color);U.uSunI.value=(0.25+0.75*sstep(-4,8,el))*(1-0.8*ov)*(1-night);U.uDisk.value=sstep(-1.5,1,el)*(1-0.92*ov);U.uBand.value=2.6+1.6*tDay;E.cir=(cl?0:weather==='foehn'?0.75:weather==='clear'?0.4:0.6)*(1-0.85*night);U.uCirC.value.copy(fc).lerp(sun.color,0.55).multiplyScalar(0.25+0.95*tDusk);U.uHor.value.copy(E.fogColor);}
     hemi.color.copy(fc).lerp(new THREE.Color(0.75,0.85,1),0.3);hemi.groundColor.setRGB(0.25,0.27,0.18).multiplyScalar(0.3+0.7*tDusk);
-    hemi.intensity=0.12+0.86*tDusk;/* weicheres Licht: Schattenhänge nicht mehr fast schwarz */E.hemiBase=hemi.intensity;
+    hemi.intensity=0.15+0.98*tDusk;/* weicheres Licht: Schattenhänge nicht mehr fast schwarz */E.hemiBase=hemi.intensity;
     renderer.toneMappingExposure=0.5+0.22*night+(el<10&&el>-2?0.08:0);
     glowU.uI.value=0.18+1.5*sstep(15,-3,el);
     E.starU.uI.value=night*1.2;
@@ -176,9 +189,11 @@ export function createEnv(renderer,scene,Q){
     CU.uCC.value.copy(cc);CU.uCU.value.copy(cc).multiplyScalar(0.8).lerp(cu,0.35);cmat.opacity=(cl?0.95:0.9)*(E.cf??1);
     E.cOp=cl?0.95:0.9;if(smooth&&prevW!==weather&&CL.mesh){E.pendC={weather,seed:hour|0};}else{E.pendC=null;E.cf=1;buildClouds(weather,hour|0);}
     envGround.material.color.setRGB(0.15,0.17,0.12).multiplyScalar((0.06+0.94*tDay)*(st?0.4:wet||fog?0.6:cl?0.75:1)).lerp(fc.clone().multiplyScalar(0.5),0.25);
-    if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene,0,1,2000);scene.environment=envRT.texture;
+    if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene,0,1,2000);scene.environment=envRT.texture;if(E.h3)E.h3.setTime(weather,smooth);
   };
   // Blitz: kurzes Aufhellen des Himmelslichts
+  // 16.1: räumliche Wolken und Schatten vor dem Zeichnen vorbereiten (h3 = createHimmel aus himmel3d.js)
+  E.vorBild=(c,t)=>{E.haupt=c;if(!E.h3)return;if(E.h3.licht){const d=Math.exp(-Math.pow((E.elev-4)/8,2));GU.uSoG.value.copy(U.uGlow.value).multiplyScalar(1.5);GU.uSoS.value.copy(U.uSunC.value).multiplyScalar(U.uSunI.value*(0.18+0.75*d));GU.uSoD.value.copy(E.sunDir);SPU.uSpZ.value.copy(U.uZen.value);SPU.uSpH.value.copy(U.uHor.value);}E.h3.bildVor(c,t);};
   E.flash=k=>{E.fl=Math.max(E.fl||0,k);};
   E.update=(target,camera,size)=>{
     U.uCir.value=E.eco?0:(E.cir||0);// Schleierwolken entfallen im Sparmodus
@@ -192,14 +207,15 @@ export function createEnv(renderer,scene,Q){
     if(Q.shadows){const c=sun.shadow.camera;if(c.right!==size){c.left=c.bottom=-size;c.right=c.top=size;c.updateProjectionMatrix();}}
     E.stars.position.copy(camera.position);
     // Wolken öfter nach Abstand sortieren (vorher alle 250 m -> sichtbares Umspringen der Reihenfolge)
-    if(CL.mesh&&CL.last.distanceToSquared(camera.position)>35*35)sortClouds(camera.position);
+    {const z=E.h3&&E.h3.zeigt;cloudGroup.visible=!z||!!E.spiegelt;}
+    if(CL.mesh&&cloudGroup.visible&&CL.last.distanceToSquared(camera.position)>35*35)sortClouds(camera.position);
     {const now=performance.now(),dt=Math.min(0.25,((now-(E.tU||now))/1000));E.tU=now;const k=1-Math.exp(-dt/2.5);
       // Wetterwechsel: Nebelfarbe/-dichte und Nebeldecke weich überblenden, Wolken aus- und mit neuem Wetter wieder einblenden
       if(E.fcCur){E.fcCur.lerp(E.fogColor,k);E.fbCur+=(E.fogBase-E.fbCur)*k;}
       E.sheetA+=(E.sheetT-E.sheetA)*k;fogSheet.visible=E.sheetA>0.002;fogSheet.material.opacity=0.96*E.sheetA;
       if(E.pendC){E.cf=Math.max(0,(E.cf??1)-dt/2.5);if(E.cf<=0){buildClouds(E.pendC.weather,E.pendC.seed);E.pendC=null;}}else if((E.cf??1)<1)E.cf=Math.min(1,E.cf+dt/2.5);
       cmat.opacity=(E.cOp??0.9)*(E.cf??1);}
-    if(E.fogBase){const a=camera.position.y,FB=E.fbCur??E.fogBase;scene.fog.color.copy(E.fcCur||E.fogColor);if(E.weather==='fog'&&E.fogColor){const k=sstep(900,1250,a);scene.fog.color.copy(E.fcCur||E.fogColor).lerp(new THREE.Color(0.72,0.8,0.9).multiplyScalar(0.25+0.75*(1-E.night)),k);}scene.fog.density=E.weather==='fog'?(E.cat3?catDens(a):FB)*(1-0.88*sstep(850,1350,a)):FB*(1.35-0.6*sstep(500,4200,a));wall.visible=E.weather==='fog'&&!!E.cat3&&a<960;if(wall.visible){wall.position.copy(camera.position);wall.material.color.copy(scene.fog.color);}glowU.uFogD.value=scene.fog.density*(E.cat3?0.62:1);/* Pistenlichter sieht man im Nebel weiter als den Boden */}
+    if(E.fogBase){const a=camera.position.y,FB=E.fbCur??E.fogBase;scene.fog.color.copy(E.fcCur||E.fogColor);if(E.weather==='fog'&&E.fogColor){const k=sstep(900,1250,a);scene.fog.color.copy(E.fcCur||E.fogColor);const q=E.klar;if(q){scene.fog.color.lerp(q.f,k);U.uZen.value.copy(q.z0).lerp(q.z,k);U.uSunI.value=q.s0+(q.s-q.s0)*k;U.uDisk.value=q.d0+(q.d-q.d0)*k;sun.intensity=q.i0+(q.i-q.i0)*k;if(!E.eco)U.uCir.value=q.c*k;if(E.h3&&Math.abs(k-(E.klK||0))>0.04){E.klK=k;E.h3.licht2&&E.h3.licht2();}}}scene.fog.density=E.weather==='fog'?(E.cat3?catDens(a):FB)*(1-0.88*sstep(850,1350,a)):FB*(1.35-0.6*sstep(500,4200,a));wall.visible=E.weather==='fog'&&!!E.cat3&&a<960;if(wall.visible){wall.position.copy(camera.position);wall.material.color.copy(scene.fog.color);}glowU.uFogD.value=scene.fog.density*(E.cat3?0.62:1);/* Pistenlichter sieht man im Nebel weiter als den Boden */}
     glowU.uScale.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
     E.starU.uScale.value=0;
   };

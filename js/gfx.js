@@ -236,7 +236,7 @@ void main(){vec2 p=vWP.xz;vec3 n1=texture2D(tNormal,p/65.0+vec2(uTime*0.006,uTim
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x0=-R+i*STEP,z0=-R+j*STEP;if(x0>-HALF+STEP&&x0+STEP<HALF-STEP&&z0>-HALF+STEP&&z0+STEP<HALF-STEP)continue;const a=j*(N+1)+i;I.push(a,a+N+1,a+1,a+1,a+N+1,a+N+2);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
     const m=new THREE.MeshLambertMaterial({vertexColors:true});
-    m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\nfloat fogFactor=1.0-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*0.42);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif');};
+    m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\nfloat fogFactor=1.0-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*0.42);vec3 fc=fogColor;\n#ifdef TONE_MAPPING\nfc=linearToOutputTexel(vec4(toneMapping(mix(pow(fc*0.9478672986+0.0521327014,vec3(2.4)),fc*0.0773993808,vec3(lessThanEqual(fc,vec3(0.04045))))),1.0)).rgb;\n#endif\ngl_FragColor.rgb=mix(gl_FragColor.rgb,fc,fogFactor);\n#endif');};
     const pano=new THREE.Mesh(g,m);scene.add(pano);X.pano=pano;}
   return X;
 }

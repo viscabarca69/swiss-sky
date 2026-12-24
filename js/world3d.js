@@ -8,6 +8,7 @@ import {dataStart,startData} from './dataload.js';
 import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
 import {WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineForest,rwObstacle,rwCells,flatCells,shoreFix,shoreFrom,shoreNodes,makeWet} from './worldgen.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
+import {spiegelung} from './himmel3d.js';
 import {inOsmHall} from './airports3d.js';
 import {crownStep,onCrowns,streamCrown,forestFrac,forestKind,freeMap,WDU,WALD_GLSL,initWald,waldWindow,waldCanvas,far8,setForestClear} from './wald.js';
 import {loadHouses,housesCover,createHouses,winterRoofs,distFade} from './osmhouses.js';
@@ -129,17 +130,18 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   progress(0.52,'Textur wird hochgeladen');await tick();
   const sat=new THREE.CanvasTexture(cv);sat.colorSpace=THREE.SRGBColorSpace;sat.anisotropy=Q.aniso;sat.minFilter=THREE.LinearMipmapLinearFilter;
   // Klassenkarte (Felder, Wald, Siedlung)
-  const cls=new Uint8Array(N1*N1*4);
+  // 16.1: mit neuem Licht teilen sich Klassen- und Seekarte eine Feldtextur (Ebenen 0 und 1) – der Geländeshader darf höchstens 16 Texturen haben
+  const NL=!!THREE.ShaderChunk.__neu,kb=new Uint8Array(N1*N1*(NL?8:4)),cls=NL?kb.subarray(0,N1*N1*4):kb;
   for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const k=j*N1+i,x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)*N1+i)*4,h=H[k],sl=SL[k];
     const wat=isWater(k),town=TW[k]>0.05,fo=!wat&&!town&&FO[k]-forestThr(h,sl)>0&&sl<=1.0&&h<2050;
     cls[o]=(!wat&&!town&&!fo&&sl<0.16&&h<1150&&!airportNear(x,z,-40))?255:0;cls[o+1]=far8&&inCH(x,z)?far8[k]:fo?255:0;cls[o+2]=town?Math.min(255,40+TW[k]*200):0;cls[o+3]=town&&(inReal(x,z)||inHouses(x,z))?0:255;}
-  const clsTex=new THREE.DataTexture(cls,N1,N1,THREE.RGBAFormat);clsTex.magFilter=THREE.LinearFilter;clsTex.minFilter=THREE.LinearFilter;clsTex.needsUpdate=true;
+  const clsTex=NL?new THREE.DataArrayTexture(kb,N1,N1,2):new THREE.DataTexture(cls,N1,N1,THREE.RGBAFormat);clsTex.magFilter=THREE.LinearFilter;clsTex.minFilter=THREE.LinearFilter;if(!NL)clsTex.needsUpdate=true;
   // Seespiegel je Gitterpunkt (auch 3 Punkte um den See herum) für den Uferstreifen: R/G = Höhe·16 (16 bit), 0 = kein See
-  const lkd=new Uint8Array(N1*N1*4);{const R=3;for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const id=LK[j*N1+i];if(!id)continue;const lv=Math.round(LAKES[id-1].level*16);
+  const lkd=NL?kb.subarray(N1*N1*4):new Uint8Array(N1*N1*4);{const R=3;for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const id=LK[j*N1+i];if(!id)continue;const lv=Math.round(LAKES[id-1].level*16);
     for(let b=-R;b<=R;b++)for(let a2=-R;a2<=R;a2++){const ii=i+a2,jj=j+b;if(ii<0||jj<0||ii>G||jj>G)continue;const o=((G-jj)*N1+ii)*4;if(lkd[o]|lkd[o+1])continue;lkd[o]=lv>>8;lkd[o+1]=lv&255;}}
     // B = Laubholzanteil (255 = keine Daten), A = in der Schweiz: spart zwei Texturen
     for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)*N1+i)*4;lkd[o+2]=laubAt?laubAt(x,z):255;lkd[o+3]=far8&&inCH(x,z)?255:0;}}
-  const lkTex=new THREE.DataTexture(lkd,N1,N1,THREE.RGBAFormat);lkTex.magFilter=THREE.NearestFilter;lkTex.minFilter=THREE.NearestFilter;lkTex.needsUpdate=true;
+  const lkTex=NL?null:new THREE.DataTexture(lkd,N1,N1,THREE.RGBAFormat);if(NL)clsTex.needsUpdate=true;else{lkTex.magFilter=THREE.NearestFilter;lkTex.minFilter=THREE.NearestFilter;lkTex.needsUpdate=true;}
   // Kartenbild
   const MW=T>=4096?4096:T>=2048?2048:1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';m.drawImage(cv,0,0,MW,MW);{const w=waldCanvas();if(w)m.drawImage(w,0,0,MW,MW);}
     // Reliefschattierung (Licht aus Nordwesten) für eine plastische Karte
@@ -168,13 +170,13 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
     // 15.42 (Punkt 11): Boden ist matt – Spiegelglanz und Himmelsspiegelung (mehrere Texturproben je Bildpunkt) durch feste Näherung ersetzen
     sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',THREE.ShaderChunk.lights_physical_pars_fragment.replace('irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material )','irradiance * 0.005'))
       .replace('#include <lights_fragment_maps>','#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )\niblIrradiance += getIBLIrradiance( geometryNormal );radiance += iblIrradiance * RECIPROCAL_PI;\n#endif');
-    sh.uniforms.clsMap={value:clsTex};sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uEco=W.uEco;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU,WDU);
+    sh.uniforms.clsMap={value:clsTex};if(!NL)sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uEco=W.uEco;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU,WDU);
     // Geomorphing: jede Ecke gleitet mit der Entfernung auf die Höhe der nächstgröberen Stufe (aM.x) – beim Stufenwechsel springt nichts
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;attribute vec2 aM;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\n{float dd=distance(cameraPosition,transformed);transformed.y=mix(transformed.y,aM.x,smoothstep(aM.y*0.55,aM.y,dd));}')
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform sampler2D clsMap;uniform sampler2D lkMap;uniform float uWin,uEco;uniform vec3 uSun;varying vec3 vWP;varying vec3 vWN;
+${NL?'uniform highp sampler2DArray clsMap;':'uniform sampler2D clsMap;uniform sampler2D lkMap;'}uniform float uWin,uEco;uniform vec3 uSun;varying vec3 vWP;varying vec3 vWN;
 ${ORTHO_GLSL_HEAD}
 ${WALD_GLSL}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}// 15.40: die alte Formel verlor weit vom Kartenmittelpunkt an Genauigkeit – Fels und Wiesen bekamen Streifen
@@ -188,7 +190,7 @@ float detH(vec2 p){return vn(p*0.07)+vn(p*0.31)*0.35;}`)
     .replace('#include <map_fragment>',`#include <map_fragment>
 float dCam=length(vWP-cameraPosition);float near=1.0-smoothstep(500.0,7000.0,dCam);float mpp=length(fwidth(vWP.xz));
 // 15.25 (28o): Luftbild zuerst – wo es ganz deckt, entfällt die ganze Berechnung des gemalten Bodens (rund 40 Rauschwerte je Pixel)
-vec4 o4P=orthoAt(vWP.xz);float oM=0.0;vec4 cl=texture2D(clsMap,vMapUv);float wRaw=cl.g;vec4 lk=texture2D(lkMap,vMapUv);orLb=lk.b;
+vec4 o4P=orthoAt(vWP.xz);float oM=0.0;vec4 cl=${NL?'texture(clsMap,vec3(vMapUv,0.0))':'texture2D(clsMap,vMapUv)'};float wRaw=cl.g;vec4 lk=${NL?`texture(clsMap,vec3((floor(vMapUv*${N1}.0)+0.5)/${N1}.0,1.0))`:'texture2D(lkMap,vMapUv)'};orLb=lk.b;
 if(o4P.a<0.998-uEco*0.6){
  float n=fbm3(vWP.xz*0.05);float n2=fbm3(vWP.xz*0.6);
  float m=vn(vWP.xz*0.0012)*0.5+vn(vWP.xz*0.004)*0.5;
@@ -376,7 +378,7 @@ ${ORTHO_GLSL_BODY}
   const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));wg.setAttribute('uv',new THREE.Float32BufferAttribute(wuv,2));wg.setIndex(wi);wg.computeVertexNormals();
   wg.setAttribute('aD',new THREE.Float32BufferAttribute(wd,1));
   // Seefarbe nach Tiefe: türkis im Flachwasser, dunkel in der Tiefe, weicher Uferrand
-  const wmat=new THREE.MeshStandardMaterial({color:0x15363f,roughness:0.06,metalness:0.05,normalMap:wnt,normalScale:new THREE.Vector2(0.28,0.28),envMapIntensity:1.15,transparent:true,opacity:0.94});
+  const wmat=new THREE.MeshStandardMaterial({color:0x174450,roughness:0.06,metalness:0.05,normalMap:wnt,normalScale:new THREE.Vector2(0.28,0.28),envMapIntensity:1.15,transparent:true,opacity:0.94});
   W.uWd={value:0};W.uWt={value:0};/* 15.46: Wind (0…1) und Zeit für Schaumkronen */
   wmat.onBeforeCompile=sh=>{sh.uniforms.uWd=W.uWd;sh.uniforms.uWt=W.uWt;sh.uniforms.uWn={value:wnt};sh.vertexShader='attribute float aD;varying float vD;varying vec2 vWx;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvD=aD;vWx=position.xz;').replace('#include <project_vertex>','#include <project_vertex>\n'+W.LAKEZ);
     sh.fragmentShader='varying float vD;varying vec2 vWx;uniform float uWd,uWt;uniform sampler2D uWn;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -389,6 +391,7 @@ ${ORTHO_GLSL_BODY}
   // Wellen mit der Entfernung glätten: sonst funkeln einzelne Pixel im Gegenlicht
   {const o=wmat.onBeforeCompile;wmat.onBeforeCompile=(sh,r)=>{o(sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','vec3 n0w=normal;\n#include <normal_fragment_maps>\n{float dw=length(vViewPosition);normal=normalize(mix(normal,n0w,smoothstep(250.0,5000.0,dw)*0.9));\n// 15.46: Wellen, die nach unten spiegeln würden, gerade so weit aufrichten, dass sie den Horizont spiegeln – sie zeigten scharf umrandete dunkle Flecken\nvec3 up=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);for(int i=0;i<5;i++){float ry=dot(reflect(-normalize(vViewPosition),normal),up);normal=normalize(normal+up*max(0.0,0.06-ry)*0.9);}}\n'+FOAM).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.17,smoothstep(250.0,6000.0,length(vViewPosition)));');};}
   const water=new THREE.Mesh(wg,wmat);water.renderOrder=-1;
+  if(THREE.ShaderChunk.__neu)spiegelung(wmat);W.sat=sat;
   scene.add(water);W.water=water;W.waterTex=wnt;
 
   // ---------- Häuser ----------

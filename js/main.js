@@ -2,12 +2,13 @@
 import {dataStart} from './dataload.js';
 import {HSUN} from './osmhouses.js';
 import * as THREE from 'three';
-import {buildGrid,makeSampler,AIRPORTS,APM,ICAOS,TOWNS,PEAKS,LAKES,HALF,WORLD,toLocal,fromLocal,toXZ,AREA_ID,AREA_NAME,MAIN_AP,GEO,oldXZ} from './worldgen.js';
+import {buildGrid,makeSampler,AIRPORTS,APM,ICAOS,TOWNS,PEAKS,LAKES,HALF,N1,WORLD,toLocal,fromLocal,toXZ,AREA_ID,AREA_NAME,MAIN_AP,GEO,oldXZ} from './worldgen.js';
 const ZS=true;// eine grosse Karte (früher: zs oder bo)
 const EWZ=24,EWC=48;const ewIds=()=>[...(save.edelweiss||[]),...(save.edelweissBO||[]).map(i=>i+EWZ),...(save.edelweissCH||[]).map(i=>i+EWC)];
 document.querySelectorAll('.lsub').forEach(e=>e.textContent='Flugsimulator · '+AREA_NAME);
 import {buildWorld} from './world3d.js';
 import {createEnv,glowU,makeGlow} from './env.js';
+import {createHimmel,einbauen} from './himmel3d.js';
 import {buildAirports} from './airports3d.js';
 import {PLANES,AIRLINER,buildModel,bakeModel,optimizeModel,animateModel,LIV_TPL,LIV_COL,LIV_BASE,livSpec} from './aircraft.js';
 import {createGround} from './ground.js';
@@ -54,7 +55,7 @@ import {initStream} from './stream.js';
 
 const _el={},$=id=>_el[id]&&_el[id].isConnected?_el[id]:(_el[id]=document.getElementById(id)),DEG=Math.PI/180;
 // gemeinsamer Zustand für die ausgelagerten Module (Getter liefern immer den aktuellen Wert, z. B. den laufenden Flug G)
-const CTX={get G(){return G;},get S(){return S;},get AP(){return AP;},get atc(){return atc;},get audio(){return audio;},get scene(){return scene;},get hud(){return hud;},get career(){return career;},get save(){return save;},get attr(){return attr;},get renderer(){return renderer;},get MISSIONS(){return MISSIONS;},buildComposer:(...a)=>buildComposer(...a),checkBadges:(...a)=>checkBadges(...a),ewIds:(...a)=>ewIds(...a),fmtH:(...a)=>fmtH(...a),hourName:(...a)=>hourName(...a),liveWeather:(...a)=>liveWeather(...a),myLivery:(...a)=>myLivery(...a),renderLog:(...a)=>renderLog(...a),showBrief:(...a)=>showBrief(...a),starsHtml:(...a)=>starsHtml(...a),totalStars:(...a)=>totalStars(...a),get cam(){return cam;},get drag(){return drag;},get lastDrag(){return lastDrag;},get SHOW(){return SHOW;},get wx(){return wx;},get clamp(){return clamp;},get state(){return state;},get env(){return env;},get pad(){return pad;},get K(){return K;},get T(){return T;},ZS,applyShake:(...a)=>applyShake(...a),rpClear:(...a)=>rpClear(...a),showroomOn:(...a)=>showroomOn(...a),get world(){return world;},$,DEG,esc:(...a)=>esc(...a),
+const CTX={get G(){return G;},get S(){return S;},get AP(){return AP;},get atc(){return atc;},get audio(){return audio;},get scene(){return scene;},get hud(){return hud;},get career(){return career;},get save(){return save;},get attr(){return attr;},get renderer(){return renderer;},get MISSIONS(){return MISSIONS;},buildComposer:(...a)=>buildComposer(...a),wolkenWahl:()=>wolkenWahl(),checkBadges:(...a)=>checkBadges(...a),ewIds:(...a)=>ewIds(...a),fmtH:(...a)=>fmtH(...a),hourName:(...a)=>hourName(...a),liveWeather:(...a)=>liveWeather(...a),myLivery:(...a)=>myLivery(...a),renderLog:(...a)=>renderLog(...a),showBrief:(...a)=>showBrief(...a),starsHtml:(...a)=>starsHtml(...a),totalStars:(...a)=>totalStars(...a),get cam(){return cam;},get drag(){return drag;},get lastDrag(){return lastDrag;},get SHOW(){return SHOW;},get wx(){return wx;},get clamp(){return clamp;},get state(){return state;},get env(){return env;},get pad(){return pad;},get K(){return K;},get T(){return T;},ZS,applyShake:(...a)=>applyShake(...a),rpClear:(...a)=>rpClear(...a),showroomOn:(...a)=>showroomOn(...a),get world(){return world;},$,DEG,esc:(...a)=>esc(...a),
   award:(...a)=>award(...a),fmtT:(...a)=>fmtT(...a),nearestAP:(...a)=>nearestAP(...a),persist:(...a)=>persist(...a),toast:(...a)=>toast(...a),setTxt:(...a)=>setTxt(...a)};
 const {setupGate,noseDist,placeTug,startPushback,pushTick,planTaxi,buildTaxiDots,routeToRunway}=createGroundOps(CTX);
 const {buildCockpit,updateCockpit}=createCockpit(CTX);
@@ -112,6 +113,8 @@ if(IGPU&&!LOWMEM){Q.trees=Math.min(Q.trees,22000);Q.treeRadius=Math.min(Q.treeRa
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Q.pr));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.shadowMap.enabled=Q.shadows;renderer.shadowMap.type=IGPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;if(IGPU)Q.shadowMap=2048;
+// 16.1: neues Licht (Berg- und Wolkenschatten) muss vor dem ersten Material eingebaut sein; auf Handys nur, wenn eingeschaltet
+const NEU_LICHT=save.settings.licht3!=='off'&&(!(MOBILE||LOWMEM)||save.settings.licht3==='on'||save.settings.wolk3==='on');if(NEU_LICHT)einbauen();
 const scene=new THREE.Scene();
 const FX=createFx(scene);let fxChimT=0;
 // genau EIN Scheinwerferlicht in der ganzen Szene, immer vorhanden (Lichterzahl bleibt konstant → keine Shader-Neuübersetzung)
@@ -177,6 +180,13 @@ window.__deskPlay=()=>{deskOn=false;audio.init();last=performance.now();};
 // zurück auf den Desktop: Flug pausieren, Ton aus, Spiel ruht, bis man über die Taskleiste zurückkehrt
 function toDesktop(){if(!window.__desk||!window.__desk.show)return;if(state==='map')toggleMap();if(state==='fly')togglePause();try{speechSynthesis.cancel();}catch(e){}audio.update({silent:true});K.clear();deskOn=true;window.__desk.show();}if(window.__deskWantPlay)setTimeout(()=>window.__deskPlay(),0);
 
+// ---------- Neue Grafik (16.1): räumliche Wolken, Berg- und Wolkenschatten ----------
+// Auto: am Computer ab «Mittel», auf Handys und im Sparmodus aus (Handy: nur auf «An», mit weniger Auflösung)
+function wolkenStufe(){const v=save.settings.wolk3||'auto',q=LOWMEM?'low':save.settings.quality||'high';if(v==='off'||!NEU_LICHT)return null;if(v==='auto'&&(MOBILE||LOWMEM||q==='low'))return null;
+  return MOBILE||LOWMEM?{skala:0.22,schritte:40,takt:2}:IGPU||q==='medium'||q==='low'?{skala:0.3,schritte:54,takt:2}:q==='ultra'?{skala:0.5,schritte:96,takt:1}:{skala:0.42,schritte:72,takt:1};}
+function himmelNeu(H){if(!NEU_LICHT)return;try{const st=wolkenStufe()||{};env.h3=createHimmel(renderer,scene,env,H,N1,HALF,{...st,...(IGPU?{hn:1536,bn:1024,wn:512}:{})});env.spiegelt=!!Q.reflect;env.h3.takt=st.takt;env.h3.setzeWolken(!!wolkenStufe());if(world.sat)env.h3.satellit(world.sat);}catch(e){console.warn('Neue Grafik',e);env.h3=null;}}
+function wolkenWahl(){const h=env&&env.h3,s=wolkenStufe();if(!h)return;h.setzeWolken(!!s);if(s){h.skala=s.skala;h.schritte=s.schritte;h.takt=s.takt;h.neu();}}
+
 // ---------- Laden ----------
 async function boot(){
   dataStart();
@@ -190,6 +200,7 @@ async function boot(){
     toast('Luftbilder von swisstopo nicht erreichbar (offline oder im Artefakt gesperrt) – es bleibt der generierte Boden. Auf GitHub Pages und in der Desktop-Datei gibt es sie.',7000);}});}catch(e){console.warn('Luftbild-Stream',e);}
   prog(0.85,'Himmel und Licht');await new Promise(r=>setTimeout(r,0));
   env=createEnv(renderer,scene,Q);env.onSun=d=>{world.uSun.value.copy(d);HSUN.value.copy(d);};
+  himmelNeu(H);
   buildComposer();
   prog(0.9,'Flughäfen werden gebaut');await new Promise(r=>setTimeout(r,0));
   airports=buildAirports(scene,S,addParked,world&&world.inRealAp);if(world&&airports.foot)world.apFoot=airports.foot;
@@ -1136,7 +1147,7 @@ const padN=s=>pad.isPS?s:s.replace('Touchpad','–').replace('Options','Menü').
 const PADK={thrUp:'R2',thrDn:'L2',pUp:'L-Stick ↓',pDn:'L-Stick ↑',rL:'L-Stick ←',rR:'L-Stick →',yL:'L1',yR:'R1',fDn:'□',fUp:'△',gear:'○',brk:'✕',drop:'▼',cam:'R3',map:'▲ / Touchpad',pause:'Options',assist:'▶',ap:'◀',radio:'L3 / Create',photo:'–',push:'–'};
 // Grafik im Pausenmenü: Auflösung, Leuchten und Umgebungsschatten sofort, Bäume/Texturen/Schatten ab dem nächsten Start
 function applyQuality(q){if(!QUAL[q])return;const was=save.settings.quality||'high';save.settings.quality=q;persist();
-  Q.pr=prFor(q);Q.bloom=QUAL[q].bloom;perf.lvl=0;perf.hold=2;perf.noRes=false;perf.probe=null;perf.ups=0;if(world&&world.uEco)world.uEco.value=0;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Q.pr));buildComposer();resize();
+  Q.pr=prFor(q);Q.bloom=QUAL[q].bloom;perf.lvl=0;perf.hold=2;perf.noRes=false;perf.probe=null;perf.ups=0;if(world&&world.uEco)world.uEco.value=0;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Q.pr));buildComposer();resize();wolkenWahl();
   if(was!==q)$('pQualH').textContent='Auflösung und Effekte sofort umgestellt – Bäume, Schatten und Texturen ab dem nächsten Laden der Seite.';}
 // Grafik im Pausenmenü immer wählbar – auch aus dem Sparmodus heraus (der braucht für volle Texturen/Bäume einen Neustart der Seite)
 let qualPend=null;
@@ -1661,9 +1672,10 @@ function shadowTo(n){const sh=env&&env.sun&&env.sun.shadow;if(!renderer.shadowMa
 function resDown(fps){if(perf.noRes)return false;const p=renderer.getPixelRatio(),n=Math.max(prFloor(fps),p*clamp(Math.sqrt(fps/38),0.6,0.9));if(n>p-0.04)return false;perf.probe={pr:p,fps};prSet(n);return true;}
 const PSTEP=[
   ()=>{const X=world&&world.extras;if(X&&X.disableReflect&&X.reflector&&X.reflector.visible){X.disableReflect();return true;}return false;},
+  ()=>{const h=env&&env.h3;if(!h||!h.wolken||h.skala<=0.24)return false;h.skala=0.24;h.schritte=44;h.takt=2;h.neu();return true;},// räumliche Wolken gröber
   ()=>{if(!composer)return false;composer=null;return true;},
   ()=>{if(!world||!world.uEco||world.uEco.value)return false;world.uEco.value=1;return true;},// Gelände ohne Feinzeichnung unter dem Luftbild
-  resDown,resDown,
+  resDown,()=>{const h=env&&env.h3;if(!h||!h.wolken||save.settings.wolk3==='on')return false;h.setzeWolken(false);return true;},resDown,// dann einfache Wolken
   // Schatten nicht abschalten (alle Shader neu übersetzen = Sekunden-Hänger), sondern Schattenkarte verkleinern
   ()=>shadowTo(1024),resDown,()=>shadowTo(512),resDown,
   // immer noch unter 10 Bildern pro Sekunde: Sparmodus (halbe Texturen, weniger abgestellte Flugzeuge) für den nächsten Start vormerken
@@ -1755,7 +1767,7 @@ function loop(now){
   if(window.__camHold){const h=window.__camHold;cam.position.set(h[0],h[1],h[2]);cam.up.set(0,1,0);cam.lookAt(h[3],h[4],h[5]);cam.fov=h[6]||50;cam.near=1;cam.updateProjectionMatrix();}
   if(window.__dbgCam){const d=window.__dbgCam;cam.position.set(d[0],d[1],d[2]);cam.up.set(0,1,0);cam.lookAt(d[3],d[4],d[5]);cam.fov=d[6]||50;cam.near=0.5;cam.updateProjectionMatrix();}// Testkamera (nur für Bild-Tests)
   safe('Scheinwerfer',landLight);safe('Cockpit 3D',()=>CK3.tick(state==='fly'?dt*(G?G.warp||1:1):0,T));safe('Cockpit-Ebene',ckSync);safe('Cockpit-Schatten',()=>CK3.vorBild(renderer));
-  gtBegin();if(composer&&!window.__noComp){if(bloom)bloom.strength=0.22+0.5*env.night;if(aoPass){const p=cam.position;aoBox.min.set(p.x-700,p.y-700,p.z-700);aoBox.max.set(p.x+700,p.y+700,p.z+700);aoPass.setSceneClipBox(aoBox);}pf('Rendern',()=>composer.render());}else pf('Rendern',()=>{renderer.render(scene,cam);if(ckOn){const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,cam2);renderer.autoClear=true;renderer.shadowMap.autoUpdate=au;}});
+  if(env)safe('Himmel',()=>env.vorBild(cam,T));gtBegin();if(composer&&!window.__noComp){if(bloom)bloom.strength=0.22+0.5*env.night;if(aoPass){const p=cam.position;aoBox.min.set(p.x-700,p.y-700,p.z-700);aoBox.max.set(p.x+700,p.y+700,p.z+700);aoPass.setSceneClipBox(aoBox);}pf('Rendern',()=>composer.render());}else pf('Rendern',()=>{renderer.render(scene,cam);if(ckOn){const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,cam2);renderer.autoClear=true;renderer.shadowMap.autoUpdate=au;}});
   gtEnd();
 }
 const P_shadow=P=>P.shadow;

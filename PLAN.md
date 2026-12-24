@@ -169,7 +169,7 @@ Alle oben eingeordnet (Punkte 7–53).
 
 ## G. Version 16 (Luis 24.12.: «all diese Sachen umsetzen», «Cockpits für alle Flugzeuge», «vor allem Grafik und Realismus»)
 57. [x] (16.01: alle 18 Flugzeuge; Klang und Bedienung am echten Gerät muss Luis beurteilen) (16.0: L-320neo und L-321neo fertig; die anderen folgen) Echte Cockpits für alle 18 Flugzeuge: bedienbare Schalter, echte Startabläufe (Kaltstart), Pannen, die der Pilot löst. Reihenfolge: L-320neo/L-321neo, L-330, L-340 (beide), Titlis, Tante Ju, Porter, F/L-18, Feuervogel, L-747, L-350, L-380, Föhn, Alpina, Säntis, Segler, Rega
-58. [ ] Neue Grafik: weicheres Licht, räumliche Wolken, bessere Schatten und Wasser – in den Einstellungen abschaltbar
+58. [x] (16.1: Wolken, Schatten, Wasser, Licht; Bildrate am echten Gerät muss Luis beurteilen) Neue Grafik: weicheres Licht, räumliche Wolken, bessere Schatten und Wasser – in den Einstellungen abschaltbar
 59. [ ] Zusammen fliegen (Mehrspieler): direkte Verbindung zwischen den Spielern, ohne eigenen Server und ohne Konto
 60. [ ] Werbe-Screenshots (Luis 24.12., am Schluss): die schönsten Szenen mit den besten Flugzeugen
 61. [ ] Beschreibung auf GitHub und im Spiel aktualisieren (Luis 24.12., am Schluss)
