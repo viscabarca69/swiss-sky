@@ -1,4 +1,5 @@
 // Grafik-Extras: Strassen/Flüsse in 3D, Kirchtürme, Fensterfassaden, Seespiegelung, Boote, Alpenpanorama
+import {FERN} from './device.js';
 import * as THREE from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -91,9 +92,9 @@ export function tileBig(scene,cell=24000){let n=0;for(const m of [...scene.child
 // Gelände, das der Dunst ganz verschluckt. Über die Ebenen (layers) statt visible – andere Stellen im Spiel schalten visible selbst.
 export function lampCull(scene){for(const o of scene.children)if(o.isPoints&&o.renderOrder===5&&!o.frustumCulled){o.geometry.computeBoundingSphere();o.frustumCulled=true;o.userData.far=40000;}}
 const _tc=new THREE.Vector3();let _tn=0;
-export function tinyCull(scene,cam,terrain,own,h){const now=performance.now();if(now-_tn<400)return;_tn=now;const p=cam.position,px=1.1/(h||900)*2,fogD=2.15/Math.max(1e-6,scene.fog?scene.fog.density:1e-6);
+export function tinyCull(scene,cam,terrain,own,h){const now=performance.now();if(now-_tn<400)return;_tn=now;const p=cam.position,px=1.1/(h||900)*2/FERN.k,fogD=2.15/Math.max(1e-6,scene.fog?scene.fog.density:1e-6);
   const set=(o,off)=>{const u=o.userData;if(off){if(u.lm===undefined&&o.layers.mask){u.lm=o.layers.mask;o.layers.mask=0;}}else if(u.lm!==undefined){o.layers.mask=u.lm;u.lm=undefined;}};
-  const chk=o=>{if(!o.visible)return;if((o.isMesh||o.isPoints||o.isLine)&&o.frustumCulled&&!o.isInstancedMesh&&o.geometry.boundingSphere&&o.name!=='kachel'){const b=o.geometry.boundingSphere,d=_tc.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(p)-b.radius;
+  const chk=o=>{if(!o.visible||o.userData.lz>0||o.userData.fest)return;if((o.isMesh||o.isPoints||o.isLine)&&o.frustumCulled&&!o.isInstancedMesh&&o.geometry.boundingSphere&&o.name!=='kachel'){const b=o.geometry.boundingSphere,d=_tc.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(p)-b.radius;
       set(o,o.isPoints?(o.userData.far||1e9)<d:d>700&&(b.radius*Math.abs(o.matrixWorld.elements[0]||1)<40&&b.radius/d<px||d>9000&&(o.geometry.type==='PlaneGeometry'||o.geometry.type==='CircleGeometry')&&Math.abs(o.matrixWorld.elements[1])+Math.abs(o.matrixWorld.elements[9])<0.02&&b.radius*Math.abs(p.y-_tc.y)/(d*d)<px));}/* 15.53: Pisten und Vorfelder am Horizont sind flach gesehen dünner als ein Pixel */
     for(const c of o.children)chk(c);};
   for(const o of scene.children){if(o===own)continue;if(o===terrain){for(const m of o.children){const b=m.geometry.boundingSphere;if(b)m.visible=_tc.copy(b.center).distanceTo(p)-b.radius<fogD;}continue;}chk(o);}}
@@ -168,7 +169,7 @@ void main(){vec2 p=vWP.xz;vec3 n1=texture2D(tNormal,p/65.0+vec2(uTime*0.006,uTim
     const pr=Math.min(window.devicePixelRatio||1,1.25);
     const ref=new Reflector(lakeGeo[Object.keys(lakeGeo)[0]],{shader,textureWidth:Math.round(innerWidth*pr*0.5),textureHeight:Math.round(innerHeight*pr*0.5),clipBias:0,/* 0,5 war ein Vielfaches des Üblichen: der Schnitt am Wasserspiegel griff nicht, dunkle Balken (Ränder der Geländekacheln unter Wasser) lagen auf dem See */multisample:0});
     ref.material.fog=true;ref.material.transparent=true;
-    {const ob=ref.onBeforeRender;ref.onBeforeRender=(r,sc,c,...a)=>{const hide=(W.heavy||[]).filter(o=>o.visible);hide.forEach(o=>o.visible=false);ob.call(ref,r,sc,c,...a);hide.forEach(o=>o.visible=true);};}ref.rotation.x=-Math.PI/2;ref.renderOrder=-0.5;/* vor den Wolken – mit gleicher Reihenfolge verschwanden sie über dem See */scene.add(ref);X.reflector=ref;
+    {const ob=ref.onBeforeRender;let nr=0;/* 16.22: jedes zweite Bild, ohne Instanzen (Häuser, Bäume, Abgestelltes) und Lampen – im gekräuselten Wasser nicht zu sehen */ref.onBeforeRender=(r,sc,c,...a)=>{if(nr++&1&&ref.userData.da)return;ref.userData.da=1;const A=sc.children,H=new Set(W.heavy||[]);sc.children=A.filter(o=>o.visible&&!H.has(o)&&!o.isInstancedMesh&&!o.isLineSegments);try{ob.call(ref,r,sc,c,...a);}finally{sc.children=A;}};}ref.rotation.x=-Math.PI/2;ref.renderOrder=-0.5;/* vor den Wolken – mit gleicher Reihenfolge verschwanden sie über dem See */scene.add(ref);X.reflector=ref;
     // pro See eigenes Standard-Mesh, damit der aktuelle See ersetzt werden kann
     W.water.visible=false;W.water.material.depthWrite=false;/* die Spiegelung liegt genau auf der normalen Fläche: ohne eigene Tiefe kämpfen die beiden nicht */const stdM={};
     for(const id in lakeGeo){const g=lakeGeo[id].clone();g.rotateX(-Math.PI/2);const uv=[];const p=g.attributes.position;for(let i=0;i<p.count;i++)uv.push(p.getX(i)/65,p.getZ(i)/65);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();

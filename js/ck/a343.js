@@ -1,9 +1,12 @@
 // Cockpit des L-340 (16.0): FlightGear A340-313X (GPL v2). Vier CFM56: Batterien, APU, Zapfluft, ENG MODE auf IGN, Triebwerkhebel; Kopfschalter ergänzt mit Anzeigen.
 import {basis} from '../ck_basis.js';
+import {TASTEN_A} from '../ck_fms.js';
+// Tasten des Bordcomputers heissen im Netz «M.<Taste>» (tools/cockpit/cks.json)
+const MT=Object.fromEntries(Object.entries(TASTEN_A).map(([k,v])=>[/^[a-z]$|^[0-9.\/]$|^(\+\/-|sp|clr|overfly|radio)$/.test(k)?k:'M.'+k,v]));
 import {FN} from './a343fn.js';
 import {fcu,schirmeA,seite} from '../ck_jet.js';
 const E=i=>'controls/engines/engine'+(i?'['+i+']':''),I=[0,1,2,3],OV='ov/',AF='it-autoflight/',LI='controls/lighting/',GEN=['IDG1','IDG2','IDG3','IDG4'];
-const C={hell:1.7,art:'jet',n:4,volt:24,leer1:21,leer2:61,ffl:330,ffm:2350,tanks:3,ndR:20,bremsen:true,bat:[OV+'Battery1',OV+'Battery2'],apu:{master:OV+'APUMaster',start:OV+'APUStart'},tankTeil:(kg,i)=>kg*[0.38,0.24,0.38][i],
+const C={fms:{t:MT},hell:1.7,art:'jet',n:4,volt:24,leer1:21,leer2:61,ffl:330,ffm:2350,tanks:3,ndR:20,bremsen:true,bat:[OV+'Battery1',OV+'Battery2'],apu:{master:OV+'APUMaster',start:OV+'APUStart'},tankTeil:(kg,i)=>kg*[0.38,0.24,0.38][i],
   auge:[-0.53,0.54,0.12],mitte:[0,0.1,-0.2],blicke:[{k:'flug',n:'Pilot',t:[-0.44,0.24,-0.7],f:66},{k:'inst',n:'PFD und ND',e:[-0.42,0.14,-0.14],t:[-0.42,-0.05,-0.6],f:52},{k:'ecam',n:'ECAM',e:[0,0.12,-0.12],t:[0,-0.13,-0.58],f:52},{k:'fcu',n:'Autopilot',e:[0,0.24,-0.12],t:[0,0.15,-0.49],f:46},{k:'hebel',n:'Schubhebel',e:[0,0.12,0.02],t:[0,-0.36,-0.12],f:56},{k:'mcdu',n:'MCDU',e:[0,0.06,-0.28],t:[0,-0.31,-0.44],f:56},{k:'oben',n:'Overhead vorn',e:[0,0.36,0.06],t:[0,0.7,-0.13],f:64},{k:'oben2',n:'Overhead hinten',e:[0,0.5,0.26],t:[0,0.82,0.12],f:66},{k:'fo',n:'Copilot',e:[0.53,0.54,0.12],t:[0.44,0.24,-0.7],f:66}],
   ini:{...Object.fromEntries(I.map(i=>[E(i)+'/cutoff',0])),'controls/engines/engine-start-switch':1,'instrumentation/mcdu/page':'start',[LI+'nav-lights']:1,[LI+'overhead-panel-norm']:1,'instrumentation/efis/inputs/arpt':1,'instrumentation/efis/inputs/CSTR':1,'it-autoflight/config/altitude-dial-mode':0},
   kalt:{...Object.fromEntries(I.map(i=>[E(i)+'/cutoff',1])),[OV+'Battery1']:0,[OV+'Battery2']:0,[OV+'APUBattery']:0,[OV+'APUMaster']:0,[OV+'APUStart']:0,[OV+'APUBleed']:0,...Object.fromEntries(GEN.map(g=>[OV+g,0])),[OV+'pumpen']:0},

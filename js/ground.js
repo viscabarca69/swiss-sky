@@ -105,20 +105,24 @@ export function createGround(scene,S,Q,W){
   const tI=new THREE.InstancedMesh(tb,trainM,NT),bI=new THREE.InstancedMesh(band,bandM,NT),rI=new THREE.InstancedMesh(roof,roofM,NT);[tI,bI,rI].forEach(m=>{m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.castShadow=true;scene.add(m);});
   const hl=makeGlow(new Array(TR.length*6).fill(0),TR.flatMap(()=>[1,0.95,0.8,1,0.95,0.8]),TR.flatMap(()=>[4,4]));hl.visible=false;scene.add(hl);
   GR.TR=TR;GR.C=C;
+  let fr=0,nL=null;
   GR.update=(dt,camPos,night)=>{
     // Autos
     const L=lights.geometry.attributes.position.array;
-    for(let i=0;i<NC;i++){const c=C[i];c.s+=c.sp*dt*c.dir;if(c.s>c.p.len)c.s-=c.p.len;if(c.s<0)c.s+=c.p.len;
+    // 16.22: weit entfernte Autos und Züge nur jedes sechste Bild bewegen, Züge ab 14 km gar nicht zeichnen (vorher jedes Bild rund 900 Wagen neu gerechnet und hochgeladen)
+    fr++;for(let i=0;i<NC;i++){const c=C[i];c.w=(c.w||0)+dt;if(c.x!==undefined&&(i+fr)%6&&(c.x-camPos.x)**2+(c.z-camPos.z)**2>4e6&&night===nL)continue;c.s+=c.sp*c.w*c.dir;c.w=0;if(c.s>c.p.len)c.s-=c.p.len;if(c.s<0)c.s+=c.p.len;
       at(c.p,c.s,c.h,tmp);c.h=tmp.i;const hx=tmp.dx*c.dir,hz=tmp.dz*c.dir;const px=tmp.x+(-tmp.dz)*c.off,pz=tmp.z+tmp.dx*c.off;
       const y=S.groundAt(px,pz)+0.8;c.x=px;c.y=y;c.z=pz;e.set(0,Math.atan2(-hx,-hz),0);q.setFromEuler(e);v.set(px,y,pz);m4.compose(v,q,sc);cars.setMatrixAt(i,m4);
       if(night){const o=i*6;L[o]=px+hx*2.3;L[o+1]=y+0.7;L[o+2]=pz+hz*2.3;L[o+3]=px-hx*2.3;L[o+4]=y+0.8;L[o+5]=pz-hz*2.3;}}
-    cars.instanceMatrix.needsUpdate=true;lights.visible=night;if(night)lights.geometry.attributes.position.needsUpdate=true;
+    nL=night;cars.instanceMatrix.needsUpdate=true;lights.visible=night;if(night)lights.geometry.attributes.position.needsUpdate=true;
     // Züge
     const H=hl.geometry.attributes.position.array;let n=0;
     TR.forEach((t,ti)=>{const lenT=(NCAR-1)*25;if(t.wait>0)t.wait-=dt;else{t.s+=t.sp*dt*t.dir;if(t.dir>0&&t.s>=t.P.len){t.s=t.P.len-lenT;t.dir=-1;t.wait=25;}else if(t.dir<0&&t.s<=0){t.s=lenT;t.dir=1;t.wait=25;}}
-      for(let k=0;k<NCAR;k++){const sk=Math.max(0,Math.min(t.P.len,t.s-t.dir*k*25));at(t.P,sk,t.hint,tmp);if(k===0)t.hint=tmp.i;
+      {const nah=t.x===undefined||(t.x-camPos.x)**2+(t.z-camPos.z)**2<2e8;if(!nah&&(ti+fr)%12)return;if(!nah){at(t.P,Math.max(0,Math.min(t.P.len,t.s)),t.hint,tmp);t.hint=tmp.i;t.x=tmp.x;t.z=tmp.z;const o=ti*6;H[o+1]=H[o+4]=-9999;return;}}
+      for(let k=0;k<NCAR;k++){const sk=Math.max(0,Math.min(t.P.len,t.s-t.dir*k*25));at(t.P,sk,t.hint,tmp);if(k===0){t.hint=tmp.i;t.x=tmp.x;t.z=tmp.z;}
         const hy=t.P.h[tmp.i]*(1-tmp.u)+t.P.h[Math.min(t.P.h.length-1,tmp.i+1)]*tmp.u;e.set(0,Math.atan2(-tmp.dx,-tmp.dz),0);q.setFromEuler(e);v.set(tmp.x,hy,tmp.z);m4.compose(v,q,sc);tI.setMatrixAt(n,m4);bI.setMatrixAt(n,m4);rI.setMatrixAt(n,m4);n++;
         if(k===0){const o=ti*6,fx=tmp.dx*t.dir,fz=tmp.dz*t.dir;H[o]=tmp.x+fx*12.5-tmp.dz*1;H[o+1]=hy+1.2;H[o+2]=tmp.z+fz*12.5+tmp.dx*1;H[o+3]=tmp.x+fx*12.5+tmp.dz*1;H[o+4]=hy+1.2;H[o+5]=tmp.z+fz*12.5-tmp.dx*1;}}});
+    tI.count=bI.count=rI.count=n;for(const m of [tI,bI,rI]){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,Math.max(1,n)*16);}
     tI.instanceMatrix.needsUpdate=bI.instanceMatrix.needsUpdate=rI.instanceMatrix.needsUpdate=true;hl.visible=night;if(night)hl.geometry.attributes.position.needsUpdate=true;bandM.emissiveIntensity=night?0.9:0;
   };
   return GR;

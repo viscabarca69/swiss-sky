@@ -1,9 +1,10 @@
 // Cockpit der Titlis (16.0): FlightGear PC-12 (Emmanuel Baranger, GPL v2). Turboprop PT6A; Kopfschalter und Leistungshebel sind ergänzt.
 import {basis} from '../ck_basis.js';
+import {KLN90} from '../ck_fms.js';
 import {FN} from './pc12fn.js';
 import {kap140,kapGross,FUNK,funk,adfUhr} from '../ck_ga.js';
 const LI='controls/lighting/',EL='controls/electric/',Z='zusatz/',FU='controls/fuel/tank';
-const C={art:'tp',n:1,volt:24,leer2:54,rpm:1700,rpmL:0.62,trq:2970,oel:105,ffl:80,ffm:170,tanks:2,ndR:20,gearP:'controls/gear/gear-down',klappen:[0,0.375,0.75,1],bat:[EL+'battery-switch'],gen:[EL+'engine/generator',EL+'engine[1]/generator'],avi:[Z+'avionik'],
+const C={namen:{[Z+'trieb']:'Triebwerkhebel: AUS · GROUND IDLE · FLIGHT IDLE'},fms:{g:KLN90,v:0.35},ohne:n=>/^(rev-btn|SEL\.btn|CTL\.btn|SET\.btn|intporte|porte)$/.test(n),art:'tp',n:1,volt:24,leer2:54,rpm:1700,rpmL:0.62,trq:2970,oel:105,ffl:80,ffm:170,tanks:2,ndR:20,gearP:'controls/gear/gear-down',klappen:[0,0.375,0.75,1],bat:[EL+'battery-switch'],gen:[EL+'engine/generator',EL+'engine[1]/generator'],avi:[Z+'avionik'],
   auge:[-0.42,0.42,-3.08],mitte:[0,0.1,-3.5],blicke:[{k:'flug',n:'Pilot',t:[-0.38,0.2,-3.95],f:66},{k:'inst',n:'Instrumente',e:[-0.45,0.24,-3.4],t:[-0.45,0.03,-3.95],f:56},{k:'mitte',n:'Avionik',e:[-0.02,0.26,-3.45],t:[-0.02,0.05,-3.95],f:50},{k:'ap',n:'Autopilot',e:[-0.1,0.27,-3.58],t:[-0.1,0.18,-3.86],f:46},{k:'hebel',n:'Hebel',e:[0.0,0.32,-3.32],t:[0.0,-0.3,-3.62],f:50},{k:'oben',n:'Kopfschalter',e:[-0.02,0.3,-3.2],t:[0,0.6,-3.42],f:62},{k:'recht',n:'Rechts',e:[0.42,0.26,-3.4],t:[0.42,0.02,-3.95],f:56},{k:'fo',n:'Copilot',e:[0.42,0.42,-3.08],t:[0.38,0.2,-3.95],f:66}],
   ini:{...FUNK,[EL+'battery-switch']:1,[EL+'engine/generator']:1,[EL+'engine[1]/generator']:1,[Z+'avionik']:1,[Z+'trieb']:1,[LI+'nav-lights']:1,[LI+'beacon']:1,[LI+'strobe']:1,'instrumentation/kr-87/inputs/power-btn':1,'instrumentation/kr-87/inputs/adf-btn':1,'instrumentation/kr-87/inputs/volume':0.6,'instrumentation/kr-87/outputs/standby-khz':375,'instrumentation/gps/serviceable':true,[LI+'luminosite-lights']:0.6,[LI+'panel-dim']:0.6,'position/map/zoom':1,'position/map/boom':1},
   kalt:{[EL+'battery-switch']:0,[EL+'engine/generator']:0,[EL+'engine[1]/generator']:0,[Z+'avionik']:0,[Z+'trieb']:0,[LI+'nav-lights']:0,[LI+'beacon']:0,[LI+'strobe']:0},nacht:{[LI+'instrument-lights']:1},
@@ -15,6 +16,7 @@ const C={art:'tp',n:1,volt:24,leer2:54,rpm:1700,rpmL:0.62,trq:2970,oel:105,ffl:8
   liste:({P,ein,aus,klappen,gear,park,ap,run,S})=>({KALT:[park('Parkbremse gesetzt',1),ein('Batterie EIN',[EL+'battery-switch'],0,'oben'),ein('Treibstoffpumpen EIN',[FU+'/boost-pump',FU+'[1]/boost-pump'],0,'oben'),P('Anlasser drücken – bis über 13 % drehen lassen',()=>S.n2[0]>13||run(0),()=>S.set(Z+'starter',1),[Z+'starter'],'oben'),P('Triebwerkhebel auf GROUND IDLE',()=>run(0),()=>S.set(Z+'trieb',1),[Z+'trieb'],'hebel')],
     NACH:[ein('Generatoren 1 und 2 EIN',[EL+'engine/generator',EL+'engine[1]/generator'],0,'oben'),ein('Avionik EIN',[Z+'avionik'],0,'oben'),aus('Treibstoffpumpen AUTO',[FU+'/boost-pump',FU+'[1]/boost-pump'],0,'oben'),ein('Lichter EIN',[LI+'nav-lights',LI+'beacon',LI+'strobe'],0,'oben')],
     START:[klappen('Klappen 15°',1,0,'hebel'),P('Triebwerkhebel auf FLIGHT IDLE',()=>S.get(Z+'trieb')>1.5,()=>S.set(Z+'trieb',2),[Z+'trieb'],'hebel'),ein('Landelicht EIN',[LI+'landing-lights'],0,'oben'),park('Bremse lösen',0)],STEIG:[gear('Fahrwerk EIN',0,['GearCtl.lever'],'mitte'),klappen('Klappen EIN',0,0,'hebel'),ap(['ap-btn'],'ap')],LAND:[gear('Fahrwerk AUS',1,['GearCtl.lever'],'mitte'),klappen('Klappen 40°',3,0,'hebel')]}),
+  knopf:(S,F,G,T)=>({'GearCtl.lever':{tipp:'Fahrwerkhebel',klick(){T.key('KeyG');}}}),
   schirme:S=>[{k:'karte',malen:S.karte,w:384,hell:1}],
   lampen:S=>[{p:[0,0.72,-3.2],d:[0,-0.7,-0.7],att:[1,0,1.5],cut:65,col:[1,0.85,0.65],g:0.5,v:()=>S.licht()}]};
 export const start=o=>basis({...o,C,FN});

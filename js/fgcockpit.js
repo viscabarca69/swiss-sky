@@ -64,7 +64,7 @@ export async function loadCockpit(raw,o={}){// raw: ArrayBuffer (entpackt); o: {
     let mat;if(scr){un.uB={value:0};mat=new THREE.ShaderMaterial({uniforms:un,vertexShader:LIGHT_VS,fragmentShader:SCR_FS,side:THREE.DoubleSide,...(/^hud/.test(scr)?{transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}:{})});scrM[scr]=mat;}
     else mat=new THREE.ShaderMaterial({uniforms:un,vertexShader:LIGHT_VS,fragmentShader:LIGHT_FS,transparent:!!g.a,depthWrite:!g.a,side:g.d||g.a?THREE.DoubleSide:THREE.FrontSide,polygonOffset:!!g.a,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
     const m=new THREE.Mesh(geo,mat);m.frustumCulled=false;m.name=g.t;m.renderOrder=g.a?2:0;root.add(m);meshes.push(m);if(!g.a&&!scr)shadowGeo.push(m);
-    for(const[id,f,n]of g.r)(PK[id]||(PK[id]=[])).push({p,ix,f,n});}
+    for(const[id,f,n]of g.r)(PK[id]||(PK[id]=[])).push({p,ix,f,n,a:!!g.a});}
   const mn=J.min,ex=J.ext;
   // Texte (Ziffernanzeigen): ein gemeinsames Bild, je Text ein Feld
   const TXT={n:J.texts.length,last:[],cv:null,tex:null};
@@ -121,7 +121,7 @@ export function runCockpit(K,P,fns,o={}){const J=K.J,NODE=J.props.map(p=>P.node(
       case'property-assign':n.set(V?val(V[0]):b.p2!==undefined?NODE[b.p2].v:0);break;
       case'property-swap':{const t=n.v;n.set(NODE[b.p2].v);NODE[b.p2].set(t);break;}
       case'property-adjust':{let s=b.step!==undefined?b.step:(b.factor??1)*dir;if(b.step!==undefined&&dir<0&&a.act&&!a.inc)s=-s;let v=num(n.v)+s;const lo=b.min??-1e30,hi=b.max??1e30;if(b.w&&b.max!==undefined){const r=hi-lo;while(v>=hi)v-=r;while(v<lo)v+=r;}else v=Math.min(hi,Math.max(lo,v));n.set(Math.abs(v)<1e-9?0:+v.toFixed(6));break;}
-      case'property-cycle':{const L=V||[0,1],cur=n.v;let i=L.findIndex(x=>typeof x==='number'?Math.abs(num(val(x))-num(cur))<1e-4:val(x)===cur);const m=L.length;if(i<0)i=dir>0?-1:0;i+=dir>0?1:-1;const wr=a.t==='pick'||b.w;i=wr?(i+m)%m:Math.max(0,Math.min(m-1,i));n.set(val(L[i]));break;}
+      case'property-cycle':{const L=(V||[0,1]).map(x=>x==='true'?true:x==='false'?false:x),cur=n.v;let i=L.findIndex(x=>typeof x==='boolean'?truth(cur)===x:typeof x==='number'?Math.abs(num(val(x))-num(cur))<1e-4:val(x)===cur);const m=L.length;if(i<0)i=dir>0?-1:0;i+=dir>0?1:-1;const wr=a.t==='pick'||b.w;i=wr?(i+m)%m:Math.max(0,Math.min(m-1,i));n.set(val(L[i]));break;}
       case'property-multiply':n.set(num(n.v)*(b.factor??1));break;default:break;}
     if(o.nach)o.nach(b.p!==undefined?J.props[b.p]:null,n?n.v:null);}
   const run=(L,dir,a)=>{for(const b of L||[])exec(b,dir,a);};
@@ -132,6 +132,7 @@ export function runCockpit(K,P,fns,o={}){const J=K.J,NODE=J.props.map(p=>P.node(
     rast(id,dir){let ok=false;for(const a of PICK.get(id)||[]){if(a.k){if(a.k.rast){a.k.rast(dir);ok=true;}continue;}if(a.t==='pick'){const w=(a.act||[]).filter(x=>x.b.includes(dir>0?3:4));if(w.length){for(const x of w){run(x.d,dir,a);run(x.u,dir,a);}ok=true;}continue;}const L=dir>0?a.inc||a.cw:a.dec||a.ccw;if(L){run(L,dir,a);ok=true;}else if(a.act)for(const x of a.act){run(x.d,dir,a);ok=true;}if(a.rel)run(a.rel,dir,a);}return ok;},
     wechsel(id){const w=()=>(PICK.get(id)||[]).map(a=>[...(a.act||[]).flatMap(x=>x.d||[]),...(a.inc||[]),...(a.dec||[])].map(b=>b.p!==undefined?NODE[b.p].v:'').join()).join('|')+JSON.stringify(o.stand?o.stand():0),r=act.ri||(act.ri=new Map()),d=r.get(id)||1,v=w();act.rast(id,d);if(w()===v){r.set(id,-d);act.rast(id,-d);}},
     shift(id,dir){for(const a of PICK.get(id)||[]){const L=dir>0?a.incs:a.decs;if(L)run(L,dir,a);else if(a.sact)run(a.sact,dir,a);}},
+    hebel(id){return(PICK.get(id)||[]).some(a=>a.k&&a.k.hebel);},
     dreh(id){return(PICK.get(id)||[]).some(a=>a.k?a.k.rast:a.t!=='pick'&&(a.act||a.inc||a.dec)||(a.act||[]).some(x=>x.b.includes(3)));},klick(id){return(PICK.get(id)||[]).some(a=>a.k?a.k.klick:a.t==='pick'&&(a.act||[]).some(x=>!x.b.length||x.b.includes(0)));},wdh(id){return(PICK.get(id)||[]).some(a=>a.t==='pick'&&(a.act||[]).some(x=>x.r));},
     name(id){for(const a of PICK.get(id)||[])if(a.l)return typeof a.l==='function'?a.l():a.l;if(o.tipp){const ps=[];for(const a of PICK.get(id)||[])for(const b of [...(a.act||[]).flatMap(x=>x.d||[]),...(a.inc||[]),...(a.dec||[])])if(b.p!==undefined&&!/sim\/sound|translate|click$/.test(J.props[b.p]))ps.push(J.props[b.p]);return o.tipp(id,J.obj[id],ps);}return null;},ids:n=>{const r=[];J.obj.forEach((q,i)=>{if(q.n===n)r.push(i);});return r;}};
   // Strahl (Cockpit-Koordinaten) gegen die bedienbaren Teile: erst Kiste, dann Dreiecke
@@ -141,5 +142,9 @@ export function runCockpit(K,P,fns,o={}){const J=K.J,NODE=J.props.map(p=>P.node(
     // kleine Teile sind schwer zu treffen: Kiste allein zählt, wenn kein Dreieck getroffen wurde
     if(best===null){bd=max;for(const id of PICK.keys()){if(SD[id*20+15]<0.5)continue;const b=J.obj[id].b;if(!b||!K.PK[id])continue;const g=Math.max(b[3]-b[0],b[4]-b[1],b[5]-b[2]);if(g>0.05)continue;let r=ray;if(OM[id]){inv.copy(OM[id]).invert();lr.copy(ray).applyMatrix4(inv);r=lr;}box.min.set(b[0]-0.003,b[1]-0.003,b[2]-0.003);box.max.set(b[3]+0.003,b[4]+0.003,b[5]+0.003);if(r.intersectBox(box,hit)){const d=hit.distanceTo(r.origin);if(d<bd){bd=d;best=id;}}}}
     return best===null?null:{id:best,d:bd};}
-  return{update,act,pick,cond,NODE,PICK,OM,MV};
+  // Punkte auf einem Teil und freie Sicht darauf (für «zeigen» in der Checkliste): undurchsichtige Teile dazwischen verdecken
+  function punkte(id,n=24){const o=[];let m=0;for(const q of K.PK[id]||[])m+=q.n;const s=Math.max(1,Math.floor(m/n));for(const q of K.PK[id]||[])for(let t=q.f;t<q.f+q.n;t+=s){const v=new V3();for(let j=0;j<3;j++){const i=q.ix[t*3+j]*4;v.x+=q.p[i];v.y+=q.p[i+1];v.z+=q.p[i+2];}v.multiplyScalar(sc/3);v.x+=mn[0];v.y+=mn[1];v.z+=mn[2];if(OM[id])v.applyMatrix4(OM[id]);o.push(v);}return o;}
+  function frei(or,pt,id){const d0=pt.distanceTo(or)-0.006,dir=pt.clone().sub(or).normalize();ray.set(or,dir);for(let j=0;j<K.NO;j++){if(j===id||!K.PK[j]||j&&SD[j*20+15]<0.5)continue;const b=j&&J.obj[j].b;let r=ray;if(j&&OM[j]){inv.copy(OM[j]).invert();lr.copy(ray).applyMatrix4(inv);r=lr;}if(b){box.min.set(b[0]-0.002,b[1]-0.002,b[2]-0.002);box.max.set(b[3]+0.002,b[4]+0.002,b[5]+0.002);if(!r.intersectBox(box,hit))continue;}
+      for(const q of K.PK[j]){if(q.a)continue;for(let t=q.f*3,e=(q.f+q.n)*3;t<e;t+=3){const p=q.p;let i=q.ix[t]*4;A.set(p[i]*sc+mn[0],p[i+1]*sc+mn[1],p[i+2]*sc+mn[2]);i=q.ix[t+1]*4;B.set(p[i]*sc+mn[0],p[i+1]*sc+mn[1],p[i+2]*sc+mn[2]);i=q.ix[t+2]*4;C.set(p[i]*sc+mn[0],p[i+1]*sc+mn[1],p[i+2]*sc+mn[2]);if(r.intersectTriangle(A,B,C,false,hit)&&hit.distanceTo(r.origin)<d0)return j||-1;}}}return 0;}
+  return{update,act,pick,cond,NODE,PICK,OM,MV,punkte,frei};
 }

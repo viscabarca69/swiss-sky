@@ -3,6 +3,7 @@
 // Reiseflugverkehr in 9–11 km Höhe mit Kondensstreifen. Alles wird nur in der Nähe des Spielers erzeugt.
 import * as THREE from 'three';
 import {LOWMEM} from './device.js';
+import {optimizeModel} from './aircraft.js';
 import {APM,AIRPORTS,fromLocal,toLocal} from './worldgen.js';
 const DEG=Math.PI/180;
 const ZRH_TYPES=['l320','l32n','l330','l350','l340','l346','l32n','l380','l747'];
@@ -32,7 +33,9 @@ export function timetable(icao,types,own=[]){const day=new Date().toDateString()
 const GA_TYPES=['alpina','saentis','alpina','titlis'];
 const CRUISE_TYPES=['l32n','l350','l330','l320','l747','l380','l346'];
 const rnd=(a,b)=>a+Math.random()*(b-a);
-export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
+export function createTraffic(scene,S,buildModel0,animateModel0,PLANES,HP){
+  // 16.22: Modelle zusammengefasst (rund 25 statt 140 Netze), Ruder und Räder nur in der Nähe bewegen
+  const buildModel=(id,o)=>optimizeModel(buildModel0(id,o)),animateModel=(m,...a)=>{if(!(m.userData.lz>0))animateModel0(m,...a);};
   const T={list:[],pool:{},on:true,n:0,hubs:[],ga:{},timer:{ga:20,gl:15,rega:60,cruise:4}};
   const DUMMY={on:false,list:[],prewarm(){},reset(){},update(){},hit(){return null},dots(){return[]},busy(){return null}};
   for(const H of HUBS){const C=APM[H.c];if(!C)continue;const arr=H.arr.filter(([id])=>APM[id]),dep=H.dep.filter(([id])=>APM[id]);if(!arr.length&&!dep.length)continue;
@@ -45,7 +48,7 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
   T.own=()=>[];T.clock=null;
   T.board=(icao,sec)=>{const H=T.hubs.find(h=>h.icao===icao);if(!H)return null;const P=timetable(icao,H.types,icao==='LSZH'?T.own():[]);return{dep:P.filter(e=>e.kind==='dep'&&e.at>=sec-300).slice(0,9),arr:P.filter(e=>e.kind==='arr'&&e.at>=sec-300).slice(0,9),conf:icao==='LSZH'?zrhConf(sec/3600).t:''};};
   const pick=(L,key)=>{for(let k=0;k<L.length;k++){const id=L[(T.n++)%L.length];if(have(id,key&&key+id))return id;}return null;};
-  function free(a){scene.remove(a.m);a.m.visible=false;(T.pool[a.key||a.id]=T.pool[a.key||a.id]||[]).push(a.m);}
+  function free(a){scene.remove(a.m);a.m.visible=false;lod(a.m,false,a.id,false);(T.pool[a.key||a.id]=T.pool[a.key||a.id]||[]).push(a.m);}
   const yawOf=(A,sd)=>-A.a+(sd<0?Math.PI:0);
   const callsign=p=>p+' '+(100+Math.floor(Math.random()*899));
   // Kondensstreifen: zwei gekreuzte, lange Bänder hinter den Triebwerken, nach hinten ausblendend
@@ -164,9 +167,12 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
   let MENU_F=null;
   // weit weg (> 14 km) nur noch Positionslichter und Kondensstreifen zeichnen: spart je Flugzeug ~12 Zeichenaufrufe
   const FAR2=14000*14000;
-  function lod(m,far){const u=m.userData;if(!u.lodM){const keep=new Set();if(u.trail&&u.trail.traverse)u.trail.traverse(o=>keep.add(o));const L=u.parts&&u.parts.lights;if(L&&L.P&&L.P.traverse)L.P.traverse(o=>keep.add(o));
-      u.lodM=[];m.traverse(o=>{if((o.isMesh||o.isLine)&&!keep.has(o))u.lodM.push(o);});u.far=false;}
-    if(u.far===far)return;u.far=far;for(const o of u.lodM)o.layers.mask=far?0:1;}
+  // 16.22: ab 700 m das vereinfachte Netz der abgestellten Flugzeuge (rund 2000 statt 60 000 Dreiecke); mit eingefahrenem Fahrwerk erst ab 2,2 km, weil es dort noch fehlt
+  function mittel(m,id){const u=m.userData;if(!u.fern&&T.fern){const f=T.fern(id);if(f){f.visible=false;m.add(f);u.fern=f;}}return !!u.fern;}
+  function lod(m,far,id,mid){const u=m.userData;if(!u.lodM){const keep=new Set(),mk=o=>o&&o.traverse&&o.traverse(q=>{for(let p=q;p&&p!==m;p=p.parent)keep.add(p);});mk(u.trail);mk(u.parts&&u.parts.lights&&u.parts.lights.P);
+      // ganze Äste ohne Lampen und Kondensstreifen auf einmal ausblenden – was unsichtbar ist, kostet weder Zeichnen noch Rechnen
+      u.lodM=[];const sam=o=>{for(const k of o.children){if(!keep.has(k))u.lodM.push(k);else if(!k.isMesh&&!k.isPoints)sam(k);}};sam(m);u.lz=0;}
+    mid=!far&&mid&&mittel(m,id);const z=far?2:mid?1:0;if(u.lz===z)return z;if(!u.lz)u.lodV=u.lodM.map(o=>o.visible);u.lz=z;u.lodM.forEach((o,i)=>{o.visible=z?false:u.lodV[i];});if(u.fern)u.fern.visible=z===1;return z;}
   T.update=(dt,F,t,night,glow,cp)=>{
     if(!T.on){if(T.list.length)T.reset();return;}
     // im Menü: Linienverkehr in Zürich als Kulisse
@@ -249,7 +255,7 @@ export function createTraffic(scene,S,buildModel,animateModel,PLANES,HP){
         if(a.m.userData.trail){a.m.userData.trail.scale.z=Math.max(0.01,Math.min(1,a.s/8000));a.m.userData.trailMat.opacity=0.8*Math.max(0,1-night*1.2);}
         animateModel(a.m,{flapPos:0,gearPos:0,rpm:0.8,groundSpeed:0,landingLight:false,night},t,dt);}
       const pl=a.m.userData.parts.lights;if(pl&&glow){pl.u.uScale.value=glow.s;pl.u.uFogD.value=glow.f;pl.u.uI.value=0.6+1.6*night;}
-      a.hdg=((-a.m.rotation.y/DEG)%360+360)%360;a.span=(P.wingTip||(P.rotorR||10))*2;if(cp)lod(a.m,a.pos.distanceToSquared(cp)>FAR2);}
+      a.hdg=((-a.m.rotation.y/DEG)%360+360)%360;a.span=(P.wingTip||(P.rotorR||10))*2;if(cp){const d2=a.pos.distanceToSquared(cp),g=(a.gear??(a.kind==='ga'?1:0))>0.9;a.lz=lod(a.m,d2>FAR2,a.id,d2>(g?700:2200)**2*(T.zoom?T.zoom()**2:1));}}
   };
   // Kollision mit dem Spieler
   T.hit=F=>{for(const a of T.list){const r=Math.max(8,a.span*0.42);if(Math.abs(a.pos.x-F.pos.x)<r+60&&a.pos.distanceTo(F.pos)<r)return a;}return null;};

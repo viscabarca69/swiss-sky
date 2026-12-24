@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {windowShader} from './gfx.js';
 import {ORU,ORTHO_GLSL_HEAD} from './ortho.js';
-import {LOWMEM,FB} from './device.js';
+import {LOWMEM,FB,FERN} from './device.js';
 
 import {dtext,unpack} from './dataload.js';
 const OFF=typeof window!=='undefined'&&window.__OFF||null;
@@ -205,7 +205,7 @@ export function createHouses(scene,D,opt){
   }
   function drop(id){const L=live.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);m.geometry.dispose();m.dispose();}count-=L.n;live.delete(id);}
   // Ferne Häuser (R … RF): einfache Klötze in Dachfarbe, damit beim Näherkommen nichts aus dem Nichts auftaucht
-  const RF=LOWMEM?0:Math.min(R*1.9,R+8000),far=new Map(),FG=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0);{const I=[...FG.index.array];I.splice(18,6);FG.setIndex(I);FG.clearGroups();}/* ohne Boden */
+  const RF=LOWMEM?0:Math.max(R*1.9,11000),far=new Map(),FG=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0);{const I=[...FG.index.array];I.splice(18,6);FG.setIndex(I);FG.clearGroups();}/* ohne Boden */
   const farMat=new THREE.MeshLambertMaterial({color:0xffffff});winterRoofs(farMat,'osmFar');
   // 15.20 (Arbeitsliste 22): ferne Häuser gehen mit der Distanz in die Farbe des Luftbilds über – sonst flimmern sie an den Hängen als weisse
   // und rote Punkte (ein Haus ist auf 10 km kleiner als ein Pixel; das Luftbild zeigt das Dorf ohnehin)
@@ -229,7 +229,7 @@ export function createHouses(scene,D,opt){
     M.count=nf;M.computeBoundingSphere();M.userData.n=nf;M.matrixAutoUpdate=false;scene.add(M);return {ms:[M]};}
   function dropFar(id){const L=far.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);m.geometry.dispose();m.dispose();}far.delete(id);}
   let farWant=[];
-  let lastX=1e9,lastZ=1e9,want=[],job=null,jobF=null;
+  let lastX=1e9,lastZ=1e9,want=[],job=null,jobF=null,tF=0;
   function update(cp,force){
     const t0=performance.now();
     if(force||Math.hypot(cp.x-lastX,cp.z-lastZ)>250){lastX=cp.x;lastZ=cp.z;
@@ -248,7 +248,8 @@ export function createHouses(scene,D,opt){
     // fertige nahe Blöcke ersetzen ihre Klötze
     for(const id of far.keys())if(live.has(id))dropFar(id);
     if(!want.length&&!job)while((jobF||farWant.length)&&go()){if(!jobF){const [,id]=farWant.pop();if(far.has(id)||live.has(id))continue;jobF={id,g:buildFar(id)};}const r=jobF.g.next();if(r.done){if(r.value)far.set(jobF.id,r.value);jobF=null;}}
-    for(const L of far.values())for(const m of L.ms){const c=m.boundingSphere.center,d=Math.hypot(c.x-cp.x,c.z-cp.z),f=d<8000?1:d<10500?0.45:d<13000?0.2:0;m.count=Math.ceil(m.userData.n*f);m.visible=f>0;}
+    if(!force&&t0-tF<180)return;tF=t0;/* 16.22: Auswahl nach Distanz fünfmal je Sekunde genügt */
+    for(const L of far.values())for(const m of L.ms){const c=m.boundingSphere.center,d=Math.hypot(c.x-cp.x,c.z-cp.z)/FERN.k,f=d<8000?1:d<10500?0.45:d<13000?0.2:0;m.count=Math.ceil(m.userData.n*f);m.visible=f>0;}
     // Schatten nur nahe der Kamera
     for(const [id,L] of live){const b=blocks.get(id),cx=b.bx*BLK-HALF+BLK/2,cz=b.bz*BLK-HALF+BLK/2,near=Math.hypot(cx-cp.x,cz-cp.z)<4500;for(const m of L.ms)m.castShadow=near;}
   }

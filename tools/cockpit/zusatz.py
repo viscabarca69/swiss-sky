@@ -48,7 +48,7 @@ def zusatz(L):
                 P=_teil('zs:'+q['p'],G);mm=_mat(P,tuple(q.get('f',(0.86,0.86,0.88))),sh=90,sp=0.9);lo=o+[0,0,0.004];a0=math.radians(25);Q=np.array([[1,0,0],[0,math.cos(a0),-math.sin(a0)],[0,math.sin(a0),math.cos(a0)]]);K=lambda v,lo=lo,Q=Q:B(Q@v,lo)
                 _dreh(P,K,[(0,0.0018),(0.013,0.0024),(0.0165,0.0034),(0.019,0.0030),(0.0202,0.0008)],mm,10)
                 i=dreh(P,[1,0,0],lo,t='rotate',p=p,f=-50.0 if t=='kipp' else -25.0)
-                ANI.append({'t':'pick','o':[i],'l':q.get('tipp',q['l'].replace('\n',' ')),'act':[{'d':[{'c':'property-toggle','p':p}] if t=='kipp' else [{'c':'property-adjust','p':p,'step':1.0,'min':0.0,'max':2.0,'w':1}],'b':[0]}]})
+                ANI.append({'t':'pick','o':[i],'l':q.get('tipp',q['l'].replace('\n',' ')),'act':[{'d':[{'c':'property-toggle','p':p}] if t=='kipp' else [{'c':'property-adjust','p':p,'step':1.0,'min':0.0,'max':3.0,'w':1}],'b':[0]}]})
             elif t=='dreh':
                 txt(x,y+0.016,q['l'],g);P=_teil('zk:'+q['p'],G);mm=_mat(P,tuple(q.get('f',(0.12,0.12,0.13))),sh=50,sp=0.5);mw=_mat(P,(0.9,0.9,0.9));o=np.array([x,y,0.]);_dreh(P,lambda v,o=o:B(v,o),[(0,0.0088),(0.004,0.0088),(0.0045,0.0072),(0.0125,0.0068),(0.0135,0.0055),(0.0137,0.0002)],mm,18);_kasten(P,lambda v,o=o:B(v,o),-0.0006,0.002,0.0134,0.0006,0.0065,0.0141,mw)
                 i=dreh(P,[0,0,1],o,t='rotate',p=p,f=float(q.get('faktor',-6)));ANI.append({'t':'pick','o':[i],'l':q['l'],'act':[{'d':[{'c':'property-adjust','p':p,'step':1.0}],'b':[0]}]})
@@ -56,9 +56,10 @@ def zusatz(L):
                 txt(x,y+0.013,q['l'],g);P=_teil('zs:'+q['p'],G);mm=_mat(P,tuple(q.get('f',(0.75,0.1,0.08))),sh=50,sp=0.5);o=np.array([x,y,0.]);_dreh(P,lambda v,o=o:B(v,o),[(0,0.0062),(0.006,0.0062),(0.0074,0.0052),(0.0076,0.0002)],mm,16);i=len(PARTS);PARTS.append(P)
                 ANI.append({'t':'translate','o':[i],'p':p,'f':-0.004,'a':[round(float(v),6) for v in R@np.array([0,0,1.])],'c':[0,0,0]});ANI.append({'t':'pick','o':[i],'l':q.get('tipp',q['l'].replace('\n',' ')),'act':[{'d':[{'c':'property-assign','p':p,'v':[1.0]}],'b':[0],'u':[{'c':'property-assign','p':p,'v':[0.0]}]}]})
         for q in Z.get('hebel',[]):
-            x,y=q['x'],q.get('y',0);p=prop(q['p']);l=q.get('len',0.075);t0,t1=q.get('w',[-32,34]);sl=0.030
-            d.rounded_rectangle([X(x-0.003),Y(y+sl),X(x+0.003),Y(y-sl)],int(0.003*k),fill=(8,8,9));txt(x,y-sl-0.008,q['l'],q.get('g',0.0068))
-            for j,(tt,yy) in enumerate(q.get('marken',[])):txt(x+0.0055,y+yy*sl,tt,0.0052,tc,'lm')
+            x,y=q['x'],q.get('y',0);p=prop(q['p']);l=q.get('len',0.075);t0,t1=q.get('w',[-32,34]);sl=q.get('sl',0.030);um=any(s in q['p'] for s in('flaps','zusatz/gear','speedbrake'))
+            if um:t0,t1=t1,t0# wie in echt: nach vorn = EIN
+            d.rounded_rectangle([X(x-0.003),Y(y+sl),X(x+0.003),Y(y-sl)],int(0.003*k),fill=(8,8,9));txt(x,y+sl+0.007 if q.get('oben') else y-sl-0.008,q['l'],q.get('g',0.0068))
+            for j,(tt,yy) in enumerate(q.get('marken',[])):txt(x+0.0055,y+yy*sl*(-1 if um else 1),tt,0.0052,tc,'lm')
             P=_teil('zh:'+q['p'],G);mm=_mat(P,(0.62,0.63,0.65),sh=70,sp=0.8);mk=_mat(P,tuple(q.get('f',(0.08,0.08,0.09))),sh=40,sp=0.4);piv=np.array([x,y,-0.028]);a0=math.radians(-t0);Q=np.array([[1,0,0],[0,math.cos(a0),-math.sin(a0)],[0,math.sin(a0),math.cos(a0)]]);K=lambda v,piv=piv,Q=Q:B(Q@v,piv)
             _kasten(P,K,-0.0016,-0.004,0.0,0.0016,0.004,l,mm)
             if q.get('griff')=='quer':_dreh(P,lambda v,K=K,l=l:K(np.array([v[2]-0.014,v[1],v[0]+l+0.004])),[(0,0.001),(0.0005,0.0082),(0.0275,0.0082),(0.028,0.001)],mk,14)

@@ -1,7 +1,7 @@
 // Cockpit des Seglers (16.0): FlightGear ASK 21 (GPL v2). Totalenergie-Variometer, MacCready-Ring, Haubenfaden, Trimmung am Knüppel, Bremsklappenhebel links.
 import {basis} from '../ck_basis.js';
 import {FN} from './ask21fn.js';
-const C={hell:1.1,art:'glider',n:1,volt:12,vakuum:true,lokal:true,tanks:1,ndR:10,bat:['controls/electric/battery-switch'],bremsen:true,
+const C={ohne:n=>/^canopy\.(front\.|rear)|^Reset$/.test(n),hell:1.1,art:'glider',n:1,volt:12,vakuum:true,lokal:true,tanks:1,ndR:10,bat:['controls/electric/battery-switch'],bremsen:true,
   auge:[0,1.03,-2.66],mitte:[0,0.7,-3.0],blicke:[{k:'flug',n:'Pilot',t:[0,0.88,-3.4],f:70},{k:'inst',n:'Instrumente',e:[0,0.84,-3.02],t:[0,0.7,-3.34],f:56},{k:'links',n:'Bremsklappen und Trimmung',e:[0.08,0.95,-2.86],t:[-0.24,0.52,-3.1],f:56},{k:'recht',n:'Rechts',e:[-0.08,0.95,-2.86],t:[0.26,0.55,-3.0],f:56},{k:'vlinks',n:'Blick links',t:[-2.4,0.8,-3.2],f:72},{k:'vrechts',n:'Blick rechts',t:[2.4,0.8,-3.2],f:72}],
   ini:{'controls/electric/battery-switch':1,'instrumentation/comm/brightness':0.8,'instrumentation/comm/volume':0.6,'instrumentation/ilec-sc7/audio':1,'instrumentation/ilec-sc7/mode':1,'instrumentation/ilec-sc7/sensitivity':1,'instrumentation/ilec-sc7/volume':0.5,'controls/cabin/armrests':0,'instrumentation/heading-indicator/serviceable':1,'accelerations/pilot-gmax':1,'accelerations/pilot-gmin':1},
   motor:()=>({an:false,starter:false}),

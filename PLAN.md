@@ -175,6 +175,16 @@ Alle oben eingeordnet (Punkte 7–53).
 61. [x] (16.21: README und Swiss-Sky-Fenster; die Kurzbeschreibung («About») auf GitHub muss Luis selbst einfügen) Beschreibung auf GitHub und im Spiel aktualisieren (Luis 24.12., am Schluss)
 62. [x] (16.21) «Desktop»-Design (Startbildschirm) verbessern (Luis 24.12., am Schluss)
 
+63. [ ] Vollbildmodus fürs Handy (Luis 24.12., Screenshot iPhone quer in Safari: Adressleiste oben, schwarze Streifen links und rechts). iPhone-Safari erlaubt Vollbild nur für Videos, also: Android und iPad mit Vollbildknopf, iPhone über «Zum Home-Bildschirm» mit Hinweis im Spiel; dazu Bild bis an den Rand (viewport-fit=cover, Abstände bei der Kamera-Insel)
+
+## H. Aufträge vom 24. Dezember (Luis: «alle Sachen, die noch nicht stimmen, korrigieren», «sehr laggy, Grafik schlecht», «Cockpit F/L-18 nicht schön», «Schrift unscharf»)
+
+64. [x] (16.22) Cockpit-Bedienung mit der Maus in allen 18 Flugzeugen: jeder Schalter der Checklisten und Pannen wirkt, Namen auf Deutsch, Hebel richtig herum
+65. [~] (16.22: erster grosser Schritt; auf Luis' Laptop nachmessen) Ruckeln: weniger Rechenarbeit je Bild (Matrizen, Spiegelung, Bildschirme, Verkehr), vereinfachte Netze für abgestellte und ferne Flugzeuge, schnelle Anpassung statt minutenlang 1 FPS, kein falscher Sparmodus mehr
+66. [ ] Cockpit-Schrift scharf: Cockpit immer in voller Bildschirmauflösung, Schilder und Bildschirme schärfer, alle Cockpits einzeln durchsehen
+67. [ ] Cockpit der F/L-18 schöner (Vorbild: echte F/A-18C-Schweiz-Fotos)
+68. [ ] Landschaft und Flughafen realistischer, ohne langsamer zu werden: Bäume (heute eckige Körper), Terminalfassaden (schwarzes Glas mit Strichen), Bodenfahrzeuge
+
 ## Später / offen
 - Cockpitsicht (alle Jets mit FG-Modell): vorne unten ein rundes Loch in der Cockpit-Innenwand, man sieht den Boden (beim Bau von 15.5 bemerkt, Claude)
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)

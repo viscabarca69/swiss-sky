@@ -1,5 +1,6 @@
 // Echte Gebäude aus swissBUILDINGS3D 3.0 (Quelle: swisstopo) für ausgewählte Städte
 // Datei: data/buildings.txt (Base64 einer gzip-Datei, weil der Artifact-Server keine .gz ausliefert) – pro 1-km-Kachel Gebäude-Köpfe, Positions-Deltas (Byte-Ebenen) und Index-Codes
+import {FERN} from './device.js';
 import {dfetch,unpack} from './dataload.js';
 import * as THREE from 'three';
 import {ORU,ORTHO_GLSL_HEAD,inAirportArea} from './ortho.js';
@@ -250,7 +251,7 @@ export function* realCityJob(scene,RC,S,lights,api){
       for(const s of [0,1]){L.forEach((c,j)=>{const I=c.m.geometry.index.array;for(let i=s?c.lod[1]:0;i<c.lod[1-s];i++)X[o++]=mp[j].get(I[i]);});if(!s)l1=o;}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('aInfo',new THREE.BufferAttribute(N,2));g.setIndex(new THREE.BufferAttribute(X,1));g.computeBoundingSphere();
       const m=new THREE.Mesh(g,mat);m.position.set(ox,0,oz);m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();m.visible=false;scene.add(m);SUP.push({m,L,n0:o,n1:l1});}}
-  update=cp=>{upd(cp);for(const s of SUP){let far=true,vis=false;for(const c of s.L){if(c.e<7000){far=false;break;}if(c.m.visible)vis=true;}s.m.visible=far&&vis;if(!far)continue;let n=0;for(const c of s.L){if(c.e<13000)n=1;c.m.visible=false;}const k=n?s.n0:s.n1;if(k!==s.k){s.k=k;s.m.geometry.setDrawRange(0,k);}if(!k)s.m.visible=false;}};if(api)api.update=update;
-  function upd(cp){for(const c of meshes){const d=Math.hypot(cp.x-c.cx,cp.z-c.cz);c.m.visible=d<25000+Math.max(0,cp.y-1500)*4;const e=Math.hypot(Math.max(0,d-c.r),Math.max(0,cp.y-600)),n=e<7000?c.n:e<13000?c.lod[0]:c.lod[1];c.e=e;if(n!==c.k){c.k=n;c.m.geometry.setDrawRange(0,n);if(!n)c.m.visible=false;}else if(!n)c.m.visible=false;}}
+  update=cp=>{upd(cp);for(const s of SUP){let far=true,vis=false;for(const c of s.L){if(c.e<6000){far=false;break;}if(c.m.visible)vis=true;}s.m.visible=far&&vis;if(!far)continue;let n=0;for(const c of s.L){if(c.e<9500)n=1;c.m.visible=false;}const k=n?s.n0:s.n1;if(k!==s.k){s.k=k;s.m.geometry.setDrawRange(0,k);}if(!k)s.m.visible=false;}};if(api)api.update=update;
+  function upd(cp){for(const c of meshes){const d=Math.hypot(cp.x-c.cx,cp.z-c.cz);c.m.visible=d<25000+Math.max(0,cp.y-1500)*4;const e=Math.hypot(Math.max(0,d-c.r),Math.max(0,cp.y-600))/FERN.k,n=e<6000?c.n:e<9500?c.lod[0]:c.lod[1];c.e=e;if(n!==c.k){c.k=n;c.m.geometry.setDrawRange(0,n);if(!n)c.m.visible=false;}else if(!n)c.m.visible=false;}}
   return {meshes:[...meshes,...SUP].map(c=>c.m),update,count:nb,hit:(x,z,y,r)=>HI.hit(x,z,y,r)};
 }

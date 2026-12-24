@@ -7,20 +7,25 @@ const touchMac=/Macintosh/.test(ua)&&typeof navigator!=='undefined'&&navigator.m
 export const MOBILE=/iPhone|iPad|iPod|Android|Mobi/.test(ua)||touchMac;
 const LS=(()=>{try{return typeof localStorage!=='undefined'?localStorage:null;}catch(e){return null;}})();
 let st={};try{st=(LS&&JSON.parse(LS.getItem('alpenflug-ch1')||'{}')||{}).settings||{};}catch(e){}
-let crashed=false;
-try{if(LS){crashed=!!LS.getItem('swissSky-alive');LS.setItem('swissSky-alive',String(Date.now()));
-  addEventListener('pagehide',()=>{try{LS.removeItem('swissSky-alive');}catch(e){}});
-  if(crashed&&(st.lite||'auto')==='auto')LS.setItem('swissSky-lite','1');}}catch(e){}
+let crashed=false;const PCGROSS=!MOBILE&&(typeof navigator!=='undefined'&&navigator.deviceMemory||8)>=8;
+// 16.22: Der Merker lebt (alle 5 s neue Zeit) und zählt. Vorher galt schon ein zweites offenes Fenster oder ein hart beendeter Browser als Absturz –
+// danach lief das Spiel auf Dauer im Sparmodus mit halb so scharfen Texturen. Am Computer jetzt erst nach zwei Abstürzen kurz nacheinander.
+try{if(LS){let m=null;try{m=JSON.parse(LS.getItem('swissSky-leben')||'null');}catch(e){/* alt */}const jetzt=Date.now(),anderes=m&&jetzt-m.t<9000,n=m&&!anderes&&jetzt-m.t<864e5?(m.n||0)+1:0;crashed=n>=(PCGROSS?2:1);
+  let k=n;const h=()=>{try{LS.setItem('swissSky-leben',JSON.stringify({t:Date.now(),n:k}));}catch(e){/* voll */}};h();const u=setInterval(h,5000);setTimeout(()=>{k=0;},180000);
+  addEventListener('pagehide',()=>{clearInterval(u);try{LS.removeItem('swissSky-leben');}catch(e){}});LS.removeItem('swissSky-alive');LS.removeItem('swissSky-lite');
+  if(crashed&&(st.lite||'auto')==='auto')LS.setItem('swissSky-spar','1');}}catch(e){}
 const q=(()=>{try{return new URLSearchParams(location.search);}catch(e){return new URLSearchParams('');}})();
 export const LITE_MODE=q.has('lite')?'on':q.has('full')?'off':(st.lite||'auto');
-let sticky=false;try{sticky=!!(LS&&LS.getItem('swissSky-lite'));}catch(e){}
+let sticky=false;try{sticky=!!(LS&&LS.getItem('swissSky-spar'));}catch(e){}
 const weak=(typeof navigator!=='undefined'&&navigator.deviceMemory||8)<=4;
 export const CRASHED=crashed;
 export const LOWMEM=LITE_MODE==='on'||(LITE_MODE==='auto'&&(MOBILE||weak||sticky));
 // Grund für die Anzeige in den Einstellungen
 export const LOWMEM_WHY=!LOWMEM?'':LITE_MODE==='on'?'eingeschaltet':MOBILE?'Telefon/Tablet erkannt':weak?'wenig Arbeitsspeicher':'nach einem Absturz';
 export const TEXS=LOWMEM?0.5:1;// Massstab für selbst gezeichnete Texturen
-export function setLite(v){try{if(v!=='auto'&&LS)LS.removeItem('swissSky-lite');}catch(e){}}
+export function setLite(v){try{if(v!=='auto'&&LS)LS.removeItem('swissSky-spar');}catch(e){}}
+// Sichtweite von Kleinteilen (Bäume, ferne Häuser, abgestellte Flugzeuge): 1 = voll, wird bei wenigen Bildern pro Sekunde kleiner (leistung.js)
+export const FERN={k:1,b:1};
 
 // 15.31 (28ac): gemeinsames Zeitbudget je Bild für alles, was beim Fliegen nachgebaut wird (Gelände, Häuser, Strassen, Bäume, Luftbild). Vorher hatte jedes Teil
 // sein eigenes (zusammen über 30 ms) – bei schnellem Flug fielen alle ins selbe Bild. left() = restliche ms, reset() zu Beginn jedes Bildes (main.js).

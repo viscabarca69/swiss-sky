@@ -2,7 +2,7 @@
 import {basis} from '../ck_basis.js';
 import {FN} from './ju52fn.js';
 const E=['controls/engines/engine','controls/engines/engine[1]','controls/engines/engine[2]'],LI='controls/lighting/',Z='zusatz/',B=[0,1,2],NA=['links','Mitte','rechts'];
-const C={hell:1.9,art:'kolben',n:3,volt:24,rpm:2050,leer:550,ffl:28,ffm:190,anl:120,zeit:2.6,vakuum:true,lokal:true,tanks:2,ndR:20,klappen:[0,0.33,0.66,1],bat:[Z+'batterie'],gen:[Z+'generator'],
+const C={ohne:n=>/^(leftdoor|rightdoor|pick\.rear)$/.test(n),hell:1.9,art:'kolben',n:3,volt:24,rpm:2050,leer:550,ffl:28,ffm:190,anl:120,zeit:2.6,vakuum:true,lokal:true,tanks:2,ndR:20,klappen:[0,0.33,0.66,1],bat:[Z+'batterie'],gen:[Z+'generator'],
   auge:[-0.49,1.0,3.08],mitte:[0,0.6,2.7],blicke:[{k:'flug',n:'Pilot',t:[-0.47,0.86,1.9],f:66},{k:'inst',n:'Instrumente',e:[-0.42,0.68,2.76],t:[-0.4,0.54,2.27],f:56},{k:'mitte',n:'Mitte',e:[0.0,0.62,2.72],t:[0.0,0.5,2.27],f:56},{k:'hebel',n:'Gashebel',e:[0.0,0.72,2.9],t:[0.0,0.22,2.46],f:46},{k:'recht',n:'Rechts',e:[0.36,0.72,2.76],t:[0.36,0.56,2.27],f:52},{k:'fo',n:'Copilot',e:[0.49,1.0,3.08],t:[0.44,0.86,1.9],f:66}],
   ini:{[Z+'batterie']:1,[Z+'generator']:1,[Z+'hahn']:1,[LI+'nav-lights']:1,...Object.fromEntries(E.map(e=>[e+'/magnetos',3])),...Object.fromEntries(E.map(e=>[e+'/mixture',1]))},
   kalt:{[Z+'batterie']:0,[Z+'generator']:0,[Z+'hahn']:0,[LI+'nav-lights']:0,...Object.fromEntries(E.map(e=>[e+'/magnetos',0]))},nacht:{[LI+'instruments-norm']:0.7,[Z+'licht']:1},
