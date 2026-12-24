@@ -991,6 +991,13 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - PK.entwirren (parkiert.js) nach dem Nachladen: Grundrisse über world.grund(); realcity.js teilt verwinkelte Grossbauten für die Kollision in Felder.
 - Test: tools/dev/ueberlappung.js (Fenster), tools/dev/parkiert.js (Flugzeuge in Gebäuden).
 
+## Version 16.25 (24.12.2026) – Cockpitscheiben nach Foto, flüssiger, weniger Speicher
+- tools/pipeline/neo_front.py: Cockpitscheiben, Maske, Rahmenlinien und Füllstück der Haut für a20n/a21n (js/a32nfg.js). Masse aus fünf Fotos gemeinsam ausgeglichen (Kameras und Punkte zusammen gerechnet, Rückprojektion der Maske aus drei Fotos stimmt auf 1–4 cm). FG-Scheiben waren zu hoch und unten 8 cm zu kurz, die Maske war eine konvexe Hülle (Balken). D.ck = Seitenriss, in dem die Haut im Shader ausgeschnitten wird (fgAusGLSL).
+- js/kanzel.js: Innenraum hinter den Scheiben (ein Netz, Name fgInner: im Cockpit unsichtbar) und durchsichtiges Glas (CustomBlending ONE / ONE_MINUS_SRC_ALPHA: Spiegelung kommt dazu).
+- js/flug.js + data/ck/flug.bin: 13 Flugzeugtypen gebacken (ein Netz und ein Bild je Typ, drei Stufen, Nachtfenster, weicher Bodenschatten). NACH JEDER ÄNDERUNG an Modell oder Standardlackierung: tools/mklod.mjs, tools/mkflug.mjs, tools/mkthumbs.mjs.
+- Speicher: cockpit3d.js entsorgen(), realcity.js gibt Rohdaten frei, world3d.js kompakt() (Int16 statt Float32) und clsTex ohne Kopie im Hauptspeicher, Lackierungs-Speicher 8 statt 30.
+- HUD: PFD höchstens 30 Hz und nur wenn sichtbar; Minikarte nicht im gleichen Bild; Autos weiter weg jedes vierte Bild.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
