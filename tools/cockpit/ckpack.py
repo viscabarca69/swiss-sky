@@ -15,8 +15,11 @@ for g,v,x in occ:
     t=v[x][:,:,:3];oi=v[x[:,0],16].astype(int);k=np.array([names[i] not in hide for i in range(len(names))]);TR.append(t[k[oi]])
 TR=np.concatenate(TR).astype(np.float32);TriangleMesh(sc,TR)
 nr=O.get('rays',96);rng=np.random.default_rng(3);u=(np.arange(nr)+.5)/nr;ph=np.arange(nr)*2.399963;ld=np.c_[np.sqrt(u)*np.cos(ph),np.sqrt(u)*np.sin(ph),np.sqrt(1-u)] # Kosinus-Verteilung
-def bake(v):
-    P=v[:,:3].astype(np.float64);N=v[:,3:6].astype(np.float64);N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9;n=len(P);ao=np.zeros(n);sky=np.zeros(n);gr=np.zeros(n)
+def bake(v,x):
+    P=v[:,:3].astype(np.float64);C=P[x].mean(1);s_=np.zeros_like(P);k_=np.zeros(len(P))
+    for j in range(3):np.add.at(s_,x[:,j],C);np.add.at(k_,x[:,j],1)
+    d_=(s_/np.maximum(k_,1)[:,None]-P)*0.45;l_=np.linalg.norm(d_,axis=1);P=P+d_*np.minimum(1,0.03/np.maximum(l_,1e-9))[:,None]# Messpunkt etwas in die Fläche hinein: Zifferblätter bestehen nur aus Randpunkten im Schatten des Rings
+    N=v[:,3:6].astype(np.float64);N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9;n=len(P);ao=np.zeros(n);sky=np.zeros(n);gr=np.zeros(n)
     T=np.cross(N,np.where(np.abs(N[:,1:2])<.9,[[0,1,0]],[[1,0,0]]));T/=np.linalg.norm(T,axis=1,keepdims=True);Bt=np.cross(N,T);R=O.get('radius',0.35)
     for l in ld:
         d=(T*l[0]+Bt*l[1]+N*l[2]).astype(np.float32);o=(P+N*0.0012).astype(np.float32);h=sc.run(o,d,query='DISTANCE');far=h>1e20;q=np.clip(h/R,0,1);ao+=np.where(far,1,q);sky+=far*np.clip(.5+d[:,1]*1.2,0,1);gr+=far*np.clip(.5-d[:,1]*1.2,0,1)
@@ -30,7 +33,7 @@ pmin=np.min([v[:,:3].min(0) for g,v,x in G],0);pmax=np.max([v[:,:3].max(0) for g
 import time;t0=time.time()
 for g,v,x in G:
     scr=g['tex'].startswith('scr:')
-    ao,sky,gr=bake(v) if len(v)>8 and not g['tr'] else (np.ones(len(v)),np.full(len(v),.3),np.full(len(v),.2))
+    ao,sky,gr=bake(v,x) if len(v)>8 and not g['tr'] else (np.ones(len(v)),np.full(len(v),.3),np.full(len(v),.2))
     uv=v[:,6:8];u0=uv.min(0);us=np.maximum(uv.max(0)-u0,1e-6)
     pos=np.round((v[:,:3]-pmin)/ext*65535);nn=v[:,3:6]/(np.linalg.norm(v[:,3:6],axis=1,keepdims=True)+1e-9)
     planes.w=2;p1=put(planes(np.c_[pos,v[:,16]]));p2=put(planes(np.round((uv-u0)/us*65535)))

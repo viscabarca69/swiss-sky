@@ -45,7 +45,7 @@ export function createChecklist(ctx){
     el.querySelectorAll('.cki.act').forEach(d=>d.onclick=()=>{const i=items[+d.dataset.n];if(i&&i.id)act(ctx.G.F,i.id);});}
   return{
     reset(cfg,F){open=false;last='';el.classList.add('hidden');const P=F.P;
-      if(cfg&&cfg.cold&&F.onGround&&!P.heli&&!P.glider){coldInit(F,P);open=true;el.classList.remove('hidden');
+      if(cfg&&cfg.cold&&F.onGround&&!P.glider){coldInit(F,P);open=true;el.classList.remove('hidden');
         setTimeout(()=>ctx.toast('Kaltstart: Checkliste rechts – Schritte anklicken oder Ziffer 1–6',4500),1200);}},
     toggle(){open=!open;last='';el.classList.toggle('hidden',!open);},
     get open(){return open;},auf(){open=true;last='';el.classList.remove('hidden');},

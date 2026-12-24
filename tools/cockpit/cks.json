@@ -1,0 +1,4312 @@
+{
+"c172": {
+"r": "c172p",
+"x": "Models/c172p.xml",
+"o": {
+"fest": {
+"sim/model/variant": 0,
+"sim/model/c172p/garmin196-visible": 0,
+"sim/model/c172p/digitalclock-visible": 0,
+"params/glass": 0,
+"sim/current-view/internal": 1,
+"nasal/tutorial/loaded": 0,
+"sim/model/c172p/securing/cowl-plugs-visible": 0,
+"sim/model/c172p/securing/cowl-plugs-addable": 0,
+"consumables/fuel/contamination_allowed": 0,
+"sim/model/c172p/cockpit/control-lock-visible": 0,
+"sim/model/c172p/cockpit/view-deviation-card": 0,
+"sim/model/c172p/ruddertrim-visible": 0,
+"sim/multiplay/generic/int[0]": 0,
+"sim/multiplay/generic/int[1]": 0,
+"sim/multiplay/generic/int[2]": 0,
+"sim/multiplay/generic/int[3]": 0,
+"sim/multiplay/generic/int[4]": 0,
+"sim/multiplay/generic/int[5]": 0,
+"sim/multiplay/generic/int[6]": 0,
+"sim/multiplay/generic/int[7]": 0,
+"sim/multiplay/generic/int[8]": 0,
+"sim/multiplay/generic/int[9]": 0,
+"sim/multiplay/generic/int[10]": 0,
+"sim/multiplay/generic/int[11]": 0,
+"sim/multiplay/generic/int[12]": 0,
+"sim/multiplay/generic/int[13]": 0,
+"sim/multiplay/generic/int[14]": 0,
+"sim/multiplay/generic/int[15]": 0,
+"sim/multiplay/generic/int[16]": 0,
+"sim/multiplay/generic/int[17]": 0,
+"sim/multiplay/generic/int[18]": 0,
+"sim/multiplay/generic/int[19]": 0
+},
+"skipre": "(?i)damage|smoke|spray|pontoon|bushkit|ski|exhaust|marker|immat|procedural|securing|contrail|vapor|crash|garmin196",
+"dropre": "fg1000|lights?hotspot",
+"drop": [
+"c172sp",
+"GPS-Model",
+"ControlLock",
+"tiedowns",
+"Garmin196",
+"PropellerCowlPlugs",
+"panel_blocker",
+"InstrumentCover",
+"glass_panel"
+],
+"dicht": "^Comm(Use|Stby)|^Nav(Use|Stby)"
+},
+"p": {
+"src": {
+"yoke.png": "tools/cockpit/src/c172_yoke.png"
+}
+}
+},
+"pc6": {
+"r": "PC-6",
+"x": "Models/PC6-B2H4.xml",
+"o": {
+"skipre": "(?i)damage|smoke|spray|pontoon|bushkit|ski|exhaust|marker|immat|procedural|securing|contrail|vapor|crash",
+"fest": {
+"controls/flight/wing_destroyed": 0,
+"engines/pt6a/failure/propeller-blade": 0
+}
+}
+},
+"ju52": {
+"r": "ju52",
+"x": "Models/Ju-52.xml",
+"o": {
+"fest": {
+"sim/model/reargun": 0,
+"sim/model/variant": 0,
+"sim/model/skis": 0,
+"sim/model/enginecover": 0,
+"sim/model/wheelcover": 1,
+"sim/model/cowling/left": 1,
+"sim/model/cowling/mid": 1,
+"sim/model/cowling/right": 1
+},
+"zusatz": [
+{
+"pos": [
+0.36,
+0.47,
+2.285
+],
+"rot": [
+0,
+0
+],
+"w": 0.17,
+"h": 0.1,
+"farbe": [
+62,
+66,
+62
+],
+"titel": "",
+"hebel": [
+{
+"p": "controls/flight/flaps",
+"l": "KLAPPEN",
+"x": -0.035,
+"f": [
+0.1,
+0.1,
+0.1
+],
+"len": 0.09,
+"griff": "quer",
+"marken": [
+[
+"EIN",
+-0.8
+],
+[
+"AUS",
+0.8
+]
+]
+}
+],
+"schalter": [
+{
+"p": "controls/gear/brake-parking",
+"l": "BREMSE",
+"x": 0.045,
+"y": -0.005
+}
+]
+},
+{
+"pos": [
+0.335,
+0.61,
+2.285
+],
+"rot": [
+0,
+0
+],
+"w": 0.3,
+"h": 0.055,
+"farbe": [
+62,
+66,
+62
+],
+"schalter": [
+{
+"p": "zusatz/batterie",
+"l": "BATTERIE",
+"x": -0.12,
+"y": -0.004
+},
+{
+"p": "zusatz/generator",
+"l": "GENERATOR",
+"x": -0.072,
+"y": -0.004
+},
+{
+"p": "zusatz/hahn",
+"l": "BRANDHAHN",
+"x": -0.024,
+"y": -0.004,
+"zu": [
+"AUF",
+"ZU"
+],
+"f": [
+0.8,
+0.12,
+0.1
+]
+},
+{
+"p": "controls/lighting/nav-lights",
+"l": "POS.LICHT",
+"x": 0.024,
+"y": -0.004
+},
+{
+"p": "controls/lighting/landing-lights",
+"l": "LANDELICHT",
+"x": 0.072,
+"y": -0.004
+},
+{
+"p": "zusatz/licht",
+"l": "INSTR.LICHT",
+"x": 0.12,
+"y": -0.004
+}
+]
+}
+],
+"teilen": {
+"Cube.004": [
+0,
+0.0
+]
+},
+"ani": [
+{
+"t": "rotate",
+"o": [
+"Cube.005",
+"Cube.004"
+],
+"nah": [
+-0.09,
+0.25,
+2.6,
+0.12
+],
+"name": "zh:controls/engines/engine/throttle",
+"p": "controls/engines/engine/throttle",
+"f": -72.0,
+"a": [
+1,
+0,
+0
+],
+"c": [
+-0.09,
+0.21,
+2.54
+]
+},
+{
+"t": "rotate",
+"o": [
+"Cube.006",
+"Cube.004b"
+],
+"nah": [
+0.1,
+0.3,
+2.45,
+0.13
+],
+"name": "zh:controls/engines/engine/mixture",
+"p": "controls/engines/engine/mixture",
+"f": -34.0,
+"od": 10.0,
+"a": [
+1,
+0,
+0
+],
+"c": [
+0.1,
+0.25,
+2.46
+]
+}
+],
+"namen": [
+{
+"o": "cover_0",
+"nah": [
+0.05,
+0.29,
+2.35,
+0.018
+],
+"n": "anl0"
+},
+{
+"o": "cover_1",
+"nah": [
+0.05,
+0.29,
+2.35,
+0.018
+],
+"n": "anl0"
+},
+{
+"o": "handle",
+"nah": [
+0.05,
+0.29,
+2.35,
+0.018
+],
+"n": "anl0"
+},
+{
+"o": "cover_0",
+"nah": [
+0.095,
+0.29,
+2.35,
+0.018
+],
+"n": "anl1"
+},
+{
+"o": "cover_1",
+"nah": [
+0.095,
+0.29,
+2.35,
+0.018
+],
+"n": "anl1"
+},
+{
+"o": "handle",
+"nah": [
+0.095,
+0.29,
+2.35,
+0.018
+],
+"n": "anl1"
+},
+{
+"o": "cover_0",
+"nah": [
+0.14,
+0.29,
+2.35,
+0.018
+],
+"n": "anl2"
+},
+{
+"o": "cover_1",
+"nah": [
+0.14,
+0.29,
+2.35,
+0.018
+],
+"n": "anl2"
+},
+{
+"o": "handle",
+"nah": [
+0.14,
+0.29,
+2.35,
+0.018
+],
+"n": "anl2"
+}
+]
+}
+},
+"pc12": {
+"r": "PC-12",
+"x": "Models/pc12.xml",
+"o": {
+"skipre": "(?i)damage|smoke|spray|pontoon|bushkit|ski|exhaust|marker|immat|procedural|securing|contrail|vapor|crash",
+"screens": {
+"map0": "karte"
+},
+"zusatz": [
+{
+"pos": [
+0,
+0.575,
+-3.4
+],
+"rot": [
+76,
+0
+],
+"w": 0.44,
+"h": 0.13,
+"titel": "ELEKTRIK   \u00b7   TRIEBWERK   \u00b7   LICHT",
+"schalter": [
+{
+"p": "controls/electric/battery-switch",
+"l": "BATTERIE",
+"x": -0.19,
+"y": 0.022
+},
+{
+"p": "controls/electric/engine/generator",
+"l": "GEN 1",
+"x": -0.145,
+"y": 0.022
+},
+{
+"p": "controls/electric/engine[1]/generator",
+"l": "GEN 2",
+"x": -0.1,
+"y": 0.022
+},
+{
+"p": "zusatz/avionik",
+"l": "AVIONIK",
+"x": -0.055,
+"y": 0.022
+},
+{
+"p": "controls/fuel/tank/boost-pump",
+"l": "PUMPE L",
+"x": -0.0,
+"y": 0.022
+},
+{
+"p": "controls/fuel/tank[1]/boost-pump",
+"l": "PUMPE R",
+"x": 0.045,
+"y": 0.022
+},
+{
+"p": "zusatz/starter",
+"l": "ANLASSER",
+"x": 0.11,
+"y": 0.02,
+"t": "druck",
+"f": [
+0.85,
+0.85,
+0.82
+]
+},
+{
+"p": "zusatz/abbruch",
+"l": "ABBRUCH",
+"x": 0.16,
+"y": 0.02,
+"t": "druck"
+},
+{
+"p": "controls/lighting/landing-lights",
+"l": "LANDELICHT",
+"x": -0.19,
+"y": -0.033
+},
+{
+"p": "controls/lighting/nav-lights",
+"l": "NAV",
+"x": -0.145,
+"y": -0.033
+},
+{
+"p": "controls/lighting/beacon",
+"l": "BEACON",
+"x": -0.1,
+"y": -0.033
+},
+{
+"p": "controls/lighting/strobe",
+"l": "STROBE",
+"x": -0.055,
+"y": -0.033
+},
+{
+"p": "controls/lighting/instrument-lights",
+"l": "PANEL",
+"x": 0.0,
+"y": -0.033
+},
+{
+"p": "controls/anti-ice/pitot-heat",
+"l": "PITOT",
+"x": 0.045,
+"y": -0.033
+},
+{
+"p": "controls/anti-ice/prop",
+"l": "PROP\nENTEIS.",
+"x": 0.11,
+"y": -0.035
+},
+{
+"p": "controls/anti-ice/boots",
+"l": "BOOTS",
+"x": 0.16,
+"y": -0.033
+}
+]
+},
+{
+"pos": [
+0,
+-0.27,
+-3.6
+],
+"rot": [
+-80,
+0
+],
+"w": 0.3,
+"h": 0.17,
+"titel": "",
+"hebel": [
+{
+"p": "controls/engines/engine/throttle",
+"l": "LEISTUNG",
+"x": -0.065,
+"f": [
+0.08,
+0.08,
+0.09
+],
+"len": 0.11,
+"marken": [
+[
+"IDLE",
+-0.8
+],
+[
+"MAX",
+0.8
+]
+]
+},
+{
+"p": "zusatz/trieb",
+"l": "TRIEBWERK",
+"x": 0.0,
+"f": [
+0.75,
+0.12,
+0.1
+],
+"len": 0.095,
+"marken": [
+[
+"CUT-OFF",
+-0.9
+],
+[
+"GROUND",
+0.0
+],
+[
+"FLIGHT",
+0.9
+]
+],
+"m": 2
+},
+{
+"p": "controls/flight/flaps",
+"l": "KLAPPEN",
+"x": 0.075,
+"f": [
+0.85,
+0.85,
+0.83
+],
+"len": 0.09,
+"griff": "quer",
+"marken": [
+[
+"0",
+-0.9
+],
+[
+"15",
+-0.25
+],
+[
+"30",
+0.4
+],
+[
+"40",
+0.9
+]
+]
+}
+],
+"schalter": [
+{
+"p": "controls/gear/brake-parking",
+"l": "PARK\nBREMSE",
+"x": 0.12,
+"y": 0.0
+}
+]
+}
+],
+"drop": [
+"map1",
+"map2",
+"radar0"
+],
+"fest": {
+"position/map/boom": 22,
+"sim/model/config/glass-reflection-instruments": 0,
+"sim/panel-hotspots": 0
+},
+"ani": [
+{
+"t": "select",
+"o": [
+"inhg-digit2",
+"inhg-digit3",
+"inhg-digit4",
+"inhg-digit5",
+"inhg-point"
+],
+"ifp": "autopilot/KAP140/annunciators/bs-inhg-number"
+},
+{
+"t": "select",
+"o": [
+"hpa-digit2",
+"hpa-digit3",
+"hpa-digit4",
+"hpa-digit5"
+],
+"ifp": "autopilot/KAP140/annunciators/bs-hpa-number"
+},
+{
+"t": "select",
+"o": [
+"alt-digit1",
+"alt-digit2",
+"alt-digit3",
+"alt-digit4",
+"alt-digit5"
+],
+"ifp": "autopilot/KAP140/annunciators/alt-number"
+},
+{
+"t": "select",
+"o": [
+"vs-digit1",
+"vs-digit2",
+"vs-digit3",
+"vs-digit4",
+"vs-digit5"
+],
+"ifp": "zusatz/vsplus"
+},
+{
+"t": "select",
+"o": [
+"vs-digit2-minus",
+"vs-digit3-minus",
+"vs-digit4-minus",
+"vs-digit5-minus"
+],
+"ifp": "zusatz/vsminus"
+}
+]
+},
+"p": {
+"src": {
+"yoke.png": "tools/cockpit/src/pc12_yoke.png"
+}
+}
+},
+"b748": {
+"r": "747-8i",
+"x": "Models/Cockpit/cockpit.xml",
+"o": {
+"fest": {
+"sim/model/variant": 1
+},
+"flaechen": [
+{
+"n": "Power.off",
+"nah": [
+-0.54,
+3.3,
+-24.91,
+0.05
+],
+"k": "pfd1",
+"tief": 0.04
+},
+{
+"n": "Power.off",
+"nah": [
+0.54,
+3.3,
+-24.91,
+0.05
+],
+"k": "pfd2",
+"tief": 0.04
+},
+{
+"n": "ND.screenL",
+"nah": [
+-0.32,
+3.3,
+-24.91,
+0.05
+],
+"k": "nd1",
+"tief": 0.04
+},
+{
+"n": "ND.screenR",
+"nah": [
+0.32,
+3.3,
+-24.91,
+0.05
+],
+"k": "nd2",
+"tief": 0.04
+},
+{
+"n": "background",
+"nah": [
+0,
+3.3,
+-24.91,
+0.05
+],
+"k": "ewd",
+"tief": 0.04
+},
+{
+"n": "background",
+"nah": [
+0,
+3.15,
+-24.76,
+0.05
+],
+"k": "sd",
+"tief": 0.04
+},
+{
+"n": "CDuscreen",
+"nah": [
+-0.19,
+3.16,
+-24.8,
+0.05
+],
+"k": "mcdu1"
+},
+{
+"n": "CDuscreen",
+"nah": [
+0.18,
+3.16,
+-24.8,
+0.05
+],
+"k": "mcdu2"
+},
+{
+"n": "CDuscreen",
+"nah": [
+0,
+3.07,
+-24.23,
+0.05
+],
+"k": "mcdu3"
+}
+],
+"schale": [
+{
+"mitte": [
+0,
+3.6,
+-23.9
+],
+"c": [
+0.5,
+0.46,
+0.4
+],
+"flaechen": [
+{
+"p": [
+[
+0.83,
+3.62,
+-24.96
+],
+[
+0.95,
+3.55,
+-25.0
+],
+[
+0,
+3.62,
+-25.32
+],
+[
+0,
+3.64,
+-24.96
+]
+],
+"c": [
+0.16,
+0.16,
+0.17
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+0.83,
+3.62,
+-24.96
+],
+[
+0.83,
+3.3,
+-24.62
+],
+[
+1.24,
+3.3,
+-24.3
+],
+[
+0.95,
+3.55,
+-25.0
+]
+],
+"c": [
+0.16,
+0.16,
+0.17
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+0.95,
+3.55,
+-25.0
+],
+[
+1.22,
+3.5,
+-24.32
+],
+[
+1.24,
+3.3,
+-24.3
+],
+[
+1.0,
+3.3,
+-24.9
+]
+],
+"c": [
+0.3,
+0.27,
+0.23
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+1.22,
+3.5,
+-24.32
+],
+[
+1.3,
+3.48,
+-23.45
+],
+[
+1.34,
+2.65,
+-23.45
+],
+[
+1.26,
+2.65,
+-24.4
+]
+],
+"c": [
+0.5,
+0.46,
+0.4
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+0.84,
+3.32,
+-24.64
+],
+[
+1.24,
+3.32,
+-24.34
+],
+[
+1.26,
+2.65,
+-24.4
+],
+[
+0.84,
+2.65,
+-24.7
+]
+],
+"c": [
+0.3,
+0.27,
+0.23
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+1.3,
+3.48,
+-23.45
+],
+[
+1.32,
+3.48,
+-22.5
+],
+[
+1.36,
+2.65,
+-22.5
+],
+[
+1.34,
+2.65,
+-23.45
+]
+],
+"c": [
+0.5,
+0.46,
+0.4
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+1.3,
+3.48,
+-23.45
+],
+[
+1.08,
+4.2,
+-23.36
+],
+[
+1.08,
+4.22,
+-22.5
+],
+[
+1.32,
+3.48,
+-22.5
+]
+],
+"c": [
+0.5,
+0.46,
+0.4
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+0,
+4.14,
+-24.74
+],
+[
+0.86,
+4.12,
+-24.52
+],
+[
+0.37,
+3.97,
+-24.46
+],
+[
+0,
+3.97,
+-24.46
+]
+],
+"c": [
+0.5,
+0.46,
+0.4
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+0.86,
+4.12,
+-24.52
+],
+[
+1.02,
+4.16,
+-24.06
+],
+[
+0.37,
+4.37,
+-23.28
+],
+[
+0.37,
+3.97,
+-24.46
+]
+],
+"c": [
+0.5,
+0.46,
+0.4
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+1.02,
+4.16,
+-24.06
+],
+[
+1.08,
+4.2,
+-23.36
+],
+[
+0.37,
+4.37,
+-23.28
+]
+],
+"c": [
+0.5,
+0.46,
+0.4
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+1.08,
+4.2,
+-23.36
+],
+[
+1.08,
+4.22,
+-22.5
+],
+[
+0.41,
+4.36,
+-22.5
+],
+[
+0.37,
+4.37,
+-23.28
+]
+],
+"c": [
+0.5,
+0.46,
+0.4
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+0,
+4.36,
+-23.28
+],
+[
+0.37,
+4.37,
+-23.28
+],
+[
+0.41,
+4.36,
+-22.5
+],
+[
+0,
+4.36,
+-22.5
+]
+],
+"c": [
+0.5,
+0.46,
+0.4
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+1.36,
+2.65,
+-24.7
+],
+[
+1.36,
+2.65,
+-22.5
+],
+[
+-1.36,
+2.65,
+-22.5
+],
+[
+-1.36,
+2.65,
+-24.7
+]
+],
+"c": [
+0.12,
+0.14,
+0.2
+],
+"spiegel": 0
+},
+{
+"p": [
+[
+1.36,
+2.65,
+-22.5
+],
+[
+1.1,
+4.36,
+-22.5
+],
+[
+-1.1,
+4.36,
+-22.5
+],
+[
+-1.36,
+2.65,
+-22.5
+]
+],
+"c": [
+0.5,
+0.46,
+0.4
+],
+"spiegel": 0
+},
+{
+"p": [
+[
+0.27,
+2.65,
+-24.9
+],
+[
+0.84,
+2.65,
+-24.9
+],
+[
+0.84,
+3.2,
+-25.1
+],
+[
+0.27,
+3.2,
+-25.1
+]
+],
+"c": [
+0.16,
+0.16,
+0.17
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+1.05,
+3.5,
+-25.35
+],
+[
+-1.05,
+3.5,
+-25.35
+],
+[
+-1.05,
+2.5,
+-25.35
+],
+[
+1.05,
+2.5,
+-25.35
+]
+],
+"c": [
+0.07,
+0.07,
+0.075
+],
+"spiegel": 0
+},
+{
+"p": [
+[
+1.0,
+3.32,
+-24.95
+],
+[
+1.24,
+3.32,
+-24.3
+],
+[
+1.26,
+2.6,
+-24.3
+],
+[
+1.05,
+2.6,
+-25.35
+]
+],
+"c": [
+0.3,
+0.27,
+0.23
+],
+"spiegel": 1
+},
+{
+"p": [
+[
+1.36,
+2.62,
+-25.35
+],
+[
+1.36,
+2.62,
+-24.6
+],
+[
+-1.36,
+2.62,
+-24.6
+],
+[
+-1.36,
+2.62,
+-25.35
+]
+],
+"c": [
+0.1,
+0.11,
+0.15
+],
+"spiegel": 0
+}
+],
+"balken": [
+{
+"a": [
+0,
+3.62,
+-25.32
+],
+"b": [
+0,
+4.14,
+-24.74
+],
+"w": 0.075,
+"t": 0.05,
+"spiegel": 0,
+"c": [
+0.16,
+0.16,
+0.17
+]
+},
+{
+"a": [
+0.95,
+3.55,
+-25.0
+],
+"b": [
+0.86,
+4.12,
+-24.52
+],
+"w": 0.085,
+"t": 0.06,
+"c": [
+0.16,
+0.16,
+0.17
+]
+},
+{
+"a": [
+1.22,
+3.5,
+-24.32
+],
+"b": [
+1.02,
+4.16,
+-24.06
+],
+"w": 0.075,
+"t": 0.06,
+"c": [
+0.16,
+0.16,
+0.17
+]
+},
+{
+"a": [
+1.3,
+3.48,
+-23.45
+],
+"b": [
+1.08,
+4.2,
+-23.36
+],
+"w": 0.12,
+"t": 0.06,
+"c": [
+0.16,
+0.16,
+0.17
+]
+},
+{
+"a": [
+0,
+3.62,
+-25.32
+],
+"b": [
+0.95,
+3.55,
+-25.0
+],
+"w": 0.05,
+"t": 0.05,
+"c": [
+0.16,
+0.16,
+0.17
+]
+},
+{
+"a": [
+0.95,
+3.55,
+-25.0
+],
+"b": [
+1.22,
+3.5,
+-24.32
+],
+"w": 0.05,
+"t": 0.05,
+"c": [
+0.16,
+0.16,
+0.17
+]
+},
+{
+"a": [
+1.22,
+3.5,
+-24.32
+],
+"b": [
+1.3,
+3.48,
+-23.45
+],
+"w": 0.05,
+"t": 0.05,
+"c": [
+0.16,
+0.16,
+0.17
+]
+},
+{
+"a": [
+0,
+4.14,
+-24.74
+],
+"b": [
+0.86,
+4.12,
+-24.52
+],
+"w": 0.06,
+"t": 0.05,
+"c": [
+0.16,
+0.16,
+0.17
+]
+},
+{
+"a": [
+0.86,
+4.12,
+-24.52
+],
+"b": [
+1.02,
+4.16,
+-24.06
+],
+"w": 0.06,
+"t": 0.05,
+"c": [
+0.16,
+0.16,
+0.17
+]
+},
+{
+"a": [
+1.02,
+4.16,
+-24.06
+],
+"b": [
+1.08,
+4.2,
+-23.36
+],
+"w": 0.06,
+"t": 0.05,
+"c": [
+0.16,
+0.16,
+0.17
+]
+}
+]
+}
+]
+}
+},
+"a380": {
+"r": "A380-omega",
+"x": "Models/FlightDeck/flightdeck.xml",
+"o": {
+"flaechen": [
+{
+"n": "Cube.237",
+"nah": [
+-0.508,
+-0.316,
+-0.855,
+0.05
+],
+"k": "pfd1",
+"ohne": "^Cube.48|^Cube.328",
+"tief": 0.09
+},
+{
+"n": "Cube.233",
+"nah": [
+0.569,
+-0.316,
+-0.855,
+0.05
+],
+"k": "pfd2",
+"tief": 0.09,
+"ohne": "^Cube.48|^Cube.328"
+},
+{
+"n": "Cube.236",
+"nah": [
+-0.322,
+-0.316,
+-0.855,
+0.05
+],
+"k": "nd1"
+},
+{
+"n": "Cube.232",
+"nah": [
+0.382,
+-0.316,
+-0.855,
+0.05
+],
+"k": "nd2"
+},
+{
+"n": "Cube.229",
+"nah": [
+0.028,
+-0.316,
+-0.855,
+0.05
+],
+"k": "ewd"
+},
+{
+"n": "Cube.038",
+"nah": [
+0.028,
+-0.519,
+-0.715,
+0.05
+],
+"k": "sd"
+},
+{
+"n": "Cube.224",
+"nah": [
+-0.144,
+-0.519,
+-0.715,
+0.05
+],
+"k": "mfd1"
+},
+{
+"n": "Cube.221",
+"nah": [
+0.2,
+-0.519,
+-0.715,
+0.05
+],
+"k": "mfd2"
+},
+{
+"n": "Plane.013",
+"nah": [
+-0.12,
+-0.25,
+-0.88,
+0.03
+],
+"k": "isis"
+},
+{
+"n": "Plane.014",
+"nah": [
+-0.12,
+-0.33,
+-0.86,
+0.03
+],
+"k": "nav"
+}
+]
+}
+},
+"a343": {
+"r": "A340-313X",
+"x": "Models/FlightDeck/flightdeck.xml",
+"o": {
+"dropre": "^mCDU_",
+"fest": {
+"sim/model/old-sidesticks": 0,
+"instrumentation/mcdu/page": 0
+},
+"flaechen": [
+{
+"n": "rect",
+"nah": [
+-0.51,
+-0.04,
+-0.58,
+0.05
+],
+"k": "pfd1",
+"rand": 0.002
+},
+{
+"n": "rect",
+"nah": [
+0.51,
+-0.04,
+-0.58,
+0.05
+],
+"k": "pfd2",
+"rand": 0.002
+},
+{
+"n": "ND.screen",
+"nah": [
+-0.32,
+-0.04,
+-0.58,
+0.05
+],
+"k": "nd1"
+},
+{
+"n": "ND.screen",
+"nah": [
+0.32,
+-0.04,
+-0.58,
+0.05
+],
+"k": "nd2"
+},
+{
+"n": "poly000002",
+"nah": [
+0,
+-0.04,
+-0.58,
+0.03
+],
+"k": "ewd",
+"rand": 0.004
+},
+{
+"n": "EFIS.screen",
+"nah": [
+0,
+-0.21,
+-0.54,
+0.05
+],
+"k": "sd"
+}
+],
+"zusatz": [
+{
+"ohne": 1,
+"pos": [
+-0.166,
+-0.2975,
+-0.458
+],
+"rot": [
+-78,
+0
+],
+"w": 0.1,
+"h": 0.1,
+"schirme": [
+{
+"k": "mcdu1",
+"x": 0,
+"y": 0,
+"w": 0.092,
+"h": 0.074,
+"rand": 0.0015,
+"tief": 0.001
+}
+]
+},
+{
+"ohne": 1,
+"pos": [
+0.166,
+-0.2975,
+-0.458
+],
+"rot": [
+-78,
+0
+],
+"w": 0.1,
+"h": 0.1,
+"schirme": [
+{
+"k": "mcdu2",
+"x": 0,
+"y": 0,
+"w": 0.092,
+"h": 0.074,
+"rand": 0.0015,
+"tief": 0.001
+}
+]
+}
+],
+"knoepfe": [
+{
+"re": "^((?!Fire|Eng\\dFire|Enn\\dFire|Evac|FuelDump|APUFire).*?)Btn[12]$"
+}
+],
+"kippe": [
+{
+"o": "BeaconLtSwtch",
+"p": "controls/lighting/beacon",
+"l": "Rundumlicht"
+},
+{
+"o": "StrobeLtSwtch",
+"p": "controls/lighting/strobe",
+"l": "Blitzlichter"
+},
+{
+"o": "NavLogoLtSwtch",
+"p": "controls/lighting/nav-lights",
+"l": "Positions- und Logolicht"
+},
+{
+"o": "LandingLtSwtch",
+"p": "controls/lighting/landing-lights",
+"l": "Landescheinwerfer"
+},
+{
+"o": "DomeLtSwtch",
+"p": "controls/lighting/dome",
+"l": "Kabinenlicht"
+},
+{
+"o": "SeatBeltSwtch",
+"p": "controls/switches/seatbelt",
+"l": "Anschnallzeichen"
+}
+]
+}
+},
+"a350": {
+"r": "A350XWB",
+"x": "Models/A350XWB-900-flightdeck.xml",
+"o": {
+"flaechen": [
+{
+"n": "pfdScreen",
+"nah": [
+-0.81,
+1.861,
+2.43,
+0.05
+],
+"k": "ois1"
+},
+{
+"n": "pfdScreen",
+"nah": [
+0.81,
+1.861,
+2.43,
+0.05
+],
+"k": "ois2"
+},
+{
+"n": "pfdScreen",
+"nah": [
+-0.439,
+1.853,
+2.355,
+0.05
+],
+"k": "pfdnd1"
+},
+{
+"n": "pfdScreen",
+"nah": [
+0.44,
+1.853,
+2.355,
+0.05
+],
+"k": "pfdnd2"
+},
+{
+"n": "pfdScreen",
+"nah": [
+0,
+1.853,
+2.355,
+0.05
+],
+"k": "ecam"
+},
+{
+"n": "pfdScreen",
+"nah": [
+0,
+1.65,
+2.483,
+0.05
+],
+"k": "mfd"
+}
+],
+"namen": [
+{
+"o": "HDG knob",
+"nah": [
+-0.095,
+2.14,
+2.555,
+0.03
+],
+"n": "fcuSpd"
+},
+{
+"o": "Cylinder.002",
+"nah": [
+-0.04,
+2.145,
+2.565,
+0.03
+],
+"n": "fcuHdg"
+},
+{
+"o": "Cylinder.036",
+"nah": [
+0.045,
+2.145,
+2.565,
+0.03
+],
+"n": "fcuAlt"
+},
+{
+"o": "Cylinder.003",
+"nah": [
+0.09,
+2.14,
+2.56,
+0.03
+],
+"n": "fcuVs"
+},
+{
+"o": "Btn.A.014",
+"nah": [
+-0.01,
+2.135,
+2.55,
+0.02
+],
+"n": "fcuAp1"
+},
+{
+"o": "Btn.A.015",
+"nah": [
+0.01,
+2.135,
+2.55,
+0.02
+],
+"n": "fcuAp2"
+},
+{
+"o": "Btn.A.013",
+"nah": [
+0,
+2.12,
+2.56,
+0.02
+],
+"n": "fcuAthr"
+},
+{
+"o": "Btn.A.023",
+"nah": [
+0.09,
+2.11,
+2.56,
+0.02
+],
+"n": "fcuAppr"
+},
+{
+"o": "Btn.A.021",
+"nah": [
+-0.04,
+2.11,
+2.56,
+0.02
+],
+"n": "fcuLoc"
+},
+{
+"o": "fdtoggle",
+"nah": [
+0,
+2.16,
+2.55,
+0.02
+],
+"n": "fcuFd"
+},
+{
+"o": "Cylinder.008",
+"nah": [
+0.15,
+2.12,
+2.56,
+0.03
+],
+"n": "ndR2"
+},
+{
+"o": "Cylinder.006",
+"nah": [
+-0.15,
+2.12,
+2.56,
+0.03
+],
+"n": "ndR1"
+},
+{
+"o": "Cylinder.009",
+"nah": [
+0.22,
+2.12,
+2.56,
+0.03
+],
+"n": "ndM2"
+},
+{
+"o": "Cylinder.000",
+"nah": [
+-0.22,
+2.12,
+2.56,
+0.03
+],
+"n": "ndM1"
+},
+{
+"o": "Cube.137",
+"nah": [
+-0.05,
+1.55,
+2.91,
+0.03
+],
+"n": "cut1"
+},
+{
+"o": "Cube.054",
+"nah": [
+0.05,
+1.55,
+2.91,
+0.03
+],
+"n": "cut2"
+},
+{
+"o": "Cylinder.119",
+"nah": [
+0,
+1.53,
+2.91,
+0.03
+],
+"n": "engStart"
+}
+],
+"ani": [
+{
+"t": "pick",
+"o": [
+"cut1"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/cut1"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"cut2"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/cut2"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"engStart"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/ign"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "translate",
+"o": [
+"cut1"
+],
+"p": "zusatz/cut1",
+"f": 0.012,
+"a": [
+0,
+0.45,
+-0.89
+],
+"c": [
+0,
+0,
+0
+]
+},
+{
+"t": "translate",
+"o": [
+"cut2"
+],
+"p": "zusatz/cut2",
+"f": 0.012,
+"a": [
+0,
+0.45,
+-0.89
+],
+"c": [
+0,
+0,
+0
+]
+},
+{
+"t": "rotate",
+"o": [
+"engStart"
+],
+"p": "zusatz/ign",
+"f": -55,
+"a": [
+0,
+0.89,
+0.45
+],
+"c": [
+0,
+1.53,
+2.91
+]
+},
+{
+"t": "pick",
+"o": [
+"fcuSpd"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"fcuHdg"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"fcuAlt"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"fcuVs"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"fcuAp1"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"fcuAp2"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"fcuAthr"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"fcuAppr"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"fcuLoc"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"fcuFd"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"ndR1"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"ndR2"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"ndM1"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+},
+{
+"t": "pick",
+"o": [
+"ndM2"
+],
+"act": [
+{
+"d": [
+{
+"c": "property-toggle",
+"p": "zusatz/leer"
+}
+],
+"b": [
+0
+],
+"u": []
+}
+]
+}
+],
+"zusatz": [
+{
+"ohne": 1,
+"pos": [
+-0.0665,
+2.1712,
+2.5435
+],
+"rot": [
+-15.2,
+0
+],
+"w": 0.1,
+"h": 0.03,
+"schirme": [
+{
+"k": "fcuL",
+"x": 0,
+"y": 0,
+"w": 0.0865,
+"h": 0.019,
+"rand": 0.0008,
+"tief": 0.0014
+}
+]
+},
+{
+"ohne": 1,
+"pos": [
+0.0665,
+2.1712,
+2.5435
+],
+"rot": [
+-15.2,
+0
+],
+"w": 0.1,
+"h": 0.03,
+"schirme": [
+{
+"k": "fcuR",
+"x": 0,
+"y": 0,
+"w": 0.0865,
+"h": 0.019,
+"rand": 0.0008,
+"tief": 0.0014
+}
+]
+},
+{
+"pos": [
+0.0,
+1.516,
+3.185
+],
+"rot": [
+-90,
+0
+],
+"w": 0.22,
+"h": 0.056,
+"farbe": [
+88,
+104,
+122
+],
+"tief": 0.004,
+"schalter": [
+{
+"p": "zusatz/pumpen",
+"l": "PUMPEN",
+"x": -0.082,
+"y": -0.004
+},
+{
+"p": "zusatz/bleed",
+"l": "APU BLEED",
+"x": -0.028,
+"y": -0.004
+},
+{
+"p": "zusatz/gen1",
+"l": "GEN 1",
+"x": 0.028,
+"y": -0.004
+},
+{
+"p": "zusatz/gen2",
+"l": "GEN 2",
+"x": 0.082,
+"y": -0.004
+}
+]
+}
+]
+}
+},
+"cl415": {
+"r": "Bombardier-415",
+"x": "Models/cl415.xml",
+"o": {
+"skipre": "(?i)damage|smoke|spray|pontoon|bushkit|ski|exhaust|marker|immat|procedural|securing|contrail|vapor|crash",
+"namen": [
+{
+"o": "tmp",
+"nah": [
+-0.18,
+-1.486,
+-8.15,
+0.06
+],
+"n": "scrL"
+},
+{
+"o": "tmp",
+"nah": [
+0,
+-1.607,
+-8.15,
+0.06
+],
+"n": "scrM"
+},
+{
+"o": "tmp",
+"nah": [
+0.18,
+-1.486,
+-8.15,
+0.06
+],
+"n": "scrR"
+}
+],
+"screens": {
+"scrL": "motor",
+"scrM": "karte",
+"scrR": "wasser"
+},
+"zusatz": [
+{
+"pos": [
+0,
+-0.862,
+-7.52
+],
+"rot": [
+86,
+0
+],
+"w": 0.52,
+"h": 0.2,
+"farbe": [
+60,
+70,
+76
+],
+"titel": "ELEKTRIK  \u00b7  TRIEBWERKE  \u00b7  LICHT",
+"schalter": [
+{
+"p": "zusatz/bat1",
+"l": "BATT 1",
+"x": -0.22,
+"y": 0.05
+},
+{
+"p": "zusatz/bat2",
+"l": "BATT 2",
+"x": -0.175,
+"y": 0.05
+},
+{
+"p": "zusatz/gen1",
+"l": "GEN 1",
+"x": -0.13,
+"y": 0.05
+},
+{
+"p": "zusatz/gen2",
+"l": "GEN 2",
+"x": -0.085,
+"y": 0.05
+},
+{
+"p": "zusatz/avionik",
+"l": "AVIONIK",
+"x": -0.035,
+"y": 0.05
+},
+{
+"p": "zusatz/pumpe1",
+"l": "PUMPE 1",
+"x": 0.02,
+"y": 0.05
+},
+{
+"p": "zusatz/pumpe2",
+"l": "PUMPE 2",
+"x": 0.07,
+"y": 0.05
+},
+{
+"p": "zusatz/start1",
+"l": "START 1",
+"x": 0.14,
+"y": 0.045,
+"t": "druck",
+"f": [
+0.85,
+0.85,
+0.8
+]
+},
+{
+"p": "zusatz/start2",
+"l": "START 2",
+"x": 0.2,
+"y": 0.045,
+"t": "druck",
+"f": [
+0.85,
+0.85,
+0.8
+]
+},
+{
+"p": "controls/lighting/landing-lights",
+"l": "LANDELICHT",
+"x": -0.22,
+"y": -0.03
+},
+{
+"p": "controls/lighting/taxi-light",
+"l": "ROLLLICHT",
+"x": -0.165,
+"y": -0.03
+},
+{
+"p": "controls/lighting/nav-lights",
+"l": "NAV",
+"x": -0.115,
+"y": -0.03
+},
+{
+"p": "controls/lighting/beacon",
+"l": "BEACON",
+"x": -0.07,
+"y": -0.03
+},
+{
+"p": "controls/lighting/strobe-lights",
+"l": "STROBE",
+"x": -0.02,
+"y": -0.03
+},
+{
+"p": "zusatz/licht",
+"l": "INSTR.",
+"x": 0.03,
+"y": -0.03
+},
+{
+"p": "controls/anti-ice/pitot-heat",
+"l": "PITOT",
+"x": 0.08,
+"y": -0.03
+},
+{
+"p": "controls/anti-ice/wiper",
+"l": "WISCHER",
+"x": 0.14,
+"y": -0.03
+},
+{
+"p": "controls/anti-ice/boots",
+"l": "BOOTS",
+"x": 0.2,
+"y": -0.03
+}
+]
+},
+{
+"pos": [
+0,
+-1.752,
+-7.585
+],
+"rot": [
+-88,
+0
+],
+"w": 0.33,
+"h": 0.115,
+"farbe": [
+60,
+70,
+76
+],
+"titel": "",
+"hebel": [
+{
+"p": "controls/engines/engine/condition",
+"l": "COND 1",
+"x": -0.105,
+"y": 0.012,
+"f": [
+0.8,
+0.75,
+0.2
+],
+"len": 0.075,
+"m": 2
+},
+{
+"p": "controls/engines/engine[1]/condition",
+"l": "COND 2",
+"x": -0.07,
+"y": 0.012,
+"f": [
+0.8,
+0.75,
+0.2
+],
+"len": 0.075,
+"m": 2
+},
+{
+"p": "controls/flight/flaps",
+"l": "KLAPPEN",
+"x": -0.025,
+"y": 0.012,
+"f": [
+0.85,
+0.85,
+0.83
+],
+"len": 0.07,
+"griff": "quer"
+},
+{
+"p": "zusatz/gear",
+"l": "FAHRWERK",
+"x": 0.02,
+"y": 0.012,
+"f": [
+0.9,
+0.9,
+0.9
+],
+"len": 0.07
+}
+],
+"schalter": [
+{
+"p": "zusatz/sonde",
+"l": "SONDEN",
+"x": 0.058,
+"y": 0.02
+},
+{
+"p": "zusatz/abwurf",
+"l": "ABWURF",
+"x": 0.1,
+"y": 0.018,
+"t": "druck"
+},
+{
+"p": "controls/gear/brake-parking",
+"l": "PARK",
+"x": 0.142,
+"y": 0.02
+}
+],
+"lampen": [
+{
+"p": "zusatz/lTank",
+"l": "TANK VOLL",
+"x": 0.055,
+"y": -0.03,
+"f": [
+0.1,
+0.9,
+0.2
+]
+},
+{
+"p": "zusatz/lSchoepf",
+"l": "SCH\u00d6PFT",
+"x": 0.1,
+"y": -0.03,
+"f": [
+1,
+0.65,
+0.1
+]
+}
+]
+}
+]
+}
+},
+"f18": {
+"r": "F-18D",
+"x": "Models/Interior/interior.xml",
+"o": {
+"schnitt": -3.42,
+"skipre": "(?i)radar2|/tgt|tanker|multiplayer|pilot",
+"dropre": "^(ship|target|Plane\\.|bkg_radar)",
+"flaechen": [
+{
+"pos": [
+-0.153,
+0.888,
+-4.565
+],
+"rot": [
+-17,
+0
+],
+"w": 0.118,
+"h": 0.118,
+"k": "ddi1",
+"tief": 0.03,
+"vor": 0.004
+},
+{
+"pos": [
+0.171,
+0.888,
+-4.565
+],
+"rot": [
+-17,
+0
+],
+"w": 0.118,
+"h": 0.118,
+"k": "ddi2",
+"tief": 0.03,
+"vor": 0.004
+},
+{
+"pos": [
+0.008,
+0.782,
+-4.532
+],
+"rot": [
+-17,
+0
+],
+"w": 0.098,
+"h": 0.098,
+"k": "mpcd",
+"tief": 0.03,
+"vor": 0.004
+},
+{
+"pos": [
+0.004,
+0.93,
+-4.555
+],
+"rot": [
+-17,
+0
+],
+"w": 0.07,
+"h": 0.04,
+"k": "ufc",
+"tief": 0.02,
+"vor": 0.004
+}
+],
+"zusatz": [
+{
+"pos": [
+-0.375,
+0.682,
+-4.02
+],
+"rot": [
+-90,
+0
+],
+"w": 0.15,
+"h": 0.27,
+"farbe": [
+44,
+47,
+50
+],
+"tief": 0.006,
+"titel": "TRIEBWERKE",
+"hebel": [
+{
+"p": "controls/engines/engine/throttle",
+"l": "SCHUB L",
+"x": 0.02,
+"y": 0.055,
+"f": [
+0.12,
+0.12,
+0.13
+],
+"len": 0.085,
+"marken": []
+},
+{
+"p": "controls/engines/engine[1]/throttle",
+"l": "SCHUB R",
+"x": 0.05,
+"y": 0.055,
+"f": [
+0.12,
+0.12,
+0.13
+],
+"len": 0.085,
+"marken": []
+}
+],
+"schalter": [
+{
+"p": "zusatz/crank1",
+"l": "CRANK L",
+"x": -0.05,
+"y": 0.07
+},
+{
+"p": "zusatz/crank2",
+"l": "CRANK R",
+"x": -0.05,
+"y": 0.025
+},
+{
+"p": "zusatz/fuel1",
+"l": "FUEL L",
+"x": -0.05,
+"y": -0.03,
+"zu": [
+"EIN",
+"ZU"
+],
+"f": [
+0.8,
+0.15,
+0.1
+]
+},
+{
+"p": "zusatz/fuel2",
+"l": "FUEL R",
+"x": 0.0,
+"y": -0.03,
+"zu": [
+"EIN",
+"ZU"
+],
+"f": [
+0.8,
+0.15,
+0.1
+]
+},
+{
+"p": "zusatz/apu",
+"l": "APU",
+"x": -0.05,
+"y": -0.09
+},
+{
+"p": "controls/flight/flaps-schalter",
+"l": "KLAPPEN\nAUTO\u00b7HALF\u00b7FULL",
+"x": 0.02,
+"y": -0.09,
+"t": "kipp3",
+"zu": [
+"",
+""
+]
+},
+{
+"p": "controls/gear/brake-parking",
+"l": "PARK",
+"x": 0.055,
+"y": -0.03
+}
+]
+},
+{
+"pos": [
+0.39,
+0.682,
+-4.02
+],
+"rot": [
+-90,
+0
+],
+"w": 0.15,
+"h": 0.27,
+"farbe": [
+44,
+47,
+50
+],
+"tief": 0.006,
+"titel": "ELEKTRIK",
+"schalter": [
+{
+"p": "zusatz/batt",
+"l": "BATT",
+"x": -0.05,
+"y": 0.07
+},
+{
+"p": "zusatz/gen1",
+"l": "GEN L",
+"x": 0.0,
+"y": 0.07
+},
+{
+"p": "zusatz/gen2",
+"l": "GEN R",
+"x": 0.05,
+"y": 0.07
+},
+{
+"p": "zusatz/avionik",
+"l": "AVIONIK",
+"x": -0.05,
+"y": 0.0
+},
+{
+"p": "zusatz/radar",
+"l": "RADAR",
+"x": 0.0,
+"y": 0.0
+},
+{
+"p": "zusatz/hud",
+"l": "HUD",
+"x": 0.05,
+"y": 0.0
+},
+{
+"p": "controls/lighting/nav-lights",
+"l": "NAV",
+"x": -0.05,
+"y": -0.07
+},
+{
+"p": "controls/lighting/strobe",
+"l": "STROBE",
+"x": 0.0,
+"y": -0.07
+},
+{
+"p": "controls/lighting/landing-lights",
+"l": "LANDE-\nLICHT",
+"x": 0.05,
+"y": -0.072
+}
+]
+},
+{
+"pos": [
+-0.268,
+0.79,
+-4.45
+],
+"rot": [
+-17,
+24
+],
+"w": 0.05,
+"h": 0.085,
+"farbe": [
+44,
+47,
+50
+],
+"tief": 0.004,
+"titel": "",
+"hebel": [
+{
+"p": "zusatz/gear",
+"l": "FAHRWERK",
+"x": 0,
+"y": 0.004,
+"f": [
+0.9,
+0.9,
+0.92
+],
+"len": 0.055,
+"g": 0.0052
+}
+]
+},
+{
+"ohne": 1,
+"pos": [
+0.009,
+1.1938,
+-4.47
+],
+"rot": [
+0,
+0
+],
+"w": 0.1,
+"h": 0.1,
+"schirme": [
+{
+"k": "hud",
+"x": 0,
+"y": 0,
+"w": 0.2328,
+"h": 0.2328,
+"rand": 0.0001,
+"tief": 0.0001
+}
+]
+}
+],
+"schale": [
+{
+"mitte": [
+0,
+1.1,
+-3.7
+],
+"c": [
+0.05,
+0.05,
+0.055
+],
+"balken": [
+{
+"a": [
+0.43,
+0.98,
+-4.42
+],
+"b": [
+0.405,
+1.12,
+-4.38
+],
+"w": 0.034,
+"t": 0.026
+},
+{
+"a": [
+0.405,
+1.12,
+-4.38
+],
+"b": [
+0.35,
+1.26,
+-4.34
+],
+"w": 0.034,
+"t": 0.026
+},
+{
+"a": [
+0.35,
+1.26,
+-4.34
+],
+"b": [
+0.25,
+1.38,
+-4.31
+],
+"w": 0.034,
+"t": 0.026
+},
+{
+"a": [
+0.25,
+1.38,
+-4.31
+],
+"b": [
+0.13,
+1.45,
+-4.29
+],
+"w": 0.034,
+"t": 0.026
+},
+{
+"a": [
+0.13,
+1.45,
+-4.29
+],
+"b": [
+0,
+1.475,
+-4.285
+],
+"w": 0.034,
+"t": 0.026
+},
+{
+"a": [
+0.43,
+0.98,
+-4.42
+],
+"b": [
+0.5,
+0.96,
+-3.3
+],
+"w": 0.04,
+"t": 0.03
+}
+]
+}
+]
+}
+},
+"ec145": {
+"r": "EC145",
+"x": "Models/EC-145.xml",
+"o": {
+"alias": [
+"EC145",
+"EC-145",
+"bk117"
+],
+"skipre": "(?i)damage|smoke|spray|pontoon|bushkit|ski|exhaust|marker|immat|procedural|securing|contrail|vapor|crash",
+"fest": {
+"instrumentation/enav/selected": 0,
+"sim/crashed": 0,
+"sim/current-view/internal": 1
+},
+"dropre": "Remb|Sphere|^prop|rotor_?blur",
+"flaechen": [
+{
+"pos": [
+-0.285,
+0.05,
+-0.238
+],
+"rot": [
+-14,
+0
+],
+"w": 0.158,
+"h": 0.2,
+"k": "fnd1",
+"tief": 0.06,
+"vor": 0.007,
+"weg": 0.034,
+"ohne": "^Cube|knob|Knob|Cylinder|Btn|btn"
+},
+{
+"pos": [
+0.033,
+0.05,
+-0.238
+],
+"rot": [
+-14,
+0
+],
+"w": 0.158,
+"h": 0.2,
+"k": "vms",
+"tief": 0.06,
+"vor": 0.007,
+"weg": 0.034,
+"ohne": "^Cube|knob|Knob|Cylinder|Btn|btn"
+},
+{
+"pos": [
+0.257,
+0.05,
+-0.238
+],
+"rot": [
+-14,
+0
+],
+"w": 0.158,
+"h": 0.2,
+"k": "fnd2",
+"tief": 0.06,
+"vor": 0.007,
+"weg": 0.034,
+"ohne": "^Cube|knob|Knob|Cylinder|Btn|btn"
+},
+{
+"n": "StbyAIface",
+"nah": [
+-0.12,
+0.1,
+-0.25,
+0.04
+],
+"k": "isis",
+"tief": 0.03
+},
+{
+"n": "CDuscreen",
+"nah": [
+-0.09,
+-0.22,
+-0.1,
+0.04
+],
+"k": "mcdu1"
+},
+{
+"n": "CDuscreen",
+"nah": [
+0.08,
+-0.22,
+-0.1,
+0.04
+],
+"k": "mcdu2"
+}
+],
+"zusatz": [
+{
+"pos": [
+0,
+0.692,
+0.41
+],
+"rot": [
+88,
+0
+],
+"w": 0.4,
+"h": 0.2,
+"farbe": [
+44,
+47,
+50
+],
+"titel": "ELEKTRIK  \u00b7  TRIEBWERKE  \u00b7  LICHT",
+"schalter": [
+{
+"p": "zusatz/batt",
+"l": "BAT MSTR",
+"x": -0.17,
+"y": 0.05
+},
+{
+"p": "zusatz/gen1",
+"l": "GEN 1",
+"x": -0.12,
+"y": 0.05
+},
+{
+"p": "zusatz/gen2",
+"l": "GEN 2",
+"x": -0.07,
+"y": 0.05
+},
+{
+"p": "zusatz/avionik",
+"l": "AVIONIK",
+"x": -0.02,
+"y": 0.05
+},
+{
+"p": "zusatz/pumpe1",
+"l": "PUMPE V",
+"x": 0.04,
+"y": 0.05
+},
+{
+"p": "zusatz/pumpe2",
+"l": "PUMPE H",
+"x": 0.09,
+"y": 0.05
+},
+{
+"p": "zusatz/pitot",
+"l": "PITOT",
+"x": 0.15,
+"y": 0.05
+},
+{
+"p": "zusatz/main1",
+"l": "ENG 1 MAIN\nOFF\u00b7IDLE\u00b7FLT",
+"x": -0.15,
+"y": -0.035,
+"t": "kipp3",
+"zu": [
+"",
+""
+],
+"f": [
+0.8,
+0.15,
+0.1
+]
+},
+{
+"p": "zusatz/main2",
+"l": "ENG 2 MAIN\nOFF\u00b7IDLE\u00b7FLT",
+"x": -0.08,
+"y": -0.035,
+"t": "kipp3",
+"zu": [
+"",
+""
+],
+"f": [
+0.8,
+0.15,
+0.1
+]
+},
+{
+"p": "controls/lighting/nav-lights",
+"l": "POS",
+"x": 0.0,
+"y": -0.035
+},
+{
+"p": "controls/lighting/beacon",
+"l": "ACOL",
+"x": 0.045,
+"y": -0.035
+},
+{
+"p": "controls/lighting/landing-lights",
+"l": "LANDELICHT",
+"x": 0.095,
+"y": -0.035
+},
+{
+"p": "zusatz/licht",
+"l": "INSTR.",
+"x": 0.15,
+"y": -0.035
+}
+]
+}
+],
+"drop": [
+"screen6"
+],
+"schale": [
+{
+"mitte": [
+0,
+0,
+0.4
+],
+"c": [
+0.34,
+0.35,
+0.37
+],
+"flaechen": [
+{
+"p": [
+[
+0,
+0.705,
+0.18
+],
+[
+0.3,
+0.7,
+0.24
+],
+[
+0.34,
+0.71,
+1.2
+],
+[
+0,
+0.715,
+1.2
+]
+]
+}
+]
+}
+]
+},
+"p": {
+"src": {
+"EC-145 Gendarmerie_tex1.png": "tools/cockpit/src/ec145_tex1.png"
+}
+}
+},
+"ec135": {
+"r": "EC135",
+"x": "Models/ec135.xml",
+"o": {
+"alias": [
+"EC135",
+"ec135p2"
+]
+}
+},
+"ask21": {
+"r": "ASK21",
+"x": "Models/ask21.xml",
+"o": {
+"fest": {
+"sim/model/livery/instruments/asi": 0,
+"sim/model/livery/instruments/alt": 0,
+"sim/model/livery/instruments/vsi": 0,
+"sim/model/windcompass": 0,
+"sim/multiplay/generic/int[14]": 0,
+"instrumentation/partialpanel/alt": 0,
+"instrumentation/partialpanel/asi": 0,
+"sim/model/window": 1,
+"sim/weight[2]/weight-lb": 0
+},
+"skipre": "(?i)damage|smoke|spray|pontoon|bushkit|ski|exhaust|marker|immat|procedural|securing|contrail|vapor|crash",
+"drop": [
+"partial_panel_asi",
+"partial_panel_alt"
+]
+}
+},
+"ls8": {
+"r": "LS8",
+"x": "Models/ls8.xml"
+},
+"sr22": {
+"r": "Cirrus-SR22",
+"x": "Models/sr22.xml",
+"o": {
+"alias": [
+"sr22",
+"SR22",
+"Cirrus-SR22"
+],
+"skipre": "(?i)damage|smoke|spray|pontoon|bushkit|ski|exhaust|marker|immat|procedural|securing|contrail|vapor|crash",
+"fest": {
+"sim/model/hide-yoke": 0
+},
+"screens": {
+"map": "karte"
+},
+"zusatz": [
+{
+"pos": [
+0,
+-0.06,
+-1.66
+],
+"rot": [
+-64,
+0
+],
+"w": 0.17,
+"h": 0.27,
+"tief": 0.16,
+"farbe": [
+58,
+60,
+66
+],
+"titel": "",
+"hebel": [
+{
+"p": "controls/engines/engine/throttle",
+"l": "LEISTUNG",
+"x": -0.035,
+"y": 0.075,
+"f": [
+0.07,
+0.07,
+0.08
+],
+"len": 0.1,
+"marken": [
+[
+"IDLE",
+-0.85
+],
+[
+"MAX",
+0.85
+]
+]
+},
+{
+"p": "controls/engines/engine/mixture",
+"l": "GEMISCH",
+"x": 0.035,
+"y": 0.075,
+"f": [
+0.75,
+0.1,
+0.08
+],
+"len": 0.095,
+"marken": [
+[
+"AUS",
+-0.85
+],
+[
+"FETT",
+0.85
+]
+]
+},
+{
+"p": "controls/flight/flaps",
+"l": "KLAPPEN",
+"x": 0.055,
+"y": -0.055,
+"f": [
+0.85,
+0.85,
+0.83
+],
+"len": 0.055,
+"griff": "quer",
+"marken": [
+[
+"UP",
+-0.85
+],
+[
+"50 %",
+0.0
+],
+[
+"100 %",
+0.85
+]
+]
+}
+],
+"schalter": [
+{
+"p": "zusatz/key",
+"l": "Z\u00dcNDUNG",
+"x": -0.055,
+"y": -0.02
+},
+{
+"p": "zusatz/starter",
+"l": "START",
+"x": -0.015,
+"y": -0.022,
+"t": "druck",
+"f": [
+0.85,
+0.85,
+0.8
+]
+},
+{
+"p": "zusatz/pumpe",
+"l": "PUMPE",
+"x": -0.055,
+"y": -0.07
+},
+{
+"p": "zusatz/avionik",
+"l": "AVIONIK",
+"x": -0.015,
+"y": -0.07
+},
+{
+"p": "zusatz/tank",
+"l": "TANKHAHN",
+"x": -0.035,
+"y": -0.115,
+"zu": [
+"AUF",
+"ZU"
+],
+"f": [
+0.8,
+0.12,
+0.1
+]
+},
+{
+"p": "controls/gear/brake-parking",
+"l": "PARK",
+"x": 0.015,
+"y": -0.115
+}
+]
+}
+]
+}
+},
+"rj": {
+"r": "Jumbolino",
+"x": "Models/BAe-146-200.xml",
+"o": {
+"alias": [
+"Jumbolino",
+"BAe-146-200",
+"BAe-146",
+"bae146"
+],
+"skipre": "(?i)damage|smoke|spray|pontoon|bushkit|ski|exhaust|marker|immat|procedural|securing|contrail|vapor|crash",
+"zusatz": [
+{
+"pos": [
+0,
+-5.29,
+-9.72
+],
+"rot": [
+51.7,
+0
+],
+"w": 0.5,
+"h": 0.25,
+"farbe": [
+72,
+76,
+80
+],
+"titel": "ELEKTRIK  \u00b7  ANLASSEN  \u00b7  TREIBSTOFF  \u00b7  LUFT  \u00b7  LICHT",
+"schalter": [
+{
+"p": "zusatz/batt",
+"l": "BATT",
+"x": -0.22,
+"y": 0.07
+},
+{
+"p": "zusatz/gen1",
+"l": "GEN 1",
+"x": -0.17,
+"y": 0.07
+},
+{
+"p": "zusatz/gen4",
+"l": "GEN 4",
+"x": -0.12,
+"y": 0.07
+},
+{
+"p": "zusatz/apu",
+"l": "APU MASTER",
+"x": -0.055,
+"y": 0.07
+},
+{
+"p": "zusatz/apuStart",
+"l": "APU START",
+"x": 0.0,
+"y": 0.068,
+"t": "druck",
+"f": [
+0.85,
+0.85,
+0.8
+]
+},
+{
+"p": "zusatz/apuLuft",
+"l": "APU AIR",
+"x": 0.055,
+"y": 0.07
+},
+{
+"p": "zusatz/avionik",
+"l": "AVIONIK",
+"x": 0.11,
+"y": 0.07
+},
+{
+"p": "zusatz/startMaster",
+"l": "START MASTER",
+"x": 0.18,
+"y": 0.07,
+"f": [
+0.8,
+0.15,
+0.1
+]
+},
+{
+"p": "zusatz/start1",
+"l": "START 1",
+"x": -0.2,
+"y": -0.005,
+"t": "druck",
+"f": [
+0.85,
+0.85,
+0.8
+]
+},
+{
+"p": "zusatz/start2",
+"l": "START 2",
+"x": -0.15500000000000003,
+"y": -0.005,
+"t": "druck",
+"f": [
+0.85,
+0.85,
+0.8
+]
+},
+{
+"p": "zusatz/start3",
+"l": "START 3",
+"x": -0.11000000000000001,
+"y": -0.005,
+"t": "druck",
+"f": [
+0.85,
+0.85,
+0.8
+]
+},
+{
+"p": "zusatz/start4",
+"l": "START 4",
+"x": -0.065,
+"y": -0.005,
+"t": "druck",
+"f": [
+0.85,
+0.85,
+0.8
+]
+},
+{
+"p": "zusatz/pumpeL",
+"l": "PUMPE L",
+"x": 0.02,
+"y": -0.003
+},
+{
+"p": "zusatz/pumpeR",
+"l": "PUMPE R",
+"x": 0.075,
+"y": -0.003
+},
+{
+"p": "zusatz/pack1",
+"l": "PACK 1",
+"x": 0.14,
+"y": -0.003
+},
+{
+"p": "zusatz/pack2",
+"l": "PACK 2",
+"x": 0.195,
+"y": -0.003
+},
+{
+"p": "controls/lighting/beacon",
+"l": "BEACON",
+"x": -0.22,
+"y": -0.08
+},
+{
+"p": "controls/lighting/nav-lights",
+"l": "NAV",
+"x": -0.17,
+"y": -0.08
+},
+{
+"p": "controls/lighting/strobe",
+"l": "STROBE",
+"x": -0.12,
+"y": -0.08
+},
+{
+"p": "controls/lighting/landing-lights",
+"l": "LANDELICHT",
+"x": -0.06,
+"y": -0.08
+},
+{
+"p": "controls/lighting/taxi-light",
+"l": "ROLLLICHT",
+"x": 0.0,
+"y": -0.08
+},
+{
+"p": "zusatz/licht",
+"l": "INSTR.",
+"x": 0.06,
+"y": -0.08
+},
+{
+"p": "controls/anti-ice/pitot-heat",
+"l": "PITOT",
+"x": 0.115,
+"y": -0.08
+},
+{
+"p": "zusatz/enteis",
+"l": "ENTEISUNG",
+"x": 0.18,
+"y": -0.08
+}
+]
+},
+{
+"pos": [
+0,
+-6.548,
+-9.86
+],
+"rot": [
+-88,
+0
+],
+"w": 0.185,
+"h": 0.25,
+"farbe": [
+72,
+76,
+80
+],
+"tief": 0.02,
+"titel": "",
+"hebel": [
+{
+"p": "controls/engines/engine/throttle",
+"l": "1",
+"x": -0.042,
+"y": 0.062,
+"f": [
+0.9,
+0.9,
+0.92
+],
+"len": 0.1
+},
+{
+"p": "controls/engines/engine[1]/throttle",
+"l": "2",
+"x": -0.022000000000000002,
+"y": 0.062,
+"f": [
+0.9,
+0.9,
+0.92
+],
+"len": 0.1
+},
+{
+"p": "controls/engines/engine[2]/throttle",
+"l": "3",
+"x": -0.0020000000000000018,
+"y": 0.062,
+"f": [
+0.9,
+0.9,
+0.92
+],
+"len": 0.1
+},
+{
+"p": "controls/engines/engine[3]/throttle",
+"l": "4",
+"x": 0.017999999999999995,
+"y": 0.062,
+"f": [
+0.9,
+0.9,
+0.92
+],
+"len": 0.1
+},
+{
+"p": "controls/flight/speedbrake",
+"l": "AIRBRAKE",
+"x": -0.076,
+"y": 0.062,
+"f": [
+0.12,
+0.12,
+0.13
+],
+"len": 0.085,
+"griff": "quer",
+"g": 0.0052
+},
+{
+"p": "controls/flight/flaps",
+"l": "FLAP",
+"x": 0.066,
+"y": 0.062,
+"f": [
+0.12,
+0.12,
+0.13
+],
+"len": 0.085,
+"griff": "quer",
+"marken": [
+[
+"0",
+-0.9
+],
+[
+"18",
+-0.3
+],
+[
+"24",
+0.3
+],
+[
+"33",
+0.9
+]
+]
+}
+],
+"schalter": [
+{
+"p": "zusatz/cut1",
+"l": "ENG 1",
+"x": -0.066,
+"y": -0.05,
+"zu": [
+"RUN",
+"CUT"
+],
+"f": [
+0.8,
+0.15,
+0.1
+]
+},
+{
+"p": "zusatz/cut2",
+"l": "ENG 2",
+"x": -0.026000000000000002,
+"y": -0.05,
+"zu": [
+"RUN",
+"CUT"
+],
+"f": [
+0.8,
+0.15,
+0.1
+]
+},
+{
+"p": "zusatz/cut3",
+"l": "ENG 3",
+"x": 0.013999999999999999,
+"y": -0.05,
+"zu": [
+"RUN",
+"CUT"
+],
+"f": [
+0.8,
+0.15,
+0.1
+]
+},
+{
+"p": "zusatz/cut4",
+"l": "ENG 4",
+"x": 0.05399999999999999,
+"y": -0.05,
+"zu": [
+"RUN",
+"CUT"
+],
+"f": [
+0.8,
+0.15,
+0.1
+]
+},
+{
+"p": "controls/gear/brake-parking",
+"l": "PARK BRK",
+"x": -0.05,
+"y": -0.1
+}
+]
+},
+{
+"pos": [
+-0.05,
+-6.022,
+-10.318
+],
+"rot": [
+-8,
+0
+],
+"w": 0.44,
+"h": 0.056,
+"farbe": [
+72,
+76,
+80
+],
+"tief": 0.03,
+"titel": "",
+"schirme": [
+{
+"k": "mcp",
+"x": -0.075,
+"y": 0.013,
+"w": 0.27,
+"h": 0.016,
+"rand": 0.0015,
+"tief": 0.0015
+}
+],
+"schalter": [
+{
+"p": "zusatz/kSpd",
+"l": "",
+"x": -0.18,
+"y": -0.0125,
+"t": "dreh"
+},
+{
+"p": "zusatz/kHdg",
+"l": "",
+"x": -0.112,
+"y": -0.0125,
+"t": "dreh"
+},
+{
+"p": "zusatz/kAlt",
+"l": "",
+"x": -0.045,
+"y": -0.0125,
+"t": "dreh"
+},
+{
+"p": "zusatz/kVs",
+"l": "",
+"x": 0.022,
+"y": -0.0125,
+"t": "dreh"
+},
+{
+"p": "zusatz/ap",
+"l": "AP",
+"x": 0.09,
+"y": -0.002,
+"t": "druck",
+"f": [
+0.1,
+0.6,
+0.2
+]
+},
+{
+"p": "zusatz/ath",
+"l": "ATHR",
+"x": 0.13,
+"y": -0.002,
+"t": "druck",
+"f": [
+0.85,
+0.85,
+0.8
+]
+},
+{
+"p": "zusatz/app",
+"l": "ILS",
+"x": 0.17,
+"y": -0.002,
+"t": "druck",
+"f": [
+0.85,
+0.85,
+0.8
+]
+},
+{
+"p": "zusatz/nav",
+"l": "LNAV",
+"x": 0.205,
+"y": -0.002,
+"t": "druck",
+"f": [
+0.85,
+0.85,
+0.8
+]
+}
+]
+},
+{
+"pos": [
+0.105,
+-6.2,
+-10.334
+],
+"rot": [
+0,
+0
+],
+"w": 0.21,
+"h": 0.25,
+"farbe": [
+72,
+76,
+80
+],
+"tief": 0.004,
+"titel": "",
+"schirme": [
+{
+"k": "karte",
+"x": -0.022,
+"y": 0.02,
+"w": 0.145,
+"h": 0.145
+}
+],
+"hebel": [
+{
+"p": "zusatz/gear",
+"l": "FAHRWERK",
+"x": 0.08,
+"y": 0.0,
+"f": [
+0.9,
+0.9,
+0.92
+],
+"len": 0.06,
+"marken": []
+}
+],
+"lampen": [
+{
+"p": "zusatz/fw",
+"l": "BUG",
+"x": -0.06,
+"y": -0.09
+},
+{
+"p": "zusatz/fw",
+"l": "LINKS",
+"x": -0.025,
+"y": -0.09
+},
+{
+"p": "zusatz/fw",
+"l": "RECHTS",
+"x": 0.01,
+"y": -0.09
+},
+{
+"p": "zusatz/fwu",
+"l": "F\u00c4HRT",
+"x": 0.045,
+"y": -0.09,
+"f": [
+1,
+0.3,
+0.1
+]
+}
+]
+}
+]
+}
+}
+}

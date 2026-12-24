@@ -18,7 +18,8 @@ export function stepHeli(F,ctl,dt,W){
   const P=F.P;if(F.crashed)return;
   const sm=Math.min(1,dt*6);F.elev+=(ctl.pitch-F.elev)*sm;F.ail+=(ctl.roll-F.ail)*sm;F.rud+=(ctl.yaw-F.rud)*sm;
   // Rotor hochfahren: beim ersten Anheben des Kollektivs
-  if(F.thr>0.05||!F.onGround)F.rotor=Math.min(1,F.rotor+dt*0.35);
+  // 16.01: Kaltstart – ohne laufendes Triebwerk dreht nichts; danach läuft der Rotor von selbst hoch (IDLE 70 %, FLIGHT 100 %)
+  {const C=F.cold;if(C&&!C.ok){if(F.onGround){F.rotor=Math.max(0,F.rotor-dt*0.05);F.rotor=Math.max(F.rotor,(C.spin||0)*3);}}else if(F.thr>0.05||!F.onGround||C){const z=F.onGround&&F.rotZiel!=null?F.rotZiel:1;F.rotor+=Math.max(-dt*0.12,Math.min(dt*(C?0.12:0.35),z-F.rotor));}}
   _e.setFromQuaternion(F.q,'YXZ');let pitch=_e.x,yaw=_e.y,roll=_e.z;
   _up.set(0,1,0).applyQuaternion(F.q);_f.set(0,0,-1).applyQuaternion(F.q);_r.set(1,0,0).applyQuaternion(F.q);
   const rho=1.225*Math.exp(-F.pos.y/8500),mass=P.mass,Tmax=2.05*mass*G*Math.pow(rho/1.225,0.6)*F.rotor;

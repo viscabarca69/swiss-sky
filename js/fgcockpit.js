@@ -15,7 +15,7 @@ void main(){int id=int(aP.w*65535.0+0.5);vec3 p=aP.xyz*uExt+uMin,n=normalize(aN.
  if(e.w<0.5){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}
  vec4 q=vec4(p,1.0);p=vec3(dot(r0,q),dot(r1,q),dot(r2,q));n=normalize(vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n)));
  float fi=float(id);vE=vec4(e.xyz,id>0?(abs(fi-uHov)<0.5?1.0:0.0)+(abs(fi-uGuide)<0.5?2.0:0.0):0.0);
- vP=p;vN=n;vU=aU*uUV.zw+uUV.xy;vC=aC;vL=aL;vR=aN.w;vec4 mv=modelViewMatrix*vec4(p,1.0);vV=-mv.xyz*mat3(modelViewMatrix);gl_Position=projectionMatrix*mv;}`;
+ vP=p;vN=n;vec4 tx=texelFetch(tS,ivec2(4,id),0);vU=aU*uUV.zw+uUV.xy;if(tx.z!=0.0){float cs=cos(tx.z),sn=sin(tx.z);vec2 q2=vU-0.5;vU=vec2(cs*q2.x-sn*q2.y,sn*q2.x+cs*q2.y)+0.5;}vU+=tx.xy;vC=aC;vL=aL;vR=aN.w;vec4 mv=modelViewMatrix*vec4(p,1.0);vV=-mv.xyz*mat3(modelViewMatrix);gl_Position=projectionMatrix*mv;}`;
 export const LIGHT_FS=`
 uniform sampler2D tM;uniform float uMap;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uSky;uniform vec3 uGnd;uniform vec3 uAmb;uniform float uT;uniform float uTr;
 uniform highp sampler2DShadow tD;uniform mat4 uSM;uniform float uSh;uniform vec4 uLp[6];uniform vec4 uLd[6];uniform vec3 uLc[6];uniform float uBack;uniform float uFlat;
@@ -46,8 +46,8 @@ void main(){vec3 c=texture2D(tM,vU).rgb*uB;vec3 v=normalize(vV),n=normalize(vN);
 export async function loadCockpit(raw,o={}){// raw: ArrayBuffer (entpackt); o: {screens:{name:canvas}, low}
   const dv=new DataView(raw),jl=dv.getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,4,jl))),base=4+jl,u8=new Uint8Array(raw),blob=q=>new Uint8Array(raw,base+q[0],q[1]);
   const pause=()=>new Promise(r=>setTimeout(r,0));
-  const NO=J.obj.length,root=new THREE.Group(),SD=new Float32Array(NO*16),tS=new THREE.DataTexture(SD,4,NO,THREE.RGBAFormat,THREE.FloatType);tS.magFilter=tS.minFilter=THREE.NearestFilter;
-  for(let i=0;i<NO;i++){SD[i*16]=SD[i*16+5]=SD[i*16+10]=1;SD[i*16+15]=1;}
+  const NO=J.obj.length,root=new THREE.Group(),SD=new Float32Array(NO*20),tS=new THREE.DataTexture(SD,5,NO,THREE.RGBAFormat,THREE.FloatType);tS.magFilter=tS.minFilter=THREE.NearestFilter;
+  for(let i=0;i<NO;i++){SD[i*20]=SD[i*20+5]=SD[i*20+10]=1;SD[i*20+15]=1;}
   const U={tS:{value:tS},uMin:{value:new V3(...J.min)},uExt:{value:J.ext},uHov:{value:-1},uGuide:{value:-1},uSun:{value:new V3(0,1,0)},uSunC:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color()},uGnd:{value:new THREE.Color()},uAmb:{value:new THREE.Color()},uT:{value:0},tD:{value:null},uSM:{value:new THREE.Matrix4()},uSh:{value:0},uBack:{value:0},uFlat:{value:0},
     uLp:{value:Array.from({length:6},()=>new THREE.Vector4())},uLd:{value:Array.from({length:6},()=>new THREE.Vector4(0,-1,0,0))},uLc:{value:Array.from({length:6},()=>new V3())},uRef:{value:new THREE.Color()}};
   // Texturen
@@ -61,7 +61,7 @@ export async function loadCockpit(raw,o={}){// raw: ArrayBuffer (entpackt); o: {
     const N=new Int8Array(g.n*4),C=new Uint8Array(g.n*4),L=new Uint8Array(g.n*4);for(let i=0;i<g.n;i++)for(let k=0;k<4;k++){N[i*4+k]=c[i*12+k];C[i*4+k]=c[i*12+4+k];L[i*4+k]=c[i*12+8+k];}
     const geo=new THREE.BufferGeometry();geo.setAttribute('aP',new THREE.BufferAttribute(p,4,true));geo.setAttribute('aN',new THREE.BufferAttribute(N,4,true));geo.setAttribute('aC',new THREE.BufferAttribute(C,4,true));geo.setAttribute('aL',new THREE.BufferAttribute(L,4,true));geo.setAttribute('aU',new THREE.BufferAttribute(uv,2,true));geo.setIndex(new THREE.BufferAttribute(g.n<65536?new Uint16Array(ix):ix,1));
     const scr=g.t.startsWith('scr:')?g.t.slice(4):null,un={...U,uUV:{value:new THREE.Vector4(...g.u)},tM:{value:TX[g.t]||blank},uMap:{value:TX[g.t]?1:0},uTr:{value:g.a}};
-    let mat;if(scr){un.uB={value:0};mat=new THREE.ShaderMaterial({uniforms:un,vertexShader:LIGHT_VS,fragmentShader:SCR_FS,side:THREE.DoubleSide});scrM[scr]=mat;}
+    let mat;if(scr){un.uB={value:0};mat=new THREE.ShaderMaterial({uniforms:un,vertexShader:LIGHT_VS,fragmentShader:SCR_FS,side:THREE.DoubleSide,...(/^hud/.test(scr)?{transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}:{})});scrM[scr]=mat;}
     else mat=new THREE.ShaderMaterial({uniforms:un,vertexShader:LIGHT_VS,fragmentShader:LIGHT_FS,transparent:!!g.a,depthWrite:!g.a,side:g.d||g.a?THREE.DoubleSide:THREE.FrontSide,polygonOffset:!!g.a,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
     const m=new THREE.Mesh(geo,mat);m.frustumCulled=false;m.name=g.t;m.renderOrder=g.a?2:0;root.add(m);meshes.push(m);if(!g.a&&!scr)shadowGeo.push(m);
     for(const[id,f,n]of g.r)(PK[id]||(PK[id]=[])).push({p,ix,f,n});}
@@ -76,24 +76,32 @@ export async function loadCockpit(raw,o={}){// raw: ArrayBuffer (entpackt); o: {
   return{J,root,U,SD,tS,PK,meshes,scrM,TXT,TX,mn,ex,blob,shadowGeo,NO,extra:k=>J.extra[k]?new TextDecoder().decode(blob(J.extra[k])):null};
 }
 // ---------- Betrieb: Animationen, Klicks ----------
-export function runCockpit(K,P,fns,o={}){const J=K.J,NODE=J.props.map(p=>P.node(p)),num=v=>typeof v==='number'?v:v===true?1:v?+v||0:0;
+export function runCockpit(K,P,fns,o={}){const J=K.J,NODE=J.props.map(p=>P.node(p)),num=v=>typeof v==='number'?v:v===true||v==='true'?1:v?+v||0:0;
   const truth=v=>v===true||typeof v==='number'&&v!==0||typeof v==='string'&&v!==''&&v!=='0'&&v!=='false';
   const val=e=>Array.isArray(e)&&e[0]==='p'?NODE[e[1]].v:e;
   const cond=c=>{if(c===null||c===undefined)return true;if(typeof c==='boolean')return c;switch(c[0]){case'p':return truth(NODE[c[1]].v);case'not':return!cond(c[1]);case'and':for(let i=1;i<c.length;i++)if(!cond(c[i]))return false;return true;case'or':for(let i=1;i<c.length;i++)if(cond(c[i]))return true;return false;
     default:{let a=val(c[1]),b=val(c[2]);if(typeof a!=='string'||typeof b!=='string'){a=num(a);b=num(b);}switch(c[0]){case'==':return a===b;case'!=':return a!==b;case'>':return a>b;case'<':return a<b;case'>=':return a>=b;case'<=':return a<=b;}return false;}}};
-  const ip=(T,x)=>{const n=T.length;if(x<=T[0][0])return T[0][1];if(x>=T[n-1][0])return T[n-1][1];let i=1;while(T[i][0]<x)i++;const a=T[i-1],b=T[i];return a[1]+(b[1]-a[1])*(x-a[0])/((b[0]-a[0])||1);};
+  const ip=(T,x)=>{const n=T.length;if(!n)return 0;if(x<=T[0][0])return T[0][1];if(x>=T[n-1][0])return T[n-1][1];let i=1;while(T[i][0]<x)i++;const a=T[i-1],b=T[i];return a[1]+(b[1]-a[1])*(x-a[0])/((b[0]-a[0])||1);};
   // je Objekt die Liste seiner Bewegungen (Reihenfolge = aussen nach innen) und Sichtbarkeiten
-  const MV=Array.from({length:K.NO},()=>null),SEL=Array.from({length:K.NO},()=>null),MAT=Array.from({length:K.NO},()=>null),PICK=new Map(),anim=[],TSEL=[];
+  const MV=Array.from({length:K.NO},()=>null),SEL=Array.from({length:K.NO},()=>null),MAT=Array.from({length:K.NO},()=>null),TXA=[],PICK=new Map(),anim=[],TSEL=[];
   for(const a of J.ani){const t=a.t,mv=(t==='rotate'||t==='knob'||t==='translate'||t==='slider'||t==='spin'||t==='scale')&&a.a;if(mv){const e={a,w:t==='translate'||t==='slider'?1:t==='scale'?2:0,v:NaN,m:null,c:a.if!==undefined};anim.push(e);for(const i of a.o)if(i>0)(MV[i]||(MV[i]=[])).push(e);}
+    if(t==='textranslate'||t==='texrotate'||t==='texmultiple')TXA.push({a,v:[],d:t==='texmultiple'?a.tm:[a]});
     if(t==='select')for(const i of a.o){if(i>0)(SEL[i]||(SEL[i]=[])).push(a.if??true);else(TSEL[-1-i]||(TSEL[-1-i]=[])).push(a.if??true);}
     if(t==='material'&&a.e)for(const i of a.o)if(i>0)(MAT[i]||(MAT[i]=[])).push(a);
     if(a.act||a.inc||a.dec)for(const i of a.o)if(i>0){if(!PICK.has(i))PICK.set(i,[]);PICK.get(i).push(a);}}
+  // eigene Bedienung je Teil (Name oder Gruppe): ersetzt die der Vorlage
+  if(o.knopf)J.obj.forEach((q,i)=>{if(!i)return;let k=o.knopf[q.n];if(!k)for(const g of q.g||[])if(o.knopf[g]){k=o.knopf[g];break;}if(k)PICK.set(i,[{t:'js',k,l:k.tipp,act:[]}]);});
+  if(o.ohne)J.obj.forEach((q,i)=>{if(i&&o.ohne(q.n,q.g||[]))PICK.delete(i);});
   const M=new THREE.Matrix4(),M2=new THREE.Matrix4(),Q=new THREE.Quaternion(),ax=new V3(),SD=K.SD;const OM=Array.from({length:K.NO},()=>null);
-  function mat(e){const a=e.a;let v=a.p!==undefined?num(NODE[a.p].v):0;if(e.c&&!cond(a.if))v=0;else if(a.i)v=ip(a.i,v);else{v=v*(a.f??1)+(e.w?a.om??0:a.od??0);if(a.mn!==undefined&&v<a.mn)v=a.mn;if(a.mx!==undefined&&v>a.mx)v=a.mx;}
+  let spT=0,spD=0;function mat(e){const a=e.a;let v=a.p!==undefined?num(NODE[a.p].v):0;if(a.t==='spin'){e.sp=((e.sp||0)+v*(a.f??1)*6*spD)%360;v=e.sp/(a.f||1);}if(e.c&&!cond(a.if))v=0;else if(a.i)v=ip(a.i,v);else{v=v*(a.f??1)+(e.w?a.om??0:a.od??0);if(a.mn!==undefined&&v<a.mn)v=a.mn;if(a.mx!==undefined&&v>a.mx)v=a.mx;}
     if(v===e.v)return false;e.v=v;const m=e.m||(e.m=new THREE.Matrix4());if(e.w===1)m.makeTranslation(a.a[0]*v,a.a[1]*v,a.a[2]*v);else if(e.w===2)m.identity();else{ax.set(...a.a);m.makeRotationAxis(ax,v*D);const c=a.c;M2.makeTranslation(-c[0],-c[1],-c[2]);m.multiply(M2);M2.makeTranslation(c[0],c[1],c[2]);m.premultiply(M2);}return true;}
   let first=true;
-  function update(){let ch=first;for(const e of anim)e.d=mat(e);
-    for(let i=1;i<K.NO;i++){const L=MV[i],b=i*16;if(L){let d=first;for(const e of L)if(e.d)d=true;if(d){M.copy(L[0].m);for(let k=1;k<L.length;k++)M.multiply(L[k].m);const e=M.elements;SD[b]=e[0];SD[b+1]=e[4];SD[b+2]=e[8];SD[b+3]=e[12];SD[b+4]=e[1];SD[b+5]=e[5];SD[b+6]=e[9];SD[b+7]=e[13];SD[b+8]=e[2];SD[b+9]=e[6];SD[b+10]=e[10];SD[b+11]=e[14];OM[i]=(OM[i]||new THREE.Matrix4()).copy(M);ch=true;}}
+  // Trommeln und Laufbänder: Verschiebung bzw. Drehung der Textur (FlightGear textranslate/texrotate, auch gestuft und mit «scroll»)
+  const stufe=(v,a)=>{if(a.st){const q=Math.floor(v/a.st),m=v-q*a.st;v=q*a.st;if(a.sc&&m>a.st-a.sc)v+=(m-(a.st-a.sc))/a.sc*a.st;}return v;};
+  function texAnim(){let ch=false;for(const T of TXA){let u=0,w=0,r=0;for(const a of T.d){let v=a.p!==undefined?num(NODE[a.p].v):0;if(T.a.if!==undefined&&!cond(T.a.if))v=0;if(a.bias)v+=a.bias;v=stufe(v,a);if(a.i)v=ip(a.i,v);else{v=v*(a.f??1)+(a.o0??0);if(a.mn!==undefined&&v<a.mn)v=a.mn;if(a.mx!==undefined&&v>a.mx)v=a.mx;}if(a.r)r+=v*D;else{u+=v*a.ax[0];w+=v*a.ax[1];}}
+      if(T.v[0]!==u||T.v[1]!==w||T.v[2]!==r){T.v=[u,w,r];for(const i of T.a.o)if(i>0){const b=i*20+16;SD[b]=u%1;SD[b+1]=w%1;SD[b+2]=r;}ch=true;}}return ch;}
+  function update(){let ch=first;{const t=performance.now()/1000;spD=Math.min(0.1,t-spT);spT=t;}if(TXA.length&&texAnim())ch=true;for(const e of anim)e.d=mat(e);
+    for(let i=1;i<K.NO;i++){const L=MV[i],b=i*20;if(L){let d=first;for(const e of L)if(e.d)d=true;if(d){M.copy(L[0].m);for(let k=1;k<L.length;k++)M.multiply(L[k].m);const e=M.elements;SD[b]=e[0];SD[b+1]=e[4];SD[b+2]=e[8];SD[b+3]=e[12];SD[b+4]=e[1];SD[b+5]=e[5];SD[b+6]=e[9];SD[b+7]=e[13];SD[b+8]=e[2];SD[b+9]=e[6];SD[b+10]=e[10];SD[b+11]=e[14];OM[i]=(OM[i]||new THREE.Matrix4()).copy(M);ch=true;}}
       const S=SEL[i];if(S){let v=1;for(const c of S)if(!cond(c)){v=0;break;}if(SD[b+15]!==v){SD[b+15]=v;ch=true;}}
       const E=MAT[i];if(E&&SD[b+15]){let r=0,g=0,l=0;for(const a of E){if(a.if!==undefined&&!cond(a.if))continue;const f=a.p!==undefined?num(NODE[a.p].v):1,k=a.e[3]*f;const q=a.ep;r=(q&&q.r!==undefined?num(NODE[q.r].v)*(a.e[0]||1):a.e[0])*k;g=(q&&q.g!==undefined?num(NODE[q.g].v)*(a.e[1]||1):a.e[1])*k;l=(q&&q.b!==undefined?num(NODE[q.b].v)*(a.e[2]||1):a.e[2])*k;}
         r*=EM;g*=EM;l*=EM;if(SD[b+12]!==r||SD[b+13]!==g||SD[b+14]!==l){SD[b+12]=r;SD[b+13]=g;SD[b+14]=l;ch=true;}}}
@@ -118,20 +126,20 @@ export function runCockpit(K,P,fns,o={}){const J=K.J,NODE=J.props.map(p=>P.node(
     if(o.nach)o.nach(b.p!==undefined?J.props[b.p]:null,n?n.v:null);}
   const run=(L,dir,a)=>{for(const b of L||[])exec(b,dir,a);};
   const act={// ein Klick bzw. eine Raste
-    down(id){for(const a of PICK.get(id)||[])if(a.t==='pick')for(const x of a.act||[])if(!x.b.length||x.b.includes(0))run(x.d,1,a);},
-    up(id){for(const a of PICK.get(id)||[])if(a.t==='pick')for(const x of a.act||[])if(!x.b.length||x.b.includes(0))run(x.u,1,a);},
-    rechts(id){return(PICK.get(id)||[]).some(a=>a.t==='pick'&&(a.act||[]).some(x=>x.b.includes(1))||a.sact);},rechtsDown(id){let ok=false;for(const a of PICK.get(id)||[]){for(const x of a.act||[])if(x.b&&x.b.includes(1)){run(x.d,1,a);ok=true;}if(a.sact){run(a.sact,1,a);ok=true;}}return ok;},rechtsUp(id){for(const a of PICK.get(id)||[])for(const x of a.act||[])if(x.b&&x.b.includes(1))run(x.u,1,a);},
-    rast(id,dir){let ok=false;for(const a of PICK.get(id)||[]){if(a.t==='pick'){const w=(a.act||[]).filter(x=>x.b.includes(dir>0?3:4));if(w.length){for(const x of w){run(x.d,dir,a);run(x.u,dir,a);}ok=true;}continue;}const L=dir>0?a.inc||a.cw:a.dec||a.ccw;if(L){run(L,dir,a);ok=true;}else if(a.act)for(const x of a.act){run(x.d,dir,a);ok=true;}if(a.rel)run(a.rel,dir,a);}return ok;},
+    down(id){for(const a of PICK.get(id)||[])if(a.k){if(a.k.klick)a.k.klick();else if(a.k.rast)a.k.rast(1);}for(const a of PICK.get(id)||[])if(a.t==='pick')for(const x of a.act||[])if(!x.b.length||x.b.includes(0))run(x.d,1,a);},
+    up(id){for(const a of PICK.get(id)||[])if(a.k&&a.k.los)a.k.los();for(const a of PICK.get(id)||[])if(a.t==='pick')for(const x of a.act||[])if(!x.b.length||x.b.includes(0))run(x.u,1,a);},
+    rechts(id){return(PICK.get(id)||[]).some(a=>a.k?a.k.zieh:a.t==='pick'&&(a.act||[]).some(x=>x.b.includes(1))||a.sact);},rechtsDown(id){let ok=false;for(const a of PICK.get(id)||[]){if(a.k){if(a.k.zieh){a.k.zieh();ok=true;}continue;}for(const x of a.act||[])if(x.b&&x.b.includes(1)){run(x.d,1,a);ok=true;}if(a.sact){run(a.sact,1,a);ok=true;}}return ok;},rechtsUp(id){for(const a of PICK.get(id)||[])for(const x of a.act||[])if(x.b&&x.b.includes(1))run(x.u,1,a);},
+    rast(id,dir){let ok=false;for(const a of PICK.get(id)||[]){if(a.k){if(a.k.rast){a.k.rast(dir);ok=true;}continue;}if(a.t==='pick'){const w=(a.act||[]).filter(x=>x.b.includes(dir>0?3:4));if(w.length){for(const x of w){run(x.d,dir,a);run(x.u,dir,a);}ok=true;}continue;}const L=dir>0?a.inc||a.cw:a.dec||a.ccw;if(L){run(L,dir,a);ok=true;}else if(a.act)for(const x of a.act){run(x.d,dir,a);ok=true;}if(a.rel)run(a.rel,dir,a);}return ok;},
     wechsel(id){const w=()=>(PICK.get(id)||[]).map(a=>[...(a.act||[]).flatMap(x=>x.d||[]),...(a.inc||[]),...(a.dec||[])].map(b=>b.p!==undefined?NODE[b.p].v:'').join()).join('|')+JSON.stringify(o.stand?o.stand():0),r=act.ri||(act.ri=new Map()),d=r.get(id)||1,v=w();act.rast(id,d);if(w()===v){r.set(id,-d);act.rast(id,-d);}},
     shift(id,dir){for(const a of PICK.get(id)||[]){const L=dir>0?a.incs:a.decs;if(L)run(L,dir,a);else if(a.sact)run(a.sact,dir,a);}},
-    dreh(id){return(PICK.get(id)||[]).some(a=>a.t!=='pick'&&(a.act||a.inc||a.dec)||(a.act||[]).some(x=>x.b.includes(3)));},klick(id){return(PICK.get(id)||[]).some(a=>a.t==='pick'&&(a.act||[]).some(x=>!x.b.length||x.b.includes(0)));},wdh(id){return(PICK.get(id)||[]).some(a=>a.t==='pick'&&(a.act||[]).some(x=>x.r));},
-    name(id){for(const a of PICK.get(id)||[])if(a.l)return a.l;return null;},ids:n=>{const r=[];J.obj.forEach((q,i)=>{if(q.n===n)r.push(i);});return r;}};
+    dreh(id){return(PICK.get(id)||[]).some(a=>a.k?a.k.rast:a.t!=='pick'&&(a.act||a.inc||a.dec)||(a.act||[]).some(x=>x.b.includes(3)));},klick(id){return(PICK.get(id)||[]).some(a=>a.k?a.k.klick:a.t==='pick'&&(a.act||[]).some(x=>!x.b.length||x.b.includes(0)));},wdh(id){return(PICK.get(id)||[]).some(a=>a.t==='pick'&&(a.act||[]).some(x=>x.r));},
+    name(id){for(const a of PICK.get(id)||[])if(a.l)return typeof a.l==='function'?a.l():a.l;if(o.tipp){const ps=[];for(const a of PICK.get(id)||[])for(const b of [...(a.act||[]).flatMap(x=>x.d||[]),...(a.inc||[]),...(a.dec||[])])if(b.p!==undefined&&!/sim\/sound|translate|click$/.test(J.props[b.p]))ps.push(J.props[b.p]);return o.tipp(id,J.obj[id],ps);}return null;},ids:n=>{const r=[];J.obj.forEach((q,i)=>{if(q.n===n)r.push(i);});return r;}};
   // Strahl (Cockpit-Koordinaten) gegen die bedienbaren Teile: erst Kiste, dann Dreiecke
   const box=new THREE.Box3(),ray=new THREE.Ray(),lr=new THREE.Ray(),inv=new THREE.Matrix4(),hit=new V3(),A=new V3(),B=new V3(),C=new V3(),mn=K.mn,sc=K.ex/65535;
-  function pick(or,dir,max=2.4){let best=null,bd=max;ray.set(or,dir);for(const id of PICK.keys()){if(SD[id*16+15]<0.5)continue;const b=J.obj[id].b;if(!b||!K.PK[id])continue;let r=ray;if(OM[id]){inv.copy(OM[id]).invert();lr.copy(ray).applyMatrix4(inv);r=lr;}box.min.set(b[0]-0.002,b[1]-0.002,b[2]-0.002);box.max.set(b[3]+0.002,b[4]+0.002,b[5]+0.002);if(!r.intersectBox(box,hit)||hit.distanceTo(r.origin)>bd)continue;
+  function pick(or,dir,max=2.4){let best=null,bd=max;ray.set(or,dir);for(const id of PICK.keys()){if(SD[id*20+15]<0.5)continue;const b=J.obj[id].b;if(!b||!K.PK[id])continue;let r=ray;if(OM[id]){inv.copy(OM[id]).invert();lr.copy(ray).applyMatrix4(inv);r=lr;}box.min.set(b[0]-0.002,b[1]-0.002,b[2]-0.002);box.max.set(b[3]+0.002,b[4]+0.002,b[5]+0.002);if(!r.intersectBox(box,hit)||hit.distanceTo(r.origin)>bd)continue;
       for(const q of K.PK[id])for(let t=q.f*3,e=(q.f+q.n)*3;t<e;t+=3){const p=q.p;let i=q.ix[t]*4;A.set(p[i]*sc+mn[0],p[i+1]*sc+mn[1],p[i+2]*sc+mn[2]);i=q.ix[t+1]*4;B.set(p[i]*sc+mn[0],p[i+1]*sc+mn[1],p[i+2]*sc+mn[2]);i=q.ix[t+2]*4;C.set(p[i]*sc+mn[0],p[i+1]*sc+mn[1],p[i+2]*sc+mn[2]);if(r.intersectTriangle(A,B,C,false,hit)){const d=hit.distanceTo(r.origin);if(d<bd){bd=d;best=id;}}}}
     // kleine Teile sind schwer zu treffen: Kiste allein zählt, wenn kein Dreieck getroffen wurde
-    if(best===null){bd=max;for(const id of PICK.keys()){if(SD[id*16+15]<0.5)continue;const b=J.obj[id].b;if(!b||!K.PK[id])continue;const g=Math.max(b[3]-b[0],b[4]-b[1],b[5]-b[2]);if(g>0.05)continue;let r=ray;if(OM[id]){inv.copy(OM[id]).invert();lr.copy(ray).applyMatrix4(inv);r=lr;}box.min.set(b[0]-0.003,b[1]-0.003,b[2]-0.003);box.max.set(b[3]+0.003,b[4]+0.003,b[5]+0.003);if(r.intersectBox(box,hit)){const d=hit.distanceTo(r.origin);if(d<bd){bd=d;best=id;}}}}
+    if(best===null){bd=max;for(const id of PICK.keys()){if(SD[id*20+15]<0.5)continue;const b=J.obj[id].b;if(!b||!K.PK[id])continue;const g=Math.max(b[3]-b[0],b[4]-b[1],b[5]-b[2]);if(g>0.05)continue;let r=ray;if(OM[id]){inv.copy(OM[id]).invert();lr.copy(ray).applyMatrix4(inv);r=lr;}box.min.set(b[0]-0.003,b[1]-0.003,b[2]-0.003);box.max.set(b[3]+0.003,b[4]+0.003,b[5]+0.003);if(r.intersectBox(box,hit)){const d=hit.distanceTo(r.origin);if(d<bd){bd=d;best=id;}}}}
     return best===null?null:{id:best,d:bd};}
   return{update,act,pick,cond,NODE,PICK,OM,MV};
 }

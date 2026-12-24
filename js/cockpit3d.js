@@ -5,7 +5,7 @@ import {gunzip,loadCockpit,runCockpit,LIGHT_VS} from './fgcockpit.js';
 import {dfetch} from './dataload.js';
 const D=Math.PI/180,V3=THREE.Vector3,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 // Flugzeug → Cockpit
-const DEF={a320:{ids:['l32n','l320'],js:()=>import('./ck/a320.js')}};
+const DEF={a320:{ids:['l32n','l320','l330'],js:()=>import('./ck/a320.js')},a343:{ids:['l340','l346'],js:()=>import('./ck/a343.js')},a350:{ids:['l350'],js:()=>import('./ck/a350.js')},a380:{ids:['l380'],js:()=>import('./ck/a380.js')},b748:{ids:['l747'],js:()=>import('./ck/b748.js')},rj:{ids:['foehn'],js:()=>import('./ck/rj.js')},f18:{ids:['fl18'],js:()=>import('./ck/f18.js')},cl415:{ids:['feuer'],js:()=>import('./ck/cl415.js')},pc12:{ids:['titlis'],js:()=>import('./ck/pc12.js')},pc6:{ids:['porter'],js:()=>import('./ck/pc6.js')},ju52:{ids:['ju52'],js:()=>import('./ck/ju52.js')},c172:{ids:['alpina'],js:()=>import('./ck/c172.js')},sr22:{ids:['saentis'],js:()=>import('./ck/sr22.js')},ask21:{ids:['segler'],js:()=>import('./ck/ask21.js')},ec145:{ids:['rega'],js:()=>import('./ck/ec145.js')}};
 const VON={};for(const k in DEF)for(const i of DEF[k].ids)VON[i]=k;
 export function createCockpit3D(ctx){const $=ctx.$;
   let cur=null,lad=null,KC={},hov=-1,down=null,mv=null,tip=null,bar=null,fehler={};
@@ -16,7 +16,7 @@ export function createCockpit3D(ctx){const $=ctx.$;
     if(B){const s=atob(B),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);buf=u.buffer;}else{const r=await dfetch('data/ck/'+k+'.bin');if(!r.ok)throw new Error(k+'.bin '+r.status);buf=await r.arrayBuffer();}
     const K=await loadCockpit(await gunzip(buf),{low:ctx.low});return KC[k]={K,M};}
   function start(G){if(!hat(G.P)||fehler[VON[G.P.id]]||lad)return;const k=VON[G.P.id];if(cur){weg();}const c={G,k,ok:false,t:0,acc:0,fr:0,cv:{},dN:0};cur=c;lad=(async()=>{const Q=await holen(k);if(cur!==c)return;c.K=Q.K;if(!c.K.sh)schatten(c.K);
-      c.A=await Q.M.start({K:Q.K,T:ctx.T,G,low:ctx.low});if(cur!==c)return;c.C=runCockpit(Q.K,c.A.P,c.A.fns,{setarg:c.A.setarg,nach:c.A.nach});c.C.update();
+      c.A=await Q.M.start({K:Q.K,T:ctx.T,G,low:ctx.low});if(cur!==c)return;c.C=runCockpit(Q.K,c.A.P,c.A.fns,{setarg:c.A.setarg,nach:c.A.nach,knopf:c.A.knopf,ohne:c.A.ohne,tipp:c.A.tipp,em:c.A.em});c.C.update();
       // Einbau: das bisherige Cockpit ausblenden, Augenpunkt auf Augenpunkt
       const g=G.cockpit;for(const o of g.children){if(o.visible!==false){o.visible=false;(c.alt||(c.alt=[])).push(o);}}const e=c.A.auge;Q.K.root.position.set(-e[0],-e[1],-e[2]);g.add(Q.K.root);Q.K.root.traverse(o=>o.layers.set(1));Object.assign(V,{cx:e[0],cy:e[1],cz:e[2],yaw:0,pit:-0.2,n:'flug',tz:0});blick(c.A.blicke[0].k,true);
       c.ok=true;if(c.A.bereit)c.A.bereit();leiste();})().catch(e=>{console.warn('Cockpit',k,e);fehler[k]=1;if(cur===c){zurueck(c);cur=null;}}).finally(()=>{lad=null;});}
@@ -32,9 +32,9 @@ export function createCockpit3D(ctx){const $=ctx.$;
   // ---------- Licht ----------
   const _c=new THREE.Color();
   function licht(env,T){const c=cur,U=c.K.U,n=env.night,si=env.sun.intensity/Math.PI,h=env.hemi||null;U.uT.value=T;U.uSunC.value.copy(env.sun.color).multiplyScalar(si*1.7);
-    const day=1-n,hz=h?h.color:_c.setRGB(0.75,0.85,1),hi=h?h.intensity:0.6;U.uSky.value.copy(hz).multiplyScalar((3.5*hi)*(0.12+0.88*day)+0.006);U.uGnd.value.setRGB(1.05,1.05,0.88).multiplyScalar(hi*(0.05+0.95*day)*(0.55+si*0.6));U.uAmb.value.copy(hz).lerp(_c.setRGB(1,1,1),0.35).multiplyScalar(0.016+1.3*hi*day);U.uRef.value.copy(hz).multiplyScalar(0.9*hi*day);
+    const day=1-n,hz=h?h.color:_c.setRGB(0.75,0.85,1),hi=h?h.intensity:0.6;U.uSky.value.copy(hz).multiplyScalar((3.5*hi)*(0.12+0.88*day)+0.006);U.uGnd.value.setRGB(1.05,1.05,0.88).multiplyScalar(hi*(0.05+0.95*day)*(0.55+si*0.6));U.uAmb.value.copy(hz).lerp(_c.setRGB(1,1,1),0.35).multiplyScalar(0.016+1.3*hi*day);if(cur&&cur.A&&cur.A.hell){U.uAmb.value.multiplyScalar(cur.A.hell);U.uGnd.value.multiplyScalar(cur.A.hell);}U.uRef.value.copy(hz).multiplyScalar(0.9*hi*day);
     // Lampen im Cockpit: die hellsten sechs aus der Vorlage
-    const L=c.K.J.lights||[],act=[];for(const l of L){const v=+c.C.NODE[l.k].v||0;if(v>0.01)act.push([v,l]);}act.sort((a,b)=>b[0]-a[0]);for(let i=0;i<6;i++){const q=act[i];if(!q){U.uLc.value[i].set(0,0,0);continue;}const l=q[1],k=q[0]*(l.g??0.30)*(0.16+1.5*n);U.uLc.value[i].set(l.col[0]*k,l.col[1]*k*0.93,l.col[2]*k*0.82);U.uLp.value[i].set(l.p[0],l.p[1],l.p[2],l.att?l.att[2]*2.2:1.6);const m=Math.hypot(...l.d)||1;U.uLd.value[i].set(l.d[0]/m,l.d[1]/m,l.d[2]/m,l.cut?Math.cos(Math.min(80,l.cut*1.6)*D):0);}
+    const L=c.A.lampen||c.K.J.lights||[],act=[];for(const l of L){const v=l.v?l.v():+c.C.NODE[l.k].v||0;if(v>0.01)act.push([v,l]);}if(c.A.stirn&&n>0.15){const v=c.A.stirn(V.n),cy=Math.cos(V.yaw),sy=Math.sin(V.yaw),cp=Math.cos(V.pit),d=[-sy*cp,Math.sin(V.pit),-cy*cp];if(v>0.01)act.push([v,{p:[V.cx,V.cy+0.06,V.cz],d,att:[1,0,1.1],cut:26,col:[1,0.95,0.86],g:0.34}]);const w=c.A.flut(),m=c.A.auge,q=c.A.mitte||m,b=c.A.blicke[1],z=b&&b.t||q;if(w>0.01)act.push([w,{p:[m[0]*0.5+q[0]*0.5,m[1]+0.12,(m[2]+z[2])/2],d:[z[0]*0.6-(m[0]*0.5+q[0]*0.5),z[1]-m[1]-0.12,z[2]-(m[2]+z[2])/2],att:[1,0,0.9],cut:62,col:[1,0.9,0.74],g:0.2}]);}act.sort((a,b)=>b[0]-a[0]);for(let i=0;i<6;i++){const q=act[i];if(!q){U.uLc.value[i].set(0,0,0);continue;}const l=q[1],k=q[0]*(l.g??0.30)*(0.16+1.5*n);U.uLc.value[i].set(l.col[0]*k,l.col[1]*k*0.93,l.col[2]*k*0.82);U.uLp.value[i].set(l.p[0],l.p[1],l.p[2],l.att?l.att[2]*2.2:1.6);const m=Math.hypot(...l.d)||1;U.uLd.value[i].set(l.d[0]/m,l.d[1]/m,l.d[2]/m,l.cut?Math.cos(Math.min(80,l.cut*1.6)*D):0);}
     U.uHov.value=hov;U.uGuide.value=c.A.zeig??-1;const b=1.75*day+0.62*n;for(const k in c.cv)if(c.K.scrM[k])c.K.scrM[k].uniforms.uB.value=b*(c.cv[k].hell??1);}
   // ---------- Bildschirme: je Bild höchstens einer ----------
   const font=(n,z)=>`${z}px ${/MCDUSmall/.test(n||'')?'ckMCDUS':/MCDU/.test(n||'')?'ckMCDU':/Liberation/.test(n||'')?'Arial':'ckECAM'}`;
@@ -53,7 +53,7 @@ export function createCockpit3D(ctx){const $=ctx.$;
   function tick(dt,T){const G=ctx.G;if(!G||!G.F)return;if(cur&&cur.G!==G)weg();if(!cur&&!lad&&hat(G.P)&&!ctx.noCk3&&!fehler[VON[G.P.id]]&&(G.cam===1||G.t>2.5||G.F.cold&&G.t>0.3))start(G);if(!aktiv(G))return;const c=cur,A=c.A;c.t+=dt;
     if(dt>0){c.acc=Math.min(c.acc+dt,0.34);let n=0;const S=A.schritt||1/15;while(c.acc>=S&&n<3){c.acc-=S;n++;A.step(G.F,G,S);}}
     leit();if(dt>0||c.pz!==dt){c.pz=dt;if(dt>0)toene(c,G.cam===1);else still(c);}
-    const on=G.cam===1&&!G.F.crashed;if(G.ck3H!==on){G.ck3H=on;$('hud').classList.toggle('ck3',on);}{const k=!!(G.F.cold&&!G.F.cold.ok);if(G.ckK!==k){G.ckK=k;$('hud').classList.toggle('kalt',k);}}if(bar)bar.classList.toggle('hidden',!on||ctx.state!=='fly');if(!on){if(tip)tip.classList.add('hidden');return;}c.fr++;if(A.bild)A.bild(G.F,G,dt);c.C.update();schirm();if(c.fr<16)for(let i=0;i<3;i++)schirm();licht(ctx.env,T);if(down&&down.w&&T>down.w){down.w=T+0.09;c.C.act.down(down.id);}
+    const on=G.cam===1&&!G.F.crashed;if(G.ck3H!==on){G.ck3H=on;$('hud').classList.toggle('ck3',on);}{const k=!!(G.F.cold&&!G.F.cold.ok);if(G.ckK!==k){G.ckK=k;$('hud').classList.toggle('kalt',k);}}if(bar)bar.classList.toggle('hidden',!on||ctx.state!=='fly');if(!on){if(tip)tip.classList.add('hidden');return;}c.fr++;if(A.S&&A.S.set)A.S.set('sim/blick',V.n);if(A.bild)A.bild(G.F,G,dt);c.C.update();schirm();if(c.fr<16)for(let i=0;i<3;i++)schirm();licht(ctx.env,T);if(down&&down.w&&T>down.w){down.w=T+0.09;c.C.act.down(down.id);}
     if(mv&&!down&&c.fr%3===0){zeigen(mv);mv=null;}}
   function vorBild(renderer){const G=ctx.G;if(!G||!aktiv(G)||G.cam!==1)return;schattenTick(renderer,ctx.env);}
   // ---------- Kamera ----------

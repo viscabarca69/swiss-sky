@@ -1,0 +1,19 @@
+// Cockpit der Tante Ju (16.0): FlightGear Ju 52 (Detlef Faber, GPL v2). Drei Sternmotoren BMW 132, je zwei Zündmagnete, Schwungkraftanlasser; Hebel und Bordnetz ergänzt.
+import {basis} from '../ck_basis.js';
+import {FN} from './ju52fn.js';
+const E=['controls/engines/engine','controls/engines/engine[1]','controls/engines/engine[2]'],LI='controls/lighting/',Z='zusatz/',B=[0,1,2],NA=['links','Mitte','rechts'];
+const C={hell:1.9,art:'kolben',n:3,volt:24,rpm:2050,leer:550,ffl:28,ffm:190,anl:120,zeit:2.6,vakuum:true,lokal:true,tanks:2,ndR:20,klappen:[0,0.33,0.66,1],bat:[Z+'batterie'],gen:[Z+'generator'],
+  auge:[-0.49,1.0,3.08],mitte:[0,0.6,2.7],blicke:[{k:'flug',n:'Pilot',t:[-0.47,0.86,1.9],f:66},{k:'inst',n:'Instrumente',e:[-0.42,0.68,2.76],t:[-0.4,0.54,2.27],f:56},{k:'mitte',n:'Mitte',e:[0.0,0.62,2.72],t:[0.0,0.5,2.27],f:56},{k:'hebel',n:'Gashebel',e:[0.0,0.72,2.9],t:[0.0,0.22,2.46],f:46},{k:'recht',n:'Rechts',e:[0.36,0.72,2.76],t:[0.36,0.56,2.27],f:52},{k:'fo',n:'Copilot',e:[0.49,1.0,3.08],t:[0.44,0.86,1.9],f:66}],
+  ini:{[Z+'batterie']:1,[Z+'generator']:1,[Z+'hahn']:1,[LI+'nav-lights']:1,...Object.fromEntries(E.map(e=>[e+'/magnetos',3])),...Object.fromEntries(E.map(e=>[e+'/mixture',1]))},
+  kalt:{[Z+'batterie']:0,[Z+'generator']:0,[Z+'hahn']:0,[LI+'nav-lights']:0,...Object.fromEntries(E.map(e=>[e+'/magnetos',0]))},nacht:{[LI+'instruments-norm']:0.7,[Z+'licht']:1},
+  pannen:(H,S)=>[{id:'mag',luft:1,neu(){const i=this.i=Math.floor(Math.random()*3),k=this.k=1+Math.floor(Math.random()*2);this.n=`${['Linker Motor','Mittlerer Motor','Rechter Motor'][i]} läuft rau`;this.t='Ein Zündkreis setzt aus: beide Magnete einzeln prüfen und auf dem guten bleiben.';this.L=[H.P(`Zündschalter ${NA[i]} auf M1, dann M2 – der ruhige ist gut`,()=>S.get(E[i]+'/magnetos')===k,()=>S.set(E[i]+'/magnetos',k),[E[i]+'/magnetos'],'hebel'),H.P('Motor läuft 5 s ruhig',()=>{if(S.get(E[i]+'/magnetos')===k){S.pan.b=S.pan.b||S.t;}else S.pan.b=0;return S.pan.b&&S.t-S.pan.b>5;},null)];},go(){S.zk={i:this.i,k:this.k};},nach(){S.leist=null;S.zk=null;S.magGut=1;}}],
+  mn:['Linker Motor','Mittlerer Motor','Rechter Motor'],mot:i=>({cut:[E[i]+'/magnetos',0,3,0,'hebel'],st:[E[i]+'/starter',['anl'+i],'hebel']}),
+  motor:(S,i)=>({an:S.get(E[i]+'/magnetos')>0.5&&S.an(Z+'hahn'),starter:S.an(E[i]+'/starter')&&S.volt>15,rpm:(S.get(E[i]+'/magnetos')<2.5?0.96:1)*(S.leist&&S.leist[i]<1?0.82+0.03*Math.sin(S.t*23):1)}),
+  starterAus:(S,i)=>S.set(E[i]+'/starter',0),
+  env:(S)=>Object.fromEntries(B.map(i=>['engine'+i,{starter:v=>{S.set(E[i]+'/starter',v?1:0);}}])),
+  takt(S,F){if(S.zk){const g=S.get(E[S.zk.i]+'/magnetos')===S.zk.k;S.leist=[1,1,1];if(!g)S.leist[S.zk.i]=0.6;}S.dim=S.an(Z+'licht')?0.8:0;S.set(LI+'instruments-norm',S.volt>15?S.dim:0);S.set(LI+'landing-lights',S.get(LI+'landing-lights'));if(!S.volt)for(const e of E)S.set(e+'/starter',0);void F;},
+  tipp(n,ps,o){const g=(o.g||[]).join(' ');if(/cover_|handle/.test(n)){const m=/(\d)/.exec(g);return'Anlasser Motor'+(m?' '+m[1]:'');}if(/hotspot/.test(n))return'Zündmagnete: 0 · M1 · M2 · M1+2';return null;},
+  liste:({P,ein,klappen,park,run,S})=>({KALT:[park('Bremse gesetzt',1),ein('Brandhähne AUF',[Z+'hahn'],0,'recht'),ein('Batterie EIN',[Z+'batterie'],0,'recht'),...[1,0,2].flatMap(i=>[P(`Motor ${NA[i]}: Zündmagnete M1+2`,()=>S.get(E[i]+'/magnetos')>2.5,()=>S.set(E[i]+'/magnetos',3),[E[i]+'/magnetos'],'hebel'),P(`Motor ${NA[i]}: Anlasser`,()=>run(i),()=>S.set(E[i]+'/starter',1),['anl'+i],'hebel')])],
+    NACH:[ein('Generator EIN',[Z+'generator'],0,'recht'),ein('Positionslichter EIN',[LI+'nav-lights'],0,'recht')],START:[klappen('Klappen auf Start',1,0,'hebel'),park('Bremse lösen',0)],STEIG:[klappen('Klappen EIN',0,0,'hebel')],LAND:[klappen('Klappen voll',3,0,'hebel'),ein('Landelicht EIN',[LI+'landing-lights'],0,'recht')]}),
+  lampen:S=>[{p:[0,1.25,2.6],d:[0,-0.7,-0.7],att:[1,0,1.5],cut:65,col:[1,0.8,0.55],g:0.45,v:()=>S.licht()}]};
+export const start=o=>basis({...o,C,FN});

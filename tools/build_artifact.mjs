@@ -8,5 +8,5 @@ const o={bundle:true,format:'esm',minify:true,target:'es2022',legalComments:'non
 const entry=path.join(repo,'js','__a_entry.js');fs.writeFileSync(entry,"import './desk.js';\nimport './main.js';\n");
 try{await esbuild.build({...o,entryPoints:[entry],outfile:path.join(out,'js/main.js'),plugins:[ext],banner:{js:'/* Swiss Sky – gebündelt aus github.com/viscabarca69/swiss-sky (Quelltext dort) */'}});}finally{fs.unlinkSync(entry);}
 fs.writeFileSync(path.join(out,'js/desk.js'),'// im Artefakt Teil von main.js\n');
-for(const f of fs.readdirSync(path.join(repo,'js/ck')))if(!/code\.js$/.test(f))await esbuild.build({...o,entryPoints:[path.join(repo,'js/ck',f)],outfile:path.join(out,'js/ck',f),banner:{js:'/* Cockpit-Systeme, Herkunft und Lizenz (GPL v2): LICENSE-FLIGHTGEAR.txt */'}});
+for(const f of fs.readdirSync(path.join(repo,'js/ck')))if(!/(code|fn)\.js$/.test(f))await esbuild.build({...o,entryPoints:[path.join(repo,'js/ck',f)],outfile:path.join(out,'js/ck',f),banner:{js:'/* Cockpit-Systeme, Herkunft und Lizenz (GPL v2): LICENSE-FLIGHTGEAR.txt */'}});
 for(const f of ['js/main.js',...fs.readdirSync(path.join(out,'js/ck')).map(f=>'js/ck/'+f)])console.log(f,(fs.statSync(path.join(out,f)).size/1e6).toFixed(2),'MB');
