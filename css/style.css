@@ -137,7 +137,7 @@ body.haspad #keys{display:none}body.haspad #hud:not(.hidden)~#padkeys{display:bl
 .appic.big{width:72px;height:72px;border-radius:17px}.appic.huge{width:96px;height:96px;border-radius:22px;flex:none}
 .appic.sm{width:40px;height:40px;border-radius:10px;flex:none}.appic.xs{width:24px;height:24px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 /* Desktop (16.21): Bilder aus dem Spiel, Glasflächen, Farben wie im Spiel */
-#desk{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:#0b1626;--glas:rgba(12,20,32,.62);--rand:rgba(255,255,255,.12);--gelb:#ffd84a;--leise:rgba(255,255,255,.68)}
+#desk{color-scheme:dark;font-family:Inter,"Segoe UI",system-ui,sans-serif;background:#0b1626;--glas:rgba(12,20,32,.62);--rand:rgba(255,255,255,.12);--gelb:#ffd84a;--leise:rgba(255,255,255,.68)}
 #wall,#wall i,#wshade{position:absolute;inset:0}#wall{overflow:hidden}#wall i{background:center/cover no-repeat;opacity:0;transition:opacity 1.6s;animation:zoom 34s linear forwards}#wall i.an{opacity:1}@keyframes zoom{from{transform:scale(1)}to{transform:scale(1.07)}}
 #stars{opacity:0}#desk.blau #stars{opacity:1}#desk.blau #wall,#desk.blau #wcap,#desk.blau #wshade{display:none}
 #wshade{background:linear-gradient(90deg,rgba(4,10,20,.5),transparent 24%,transparent 68%,rgba(4,10,20,.5)),linear-gradient(transparent 70%,rgba(4,10,20,.45));pointer-events:none}
@@ -208,7 +208,7 @@ body.haspad #keys{display:none}body.haspad #hud:not(.hidden)~#padkeys{display:bl
 #win .tip{margin:0 0 16px;font-size:13.5px;line-height:1.6;background:transparent;border:0;color:var(--leise);padding:0;max-width:78ch}#win .tip b,#win .tip a{color:#fff}
 .wfoot{flex:none;display:flex;align-items:center;gap:20px;padding:14px 32px;border-top:1px solid rgba(255,255,255,.09);background:#0b121d}
 .wfoot .ld{flex:1;display:flex;flex-direction:column;gap:7px}.wfoot .lb{height:4px;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden}.wfoot .lb i{display:block;height:100%;width:0;background:var(--gelb);transition:width .3s}
-#wStat{font-size:12.5px;color:var(--leise)}#wStat.ok{color:#8ff0a8;font-weight:600}
+#wStat{font-size:12.5px;color:var(--leise)}#wStat.ok{color:#8ff0a8;font-weight:600}#wStat.weh{color:#ffc27a}#wPlay:disabled{opacity:.45;cursor:default}
 #wPlay{font:700 16px Inter,"Segoe UI",system-ui,sans-serif;padding:12px 44px;border-radius:11px;border:0;color:#1a1405;background:linear-gradient(135deg,#ffd84a,#ffb23c);cursor:pointer}
 #wPlay:hover{filter:brightness(1.07)}#wPlay:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .gbody{flex:1;overflow:auto;padding:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;align-content:start}.gbody button{border:0;padding:0;background:transparent;color:#fff;font:inherit;text-align:left;cursor:pointer}.gbody img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px;background:#1a2738;transition:filter .15s}.gbody button:hover img,.gbody button:focus-visible img{filter:brightness(1.12)}.gbody b{display:block;font-size:14px;font-weight:600}.gbody span{font-size:12.5px;color:var(--leise)}

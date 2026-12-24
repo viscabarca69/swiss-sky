@@ -73,7 +73,11 @@ function show(){startToggle(false);{const w=document.querySelector('#dwid .wgo')
   const h=$('dhint');h.style.display='';h.innerHTML='Swiss Sky ist pausiert – klicke unten in der Taskleiste auf <b>Swiss Sky</b>, um weiterzuspielen';
   desk.classList.add('leaving');desk.classList.remove('gone');requestAnimationFrame(()=>requestAnimationFrame(()=>desk.classList.remove('leaving')));
   cancelAnimationFrame(raf);if(blau)raf=requestAnimationFrame(draw);padPrev={0:true,1:true,9:true};requestAnimationFrame(padPoll);}
-window.__desk={show,progress:(p,t)=>{$('wBar').style.width=Math.round(p*100)+'%';$('wStat').textContent=p>=1?'Bereit – viel Spass beim Fliegen!':`Wird im Hintergrund geladen … ${Math.round(p*100)} %`;void t;if(p>=1)$('wStat').classList.add('ok');}};
+// Lädt es gar nicht (keine 3D-Grafik, Datei fehlt), steht hier warum – vorher blieb der Balken wortlos stehen
+let fertig=false;const problem=t=>{if(fertig)return;$('wStat').textContent=t;$('wStat').classList.add('weh');$('wPlay').disabled=true;};
+{let g=null;try{g=document.createElement('canvas').getContext('webgl2');}catch(e){}if(!g){problem('Dieser Browser zeigt hier keine 3D-Grafik (WebGL 2). Schalte in den Browser-Einstellungen die Hardwarebeschleunigung ein oder nimm einen anderen Browser.');fertig=true;}else{const l=g.getExtension('WEBGL_lose_context');if(l)l.loseContext();}}
+addEventListener('error',e=>{if(!fertig&&(!window.__af||window.__af.state==='load')&&(e.error||e.target&&e.target.tagName==='SCRIPT'))problem('Das Laden ist fehlgeschlagen. Lade die Seite neu; hilft das nicht, leere den Browser-Speicher für diese Seite.');},true);
+window.__desk={show,progress:(p,t)=>{if($('wPlay').disabled)return;if(p>=1)fertig=true;$('wBar').style.width=Math.round(p*100)+'%';$('wStat').textContent=p>=1?'Bereit – viel Spass beim Fliegen!':`Wird im Hintergrund geladen … ${Math.round(p*100)} %`;void t;if(p>=1)$('wStat').classList.add('ok');}};
 {const m=(document.querySelector('.ver')||{}).textContent||'',n=document.querySelector('#win .wtab[data-w="neu"] h3');$('sRecT').textContent=n?n.textContent.replace(/^Neu in Version [\d.]+ – /,'Neu: '):'Swiss Sky';$('sRecV').textContent=(m.match(/Version [\d.]+/)||[''])[0];}
 try{if(matchMedia('(pointer:coarse)').matches)$('dhint').innerHTML='Tippe auf <b>Swiss Sky</b>, um zu starten';}catch(e){}
 addEventListener('resize',size);size();clock();pilot();setInterval(clock,10000);
