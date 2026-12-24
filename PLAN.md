@@ -1,4 +1,65 @@
-# Swiss Sky – Arbeitsliste (neu nummeriert 18.12.2026)
+# Swiss Sky – Arbeitsliste Version 17 (24.12.2026)
+
+Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltlich», «Cockpits nicht sehr übersichtlich und schön, viel realer», «alles soll noch echter wirken», «Starts wirken immer noch unnatürlich». Ersetzt die offenen Punkte der früheren Liste (alte Nummer in Klammern). [ ] offen, [~] teilweise, [x] erledigt.
+
+## A. Zuerst fertig machen (läuft schon)
+1. [~] Ringe im Anflug gerade zur Piste (gebaut, kommt mit 16.24) (früher 69)
+2. [~] Anzeigen ordnen sich selbst an, nichts überlappt mehr (gebaut, kommt mit 16.24) (früher 70)
+3. [~] Schatten: Räder und tiefe Flügel werfen richtige Schatten, nicht mehr körnig, nicht mehr blau (gebaut, kommt mit 16.24) (früher 71)
+4. [ ] Titlis: Winglet weich gebogen (früher 71)
+5. [ ] Räder berühren keine Klappen mehr: L-330neo, L-340, L-340 Stretch, L-350, L-747, L-380; dazu F/L-18 nachrechnen (früher 72)
+6. [ ] Keine abgestellten Flugzeuge in Gebäuden (Genf 2, Emmen 2) (früher 73)
+
+## B. Flüssig und schnell
+7. [~] Ruckeln beim Laden: Flugzeuge fertig berechnet mitliefern statt bei jedem Start bauen (rund 15 s Rechenzeit) (früher 65)
+8. [ ] Wald und Häuser entlasten den Prozessor (heute bis 33 ms pro Bild) (früher 65)
+9. [ ] Speicher aufräumen beim Flugzeugwechsel (Test: Absturz nach mehreren Wechseln) (neu)
+10. [~] Messflug auf dem Laptop (Luis), danach Nachbessern (früher 11)
+
+## C. Cockpits wie echt
+11. [ ] F/L-18: Cockpit ganz neu nach Fotos der Schweizer F/A-18 (früher 67)
+12. [ ] Übersicht: bessere Sitzposition und engerer Blick, Bildschirme gross genug zum Lesen, mit einer Taste nah an ein Instrument und zurück (neu)
+13. [ ] Schwarze Keile und Dreiecke weg (Säntis, Porter, Feuervogel, Föhn), Verdeckung fein gerechnet (früher 66)
+14. [ ] Echte Materialien: Leder, Stoff, Kunststoff, Metall, Kratzer und Abnutzung, Glas mit Spiegelung (neu)
+15. [ ] Schrift überall scharf, alle 18 Cockpits einzeln geprüft (früher 66)
+16. [ ] Titlis mit grossen Bildschirmen wie der echte NGX; Säntis, Feuervogel, Porter und Föhn mit mehr Einzelheiten (früher 66)
+17. [ ] L-330neo und L-320/L-321neo mit eigenem, passendem Cockpit statt demselben (früher 66)
+18. [ ] Licht im Cockpit: Sonne wandert über das Brett, Nachtbeleuchtung stufenlos, Bildschirme spiegeln sich nachts in der Scheibe (früher 66)
+19. [ ] Regentropfen und Scheibenwischer auf der Frontscheibe, im Winter Eis am Rand (neu)
+
+## D. Starts und Landungen
+20. [ ] Triebwerke laufen wie echt hoch: zuerst mittlere Leistung, dann Startschub (neu)
+21. [ ] Normaler Start mit reduziertem Schub statt Vollgas, Gewicht spürbar (30–35 s statt 18 s bei der L-320neo) (neu)
+22. [ ] Abheben mit rund 3° pro Sekunde, Nase wird weich gehalten, normale Steigrate (neu)
+23. [ ] Rollgefühl: Fugen und Rillen der Piste hör- und spürbar, Rumpeln wird mit dem Tempo stärker und hört beim Abheben auf (neu)
+24. [ ] Flügel biegen sich beim Abheben nach oben und wippen in Böen (neu)
+25. [ ] Ansagen und Ablauf: «V1», «Rotate», Fahrwerk ein, Schub zurück, Klappen ein (neu)
+26. [ ] Landung gleich gründlich: Abfangen, Aufsetzen, Bremsen, Schubumkehr mit Gischt auf nasser Piste (neu)
+
+## E. Welt und Licht
+27. [ ] Bäume neu: echte Baumbilder statt eckiger Körper, Laub und Nadel, vier Jahreszeiten (früher 68)
+28. [ ] Flughäfen echt: Terminals, Hallen, Tower, Fluggastbrücken, passende Fassaden (früher 68, 73)
+29. [ ] Bodenfahrzeuge richtig modelliert: Tankwagen, Schlepper, Gepäckwagen, Bus (früher 68)
+30. [ ] Piste und Boden aus der Nähe: Asphalt mit Rissen und Gummispuren, Gras mit Halmen, Lichter statt Flecken im Luftbild (neu)
+31. [ ] Nasse Piste mit Spiegelung, Pfützen, Gischt; Schneetreiben und geräumte Ränder (neu)
+32. [ ] Morgen- und Abendlicht: goldenes Licht, Talnebel, Alpenglühen (neu)
+33. [ ] Berge aus der Nähe: Felsstruktur, Gletscherspalten, Wächten (neu)
+34. [ ] Dörfer: verschiedene Dächer, Balkone, Gärten, Autos auf den Strassen (neu)
+
+## F. Neuer Inhalt (Ideen Claude)
+35. [ ] Karriere mit Geschichte: vom Segelflieger zum L-380-Captain, in Kapiteln mit Prüfungsflügen (neu)
+36. [ ] Lebendiger Flughafen: Einsteigen, Betanken, Beladen, Einwinker, Enteisen im Winter (neu)
+37. [ ] Passagiere: Zufriedenheit aus Pünktlichkeit, Turbulenzen und Landung, Kommentare nach dem Flug (neu)
+38. [ ] Unerwartete Lagen: Vogelschlag, kranker Passagier, Durchstarten, Ausweichflughafen – mit echter Checkliste (neu)
+39. [ ] Rega-Einsätze mit Seilwinde, Lawinensuche bei Nacht (neu)
+40. [ ] Flugshow mit Formation: Patrouille Suisse mit Rauch, Noten von der Jury (neu)
+41. [ ] Filmmodus: das Spiel schneidet aus dem Flug automatisch einen kurzen Clip zum Teilen (neu)
+42. [ ] Entdecker-Album: Gipfel, Schlösser, Stauseen und Pässe sammeln, mit kurzem Text dazu (neu)
+43. [ ] Vollbild fürs Handy (erst auf «jetzt machen») (früher 63)
+
+---
+
+# Frühere Liste (Punkte 1–73, 18.–24.12.2026)
 
 Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkte im Text meinen noch die früheren Nummern. Erledigtes steht unten mit den früheren Nummern. Start erst auf Luis' Signal.
 
@@ -18,7 +79,7 @@ Offene Punkte 1–55. In Klammern die frühere Nummer; Verweise auf andere Punkt
 10. [x] (15.46: Kamera 5, nur Jets mit Kabine) (früher 52) Passagier-Kamera (Blick aus dem Kabinenfenster)
 
 ## B. Leistung und Technik
-11. [~] (15.32: Auflösung nach Bildrate, Gelände-Sparmodus; 15.39: Stadthäuser nach Grösse und Entfernung, Messflug; 15.42: Luftbild feinste Ebene zuerst, matte Beleuchtung, Zeichnen von vorne nach hinten, tiefere Auflösungsstufe unter 11 FPS – im Software-Renderer kein messbarer Gewinn (1665 → 1719 ms, Streuung ±100). Wartet auf Luis' Messflug), Messflug prüft jeden Teil einzeln. Wartet auf Luis' Messflug) (früher 28aj) DRINGEND (gleicher Screenshot): nur 9 FPS bei Stufe 10 (alle automatischen Sparstufen schon aktiv), 657 Zeichenaufrufe, 2,22 Mio Dreiecke, L-747 auf 9500 ft bei Zürich. Grafikkarte ist vermutlich die Grenze (hier nicht messbar): Geländeshader, Wolken, Auflösung einzeln abschalten und bei Luis messen; siehe auch 16 und 47
+11. [→ neu 10] (15.32: Auflösung nach Bildrate, Gelände-Sparmodus; 15.39: Stadthäuser nach Grösse und Entfernung, Messflug; 15.42: Luftbild feinste Ebene zuerst, matte Beleuchtung, Zeichnen von vorne nach hinten, tiefere Auflösungsstufe unter 11 FPS – im Software-Renderer kein messbarer Gewinn (1665 → 1719 ms, Streuung ±100). Wartet auf Luis' Messflug), Messflug prüft jeden Teil einzeln. Wartet auf Luis' Messflug) (früher 28aj) DRINGEND (gleicher Screenshot): nur 9 FPS bei Stufe 10 (alle automatischen Sparstufen schon aktiv), 657 Zeichenaufrufe, 2,22 Mio Dreiecke, L-747 auf 9500 ft bei Zürich. Grafikkarte ist vermutlich die Grenze (hier nicht messbar): Geländeshader, Wolken, Auflösung einzeln abschalten und bei Luis messen; siehe auch 16 und 47
 12. [x] (15.53: Ziel erreicht, Blick nach vorne samt Schatten: Gate 599, Piste 16 537, Piste 28 561, Anflug 14 422, Rollhalt 453, Stadt 364, Genf 493, Bern 426) (früher 16) Leistung: Zeichenaufrufe Zürich ~1400 → < 600
 13. [x] (15.44: 71 → 28 s im Test (25 Mbit/s: 88 → 41 s), 97 → 60 MB bis zum Menü; Häuser, Parkflugzeuge und Verkehrsmodelle nach dem Start) (Luis 23.12.: «GitHub lädt extrem langsam» – beim ersten Besuch werden rund 105 MB Kartendaten geladen, danach kommen sie aus dem Browser-Speicher; Ziel: zuerst nur das Nötige, Rest im Hintergrund, kleinere Dateien) (früher 46) Schnellerer Start (heute 1–2 min): Startansicht mit Ladebalken, Gebiete nachladen
 14. [x] (15.46: sPre in den Optionen) (früher 47) Grafik-Voreinstellungen «Laptop / Normal / Ultra»
@@ -175,18 +236,22 @@ Alle oben eingeordnet (Punkte 7–53).
 61. [x] (16.21: README und Swiss-Sky-Fenster; die Kurzbeschreibung («About») auf GitHub muss Luis selbst einfügen) Beschreibung auf GitHub und im Spiel aktualisieren (Luis 24.12., am Schluss)
 62. [x] (16.21) «Desktop»-Design (Startbildschirm) verbessern (Luis 24.12., am Schluss)
 
-63. [ ] Vollbildmodus fürs Handy (Luis 24.12., Screenshot iPhone quer in Safari: Adressleiste oben, schwarze Streifen links und rechts). iPhone-Safari erlaubt Vollbild nur für Videos, also: Android und iPad mit Vollbildknopf, iPhone über «Zum Home-Bildschirm» mit Hinweis im Spiel; dazu Bild bis an den Rand (viewport-fit=cover, Abstände bei der Kamera-Insel)
+63. [→ neu 43] Vollbildmodus fürs Handy (Luis 24.12., Screenshot iPhone quer in Safari: Adressleiste oben, schwarze Streifen links und rechts). iPhone-Safari erlaubt Vollbild nur für Videos, also: Android und iPad mit Vollbildknopf, iPhone über «Zum Home-Bildschirm» mit Hinweis im Spiel; dazu Bild bis an den Rand (viewport-fit=cover, Abstände bei der Kamera-Insel)
 
 ## H. Aufträge vom 24. Dezember (Luis: «alle Sachen, die noch nicht stimmen, korrigieren», «sehr laggy, Grafik schlecht», «Cockpit F/L-18 nicht schön», «Schrift unscharf»)
 
 64. [x] (16.22) Cockpit-Bedienung mit der Maus in allen 18 Flugzeugen: jeder Schalter der Checklisten und Pannen wirkt, Namen auf Deutsch, Hebel richtig herum
-65. [~] (16.22: erster grosser Schritt; auf Luis' Laptop nachmessen) Ruckeln: weniger Rechenarbeit je Bild (Matrizen, Spiegelung, Bildschirme, Verkehr), vereinfachte Netze für abgestellte und ferne Flugzeuge, schnelle Anpassung statt minutenlang 1 FPS, kein falscher Sparmodus mehr
-66. [ ] Cockpit-Schrift scharf: Cockpit immer in voller Bildschirmauflösung, Schilder und Bildschirme schärfer, alle Cockpits einzeln durchsehen
-67. [ ] Cockpit der F/L-18 schöner (Vorbild: echte F/A-18C-Schweiz-Fotos)
-68. [ ] Landschaft und Flughafen realistischer, ohne langsamer zu werden: Bäume (heute eckige Körper), Terminalfassaden (schwarzes Glas mit Strichen), Bodenfahrzeuge
+65. [→ neu 7] (16.22: erster grosser Schritt; auf Luis' Laptop nachmessen) Ruckeln: weniger Rechenarbeit je Bild (Matrizen, Spiegelung, Bildschirme, Verkehr), vereinfachte Netze für abgestellte und ferne Flugzeuge, schnelle Anpassung statt minutenlang 1 FPS, kein falscher Sparmodus mehr
+66. [→ neu 15] Cockpit-Schrift scharf: Cockpit immer in voller Bildschirmauflösung, Schilder und Bildschirme schärfer, alle Cockpits einzeln durchsehen
+67. [→ neu 11] Cockpit der F/L-18 schöner (Vorbild: echte F/A-18C-Schweiz-Fotos)
+68. [→ neu 27] Landschaft und Flughafen realistischer, ohne langsamer zu werden: Bäume (heute eckige Körper), Terminalfassaden (schwarzes Glas mit Strichen), Bodenfahrzeuge
 
-69. [ ] Ringe im Anflug stehen teilweise schräg (Luis 24.12., Raron Piste 10, Ring 6/7 fast quer): Endanflugringe genau zur Piste ausrichten
-70. [ ] Anzeigen überlappen (Luis 24.12.): Minikarte über der Checkliste, FPS-Anzeige über dem Auftragsfeld, im Cockpit Funk/ATIS über dem Auftragsfeld, Kursband unter dem künstlichen Horizont – alle Fenstergrössen durchgehen
+69. [→ neu 1] Ringe im Anflug stehen teilweise schräg (Luis 24.12., Raron Piste 10, Ring 6/7 fast quer): Endanflugringe genau zur Piste ausrichten
+70. [→ neu 2] Anzeigen überlappen (Luis 24.12.): Minikarte über der Checkliste, FPS-Anzeige über dem Auftragsfeld, im Cockpit Funk/ATIS über dem Auftragsfeld, Kursband unter dem künstlichen Horizont – alle Fenstergrössen durchgehen
+
+71. [→ neu 4] Titlis: Winglet am rechten Flügel sieht aus wie ein Strich (Luis 24.12., Nachtschwarz, Blick von vorne rechts); Schatten unter dem Flügel körnig
+72. [→ neu 5] L-350: Bugräder gehen beim Einfahren durch die vorderen Klappen (Luis 24.12.) – bei allen Flugzeugen über den ganzen Fahrweg nachrechnen
+73. [→ neu 6] Abgestellte Flugzeuge stecken in einem Gebäude am Vorfeld, Gebäude hat eine Wohnhaus-Fassade (Luis 24.12., L-330) – alle Flugplätze prüfen
 
 ## Später / offen
 - Cockpitsicht (alle Jets mit FG-Modell): vorne unten ein rundes Loch in der Cockpit-Innenwand, man sieht den Boden (beim Bau von 15.5 bemerkt, Claude)
