@@ -106,7 +106,7 @@ void main(){vec2 q=vU*2.0-1.0;float l=min(length(q),0.985);q=normalize(q+1e-6)*l
   const cM=mat(`precision highp float;in vec2 vU;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
 uniform vec3 uCam,uSun,uSunC,uObn,uUnt,uFog,uGl,uGs;uniform mat4 uIV;uniform float uFD,uJit,uFl,uBerg;uniform int uN;uniform vec2 uRes;uniform sampler2D tBerg;${HOCH}${DICHTE}
 float hg(float m,float g){float k=1.0-g*g;return k/pow(1.0+g*g-2.0*g*m,1.5);}
-float dunst(float d,float y0,float dy){float fq=uFD*d,ya=max(y0-450.0,0.0)/1300.0,yb=max(y0+dy-450.0,0.0)/1300.0,q=yb-ya,av=abs(q)<0.02?exp(-ya):(exp(-ya)-exp(-yb))/q;return 1.0-exp(-(fq*fq+(1.0-smoothstep(5e-5,1.1e-4,uFD))*fq*av*1.15));}
+float dunst(float d,float y0,float dy){float fq=uFD*d,ya=max(y0-450.0,0.0)/1300.0,yb=max(y0+dy-450.0,0.0)/1300.0,q=yb-ya,av=abs(q)<0.02?exp(-ya):(exp(-ya)-exp(-yb))/q;return 1.0-exp(-(fq*fq+(1.0-smoothstep(5e-5,1.1e-4,uFD))*fq*av*0.78));}
 void main(){vec4 f=uIV*vec4(vU*2.0-1.0,1.0,1.0);vec3 d=normalize(f.xyz/f.w-uCam);o0=vec4(0.0);o1=vec4(0.0);
  float lo=uW1.z,hi=uW1.w,t0=0.0,t1;if(uCam.y<lo){if(d.y<=0.0005)return;t0=(lo-uCam.y)/d.y;t1=(hi-uCam.y)/d.y;}else if(uCam.y>hi){if(d.y>=-0.0005)return;t0=(hi-uCam.y)/d.y;t1=(lo-uCam.y)/d.y;}else t1=d.y>0.0?(hi-uCam.y)/max(d.y,1e-5):(lo-uCam.y)/min(d.y,-1e-5);
  const float WEIT=78000.0;t1=min(t1,WEIT);if(t0>=t1)return;

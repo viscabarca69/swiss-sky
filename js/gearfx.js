@@ -64,6 +64,8 @@ function gearTick(F,dt,Vg){const P=F.P,ret=!P.fixedGear&&!P.heli;
       for(const q of main.slice(0,4)){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.55,color:snow&&!wet?0xffffff:0xdfe5ea,fog:true}));
         m.position.copy(q).add(new THREE.Vector3((Math.random()-0.5)*0.6,0.1,(Math.random()-0.5)*0.6));const sz=clamp(P.wingTip*0.05,0.5,1.8)*(0.5+Vg/80);m.scale.setScalar(sz);scene.add(m);
         (G.puffs=G.puffs||[]).push({m,t:0,life:0.9,op:0.35,v:fwd.clone().multiplyScalar(-Vg*0.18).add(new THREE.Vector3((Math.random()-0.5)*2,1.2+Math.random()*1.5,(Math.random()-0.5)*2)),s0:sz});}}}}
+  // 16.27 (Punkt 26): Umkehrschub wirbelt auf nasser Piste eine Gischtwolke nach vorn und zur Seite, auf trockener etwas Staub
+  if(F.reversing&&F.onGround&&dt>0&&Vg>8&&(F.eng||0)>0.25&&!F.water&&!P.prop){G.rvT=(G.rvT||0)+dt;const iv=wet||snow?0.07:0.2;while(G.rvT>iv){G.rvT-=iv;const E=(P.engines||P.eng||[]),X=Array.isArray(E)&&E.length?E.map(e=>[e.x??e[0]??0,e.z??e[2]??0]):[[P.wingTip*0.32,0],[-P.wingTip*0.32,0]];if((G.puffs||[]).length<150)for(const [x,z] of X.slice(0,4)){const q=new THREE.Vector3(x+(Math.random()-0.5)*2,-(P.gearH||3)+0.5+Math.random()*1.2,z-3-Math.random()*3).applyQuaternion(F.q).add(F.pos),fw=new THREE.Vector3(0,0,-1).applyQuaternion(F.q),sz=clamp(P.wingTip*0.10,1.2,3.4)*(0.7+Math.random()*0.6),m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex(),transparent:true,depthWrite:false,opacity:0.4,color:wet||snow?0xe4eaee:0xb9b2a4,fog:true}));m.position.copy(q);m.scale.setScalar(sz);scene.add(m);(G.puffs=G.puffs||[]).push({m,t:0,life:wet||snow?1.4:0.9,op:wet||snow?0.42:0.12,v:fw.multiplyScalar(Vg*0.95+6*F.eng).add(new THREE.Vector3((Math.random()-0.5)*7+Math.sign(x)*3,1.5+Math.random()*2.5,(Math.random()-0.5)*4)),s0:sz});}}}
   // 15.17: blockierte Räder rutschen auf der Bremse (zu viel Schub) – Reifenqualm an den Hauptfahrwerken
   if(F.skid&&dt>0){G.skT=(G.skT||0)+dt;G.sqT=(G.sqT||0)+dt;if(G.sqT>0.2){G.sqT=0;audio.squeal&&audio.squeal();}while(G.skT>0.14){G.skT-=0.14;const ws=G.model.userData.parts.wheels||[];if(ws.length&&(G.puffs||[]).length<140){
     const pos=ws.map(w=>w.getWorldPosition(new THREE.Vector3())).sort((a,b)=>a.y-b.y),sz=clamp(P.wingTip*0.08,0.8,3);
@@ -98,8 +100,14 @@ function puffTick(dt){if(!G.puffs||!G.puffs.length)return;for(let i=G.puffs.leng
   {const L=1-0.88*env.night;if(p.L!==L){p.L=L;if(p.c0==null)p.c0=p.m.material.color.getHex();p.m.material.color.setHex(p.c0).multiplyScalar(L);}}
   p.m.position.addScaledVector(p.v,dt);p.v.multiplyScalar(Math.exp(-dt*1.6));const k=p.t/(p.life||2.2);p.m.scale.setScalar(p.s0*(1+p.t*2.6));p.m.material.opacity=Math.max(0,(p.op||0.75)*(1-k));
   if(k>=1){scene.remove(p.m);p.m.material.dispose();G.puffs.splice(i,1);}}}
-function applyShake(dt){const F=G.F;let a=G.shake||0;if(a>0.005){G.shake=a*Math.exp(-dt*5);}else G.shake=0;
-  const roll=F.onGround&&!F.crashed?clamp(F.vel.length()/90,0,1)*0.03:0;a=a+roll;if(a<0.003)return;const t=performance.now()*0.001,k=G.cam===1?0.35:1;
+// 16.27 (Punkt 23): Rollgefühl – Fugen und Mittellinienlichter geben kurze Stösse (zuerst Bugrad, dann Hauptfahrwerk), dazu ein Zittern, das mit dem Tempo wächst. Gefedert gerechnet, nicht gezappelt.
+const RO={d:0,q:[],y:0,v:0,p:0,pv:0,n:0,nv:0,t:0};
+function rollen(F,dt){const V=F.vel.length(),L=clamp((F.P.wingTip||8)*0.8,4,24),P=F.P;let k=0;if(F.onGround&&!F.crashed&&!F.water&&dt>0&&V>2){RO.t+=dt;const d0=RO.d;RO.d+=V*dt;const st=P.cls==='small'?6:7.5;
+    if(Math.floor(RO.d/st)!==Math.floor(d0/st)){const n=Math.floor(RO.d/st),z=((Math.sin(n*127.1)*43758.5)%1+1)%1,s=(n%2?0.5:1)*(0.45+0.75*z)*clamp(V/45,0.15,1.15);RO.q.push([RO.t,s,1],[RO.t+L/V,s*0.8,-1]);if(V>6&&audio.fuge)audio.fuge(s*clamp(V/40,0.2,1)*(G.cam===1||G.cam===5?1:0.35),V);}
+    while(RO.q.length&&RO.q[0][0]<=RO.t){const [,s,w]=RO.q.shift();RO.v+=s*0.085;RO.pv+=s*w*0.016;}k=clamp(V/75,0,1);}else RO.q.length=0;
+  let t=Math.min(dt,0.1);while(t>0){const h=Math.min(t,0.008);RO.nv+=((Math.random()-0.5)*k*k*26-RO.n*1900-RO.nv*16)*h;RO.n+=RO.nv*h;RO.v+=(-RO.y*760-RO.v*13)*h;RO.y+=RO.v*h;RO.pv+=(-RO.p*340-RO.pv*9)*h;RO.p+=RO.pv*h;t-=h;}}
+function applyShake(dt){const F=G.F;rollen(F,dt);{const c=G.cam===1?1:G.cam===5?0.8:0.18;if(Math.abs(RO.y)+Math.abs(RO.n)+Math.abs(RO.p)>1e-5){cam.position.y+=(RO.y+RO.n)*c;cam.rotateX(RO.p*c*0.9);cam.rotateZ(RO.n*0.35*c);}}let a=G.shake||0;if(a>0.005){G.shake=a*Math.exp(-dt*5);}else G.shake=0;
+  const roll=F.onGround&&!F.crashed?clamp(F.vel.length()/90,0,1)*0.008:0;a=a+roll;if(a<0.003)return;const t=performance.now()*0.001,k=G.cam===1?0.35:1;
   cam.position.y+=Math.sin(t*61)*a*0.35*k;cam.position.x+=Math.sin(t*47+1)*a*0.18*k;cam.rotateZ(Math.sin(t*53)*a*0.012);cam.rotateX(Math.sin(t*67)*a*0.01);}
 
 // ---------- Kontaktschatten: Silhouette des Flugzeugs senkrecht auf den Boden, scharf und dunkel kurz vor dem Aufsetzen ----------

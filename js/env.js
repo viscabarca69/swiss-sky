@@ -21,7 +21,7 @@ THREE.ShaderChunk.fog_fragment=`#ifdef USE_FOG
 #ifdef FOG_EXP2
 {float fq=fogDensity*vFogDepth,ya=max(cameraPosition.y-450.0,0.0)/1300.0,yb=max(cameraPosition.y+vFogW.y-450.0,0.0)/1300.0,dy=yb-ya;
 float av=abs(dy)<0.02?exp(-ya):(exp(-ya)-exp(-yb))/dy;
-float hz=(1.0-smoothstep(5e-5,1.1e-4,fogDensity))*fq*av*1.15;
+float hz=(1.0-smoothstep(5e-5,1.1e-4,fogDensity))*fq*av*0.78;
 vec3 fd=normalize(vFogW),fc=fogColor;
 #ifdef TONE_MAPPING
 fc=mix(pow(fc*0.9478672986+0.0521327014,vec3(2.4)),fc*0.0773993808,vec3(lessThanEqual(fc,vec3(0.04045))));// three liefert die Nebelfarbe beim direkten Zeichnen schon als sRGB

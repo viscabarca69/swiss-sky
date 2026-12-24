@@ -98,6 +98,7 @@ export function createAudio(){
   A.gear=()=>{burst(0.35,300,0.1);};
   A.squeal=()=>{blip(1650,1500,0.22,'sawtooth',0.025);burst(0.2,2600,0.06);};/* rutschende Reifen auf der Bremse */
   A.boom=()=>{burst(0.45,320,0.85);blip(60,30,0.5,'sine',0.5);setTimeout(()=>{burst(0.6,240,0.7);blip(55,28,0.5,'sine',0.4);},140);};/* Überschallknall (doppelt: Bug- und Heckstoss) */
+  A.fuge=(v,V)=>{burst(0.05+0.05*Math.min(1,20/Math.max(8,V)),150,0.16*v);blip(62,44,0.07,'sine',0.13*v);};/* 16.27: Fuge oder Mittellinienlicht unter den Rädern */
   A.clunk=v=>{burst(0.22,240,0.45*(v||1));blip(95,55,0.22,'sine',0.3*(v||1));setTimeout(()=>burst(0.08,1200,0.12),60);};
   return A;
 }
