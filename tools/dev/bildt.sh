@@ -1,0 +1,2 @@
+# bildt.sh <ziel.png> – ein Bild der REPL mit echtem Zeichnen
+./re.sh 'window.__DRAW=1;const e=A.env.h3;await new Promise(r=>{let n=0;const h=()=>{if(e){if(n<1)e.neu();if(n>0)e.mix=1/Math.min(n+1,10);}if(++n>'${K:-8}'){if(e)e.mix=null;return r();}requestAnimationFrame(h);};requestAnimationFrame(h);});return 1' >/dev/null; rm -f /tmp/repl.png; ZT=200 ./re.sh /shot; ./re.sh 'window.__DRAW=0;return 1' > /dev/null; cp /tmp/repl.png $1 2>/dev/null || { rm -f $1; echo "KEIN BILD $1"; }

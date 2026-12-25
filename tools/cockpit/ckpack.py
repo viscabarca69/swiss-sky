@@ -7,13 +7,42 @@ D='/home/claude/ck/';H=json.load(open(D+ID+'.sim.json'));B=open(D+ID+'.sim.bin',
 G=[]
 for g in H['groups']:
     v=np.frombuffer(B,np.float32,g['nv']*st,g['o']).reshape(-1,st).copy();x=np.frombuffer(B,np.uint32,g['ni'],g['o']+g['nv']*st*4).reshape(-1,3);G.append((g,v,x))
+# 16.26: Normalen, die gegen den Umlaufsinn ihrer Dreiecke zeigen, umdrehen (Fehler in manchen Vorlagen: die Tafel blieb schwarz)
+for g,v,x in G:
+    if g['tr'] or not len(x):continue
+    f=np.cross(v[x[:,1],:3]-v[x[:,0],:3],v[x[:,2],:3]-v[x[:,0],:3]).astype(np.float64);l=np.linalg.norm(f,axis=1);f/=l[:,None]+1e-15;q=np.zeros(len(v))
+    for j in range(3):np.add.at(q,x[:,j],np.einsum('ij,ij->i',f,v[x[:,j],3:6])*(l>1e-12)*np.sqrt(l))
+    k=q<-1e-9;v[k,3:6]*=-1
+    if k.sum()>3:print('Normalen gedreht',g['tex'][-24:],int(k.sum()),'von',len(v))
 # ---- Umgebungslicht: kurze Reichweite (Verdeckung) und freier Himmel durch die Scheiben ----
 import embreex.rtcore_scene as rtcs;from embreex.mesh_construction import TriangleMesh;from embreex import rtcore as rtc
 sc=rtcs.EmbreeScene();occ=[(g,v,x) for g,v,x in G if not g['tr'] and not g['tex'].startswith('hud')]
+# 16.26: fast durchsichtige Schildfolien (Beschriftungen als eigene Ebene knapp vor der Tafel) werfen keinen Schatten
+def deckt(g,v,x):
+    if g['tex'] not in H['tex'] or not len(x):return np.ones(len(x),bool)
+    try:im=Image.open(O.get('src',{}).get(g['tex'],H['tex'][g['tex']]))
+    except Exception:return np.ones(len(x),bool)
+    if im.mode not in('RGBA','LA','P'):return np.ones(len(x),bool)
+    al=np.asarray(im.convert('RGBA'))[:,:,3];h,w=al.shape;m=np.zeros(len(x));n=0
+    for i in range(8):
+        for j in range(8-i):
+            b=np.array([(i+.33)/8,(j+.33)/8]);u=v[x[:,0],6:8]*b[0]+v[x[:,1],6:8]*b[1]+v[x[:,2],6:8]*(1-b.sum());m+=al[((1-u[:,1])%1*h).astype(int)%h,(u[:,0]%1*w).astype(int)%w]>127;n+=1
+    r=m/n>.45
+    if (~r).sum()>1:print('Folie ohne Schatten',g['tex'][-24:],int((~r).sum()),'von',len(x))
+    return r
 hide=set(O.get('noocc',[]));names=[o['n'] for o in A['obj']];TR=[]
 for g,v,x in occ:
-    t=v[x][:,:,:3];oi=v[x[:,0],16].astype(int);k=np.array([names[i] not in hide for i in range(len(names))]);TR.append(t[k[oi]&(np.abs(v[x[:,0],13]-.0011)>.0003)])
-TR=np.concatenate(TR).astype(np.float32);TriangleMesh(sc,TR)
+    t=v[x][:,:,:3];oi=v[x[:,0],16].astype(int);k=np.array([names[i] not in hide for i in range(len(names))]);TR.append(t[k[oi]&(np.abs(v[x[:,0],13]-.0011)>.0003)&deckt(g,v,x)])
+TW=np.concatenate([np.full(len(t),bool(g['two'])) for t,(g,v,x) in zip(TR,occ)]);TR=np.concatenate(TR).astype(np.float32);TriangleMesh(sc,TR);TNm=np.cross(TR[:,1]-TR[:,0],TR[:,2]-TR[:,0])
+# 16.26: einseitige Flächen, die ein Strahl von hinten trifft, zeichnet das Spiel nicht – sie dürfen auch keinen Schatten werfen (sonst waren ganze Tafeln schwarz, etwa die Bedienteile neben dem Autopiloten in L-330neo und L-340)
+def treffer(o,d,mal=3):
+    h=np.zeros(len(o),np.float32);idx=np.arange(len(o));oo,dd=o,d
+    for k in range(mal):
+        r=sc.run(oo,dd,output=1);t=r['tfar'];pi=r['primID'];hit=pi>=0;t=np.where(hit,t,1e30);hinten=np.zeros(len(oo),bool);hinten[hit]=(np.einsum('ij,ij->i',TNm[pi[hit]],dd[hit])>0)&~TW[pi[hit]]
+        fertig=~hinten if k<mal-1 else np.ones(len(oo),bool);h[idx[fertig]]+=t[fertig].astype(np.float32);w=np.nonzero(~fertig)[0]
+        if not len(w):break
+        h[idx[w]]+=t[w].astype(np.float32)+1e-4;oo=(oo[w]+dd[w]*(t[w][:,None]+1e-4)).astype(np.float32);dd=dd[w];idx=idx[w]
+    return h
 nr=O.get('rays',96);rng=np.random.default_rng(3);u=(np.arange(nr)+.5)/nr;ph=np.arange(nr)*2.399963;ld=np.c_[np.sqrt(u)*np.cos(ph),np.sqrt(u)*np.sin(ph),np.sqrt(1-u)] # Kosinus-Verteilung
 def bake(v,x,auf=0.0012):
     P=v[:,:3].astype(np.float64);s_=np.zeros_like(P);k_=np.zeros(len(P));C=P[x].mean(1) if len(x) else np.zeros((0,3))
@@ -22,7 +51,7 @@ def bake(v,x,auf=0.0012):
     N=v[:,3:6].astype(np.float64);N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9;n=len(P);ao=np.zeros(n);sky=np.zeros(n);gr=np.zeros(n)
     T=np.cross(N,np.where(np.abs(N[:,1:2])<.9,[[0,1,0]],[[1,0,0]]));T/=np.linalg.norm(T,axis=1,keepdims=True);Bt=np.cross(N,T);R=O.get('radius',0.35)
     for l in ld:
-        d=(T*l[0]+Bt*l[1]+N*l[2]).astype(np.float32);o=(P+N*auf).astype(np.float32);h=sc.run(o,d,query='DISTANCE');far=h>1e20;q=np.clip(h/R,0,1);ao+=np.where(far,1,q);sky+=far*np.clip(.5+d[:,1]*1.2,0,1);gr+=far*np.clip(.5-d[:,1]*1.2,0,1)
+        d=(T*l[0]+Bt*l[1]+N*l[2]).astype(np.float32);o=(P+N*auf).astype(np.float32);h=treffer(o,d);far=h>1e20;q=np.clip(h/R,0,1);ao+=np.where(far,1,q);sky+=far*np.clip(.5+d[:,1]*1.2,0,1);gr+=far*np.clip(.5-d[:,1]*1.2,0,1)
     ao,sky,gr=ao/nr,sky/nr,gr/nr;A_=np.abs(v[:,12]-61)<.5# aussen liegende Teile (Flügel, Haube): frei unter dem Himmel
     if A_.any():ao[A_]=1;sky[A_]=np.clip(.5+.5*N[A_,1],0,1);gr[A_]=np.clip(.5-.5*N[A_,1],0,1)
     return ao,sky,gr
@@ -88,7 +117,7 @@ def lichtkarte(g,v,x):
         l0=((b[1]-c[1])*(X-c[0])+(c[0]-b[0])*(Y-c[1]))/D;l1=((c[1]-a[1])*(X-c[0])+(a[0]-c[0])*(Y-c[1]))/D;l2=1-l0-l1;m=(l0>-.02)&(l1>-.02)&(l2>-.02);yy,xx=np.nonzero(m);L=np.stack([l0[m],l1[m],l2[m]],1);n=np.cross(P[t[1]]-P[t[0]],P[t[2]]-P[t[0]]);n/=np.linalg.norm(n)+1e-12;vn=v[t,3:6].sum(0);n=n*np.sign(n@vn or 1)
         Pn=L@P[t];Pa=pos[y0+yy,x0+xx];neu=np.isnan(Pa[:,0])|((np.nan_to_num(Pn-Pa)@n)>1e-4)&(nor[y0+yy,x0+xx]@n>.9);pos[y0+yy[neu],x0+xx[neu]]=L[neu]@P[t];nor[y0+yy[neu],x0+xx[neu]]=n
     ok=~np.isnan(pos[...,0]);Q=pos[ok].astype(np.float32);N=nor[ok];Tn=np.cross(N,np.where(np.abs(N[:,1:2])<.9,[[0,1,0]],[[1,0,0]]));Tn/=np.linalg.norm(Tn,axis=1,keepdims=True);Bt=np.cross(N,Tn);ao=np.zeros(len(Q));R_=O.get('lmr',0.06)
-    for l in ld:d=(Tn*l[0]+Bt*l[1]+N*l[2]).astype(np.float32);h=sc.run((Q+N*0.0009).astype(np.float32),d,query='DISTANCE');ao+=np.where(h>1e19,1,np.clip(h/R_,0,1))
+    for l in ld:d=(Tn*l[0]+Bt*l[1]+N*l[2]).astype(np.float32);h=treffer((Q+N*0.0009).astype(np.float32),d);ao+=np.where(h>1e19,1,np.clip(h/R_,0,1))
     a=np.ones((Hh,W),np.float32);a[ok]=ao/nr;a=a[::-1];from PIL import ImageFilter;q=Image.fromarray(np.clip((a**1.15)*255,0,255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.9)).resize(im.size,Image.BICUBIC);b=np.asarray(im).astype(np.float32)*(0.16+0.84*np.asarray(q).astype(np.float32)[...,None]/255);LM[g['tex']]=Image.fromarray(np.clip(b,0,255).astype(np.uint8));print('Lichtkarte',g['tex'],W,Hh)
 for g,v,x in G:
     scr=g['tex'].startswith('scr:')

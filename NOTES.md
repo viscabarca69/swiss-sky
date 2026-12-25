@@ -1011,6 +1011,13 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Kartendaten sind jetzt Binärdateien (data/terrain_fine.bin, houses.bin, buildings.bin, forest_fine.bin, lines.bin, Teile _2) statt Base64-Text: 22,6 MB weniger. Die Pipeline schreibt weiterhin .txt, umwandeln mit tools/txt2bin.py, danach mkdata.mjs. Grund: Das Artefakt darf höchstens 256 MiB gross sein (heute rund 255 MB von 268 MB). Alte Dateien im Browser-Zwischenspeicher räumt dataload.js putzen() weg.
 - Kaltstart-Test: tw/kalt.js klickt jeden Punkt der Checkliste wirklich an (18 Flugzeuge, alle Triebwerke laufen).
 
+## Version 16.27 (24.12.2026) – L-340 und L-330neo: Cockpit nochmals neu
+- Luis 24.12.: «L340 cockpit ass». tools/cockpit/a33huelle.py überarbeitet (Pfosten schmal und weiter vom Kopf weg, Farben BLA/UNT/DEC neutral, Verkleidung unter der Fensterreihe, Lampe, Rollo, Schild, EFB). `P['uvfest']` in fg_cockpit.py: Bildschirme behalten ihre UV, Karte nicht mehr schief.
+- Schwarze Tafeln neben dem Autopiloten: nicht Normalen oder Lichtkarte, sondern die Beschriftungsfolie (glare_labels.png, fast ganz durchsichtig) 1,7 mm vor der Tafel warf vollen Schatten. ckpack.py `deckt()`: Dreiecke, deren Textur zu mehr als 55 % durchsichtig ist, zählen nicht als Verdeckung. Dazu `treffer()`: einseitige Flächen, die ein Strahl von hinten trifft, zählen auch nicht; Normalen gegen den Umlaufsinn werden gedreht.
+- packen.sh packt nach /tmp und kopiert nur, wenn das Packen geklappt hat (vorher kam bei einem Abbruch eine alte Datei ins Spiel). a320 ist nicht neu gepackt (mit den Lichtkarten dauert es über 10 Minuten, dort gab es keine schwarzen Tafeln).
+- Kartendaten binär, siehe Eintrag zu 16.26: 23 MB weniger zu laden.
+- Neu auf der Liste: 45 Triebwerke wie echt.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

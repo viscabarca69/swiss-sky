@@ -106,7 +106,7 @@ def platte(P,B,pts,mt,T=None,z=0.0,fl=0.0012,loch=None):# ebene Platte aus Viele
     for a,b_,c in t['triangles']:
         A,B_,C=v[a],v[b_],v[c];L.append((b+a,b+b_,b+c) if (B_[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(B_[1]-A[1])>0 else (b+a,b+c,b+b_))
 def bild(k,B,x0,y0,x1,y1,z,uv=(0,0,1,1)):# Bildschirmfläche; uv = Ausschnitt (mehrere Flächen dürfen dasselbe Bild zeigen)
-    P=teil('zsch:'+k);m=_mat(P,(1,1,1),sh=90,sp=.6);_poly(P,B,[(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)],m,[(uv[0],uv[1]),(uv[2],uv[1]),(uv[2],uv[3]),(uv[0],uv[3])]);OPT.setdefault('screens',{})['zsch:'+k]=k
+    P=teil('zsch:'+k);P['uvfest']=1;m=_mat(P,(1,1,1),sh=90,sp=.6);_poly(P,B,[(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)],m,[(uv[0],uv[1]),(uv[2],uv[1]),(uv[2],uv[3]),(uv[0],uv[3])]);OPT.setdefault('screens',{})['zsch:'+k]=k
 def taste(p,B,x,y,z,w,h,hz,c,l,wert=None,m=1):# bewegliche Drucktaste mit Eigenschaft
     P=teil('zt:'+p);mt=_mat(P,c,sh=50,sp=.4);fase(P,lambda v:B(np.array([x,y,z])+v),-w/2,-h/2,w/2,h/2,0,hz,.0008,mt);i=len(PARTS)-1;n=B((0,0,1))-B((0,0,0));ANI.append({'t':'pick','o':[i],'l':l,'act':[{'d':[{'c':'property-adjust','p':prop(p),'step':1.0,'min':0.0,'max':float(m),'w':1}],'b':[0]}]});return i
 SCHW=(0.040,0.041,0.044);GRAU=(0.17,0.18,0.19)

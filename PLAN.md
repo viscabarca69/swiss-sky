@@ -70,6 +70,9 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 57. [ ] (Luis 25.12.: «und auch Helikopter Handling») Flugverhalten der Helikopter: Schweben, Übergang, Kurven, Landen, Autorotation, Steuerung per Tastatur und Maus
 43. [ ] Vollbild fürs Handy (erst auf «jetzt machen») (früher 63)
 
+## G. Neu von Luis
+45. [ ] (Luis 24.12., Bild ref/luis-bugs/2026-12-24-triebwerke-l320neo.jpg: «meine ich es nur oder sehen die Triebwerke ein bisschen komisch aus?») Triebwerke wie echt: Einlaufring breit und silbern poliert, einzelne gebogene Schaufeln sichtbar, Kegel stumpf und weiter hinten, Verkleidung bauchig und hinten schmaler, Pylon sichtbar. Zuerst L-320neo/L-321neo (Fotos ref/l320, ref/l321), dann alle Jets prüfen
+
 ---
 
 # Frühere Liste (Punkte 1–73, 18.–24.12.2026)
