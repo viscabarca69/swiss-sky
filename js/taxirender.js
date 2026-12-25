@@ -3,7 +3,7 @@
 // Kleine Flugplätze (oft Graspisten) bekommen nur das Netz für die Wegsuche, keinen Belag.
 import {belag} from './belag.js';
 import * as THREE from 'three';
-import {taxiNet} from './taxinet.js';
+import {taxiNet,standsFor} from './taxinet.js';
 import {TAXIWAYS} from './taxiways.js';
 import {toLocal} from './worldgen.js';
 import {inOrtho} from './ortho.js';
@@ -32,6 +32,7 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
   const mAsph=pave(new THREE.MeshStandardMaterial({map:asphT,color:0x8a8c8e,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-26}),-4);
   const mApron=pave(new THREE.MeshStandardMaterial({map:concT,color:0xd8d6d0,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-22}),-4.5,false);
   const mYel=pave(new THREE.MeshStandardMaterial({color:0xe3b21c,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-34}),-2,false);
+  const mRand=pave(new THREE.MeshStandardMaterial({color:0x202224,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-32}),-2.2,false),NUM=[];
   const mDark=new THREE.MeshStandardMaterial({color:0x1d1f22,roughness:0.7,side:THREE.DoubleSide});
   // Schilder: Atlas mit allen Texten (rot «16-34» + schwarz/gelb «E11»)
   const signs=[];// {A,x,z,dx,dz,red,loc}
@@ -60,9 +61,11 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
             const v=p=>Ap.v(p[0],Y(p[0],p[1],0.1),p[1],10);Ap.tri(v(a),v(c),v(b));};
           for(const [i,j,k] of tri)sub(P[i],P[j],P[k],0);}
         const m1=B.mesh(mAsph),m2=Ap.mesh(mApron);if(m1){m1.renderOrder=-4;g.add(m1);}if(m2){m2.renderOrder=-4.5;g.add(m2);}
-        // gelbe Mittellinien (nicht auf der Piste)
-        const C=Buf();for(const e of edges){if(e.rwy)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,nx=-dz*0.18,nz=dx*0.18,n=Math.max(1,Math.ceil(e.len/8));
+      }
+      {// gelbe Mittellinien (nicht auf der Piste). 16.30: auch über dem Luftbild – dort sind die echten Linien nur unscharfe Flecken – mit schwarzem Rand wie auf hellem Beton
+        const C=Buf(),D=Buf(),rand=BIG.has(ic)||zO;for(const e of edges){if(e.rwy)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,nx=-dz*0.18,nz=dx*0.18,n=Math.max(1,Math.ceil(e.len/8));
           for(let k=0;k<n;k++){const s0=e.len*k/n,s1=e.len*(k+1)/n,x0=ax+dx*s0,z0=az+dz*s0,x1=ax+dx*s1,z1=az+dz*s1;if(onRwy((x0+x1)/2,(z0+z1)/2,3))continue;
+            if(rand){const q=1.9;D.quad(D.v(x0+nx*q,Y(x0,z0,0.16),z0+nz*q),D.v(x1+nx*q,Y(x1,z1,0.16),z1+nz*q),D.v(x1-nx*q,Y(x1,z1,0.16),z1-nz*q),D.v(x0-nx*q,Y(x0,z0,0.16),z0-nz*q));}
             C.quad(C.v(x0+nx,Y(x0,z0,0.17),z0+nz),C.v(x1+nx,Y(x1,z1,0.17),z1+nz),C.v(x1-nx,Y(x1,z1,0.17),z1-nz),C.v(x0-nx,Y(x0,z0,0.17),z0-nz));}}
         // Haltemarkierung: zwei durchgezogene und zwei gestrichelte Linien quer über den Rollweg, gestrichelt auf der Pistenseite
         for(const h of net.holds){const n=h.n;if(n<0||!adj[n].length)continue;const e=edges[adj[n][0]],m=e.a===n?e.b:e.a;let tx=X[m]-X[n],tz=Z[m]-Z[n];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
@@ -71,7 +74,9 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
           const hw=wOf(e)/2,nx=-tz,nz=tx;
           [[0,1],[0.6,1],[1.2,0],[1.8,0]].forEach(([o,solid])=>{const cx=X[n]+tx*o,cz=Z[n]+tz*o;const st=solid?[[-hw,hw]]:Array.from({length:Math.floor(hw)},(_,i)=>[-hw+i*2,-hw+i*2+1]);
             for(const [a,b] of st){const p=(s,q)=>C.v(cx+nx*s+tx*q,Y(cx+nx*s,cz+nz*s,0.18),cz+nz*s+tz*q);C.quad(p(a,-0.15),p(b,-0.15),p(b,0.15),p(a,0.15));}});}
-        const m3=C.mesh(mYel);if(m3){m3.renderOrder=-2;g.add(m3);}out.drawn[ic]=true;}
+        // Standplätze: Haltebalken und gemalte Nummer
+        for(const s of standsFor(ic,true)){if(onRwy(s.x,s.z,20))continue;const rx=-s.fz,rz=s.fx,v=(f,r,o,B)=>{const x=s.x+s.fx*f+rx*r,z=s.z+s.fz*f+rz*r;return B.v(x,Y(x,z,o),z);};C.quad(v(-.2,-1.6,.17,C),v(-.2,1.6,.17,C),v(.2,1.6,.17,C),v(.2,-1.6,.17,C));if(rand)D.quad(v(-.4,-1.8,.16,D),v(-.4,1.8,.16,D),v(.4,1.8,.16,D),v(.4,-1.8,.16,D));if(s.ref)NUM.push({g,s,Y});}
+        const m3=C.mesh(mYel);if(m3){m3.renderOrder=-2;g.add(m3);}const m4=D.mesh(mRand);if(m4){m4.renderOrder=-2.2;g.add(m4);}out.drawn[ic]=true;}
       // --- Befeuerung
       const green=ic==='LSZH'||ic==='LSGG',blue=!green;let lit=0;const cap=LOWMEM?1500:6000;
       for(const e of edges){if(e.rwy||lit>cap)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len;
@@ -89,6 +94,11 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
       // links neben dem Rollweg, Blick zur Piste: links = (tz,-tx)
       const off=wOf(e)/2+7;signs.push({g:grpOf(A0),x:X[n]+tz*off-tx*2,z:Z[n]-tx*off-tz*2,fx:-tx,fz:-tz,cell:sgnTxt.get(key),wide:!!loc});}
   }
+  // 16.30: gemalte Standplatznummern (gelb auf schwarzem Feld), 7 m vor dem Haltebalken rechts der Linie, von der Rollgasse her lesbar
+  if(NUM.length){const T=[...new Set(NUM.map(n=>String(n.s.ref).slice(0,5)))],cw=128,ch=64,cols=16,H=THREE.MathUtils.ceilPowerOfTwo(Math.ceil(T.length/cols)*ch),at=canvasT(cols*cw,H,x=>{x.fillStyle='#1c1e20';x.fillRect(0,0,cols*cw,H);x.fillStyle='#e8b81e';x.font='bold 54px Arial';x.textAlign='center';x.textBaseline='middle';T.forEach((s,i)=>x.fillText(s,(i%cols+.5)*cw,(Math.floor(i/cols)+.54)*ch,cw-10));});
+    const mN=pave(new THREE.MeshStandardMaterial({map:at,roughness:0.75,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-33}),-2.1,false),by=new Map();
+    for(const n of NUM){if(!by.has(n.g))by.set(n.g,Buf());const B=by.get(n.g),s=n.s,i=T.indexOf(String(s.ref).slice(0,5)),u0=(i%cols)/cols,u1=u0+1/cols,v1=1-Math.floor(i/cols)*ch/H,v0=v1-ch/H,rx=-s.fz,rz=s.fx,p=(f,r,u,v)=>{const x=s.x+s.fx*f+rx*r,z=s.z+s.fz*f+rz*r;B.P.push(x,n.Y(x,z,.165),z);B.U.push(u,v);return B.P.length/3-1;};B.quad(p(-9,1.1,u0,v0),p(-9,4.7,u1,v0),p(-7.2,4.7,u1,v1),p(-7.2,1.1,u0,v1));}
+    for(const [g,B] of by){const m=B.mesh(mN);if(m){m.renderOrder=-2.1;g.add(m);}}}
   // Atlas zeichnen und Schilder bauen
   if(signs.length){const [cw,ch]=cell,cols=Math.floor(2048/cw),rows=Math.ceil(sgnTxt.size/cols),H=Math.min(2048,THREE.MathUtils.ceilPowerOfTwo(Math.max(1,rows)*ch));
     const atlas=canvasT(cols*cw,H,(x)=>{for(const [key,i] of sgnTxt){const [red,loc]=key.split('|'),cx=(i%cols)*cw,cy=Math.floor(i/cols)*ch;if(cy>=H)continue;

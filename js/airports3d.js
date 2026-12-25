@@ -35,13 +35,20 @@ import {taxiNet,nearestEdge} from './taxinet.js';
 // Masten stehen auf den Docks (hinter den Flugzeugnasen, Pushback geht weg davon) – nur nicht direkt auf einer Rollweg-/Rollgassenlinie
 const mastBlocked=(x,z)=>{const net=taxiNet('LSZH');if(!net)return false;return !!nearestEdge(net,x,z,12);};
 function canvasT(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}return t;}
+// 16.30: Glasfassade in 512 × 256 je 8 × 4,2 m: vier Scheiben mit Himmelsspiegelung, Räume dahinter (Decke, Leuchten, Stützen), Storen, Brüstungsband mit Fugen, Rahmen mit Schattenkante
 function facadeMat(rx,ry){
-  const draw=(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5d7a92');g.addColorStop(0.5,'#2c4258');g.addColorStop(1,'#3b5368');x.fillStyle=g;x.fillRect(0,0,w,h);
-    x.fillStyle='rgba(255,255,255,0.08)';x.beginPath();x.moveTo(0,h*0.1);x.lineTo(w*0.6,0);x.lineTo(w,0);x.lineTo(0,h*0.7);x.fill();
-    x.fillStyle='#d8dadc';for(let i=0;i<=4;i++)x.fillRect(i*w/4-2,0,4,h);x.fillRect(0,0,w,6);x.fillRect(0,h-10,w,10);x.fillRect(0,h*0.5-1,w,2);};
-  const map=canvasT(128,128,draw,[rx,ry]);
-  const em=canvasT(128,128,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);for(let i=0;i<4;i++){if((i*7)%3===1)continue;const gg=x.createLinearGradient(0,10,0,h-10);gg.addColorStop(0,'#ffd9a0');gg.addColorStop(1,'#c99a5c');x.fillStyle=gg;x.fillRect(i*w/4+3,7,w/4-6,h-18);}},[rx,ry]);
-  const mat=new THREE.MeshStandardMaterial({map,emissiveMap:em,emissive:new THREE.Color(0,0,0),roughness:0.12,metalness:0.55,envMapIntensity:1.3});return{mat};
+  const S=512,H=256,r0=mulberry(11),R=[...Array(16)].map(()=>r0());
+  const draw=(x,w,h)=>{const br=h*.2,fh=h-br;x.fillStyle='#39434b';x.fillRect(0,0,w,h);
+    for(let i=0;i<4;i++){const x0=i*w/4,pw=w/4,g=x.createLinearGradient(0,br,0,h);g.addColorStop(0,'#a3b8c5');g.addColorStop(.3,'#7d929e');g.addColorStop(.75,'#65777f');g.addColorStop(1,'#87959c');x.fillStyle=g;x.fillRect(x0,br,pw,fh);
+      x.fillStyle='rgba(235,240,240,.20)';for(let k=0;k<3;k++)x.fillRect(x0+18+k*36,br+8+k*3,24,4);x.fillStyle='rgba(12,16,20,.35)';x.fillRect(x0+pw*(.2+.5*R[i]),br+22,9,fh-40);x.fillStyle='rgba(190,185,170,.12)';x.fillRect(x0,h-34,pw,20);
+      if(R[i+4]>.6){x.fillStyle='rgba(206,210,212,.82)';const s=fh*(.18+.4*R[i+8]);x.fillRect(x0+6,br+6,pw-12,s);x.fillStyle='rgba(120,126,130,.35)';for(let q=br+8;q<br+s;q+=5)x.fillRect(x0+6,q,pw-12,1);}
+      x.fillStyle='rgba(255,255,255,.07)';x.beginPath();x.moveTo(x0+pw*.15,h);x.lineTo(x0+pw*.6,br);x.lineTo(x0+pw*.85,br);x.lineTo(x0+pw*.4,h);x.fill();}
+    const b=x.createLinearGradient(0,0,0,br);b.addColorStop(0,'#c3c8cb');b.addColorStop(.85,'#a9afb3');b.addColorStop(1,'#62686d');x.fillStyle=b;x.fillRect(0,0,w,br);x.fillStyle='rgba(60,66,72,.5)';for(let i=0;i<4;i++)x.fillRect(i*w/4,0,2,br);
+    for(let i=0;i<=4;i++){x.fillStyle='rgba(10,14,18,.4)';x.fillRect(i*w/4+4,br,4,fh);x.fillStyle='#cfd3d6';x.fillRect(i*w/4-4,br,8,fh);}x.fillStyle='#cfd3d6';x.fillRect(0,h-8,w,8);x.fillRect(0,br,w,5);x.fillStyle='rgba(10,14,18,.45)';x.fillRect(0,br+5,w,5);};
+  const map=canvasT(S,H,draw,[rx,ry]);
+  const em=canvasT(S,H,(x,w,h)=>{const br=h*.2;x.fillStyle='#000';x.fillRect(0,0,w,h);for(let i=0;i<4;i++){if(R[i+12]>.78)continue;const g=x.createLinearGradient(0,br,0,h);g.addColorStop(0,'#fff0d4');g.addColorStop(.35,'#ffd49a');g.addColorStop(1,'#a87c4a');x.fillStyle=g;x.globalAlpha=.55+.45*R[i];x.fillRect(i*w/4+5,br+10,w/4-10,h-br-19);x.globalAlpha=1;x.fillStyle='rgba(40,26,14,.5)';x.fillRect(i*w/4+w/4*(.2+.5*R[i]),br+22,9,h-br-40);}},[rx,ry]);
+  const mr=canvasT(S,H,(x,w,h)=>{const br=h*.2;x.fillStyle='rgb(0,150,20)';x.fillRect(0,0,w,h);for(let i=0;i<4;i++){x.fillStyle='rgb(0,20,205)';x.fillRect(i*w/4+4,br+5,w/4-8,h-br-13);if(R[i+4]>.6){x.fillStyle='rgb(0,70,60)';x.fillRect(i*w/4+6,br+6,w/4-12,(h-br)*(.18+.4*R[i+8]));}}},[rx,ry]);mr.colorSpace=THREE.NoColorSpace;
+  const mat=new THREE.MeshStandardMaterial({map,emissiveMap:em,emissive:new THREE.Color(0,0,0),roughnessMap:mr,metalnessMap:mr,roughness:1,metalness:1,envMapIntensity:1.25});return{mat};
 }
 function apronMat(A){
   const W=512,H=1024,s=A.side,stands=[960,1090,1210,1330,1440,1520,1630,1690];
@@ -111,7 +118,9 @@ export function buildAirports(scene,S,addParked,inReal){
   // Gebäude und Kleinteile je Flugplatz in einer Gruppe: weit entfernte Flugplätze werden ausgeblendet (Pisten bleiben sichtbar)
   const AG={},grpOf=A=>{let g=AG[A.icao];if(!g){g=AG[A.icao]=new THREE.Group();g.userData.c={x:A.x,z:A.z};g.matrixAutoUpdate=false;scene.add(g);}return g;};
   const place=(A,obj,along,across,y,rot)=>{const p=fromLocal(A,along,across);obj.position.set(p.x,(y??A.elev),p.z);obj.rotation.y=-A.a+(rot||0);grpOf(A).add(obj);return obj;};
-  const flat=(A,al,ac,w,l,mat,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l).rotateX(-Math.PI/2),mat);m.receiveShadow=true;m.renderOrder=mat.userData.pave||0;place(A,m,al,ac,A.elev+(y||0.04));return m;};
+  // 16.30: belegte Flächen merken, damit dort kein Gras wächst
+  const FLA={};out.flach=(A,al,ac)=>!!(FLA[A.id]&&FLA[A.id].some(f=>Math.abs(al-f[0])<f[3]/2+1.2&&Math.abs(ac-f[1])<f[2]/2+1.2));
+  const flat=(A,al,ac,w,l,mat,y)=>{(FLA[A.id]=FLA[A.id]||[]).push([al,ac,w,l]);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l).rotateX(-Math.PI/2),mat);m.receiveShadow=true;m.renderOrder=mat.userData.pave||0;place(A,m,al,ac,A.elev+(y||0.04));return m;};
   const hangar=(A,al,ac,w,d,h,roofMat)=>{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),white);b.position.y=h/2;g.add(b);
     if(roofMat){const rf=new THREE.Mesh(new THREE.BoxGeometry(w+2,1,d+2),roofMat);rf.position.y=h+0.5;g.add(rf);}
     else{const R=w*0.6,rf=new THREE.Mesh(new THREE.CylinderGeometry(R,R,d,20,1,false,-Math.asin(w/2/R),2*Math.asin(w/2/R)),metal);rf.rotation.x=Math.PI/2;rf.position.y=h-R*Math.cos(Math.asin(w/2/R))+0.3;g.add(rf);}
@@ -165,7 +174,14 @@ export function buildAirports(scene,S,addParked,inReal){
     const tri=THREE.ShapeUtils.triangulateShape(P.map(v=>new THREE.Vector2(v.x,v.z)),[]),rp=[],ri=[];for(const v of P)rp.push(v.x,y1,v.z);
     for(const [a,b,c] of tri){const cr=(P[b].z-P[a].z)*(P[c].x-P[a].x)-(P[b].x-P[a].x)*(P[c].z-P[a].z);if(cr>=0)ri.push(a,b,c);else ri.push(a,c,b);}
     const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));rg.setIndex(ri);rg.computeVertexNormals();
-    const g=grpOf(A);for(const [geo,mat] of [[wg,hallF],[rg,hallR]]){const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;g.add(m);}}
+    const g=grpOf(A);for(const [geo,mat] of [[wg,hallF],[rg,hallR]]){const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;g.add(m);}
+    // 16.30: Dachkante mit Überstand, Sockel, senkrechte Lisenen, Technik auf dem Dach
+    const st=(w,h,d,x,y,z,ry,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=m.receiveShadow=true;g.add(m);};
+    for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);if(l<1)continue;const ry=Math.atan2(dx,dz),ux=dx/l,uz=dz/l,nx=-uz,nz=ux,sg=inPoly(P,(a.x+b.x)/2+nx*.6,(a.z+b.z)/2+nz*.6)?-1:1,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;
+      st(1.1,.55,l+1.0,mx+nx*sg*.32,y1+.12,mz+nz*sg*.32,ry,white);st(.35,.7,l,mx-nx*sg*.2,y1+.6,mz-nz*sg*.2,ry,hallR);st(.3,.75,l+.2,mx+nx*sg*.08,y0+.55,mz+nz*sg*.08,ry,concrete);
+      if(l>7)for(let q=4;q<l-1;q+=8)st(.34,y1-y0-.4,.16,a.x+ux*q+nx*sg*.17,(y0+y1)/2,a.z+uz*q+nz*sg*.17,ry,white);}
+    {let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const v of P){x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);z0=Math.min(z0,v.z);z1=Math.max(z1,v.z);}const r=mulberry(Math.round(Math.abs(x0*7+z0))|1),ry=Math.atan2(P[1%n].x-P[0].x,P[1%n].z-P[0].z),nD=Math.min(26,Math.round((x1-x0)*(z1-z0)/900)+3);
+      for(let k=0,q=0;k<nD&&q<200;q++){const x=x0+(x1-x0)*r(),z=z0+(z1-z0)*r();if(![[0,0],[4,0],[-4,0],[0,4],[0,-4]].every(([p,u])=>inPoly(P,x+p,z+u)))continue;k++;const w=1.6+r()*3.2,d=1.8+r()*4,h=.9+r()*1.5;st(w,h,d,x,y1+h/2+.15,z,ry,r()<.5?hallR:metal);if(r()<.5)st(w*.7,.35,d*.8,x,y1+h+.3,z,ry,white);}}}
   // Kontakt-Standplätze mit Brücken (Genf, Basel): abgestellte Flugzeuge, Brücken, Bodenfahrzeuge; gibt die Flugzeug-Mitten zurück
   function gateStands(A,ST,ll){const out=[],G0=grpOf(A);let si=0;
     for(const [id,a,b,h,F,piv,fix] of ST){const p=ll?toXZ(a,b):lv95ToXZ(a,b),occ=!LOWMEM||si%2===0;out.push(p);

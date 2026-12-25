@@ -3,6 +3,7 @@
 import {FERN} from './device.js';
 import {bytesOf} from './dataload.js';
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ORU,ORTHO_GLSL_HEAD,inAirportArea} from './ortho.js';
 import {BUILDINGS} from './swissdata.js';
 import {nightU} from './gfx.js';
@@ -66,34 +67,49 @@ if(abs(nW.y)<0.4&&k>15.5){
   float sub=floor((k-16.0)/48.0),hb=k-16.0-sub*48.0;float hA=vWP.y-(200.0+vInfo.x*2.0);
   float u=abs(nW.x)>abs(nW.z)?vWP.z:vWP.x;float vr=hh(floor(vWP.xz/40.0));
   float top=step(hb-1.1,hA);cool=1.0;
+  // 16.30: Blick in die Räume hinter dem Glas (Decke mit Lichtbändern, Boden, Rückwand), Brüstungen je Geschoss, Paneelfugen, Schmutz am Sockel, Schatten unter der Dachkante
+  float nah=1.0-smoothstep(140.0,420.0,distance(vWP,cameraPosition));float innen=0.35;
+  if(nah>0.0&&(sub<0.5||(sub>1.5&&sub<2.5))){vec3 vd=normalize(vWP-cameraPosition);float dn=max(0.06,-dot(vd,nW)),fhR=sub<0.5?4.2:3.7;vec2 di=vec2(abs(nW.x)>abs(nW.z)?vd.z:vd.x,vd.y)/dn;vec2 rp=vec2(mod(u,6.0),mod(hA,fhR));
+    float tx=(di.x>0.0?6.0-rp.x:rp.x)/max(1e-3,abs(di.x)),ty=(di.y>0.0?fhR-rp.y:rp.y)/max(1e-3,abs(di.y)),tm=min(min(tx,ty),7.0);float hr=hh(floor(vec2(u/6.0,hA/fhR))+vr);
+    if(ty<=tm+1e-4)innen=di.y>0.0?0.42+0.9*step(0.72,fract(tm/2.1))*step(0.3,hr):0.20+0.10*step(0.5,fract(tm/1.2));else if(tx<=tm+1e-4)innen=0.34;else innen=0.26+0.22*hr;innen*=exp(-tm*0.13);innen=mix(0.35,innen,nah);}
   if(sub<0.5){
-    vec2 g=vec2(u/1.5,hA/4.2);vec2 f=fract(g);float aa=fwidth(g.x)+fwidth(g.y);float fade=1.0-smoothstep(0.15,0.6,aa);
-    float fr=max(1.0-step(0.035,f.x)*step(f.x,0.965),1.0-step(0.12,f.y)*step(f.y,0.985));
-    fr=max(mix(0.2,fr,fade),top);if(hA<0.4)fr=1.0;
-    vec3 gc=mix(vec3(0.30,0.36,0.41),vec3(0.35,0.40,0.43),vr);
-    c=mix(gc,vec3(0.72,0.74,0.76),fr);glassM=1.0-fr;
-    winMask=glassM;winLit=glassM*fade*step(0.42,hh(floor(g)+vec2(t*13.0,vr)))*0.7;farLit=(1.0-fade)*0.07;
+    vec2 g=vec2(u/1.5,hA/4.2);vec2 f=fract(g);float aa=fwidth(g.x)+fwidth(g.y);float fade=1.0-smoothstep(0.15,0.6,aa);float fy=1.0-smoothstep(0.15,0.6,fwidth(g.y));
+    vec2 ff=vec2(max(fwidth(u),1e-3),max(fwidth(vWP.y),1e-3));float fr=1.0-fst(u-0.045,ff.x,1.5,1.41)*fst(hA-0.10,ff.y,4.2,4.02);float br=mix(0.22,step(0.78,f.y),fy);
+    fr=max(fr,top);if(hA<0.4)fr=1.0;
+    vec3 gc=mix(vec3(0.50,0.58,0.64),vec3(0.55,0.61,0.64),vr)*(0.92+0.16*hh(floor(g)+vr)*fade);gc*=mix(1.0,0.45+innen*1.15,0.75*nah);
+    vec3 pc=mix(vec3(0.47,0.52,0.56),vec3(0.60,0.62,0.63),vr);
+    c=mix(mix(gc,pc,br),vec3(0.70,0.72,0.74),fr);glassM=(1.0-fr)*(1.0-0.75*br);
+    winMask=glassM;winLit=(1.0-fr)*(1.0-br)*fade*step(0.3,hh(floor(g/vec2(4.0,1.0))+vec2(t*13.0,vr)))*(0.25+1.1*innen);farLit=(1.0-fade)*0.07;
   }else if(sub<1.5){
-    float rb=u/0.55;float rs=1.0-smoothstep(0.1,0.5,fwidth(rb));
-    c=vec3(0.86,0.87,0.88)-0.03*vr;c*=1.0-0.07*rs*smoothstep(0.3,0.5,abs(fract(rb)-0.5));
-    c*=1.0-0.10*rs*(1.0-step(0.025,fract(hA/3.2)));
+    float rb=u/0.55;float rs=1.0-smoothstep(0.1,0.5,fwidth(rb));vec2 pn=vec2(u/6.6,hA/3.2);float ps=1.0-smoothstep(0.03,0.2,fwidth(pn.x)+fwidth(pn.y));
+    vec3 h0=vr<0.35?vec3(0.83,0.84,0.85):vr<0.6?vec3(0.72,0.75,0.78):vr<0.8?vec3(0.80,0.79,0.75):vec3(0.60,0.65,0.70);
+    c=h0*(0.97+0.05*hh(floor(pn)+vr*7.0)*ps);c*=1.0-0.13*rs*smoothstep(0.26,0.5,abs(fract(rb)-0.5));
+    c*=1.0-0.22*ps*max(1.0-step(0.022,fract(pn.y)),1.0-step(0.012,fract(pn.x)));
     float cb=step(hb-4.6,hA)*step(hA,hb-2.6);vec2 g=vec2(u/2.0,0.0);float fade=1.0-smoothstep(0.15,0.6,fwidth(g.x));
-    float win=cb*step(0.06,fract(g.x))*fade;c=mix(c,vec3(0.30,0.36,0.41),win);glassM=win;winMask=win;winLit=win*0.25;
-    if(top>0.5)c=vec3(0.66,0.68,0.70);if(hA<0.9)c=vec3(0.50,0.50,0.49);metA=0.25;
+    float win=cb*step(0.06,fract(g.x))*fade;c*=1.0-0.10*step(hA,hb-4.6)*smoothstep(hb-9.0,hb-4.6,hA)*hh(floor(vec2(u*1.7,1.0)))*ps;c=mix(c,vec3(0.50,0.57,0.62),win);glassM=win;winMask=win;winLit=win*0.25;
+    if(top>0.5)c=vec3(0.52,0.55,0.58);if(hA<0.9)c=vec3(0.44,0.44,0.43);metA=0.25;
+    // Tore: jedes dritte Feld ein Rolltor mit Rahmen
+    float tf=floor(u/6.6),tu=fract(u/6.6)*6.6;if(hb>7.0&&hh(vec2(tf,floor(vr*50.0)))<0.3){float to=step(0.9,tu)*step(tu,5.7)*step(hA,4.6),ra=step(0.7,tu)*step(tu,5.9)*step(hA,4.8);c=mix(c,vec3(0.36,0.39,0.42),ra*ps);c=mix(c,mix(vec3(0.62,0.64,0.65),vec3(0.30,0.42,0.55),step(0.7,vr))*(1.0-0.16*step(0.86,fract(hA/0.55))),to*ps);}
   }else if(sub<2.5){
     vec2 g=vec2(u/1.35,hA/3.7);vec2 f=fract(g);float aa=fwidth(g.x)+fwidth(g.y);float fade=1.0-smoothstep(0.15,0.6,aa);
     float win=step(0.27,f.y)*step(f.y,0.84)*step(0.06,f.x);if(hA<4.2)win=step(0.35,hA)*step(hA,3.7)*step(0.04,f.x);
     win*=1.0-top;float w2=win*fade;
-    c=vec3(0.86,0.87,0.88)-0.05*vr;c=mix(c,vec3(0.30,0.36,0.41),w2);c=mix(c,vec3(0.45,0.51,0.56),(1.0-fade)*0.5*(1.0-top));glassM=(1.0-fade)*0.45*(1.0-top);
-    glassM=max(glassM,w2);winMask=w2;winLit=w2*step(0.5,hh(floor(g)+vec2(t*7.0,vr)));farLit=(1.0-fade)*0.07;
+    c=mix(vec3(0.82,0.83,0.83),vec3(0.70,0.72,0.73),step(0.6,vr))-0.05*vr;c*=1.0-0.14*fade*(1.0-step(0.03,fract(u/2.7)))*(1.0-win);c*=1.0-0.12*smoothstep(0.27,0.05,f.y)*fade*hh(vec2(floor(g.x*2.0),3.0));
+    vec3 g2=vec3(0.52,0.58,0.62)*(0.88+0.24*hh(floor(g))*fade);g2*=mix(1.0,0.45+innen*1.15,0.75*nah);float sto=step(0.72,hh(floor(g)+vr*3.0))*step(0.84-0.40*hh(floor(g)*1.7),f.y);g2=mix(g2,vec3(0.66,0.67,0.67),sto*0.85);
+    c=mix(c,g2,w2);c=mix(c,vec3(0.45,0.51,0.56),(1.0-fade)*0.5*(1.0-top));glassM=(1.0-fade)*0.45*(1.0-top);
+    glassM=max(glassM,w2*(1.0-0.6*sto));winMask=w2;winLit=w2*step(0.5,hh(floor(g)+vec2(t*7.0,vr)))*(0.3+innen);farLit=(1.0-fade)*0.07;
     // aus der Ferne: einzelne Fenster nicht mehr auflösbar, Geschosse schon → durchgehende Fensterbänder statt weisser Wand
     float fadeY=1.0-smoothstep(0.15,0.6,fwidth(g.y));float wb=step(0.27,f.y)*step(f.y,0.84)*(1.0-top)*step(4.2,hA)*fadeY*(1.0-fade)*0.85;
-    c=mix(c,vec3(0.34,0.40,0.46),wb);glassM=max(glassM,wb);winMask=max(winMask,wb);
+    c=mix(c,vec3(0.50,0.56,0.61),wb);glassM=max(glassM,wb);winMask=max(winMask,wb);
+  }else if(sub>3.5){// 16.30: Kontrollturm – Sichtbeton mit Schalungsfugen, schmales Fensterband für die Treppe
+    float ps=1.0-smoothstep(0.05,0.3,fwidth(hA/2.7)+fwidth(u/1.35));c=vec3(0.74,0.74,0.72)*(0.95+0.07*hh(floor(vec2(u/2.7,hA/2.7)))*ps);c*=1.0-0.15*ps*max(1.0-step(0.02,fract(hA/2.7)),1.0-step(0.03,fract(u/2.7)));
+    float w=step(abs(fract(u/5.4)-0.5),0.09)*step(fract(hA/2.7),0.72)*step(1.0,hA)*step(hA,hb-8.0)*ps;c=mix(c,vec3(0.45,0.52,0.57),w);glassM=w;winMask=w;winLit=w*0.5;if(hA<0.6)c*=0.75;
   }else{
     float rb=u/0.5;float rs=1.0-smoothstep(0.1,0.5,fwidth(rb));
     c=mix(vec3(0.80,0.81,0.82),vec3(0.72,0.73,0.72),vr)*(1.0-0.06*rs*smoothstep(0.3,0.5,abs(fract(rb)-0.5)));
-    if(hA<0.5)c*=0.7;if(top>0.5)c*=0.85;metA=0.2;
+    c*=0.96+0.07*hh(floor(vec2(u/5.0,hA/2.8))+vr*9.0)*rs;c*=1.0-0.18*rs*(1.0-step(0.03,fract(hA/2.8)));if(hA<0.5)c*=0.7;if(top>0.5)c*=0.85;metA=0.2;
   }
+  c*=mix(0.70,1.0,smoothstep(-0.2,2.6,hA))*mix(1.0,0.86,smoothstep(hb-2.4,hb-1.1,hA)*(1.0-top));
 }else if(abs(nW.y)<0.4){
   vec3 w0=vec3(0.86,0.83,0.77),w1=vec3(0.82,0.76,0.66),w2=vec3(0.90,0.89,0.86),w3=vec3(0.76,0.73,0.69),w4=vec3(0.88,0.80,0.64);
   c=t<0.25?w0:t<0.45?w1:t<0.65?w2:t<0.85?w3:w4;
@@ -172,6 +188,16 @@ function towerTop(pos,v0,v,tw){const ys=[];for(let j=v0;j<v;j++)ys.push(pos[j*3+
 
 // Gebäude-Meshes pro Kachel aufbauen; Häuser auf die Spiel-Geländehöhe setzen
 // Generator: gibt nach je ~30 Gebäuden ab, damit der Aufbau auch während des Flugs laufen kann; Rückgabe wie bisher {meshes,update,count,hit}
+// 16.30 (Punkt 55): Turmkanzel auf den höchsten schlanken Bau je Flugplatz – ausladende Glaskanzel mit schrägen Scheiben, Umgang mit Geländer, Dach mit Antennen und Hindernislicht
+function turmKanzeln(scene,L){const W=new Map();for(const k of L){let b=null,bd=1e9;for(const A of FLATS){const d=Math.hypot(A.x-k[0],A.z-k[2]);if(d<bd){bd=d;b=A;}}if(!b||bd>b.len/2+1600)continue;const id=b.icao||b.id;if(k[3]<2.4||k[3]>8.4)continue;const o=W.get(id);if(!o||k[1]>o[1])W.set(id,k);}
+  const St=o=>new THREE.MeshStandardMaterial(o),weiss=St({color:0xdadcdb,roughness:.55}),glas=St({color:0x8fa7ac,roughness:.05,metalness:.85,envMapIntensity:1.3,side:THREE.DoubleSide}),dkl=St({color:0x2c3136,roughness:.6}),st=St({color:0x9aa0a5,roughness:.4,metalness:.6}),rot=new THREE.MeshBasicMaterial({color:0xff2a18,toneMapped:false});
+  for(const [x,y,z,r0] of W.values()){const g=new THREE.Group(),r=Math.max(3.4,r0*1.12),N=12,add=(geo,m,px,py,pz)=>{const q=new THREE.Mesh(geo,m);q.position.set(px,py,pz);q.castShadow=q.receiveShadow=true;g.add(q);return q;};
+    add(new THREE.CylinderGeometry(r+1.7,r*.98,2.0,N),weiss,0,-4.6,0);add(new THREE.CylinderGeometry(r+1.75,r+1.75,.22,N),st,0,-3.5,0);add(new THREE.CylinderGeometry(r+.15,r+.1,1.0,N),weiss,0,-2.95,0);
+    add(new THREE.CylinderGeometry(r+1.15,r+.15,3.1,N,1,true),glas,0,-.9,0);add(new THREE.CylinderGeometry(r*.55,r*.55,3.0,N),dkl,0,-.95,0);
+    for(let i=0;i<N;i++){const a=(i+0)/N*Math.PI*2,s=Math.sin(a),c=Math.cos(a),p=add(new THREE.BoxGeometry(.12,3.28,.12),weiss,s*(r+.65),-.9,c*(r+.65));p.rotation.order='YXZ';p.rotation.y=a;p.rotation.x=Math.atan2(1,3.1);
+      const q=add(new THREE.BoxGeometry(.06,1.1,.06),st,s*(r+1.68),-2.85,c*(r+1.68));q.castShadow=false;const b=(i+.5)/N*Math.PI*2,h=(r+1.68)*Math.cos(Math.PI/N),l=2*(r+1.68)*Math.sin(Math.PI/N);for(const yy of[-2.32,-2.75]){const w=add(new THREE.BoxGeometry(l,.05,.05),st,Math.sin(b)*h,yy,Math.cos(b)*h);w.rotation.y=b;w.castShadow=false;}}
+    add(new THREE.CylinderGeometry(r+1.75,r+1.45,.55,N),weiss,0,.9,0);add(new THREE.CylinderGeometry(r*.6,r*.75,.9,N),dkl,0,1.6,0);for(const [a,h] of[[.6,4.2],[2.6,3.2],[4.6,5]])add(new THREE.CylinderGeometry(.035,.05,h,6),st,Math.sin(a)*r*.7,1.2+h/2,Math.cos(a)*r*.7);
+    add(new THREE.CylinderGeometry(.9,.9,.5,14),weiss,-r*.4,2.4,0);const l=add(new THREE.SphereGeometry(.2,8,6),rot,0,2.4,0);l.castShadow=false;const B=new Map();for(const o of g.children){o.updateMatrix();o.geometry.applyMatrix4(o.matrix);if(!B.has(o.material))B.set(o.material,[]);B.get(o.material).push(o.geometry);}for(const [m,q] of B){const o=new THREE.Mesh(mergeGeometries(q,false),m);o.position.set(x,y,z);o.castShadow=m!==rot;o.receiveShadow=true;o.matrixAutoUpdate=false;o.updateMatrix();scene.add(o);}}}
 export function buildRealCity(scene,RC,S,lights){const g=realCityJob(scene,RC,S,lights);let r;do r=g.next();while(!r.done);return r.value;}
 export function* realCityJob(scene,RC,S,lights,api){
   const {H,base}=RC,sc=H.sc,mat=cityMaterial(),meshes=[];let nb=0,update=cp=>upd(cp);
@@ -202,7 +228,8 @@ export function* realCityJob(scene,RC,S,lights,api){
       if(rwObstacle(gx+x0,gz+z0,gx+x1,gz+z1,g+y1,true)){for(let j=v0;j<v;j++){pos[j*3]=pos[v0*3];pos[j*3+1]=g-50;pos[j*3+2]=pos[v0*3+2];}RC.removed=(RC.removed||0)+1;gone=true;}
       // Flughafengebäude (Zürich, sonst am Vorfeldrand): Art aus Form/Höhe – k = 16 + Art*48 + Höhe (Art 0 Glas-Terminal/Dock, 1 Hangar, 2 Büro mit Fensterbändern, 3 Nebengebäude); tint = (Bodenhöhe-200 m)/2
       if(!gone&&inAirportArea(gx+(x0+x1)/2,gz+(z0+z1)/2)){const w=x1-x0,d=z1-z0,hb=y1-y0,asp=Math.max(w,d)/Math.max(1,Math.min(w,d)),ar=w*d;
-        const sub=hb<7.5?3:asp>3.2?0:(ar>3500&&hb>13)?1:hb>17?0:2,at=16+sub*48+Math.min(47,Math.round(hb)),gt=Math.max(0,Math.min(255,Math.round((g+y0-200)/2)));
+        const turm=hb>16&&ar<260&&asp<1.9;if(turm)(RC.kanzeln||(RC.kanzeln=[])).push([gx+(x0+x1)/2,g+y1,gz+(z0+z1)/2,Math.sqrt(ar/Math.PI)]);
+        const sub=turm?4:hb<7.5?3:asp>3.2?0:(ar>3500&&hb>13)?1:hb>17?0:2,at=16+sub*48+Math.min(47,Math.round(hb)),gt=Math.max(0,Math.min(255,Math.round((g+y0-200)/2)));
         for(let j=v0;j<v;j++){info[j*2]=gt;info[j*2+1]=at;}}
       if(!gone){const wx=gx+(x0+x1)/2,wz=gz+(z0+z1)/2;      for(const L of LANDMARKS)if(Math.abs(wx-L.x)<L.r&&Math.abs(wz-L.z)<L.r&&Math.hypot(wx-L.x,wz-L.z)<L.r&&y1-y0>=L.hMin){
         // Kirchen/Wahrzeichen: Art 8 (Kupferdach) bzw. 9 (Schieferdach), Art 6 = Basler Münster; x = Bodenhöhe (250 m + 2 m Schritte) für Fenster und Turmhelme im Shader
@@ -246,6 +273,7 @@ export function* realCityJob(scene,RC,S,lights,api){
     geo.setIndex(new THREE.BufferAttribute(ix,1));geo.computeBoundingSphere();
     const m=new THREE.Mesh(geo,mat);m.position.set(C.cx,0,C.cz);m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();
     scene.add(m);meshes.push({m,cx:C.cx,cz:C.cz,r:geo.boundingSphere.radius,n:ix.length,lod});if(api){api.update=update;api.hit=(x,z,y,r)=>HI.hit(x,z,y,r);}yield;}
+  if(RC.kanzeln)turmKanzeln(scene,RC.kanzeln);
   data=null;RC.data=null;/* 16.25: Rohdaten (33 MB) freigeben */
   if(roofBoxes.n){roofBoxes.im.instanceMatrix.needsUpdate=true;if(roofBoxes.im.instanceColor)roofBoxes.im.instanceColor.needsUpdate=true;roofBoxes.im.computeBoundingSphere();scene.add(roofBoxes.im);}
   // Kacheln weiter als ~25 km ausblenden
