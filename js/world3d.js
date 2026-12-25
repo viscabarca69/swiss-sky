@@ -284,7 +284,7 @@ ${ORTHO_GLSL_BODY}
   float lp=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));rc*=mix(1.0,clamp(lp/0.17,0.55,1.7),0.55);float sn=smoothstep(0.42,0.62,lp)*smoothstep(1700.0,2300.0,vWP.y);diffuseColor.rgb=mix(diffuseColor.rgb,rc,fK*0.86*(1.0-0.85*sn));}
  // Gletscher: Spalten quer zum Fliessen, bläulich und dunkel, nur auf Eis über 2300 m
  {float lp=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));fSp=smoothstep(0.40,0.60,lp)*smoothstep(2250.0,2600.0,vWP.y)*(1.0-fK)*(1.0-smoothstep(700.0,2200.0,dCam))*(1.0-smoothstep(1.2,4.0,mp3))*(1.0-uEco);
-  if(fSp>0.01){vec2 d=normalize(vWN.xz+vec2(1e-4)),t=vec2(-d.y,d.x);vec2 q=vWP.xz+vec2(gn(vWP.xz*0.011),gn(vWP.xz*0.011+8.0))*34.0;float a=dot(q,normalize(vec2(0.62,0.78))),c=1.0-abs(gn(vec2(a*0.055,dot(q,vec2(-0.78,0.62))*0.0105))*2.0-1.0),w=smoothstep(0.945,0.985,c)*smoothstep(0.035,0.10,sl)*smoothstep(0.42,0.62,gn(vWP.xz*0.0052+2.0));
+  if(fSp>0.01){vec2 d=normalize(vWN.xz+vec2(1e-4)),t=vec2(-d.y,d.x);vec2 q=vWP.xz+vec2(gn(vWP.xz*0.011),gn(vWP.xz*0.011+8.0))*34.0;float a=dot(q,normalize(vec2(0.62,0.78))),c=1.0-abs(gn(vec2(a*0.055,dot(q,vec2(-0.78,0.62))*0.0105))*2.0-1.0),w=smoothstep(0.945,0.985,c)*smoothstep(0.035,0.10,sl)*(1.0-smoothstep(0.12,0.21,sl))*smoothstep(0.42,0.62,gn(vWP.xz*0.0052+2.0));
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.10,0.21,0.30),w*fSp*0.85);diffuseColor.rgb*=1.0+fSp*0.10*(gn(vWP.xz*vec2(0.9,0.33))-0.5);}}}
 // 15.39 (Punkt 26): Körnung von Gras und Boden nahe der Kamera – ein Luftbildpunkt ist 0,5 m gross und sah neben der Piste verschmiert aus
 {float dn=1.0-smoothstep(70.0,300.0,dCam);if(dn>0.01){vec2 p=mod(vWP.xz,400.0);float mq=mpp*0.45,a=1.0-smoothstep(0.06,0.22,mq),b=1.0-smoothstep(0.2,0.8,mq);vec3 c0=diffuseColor.rgb;

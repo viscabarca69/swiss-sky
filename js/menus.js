@@ -237,7 +237,7 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   opt('sDia',[[false,'Kabine: Hochdeutsch'],[true,'Schweizerdeutsch']],'dialekt');
   opt('sGuide',[[true,'Rundflug-Führer: Namen & Infos'],['name','nur Namen'],['voice','mit Stimme'],[false,'aus']],'guide');
   opt('sVib',[['0','Vibration aus'],['0.5','schwach'],['1','normal'],['1.6','stark']],'vib');
-  opt('sTouch',[['auto','Touch: automatisch'],['on','immer'],['off','aus']],'touch');
+  opt('sVoll',[['auto','beim Losfliegen'],['aus','nur mit dem Knopf']],'voll');opt('sTouch',[['auto','Touch: automatisch'],['on','immer'],['off','aus']],'touch');
   opt('sTraffic',[[true,'KI-Verkehr an'],[false,'Kein Verkehr']],'traffic');
   opt('sPad',[['0.7','Sanft'],['1','Normal'],['1.3','Direkt']],'padSensS');
   appSettings($('sApp'));
@@ -261,9 +261,9 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
         const b=$('sSaveI');b.innerHTML=`Speicherstand vom ${new Date(j.datum).toLocaleDateString('de-CH')} laden? Dein jetziger Stand wird ersetzt. <button class="chip" id="sImpOk">Ja, laden</button>`;$('sImpOk').onclick=()=>{for(const [k,v] of L)localStorage.setItem(k,v);location.reload();};}catch(x){$('sSaveI').textContent='Laden nicht möglich: '+x.message;}};}
   opt('sQual',[['ultra','Ultra'],['high','Hoch'],['medium','Mittel'],['low','Niedrig']],'quality');
   if(!st.lagen)st.lagen='selten';opt('sLagen',[['aus','Aus'],['selten','Ab und zu'],['oft','Oft'],['immer','Jeder Flug']],'lagen');
-  if(!st.autog)st.autog='an';opt('sAutog',[['an','An'],['aus','Aus: Grafik bleibt, wie gewählt']],'autog');
+  if(!st.autog)st.autog='aus';opt('sAutog',[['aus','Aus: Grafik bleibt immer, wie gewählt'],['an','An']],'autog');
   if(!st.lite)st.lite='auto';opt('sLite',[['auto','Automatisch'],['on','Immer an'],['off','Aus']],'lite');
-  $('liteInfo').textContent=LOWMEM?`Sparmodus ist aktiv (${LOWMEM_WHY}): halb so grosse Texturen, Qualität «Niedrig», weniger abgestellte Flugzeuge und Luftbild-Kacheln.`:'Sparmodus ist aus. «Automatisch» schaltet ihn auf Handys, Tablets und nach einem Absturz ein.';
+  $('liteInfo').textContent=LOWMEM?`Sparmodus ist aktiv (${LOWMEM_WHY}): halb so grosse Texturen, Qualität «Niedrig», weniger abgestellte Flugzeuge und Luftbild-Kacheln.`:'Sparmodus ist aus. «Automatisch» schaltet ihn nur auf Handys, Tablets und bei sehr wenig Arbeitsspeicher ein.';
   opt('sAO',[['auto','Auto'],['on','An'],['off','Aus']],'ao');opt('sCk3',[['auto','Auto'],['on','An'],['off','Aus']],'ck3');opt('sWolk3',[['auto','Auto'],['on','Räumlich'],['off','Einfach']],'wolk3');opt('sLicht3',[['auto','Auto'],['on','Neu'],['off','Wie früher']],'licht3');
   if(!st.sharp)st.sharp='on';opt('sSharp',[['on','Möglichst scharf'],['off','Möglichst flüssig']],'sharp');
   if(!st.hudc)st.hudc='auto';opt('sHud',[['auto','Automatisch (kompakt auf Handys)'],['on','Kompakt'],['off','Voll']],'hudc');if(window.__chudApply)window.__chudApply();

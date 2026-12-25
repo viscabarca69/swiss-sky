@@ -201,7 +201,7 @@ def kabine(u,o,pf,HEL,TEP,mitte=.05,boden=-1.1,seite=None,dach=.10,b=.075,d=.045
     F=teil('boden',TEP);fm_=_mat(F,(1,1,1),sh=4,sp=.02);w=uf[:,0].max();z0=uf[0][2]-.3;flaeche(F,(-w,boden,z0),(w,boden,z0),(w,boden,zr+.5),(-w,boden,zr+.5),fm_,20,24,(8,14),zu=[0,boden+1,zr-.8])
     h=zr+.45 if hinten is None else hinten;R=teil('rueck',HEL);rm=_mat(R,cw,sh=6,sp=.04);yo=of[-1][1]+dach;flaeche(R,(-w,boden,h),(w,boden,h),(w,yo,h),(-w,yo,h),rm,18,18,(8,8),zu=[0,boden+.8,h-1.5])
     for s in(-1,1):flaeche(W,(s*uf[-1][0],uf[-1][1],zr),(s*uf[-1][0],uf[-1][1],h),(s*of[-1][0],of[-1][1],h),(s*of[-1][0],of[-1][1],zr),wm,8,8,(3,3),zu=[0,uf[-1][1],zr])
-def horn(x,nabe,welle,groesse=.150,c=(0.075,0.078,0.085),leder=None,neig=-14,boden=None,name='SWISS SKY',hoch=.125,rueck=.05,roll=-55.0):
+def horn(x,nabe,welle,groesse=.150,c=(0.075,0.078,0.085),leder=None,neig=-14,boden=None,name='SWISS SKY',hoch=.125,rueck=.05,roll=-55.0,wc=(0.45,0.46,0.48)):
     # Steuerhorn: Nabe mit zwei Hörnern, Welle aus dem Brett (welle = Punkt am Brett) oder Säule vom Boden (boden = Drehpunkt)
     Q=teil('yoke'+('L' if x<0 else 'R'));m1=_mat(Q,c,sh=40,sp=.35);m2=_mat(Q,(0.045,0.047,0.052),sh=25,sp=.25);m3=_mat(Q,(0.72,0.07,0.05),sh=50,sp=.5);m4=_mat(Q,(0.45,0.46,0.48),sh=70,sp=.8);n=np.array(nabe,float);B=rahmen(tuple(n),neig);g=groesse
     fase(Q,B,-.052,-.036,.052,.034,-.030,.020,.012,m1);fase(Q,B,-.030,-.016,.030,.016,.0195,.0225,.002,m4)
@@ -214,7 +214,7 @@ def horn(x,nabe,welle,groesse=.150,c=(0.075,0.078,0.085),leder=None,neig=-14,bod
         for dx,dy,r,mt in((-.006*s,.004,.0055,m3 if s*x<0 else m4),(.007*s,-.006,.0048,m4)):_dreh(Q,lambda v,dx=dx,dy=dy:KB(np.array([dx,dy,-.004])+v),[(0,r),(.007,r),(.0085,r*.6),(.0086,1e-4)],mt,12)
     i_=ix(Q);f=B.R@np.array([0,0,1.]);
     if boden is None:
-        w=np.array(welle,float);rohr(Q,[w+(w-n)*.35,w,n+(w-n)*.08],.0135,m4,16);ANI.append({'t':'translate','o':[i_],'p':prop('controls/flight/elevator'),'f':rueck,'a':[0,0,1.0],'c':[0,0,0]});ax=(n-w)/np.linalg.norm(n-w);ANI.append({'o':[i_],'a':[round(float(q),6) for q in ax],'c':[round(float(q),6) for q in n],'t':'rotate','p':prop('controls/flight/aileron'),'f':roll})
+        w=np.array(welle,float);rohr(Q,[w+(w-n)*.35,w,n+(w-n)*.08],.0135,_mat(Q,wc,sh=70,sp=.8),16);ANI.append({'t':'translate','o':[i_],'p':prop('controls/flight/elevator'),'f':rueck,'a':[0,0,1.0],'c':[0,0,0]});ax=(n-w)/np.linalg.norm(n-w);ANI.append({'o':[i_],'a':[round(float(q),6) for q in ax],'c':[round(float(q),6) for q in n],'t':'rotate','p':prop('controls/flight/aileron'),'f':roll})
         P,m=fm((0.05,0.052,0.056),30,.3);K=rahmen(tuple(w),0);_dreh(P,K,[(0,.034),(.010,.032),(.022,.020),(.023,.0136)],m,26)
     else:
         b=np.array(boden,float);S=teil('saeule'+('L' if x<0 else 'R'));sm=_mat(S,c,sh=40,sp=.35);v=n+B.R@np.array([0,-.008,-.030]);k=[b,b+(v-b)*.5+np.array([0,0,-.03]),v+np.array([0,-.10,-.02]),v+np.array([0,-.030,-.012]),v];rohr(S,_fein(k,20),0,sm,16,flach=(.070,.046));j=ix(S);_dreh(S,lambda q:b+np.array([q[0],q[2],-q[1]]),[(0,.075),(.02,.070),(.06,.050),(.09,.040)],_mat(S,(0.04,0.042,0.045),sh=10,sp=.1),24)

@@ -250,8 +250,10 @@ export function planApproach(F,P,opt,S,fast){const TB=(fast?0.45:1)*(globalThis.
 export function approachGuide(pl,F,P){
   // nächster Bahnpunkt – zuerst nur knapp voraus (bei Abbau-/Steigkreisen liegt die nächste Runde am selben Ort, tiefer bzw. höher)
   const pts=pl.pts,n=pts.length;let bi=pl.last,bd=Infinity;
-  let bc=Infinity;const near=(a,b)=>{for(let i=Math.max(0,a);i<=Math.min(n-1,b);i++){const d=Math.hypot(pts[i].x-F.pos.x,pts[i].z-F.pos.z),c=d+(i>pl.last?(i-pl.last)*2:(pl.last-i)*60);/* 15.23: rückwärts nur ungern – im Abbaukreis rutschte der Bahnpunkt sonst bei seitlicher Ablage laufend zurück */if(c<bc){bc=c;bd=d;bi=i;}}};
-  near(pl.last-5,pl.last+40);if(bd>600){bc=Infinity;near(pl.last-30,pl.last+400);}
+  let bc=Infinity;const near=(a,b)=>{for(let i=Math.max(0,a);i<=Math.min(n-1,b);i++){const d=Math.hypot(pts[i].x-F.pos.x,pts[i].z-F.pos.z),c=d+(i>pl.last?(i-pl.last)*2:(pl.last-i)*60)+Math.abs(pts[i].y-F.pos.y)*(pts[i].orb?0.35:0.2);/* 15.23: rückwärts nur ungern – im Abbaukreis rutschte der Bahnpunkt sonst bei seitlicher Ablage laufend zurück */if(c<bc){bc=c;bd=d;bi=i;}}};
+  // 16.33: im Kreis höchstens einen Drittelkreis voraus suchen und die Höhe mitzählen – sonst übersprang der Autopilot ganze Runden und kam viel zu hoch im Endanflug an
+  const pL=pts[pl.last],sw=pL&&pL.orb&&pts[pl.last+1]?Math.max(5,Math.min(40,Math.round(2.1*(pl.orbR||pl.R)/Math.max(5,pts[pl.last+1].s-pL.s)))):40;
+  near(pl.last-5,pl.last+sw);if(bd>600){bc=Infinity;near(pl.last-30,pl.last+400);}
   if(bd>3000){bc=Infinity;for(let i=0;i<n;i+=4){const d=Math.hypot(pts[i].x-F.pos.x,pts[i].z-F.pos.z),c=d+Math.abs(i-pl.last)*0.5;if(c<bc){bc=c;bd=d;bi=i;}}}
   pl.last=bi;const p=pts[bi],q=pts[Math.min(n-1,bi+1)],hx=q.x-p.x,hz=q.z-p.z,hl=Math.hypot(hx,hz)||1;
   const xt=((F.pos.x-p.x)*hz-(F.pos.z-p.z)*hx)/hl;// >0: Flugzeug links der Bahn (Bahn liegt rechts)

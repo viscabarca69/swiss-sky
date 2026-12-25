@@ -1,7 +1,7 @@
 // Prüfsummen der grossen Kartendaten für den Browser-Zwischenspeicher: node tools/mkdata.mjs . [--check]
 // Nach jeder Änderung an data/*.bin oder data/terrain_ch.webp laufen lassen (schreibt js/dataver.js), danach tools/mkstart.mjs (Startdaten).
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';
-const R=path.resolve(process.argv[2]||'.'),F=['terrain_ch.webp','terrain_fine.bin','terrain_fine_2.bin','forest_fine.bin','lines.bin','buildings.bin','houses.bin','houses_2.bin',...(fs.existsSync(path.join(R,'data/ck'))?fs.readdirSync(path.join(R,'data/ck')).filter(f=>f.endsWith('.bin')).map(f=>'ck/'+f):[])];
+const R=path.resolve(process.argv[2]||'.'),F=['terrain_ch.webp','terrain_fine.bin','terrain_fine_2.bin','forest_fine.bin','shore.bin','lines.bin','buildings.bin','houses.bin','houses_2.bin',...(fs.existsSync(path.join(R,'data/ck'))?fs.readdirSync(path.join(R,'data/ck')).filter(f=>f.endsWith('.bin')).map(f=>'ck/'+f):[])];
 const V=Object.fromEntries(F.filter(f=>fs.existsSync(path.join(R,'data',f))).map(f=>{const b=fs.readFileSync(path.join(R,'data',f));return['data/'+f,[crypto.createHash('sha1').update(b).digest('hex').slice(0,10),b.length]];}));
 const p=path.join(R,'js/dataver.js'),old=fs.existsSync(p)?fs.readFileSync(p,'utf8'):'',st=(old.match(/export const START=.*/)||['export const START=null;'])[0];
 const t='// erzeugt von tools/mkdata.mjs: Prüfsumme und Grösse der Kartendaten; START von tools/mkstart.mjs\nexport const DATAV='+JSON.stringify(V)+';\n'+st+'\n';

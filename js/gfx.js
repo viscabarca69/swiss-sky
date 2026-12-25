@@ -30,7 +30,14 @@ function roadTex(){
 }
 // Flussläufe einmalig in die Talsohle legen: quer zur Fliessrichtung den tiefsten Punkt suchen
 // (gleicht Ungenauigkeiten der Daten und das grobe Gelände aus – sonst liegen Flüsse am Hang)
-export function snapRivers(S){for(const R of RIVERS){if(R.snapped)continue;R.snapped=true;
+// Flüsse, die in echt vor der (im Spiel verlängerten) Piste durchfliessen: Lauf um den Platz herum, längs/quer zur Piste in Metern
+const UMWEG={REI:[['Kander',[[-1640,-125],[-1500,-60],[-1420,60],[-1310,150],[-1150,225],[-900,285],[-560,312],[-60,306],[180,270],[480,215],[800,190],[1120,185],[1330,140],[1430,40],[1500,-60],[1640,-110]]]],
+  INT:[['Lütschine',[[475,324],[711,190],[960,140],[1220,135],[1370,80],[1450,-40],[1490,-170],[1500,-300]]]]};
+function umweg(R){for(const id in UMWEG)for(const [n,U] of UMWEG[id]){if(R.n!==n)continue;const A=AIRPORTS.find(a=>a.id===id);if(!A)continue;
+    const P=U.map(([al,ac])=>[A.x+A.sin*al+A.cos*ac,A.z-A.cos*al+A.sin*ac]),nah=q=>{let b=1e18,k=0;R.pts.forEach(([x,z],i)=>{const d=(x-q[0])**2+(z-q[1])**2;if(d<b){b=d;k=i;}});return k;};
+    let i=nah(P[0]),j=nah(P[P.length-1]);if(Math.hypot(R.pts[i][0]-P[0][0],R.pts[i][1]-P[0][1])>900)continue;if(i>j){[i,j]=[j,i];P.reverse();}
+    R.pts=[...R.pts.slice(0,i),...P,...R.pts.slice(j+1)];}}
+export function snapRivers(S){for(const R of RIVERS){if(R.snapped)continue;R.snapped=true;umweg(R);
   if(R.osm){R.pts=smoothPts(R.pts,60).map(([x,z])=>[Math.round(x),Math.round(z)]);keepOffAirports(R);continue;}/* OSM-Linien liegen schon genau im Tal */
   const pts=smoothPts(R.pts,120);
   const off=pts.map(([x,z],i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;const nx=-dz/l,nz=dx/l;

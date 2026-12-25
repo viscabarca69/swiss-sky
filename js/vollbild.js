@@ -1,0 +1,20 @@
+// 16.33 (Punkt 43): Vollbild fürs Handy. Android/Chrome und iPad: echte Vollbild-Funktion, dreht den Bildschirm quer und hält ihn wach. iPhone: Safari kennt kein Vollbild für Webseiten –
+// dort erklärt eine Karte, wie man Swiss Sky auf den Home-Bildschirm legt (startet danach ohne Adresszeile). Beim Losfliegen geht das Handy von selbst ins Vollbild (Einstellung), ausser man hat es vorher verlassen.
+const D=document,$=i=>D.getElementById(i);
+const IOS=/iPhone|iPod/.test(navigator.userAgent),IFR=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
+export function createVollbild({touch,auto,toast}){let raus=false,wach=null,tipZeit=0;
+  const el=D.documentElement,ruf=el.requestFullscreen||el.webkitRequestFullscreen,zu=D.exitFullscreen||D.webkitExitFullscreen,voll=()=>!!(D.fullscreenElement||D.webkitFullscreenElement),
+    app=()=>!!navigator.standalone||matchMedia('(display-mode: fullscreen)').matches&&!voll()||matchMedia('(display-mode: standalone)').matches,geht=()=>!!ruf&&(D.fullscreenEnabled||D.webkitFullscreenEnabled||false);
+  async function rein(){if(!geht())return false;try{await ruf.call(el,{navigationUI:'hide'});raus=false;}catch(e){return false;}if(touch())try{await screen.orientation.lock('landscape');}catch(e){/* nicht überall erlaubt */}wachen();return true;}
+  const wachen=async()=>{try{if(navigator.wakeLock&&!wach&&(voll()||app())){wach=await navigator.wakeLock.request('screen');wach.addEventListener('release',()=>{wach=null;});}}catch(e){wach=null;}};
+  // Karte mit Anleitung (iPhone oder eingebettete Seite)
+  function karte(){let k=$('vbK');if(!k){k=D.createElement('div');k.id='vbK';k.className='ov';D.body.append(k);}const teil='<svg viewBox="0 0 24 24" width="17" height="17" style="vertical-align:-3px"><path d="M12 3v12M8 6.5L12 3l4 3.5M7 10H5v11h14V10h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    k.innerHTML='<div class="panel vbp"><h2>Vollbild</h2>'+(IFR?'<p>In diesem Fenster ist kein Vollbild möglich. Öffne Swiss Sky direkt im Browser:</p><p><b>viscabarca69.github.io/swiss-sky</b></p>':IOS?`<ol><li>In Safari unten auf Teilen ${teil} tippen</li><li>«Zum Home-Bildschirm» wählen, dann «Hinzufügen»</li><li>Swiss Sky über das neue Symbol starten</li></ol><p>Danach läuft das Spiel ohne Adresszeile über den ganzen Bildschirm.</p>`:'<p>Dieser Browser erlaubt kein Vollbild. Mit Chrome, Edge oder Firefox geht es.</p>')+'<button id="vbZu">Verstanden</button></div>';k.classList.remove('hidden');$('vbZu').onclick=()=>k.classList.add('hidden');}
+  const X={get an(){return voll()||app();},get geht(){return geht();},app,karte,
+    async um(){if(voll()){raus=true;try{await zu.call(D);}catch(e){/* egal */}return;}if(app())return;if(!await rein())karte();},
+    // beim Losfliegen auf dem Handy (läuft noch in der Berührung des Startknopfs)
+    flug(){if(!touch()||voll()||app()){wachen();return;}if(auto()&&!raus&&geht()&&!IFR){rein();return;}if(!geht()&&!tipZeit&&IOS&&!IFR){let n=0;try{n=+localStorage.getItem('swissSky-vbTip')||0;localStorage.setItem('swissSky-vbTip',n+1);}catch(e){/* ohne Speicher */}tipZeit=1;if(n<2)setTimeout(()=>toast('Vollbild auf dem iPhone: unter «Pause» auf «Vollbild» tippen',5000),9000);}},
+    zeigen(){const an=voll(),ap=app();for(const b of D.querySelectorAll('[data-voll]')){b.classList.toggle('hidden',ap||b.dataset.voll==='touch'&&!touch()||!geht()&&!touch());b.classList.toggle('an',an);const t=b.querySelector('i');if(t)t.textContent=an?'Vollbild beenden':'Vollbild';}D.body.classList.toggle('voll',an||ap);}};
+  for(const n of['fullscreenchange','webkitfullscreenchange'])D.addEventListener(n,()=>{if(!voll()){raus=true;try{screen.orientation.unlock();}catch(e){/* alt */}}X.zeigen();setTimeout(()=>dispatchEvent(new Event('resize')),120);});
+  D.addEventListener('visibilitychange',()=>{if(D.visibilityState==='visible')wachen();});D.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-voll]');if(b){e.preventDefault();e.stopPropagation();X.um();}},true);
+  X.zeigen();return X;}

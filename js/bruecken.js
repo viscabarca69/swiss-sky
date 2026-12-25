@@ -45,13 +45,18 @@ export function createBruecken({nightMats}){
     const zE=T*.5+1.02;for(const s of[-1,1])o.add(kiste(.3,H-.35,.16,mGum,s*(W/2-.36),(H-.35)/2,zE));o.add(kiste(W-.44,.3,.16,mGum,0,H-.42,zE));o.add(kiste(W-.3,.24,.34,mStr,0,-.06,zE-.05,.5,.5));o.add(kiste(W-.5,.1,1.1,mDkl,0,-.02,T*.5+.45));
     for(const s of[-1,1])o.add(kiste(.34,.12,.2,mLicht,s*1.2,H+.2,T*.5));o.add(zyl(.1,.1,.18,mRot,0,H+.22,-.6,10));o.add(kiste(.5,.36,.4,mDkl,W/2-.5,-.4,.3));}
   // eine Brücke: Festbrücke f0 → Rotunde rot, dann Teleskoptunnel zur Tür
-  return function bruecke(g,{gy,at,R,floorY,ryF,rot,f0,df}){
+  // g = fester Teil, g0 = erste Tunnelstufe (dreht um die Rotunde), g1 = übrige Stufen, Fahrgestell, Kabine (fahren dazu ein)
+  function teile(g,g0,g1,{gy,at,R,floorY,ryF,rot,f0,df}){
     if(f0){const ux=rot.x-f0.x,uz=rot.z-f0.z,ul=Math.hypot(ux,uz)||1,ex=ux/ul,ez=uz/ul;if(ul>3.5){tunnel(g,new THREE.Vector3(f0.x,ryF,f0.z),new THREE.Vector3(rot.x-ex*2.1,ryF,rot.z-ez*2.1),3.1,3.0);for(let q=6;q<ul-1;q+=8){const o=new THREE.Group();o.position.set(rot.x-ex*q,gy,rot.z-ez*q);o.rotation.y=Math.atan2(ex,ez);for(const s of[-1,1])o.add(kiste(.3,ryF-gy,.3,mStahl,s*1.05,(ryF-gy)/2,0));o.add(kiste(2.9,.34,.4,mStahl,0,ryF-gy-.42,0));o.add(kiste(.7,.5,.7,mRahm,1.05,.25,0));o.add(kiste(.7,.5,.7,mRahm,-1.05,.25,0));g.add(o);}}}
     // Rotunde
     {const h=ryF-gy,o=new THREE.Group();o.position.set(rot.x,gy,rot.z);g.add(o);o.add(zyl(.5,.5,h,mRahm,0,h/2,0,18));o.add(zyl(1.1,1.25,.5,mStahl,0,.25,0,18));o.add(zyl(2.2,.55,.6,mDkl,0,h-.36,0,20));
       const ring=(r,y,hh,mat,ku,kv)=>{const c=new THREE.CylinderGeometry(r,r,hh,24,1,true),u=c.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*Math.round(Math.PI*2*r/ku),u.getY(i)*hh/kv);const m=new THREE.Mesh(c,mat);m.position.y=y;m.castShadow=m.receiveShadow=true;o.add(m);};
       ring(2.3,h+.48,.96,mWell,1.2,3);ring(2.26,h+1.55,1.2,mGlas,3,1.2);ring(2.3,h+2.7,1.1,mWell,1.2,3);ring(2.36,h+.95,.1,mRahm,1,1);ring(2.36,h+2.15,.1,mRahm,1,1);o.add(zyl(2.42,2.42,.18,mRahm,0,h+3.26,0,24));o.add(zyl(.4,2.3,.35,mDach,0,h+3.5,0,24));o.add(kiste(1.5,.7,1.1,mStahl,.3,h+3.9,.2));}
     const n=at(0,-1,0).sub(at(0,0,0)),cab=at(df,R+2.55,0),bo=floorY-.12,dir=cab.clone().sub(rot);dir.y=0;const ges=dir.length();dir.normalize();const t0=rot.clone().addScaledVector(dir,2.0),t1=cab.clone().addScaledVector(dir,-1.35);t0.y=ryF;t1.y=bo;
-    const stufen=ges>17?3:2,pu=stufen===3?[[0,.42],[.36,.74],[.68,1]]:[[0,.56],[.5,1]],ab=(i)=>[3.5-i*.26,3.12-i*.13];pu.forEach(([u,v],i)=>{const a=t0.clone().lerp(t1,u),b=t0.clone().lerp(t1,v),[w,h]=ab(i);a.y+=i*.05;b.y+=i*.05;tunnel(g,a,b,w,h,{glasU:.95-i*.05});});
-    const yaw=Math.atan2(dir.x,dir.z),dv=t0.clone().lerp(t1,stufen===3?.86:.8);gestell(g,dv,gy,yaw);treppe(g,t0.clone().lerp(t1,.955),gy,yaw,-1);kabine(g,cab,n,bo+.02,gy);};
+    const stufen=ges>17?3:2,pu=stufen===3?[[0,.42],[.36,.74],[.68,1]]:[[0,.56],[.5,1]],ab=(i)=>[3.5-i*.26,3.12-i*.13];pu.forEach(([u,v],i)=>{const a=t0.clone().lerp(t1,u),b=t0.clone().lerp(t1,v),[w,h]=ab(i);a.y+=i*.05;b.y+=i*.05;tunnel(i?g1:g0,a,b,w,h,{glasU:.95-i*.05});});
+    const yaw=Math.atan2(dir.x,dir.z),dv=t0.clone().lerp(t1,stufen===3?.86:.8);gestell(g1,dv,gy,yaw);treppe(g1,t0.clone().lerp(t1,.955),gy,yaw,-1);kabine(g1,cab,n,bo+.02,gy);return{ges,dir};}
+  const bruecke=(g,o)=>{const m=new THREE.Group();m.userData.br=o.id;g.add(m);teile(g,m,m,o);};
+  // 16.33: bewegliche Fassung einer Brücke (ohne festen Teil) für den Pushback; fahr(s, w) = Meter eingefahren, Winkel um die Rotunde
+  bruecke.beweglich=(o,backen)=>{const P=new THREE.Group(),I=new THREE.Group(),T=new THREE.Group(),weg=new THREE.Group();P.position.set(o.rot.x,0,o.rot.z);I.position.set(-o.rot.x,0,-o.rot.z);const d=teile(weg,I,T,o);I.add(T);P.add(I);weg.traverse(q=>{if(q.geometry)q.geometry.dispose();});T.userData.baked=1;backen(I,q=>q===T);backen(T);return{g:P,ges:d.ges,dir:d.dir,fahr(s,w){T.position.set(-d.dir.x*s,0,-d.dir.z*s);P.rotation.y=w;}};};
+  return bruecke;
 }

@@ -1,5 +1,5 @@
 // Welt: Zürich – Mittelland – Bern – Oberland – Wallis aus echten Höhendaten
-import {dfetch} from './dataload.js';
+import {dfetch,bytesOf,gunzip} from './dataload.js';
 import {GEO,LAKES,AIRPORTS_RAW,TOWNS,PEAKS,ROADS,RIVERS,TERRAIN,AREA_ID,AREA_NAME,BORDER} from './swissdata.js';
 import {sstep,clamp} from './noise.js';
 import {loadFine} from './finedata.js';
@@ -63,9 +63,10 @@ export async function buildGrid(progress){
   const H=new Float32Array(N1*N1),LK=new Uint8Array(N1*N1);
   for(let k=0;k<N1*N1;k++){H[k]=((d[k*4]<<8)|d[k*4+1])/10-100;LK[k]=d[k*4+2];}
   progress&&progress(0.5);await new Promise(r=>setTimeout(r,0));
+  let UF=null;try{UF=await loadShore();shoreBase(UF,H,LK);}catch(e){console.warn('Uferdaten:',e.message);}
   applyFlats(H,LK);
   // feines Höhenmodell (30 m) – nicht im Sparmodus; fehlt es, bleibt das 120-m-Raster
-  if(!LOWMEM&&!(typeof location!=='undefined'&&/[?&]coarse/.test(location.search))){try{FINE.T=await loadFine('terrain');prepFine(FINE.T);}catch(e){console.warn('Feines Höhenmodell nicht geladen:',e.message);FINE.T=null;}}
+  if(!LOWMEM&&!(typeof location!=='undefined'&&/[?&]coarse/.test(location.search))){try{FINE.T=await loadFine('terrain');prepFine(FINE.T);if(UF)shoreFine(UF,H,LK);}catch(e){console.warn('Feines Höhenmodell nicht geladen:',e.message);FINE.T=null;}}
   try{FINE.W=await loadFine('forest');}catch(e){FINE.W=null;}
   progress&&progress(1);
   return{H,LK};
@@ -87,6 +88,18 @@ export function fineD(fi,fj){const T=FINE.T;if(!T)return 0;if(fi<0)fi=0;else if(
 // Wald am Ort: -1 = keine Daten, 0 kein Wald, 1 Nadelwald (< 30 % Laubholz), 2 Mischwald, 3 Laubwald (> 70 % Laubholz)
 export function fineForest(x,z){const W=FINE.W;if(!W)return -1;const fi=Math.round((x+HALF)/CF),fj=Math.round((z+HALF)/CF);if(fi<0||fj<0||fi>NF||fj>NF)return -1;
   const t=W.tiles[(fj>>8)*W.NT+(fi>>8)];if(!t)return 0;const b=t[((fj&255)<<6)|((fi&255)>>2)];return (b>>(((fi&255)&3)*2))&3;}
+// 16.33: Seeufer genau (data/shore.bin aus tools/pipeline/shore_fine.py): Seemaske im 120-m-Raster und Feinknoten am Ufer nach dem Höhenmodell von swisstopo.
+// Vorher fehlten in Zellen mit Seemaske die Feinhöhen, das Ufer lag bis 100 m daneben und im Luftbild lief Wasser den Hang hinauf.
+const SHORE=typeof window!=='undefined'&&window.__OFF&&window.__OFF.shore||'data/shore.bin';
+async function loadShore(){const u=await bytesOf(SHORE,1),b=await gunzip(u),dv=new DataView(b.buffer,b.byteOffset,b.byteLength),n=dv.getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)));let o=4+n;
+  const vi=k=>{const L=new Uint32Array(k);let p=0;for(let i=0;i<k;i++){let v=0,s=1,e;do{e=b[o++];v+=(e&127)*s;s*=128;}while(e&128);p+=v;L[i]=p;}return L;},by=k=>b.subarray(o,o+=k),mk=vi(h.nm),mv=by(h.nm),K=vi(h.n),V=by(h.n),I=by(h.n);return{mk,mv,K,V,I};}
+const uferH=(v,lv)=>v===0?lv-1.2:v===1?lv-3:lv+(v-1)*0.5;
+function shoreBase(U,H,LK){for(let i=0;i<U.mk.length;i++){const k=U.mk[i],v=U.mv[i];LK[k]=v;if(v)H[k]=Math.min(H[k],LAKES[v-1].level-3);}
+  const W1=NF+1;for(let i=0;i<U.K.length;i++){const q=U.K[i],a=q%W1,c=(q-a)/W1;if(a%FF||c%FF)continue;const k=(c/FF)*N1+a/FF;if(!LK[k]&&U.V[i]>1)H[k]=uferH(U.V[i],LAKES[U.I[i]-1].level);}}
+function shoreFine(U,H,LK){const T=FINE.T,W1=NF+1,S=makeSampler(H,LK),lut=T.lut;for(let i=0;i<U.K.length;i++){const q=U.K[i],a=q%W1,c=(q-a)/W1,x=-HALF+a*CF,z=-HALF+c*CF;let flach=false;
+    for(const A of flatCells(x,z,0)){const dx=x-A.x,dz=z-A.z,ex=Math.max(0,Math.abs(dx*A.cos+dz*A.sin)-A.flatW),ez=Math.max(0,Math.abs(dx*A.sin-dz*A.cos)-A.flatL);if(ex*ex+ez*ez<A.blend*A.blend){flach=true;break;}}if(flach)continue;
+    const lv=LAKES[U.I[i]-1].level,v=U.V[i],b=S.baseAt(x,z);let e=T.enc(uferH(v,lv)-b);if(v<2)while(e>1&&b+lut[e]>lv-0.3)e--;else while(e<254&&b+lut[e]<lv+0.25)e++;
+    const ti=(c>>8)*T.NT+(a>>8);let t=T.tiles[ti];if(!t){if(e===T.zero||!e&&!T.zero)continue;t=T.tiles[ti]=new Uint8Array(65536);if(T.zero)t.fill(T.zero);}t[((c&255)<<8)|(a&255)]=e;}}
 export function applyFlats(H,LK){
   for(const A of FLATS){
     const R=Math.hypot(A.flatW,A.flatL)+A.blend;const i0=Math.max(0,Math.floor((A.x-R+HALF)/CELL)),i1=Math.min(G,Math.ceil((A.x+R+HALF)/CELL)),j0=Math.max(0,Math.floor((A.z-R+HALF)/CELL)),j1=Math.min(G,Math.ceil((A.z+R+HALF)/CELL));

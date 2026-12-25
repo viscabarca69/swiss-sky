@@ -1052,6 +1052,15 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 16.32 (25.12.2026) – Flutlicht abgestimmt
 - flutlicht.js: Kegel auch an abgestellten Verkehrsflugzeugen (mehr), Stärke 2,3; env.vorfeld 0,95. FLU.orte sperrt auch das Gras.
 
+## Version 16.33 (25.12.2026) – Neue Cockpits M-24 und E-160, Grafik bleibt wie gewählt, Handy im Vollbild
+- js/leistung.js: autog ab Werk 'aus' (settings.agv=2 stellt gespeicherte Einstellungen einmalig um). js/device.js: am Computer kein Sparmodus nach Absturz oder Grafikabbruch mehr (webglcontextlost setzte swissSky-spar dauerhaft – wahrscheinliche Ursache der «immer schlechten» Grafik auf Luis' Laptop). prFor: Intel-Grafik 1,25 (Hoch) und 1,5 (Ultra) statt 1 und 1,25.
+- data/shore.bin (tools/pipeline/shore_fine.py aus swissALTIRegio): genaue Seemaske im 120-m-Raster und Feinhöhen am Ufer; worldgen.js loadShore/shoreBase/shoreFine. Nach jeder Änderung an data/: node tools/mkdata.mjs . und node tools/mkstart.mjs .
+- js/einwinker.js, js/waechten.js, js/vollbild.js, js/ruckler.js neu. js/bruecken.js: bewegliche Fluggastbrücke (abfertigung.js brueckeWeg).
+- Cockpits: tools/cockpit/m24neu.py, e160neu.py → data/ck/m24.bin, e160.bin; js/ck/m24*.js, e160*.js.
+- Autopilot: gierAus (Seitenruder bei Triebwerksausfall), Klappenschwellen für Propellerflugzeuge, Flug direkt zu Missionszielen; heliap.js schaut die ganze Strecke voraus; approach.js zählt die Höhe bei der Suche nach dem nächsten Wegpunkt mit.
+- himmel3d.js: Entfernung der Wolken auf 60 000 m begrenzt (halbe Genauigkeit lief über). Achtung bei Testbildern mit __dbgCam: der Himmel steht beim Flugzeug (Radius 140 km), weiter weg wird er schwarz.
+- css/style.css: Anordnung für Handys quer (max-height 500 px).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

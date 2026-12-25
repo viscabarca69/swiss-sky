@@ -13,7 +13,8 @@ let crashed=false;const PCGROSS=!MOBILE&&(typeof navigator!=='undefined'&&naviga
 try{if(LS){let m=null;try{m=JSON.parse(LS.getItem('swissSky-leben')||'null');}catch(e){/* alt */}const jetzt=Date.now(),anderes=m&&jetzt-m.t<9000,n=m&&!anderes&&jetzt-m.t<864e5?(m.n||0)+1:0;crashed=n>=(PCGROSS?2:1);
   let k=n;const h=()=>{try{LS.setItem('swissSky-leben',JSON.stringify({t:Date.now(),n:k}));}catch(e){/* voll */}};h();const u=setInterval(h,5000);setTimeout(()=>{k=0;},180000);
   addEventListener('pagehide',()=>{clearInterval(u);try{LS.removeItem('swissSky-leben');}catch(e){}});LS.removeItem('swissSky-alive');LS.removeItem('swissSky-lite');
-  if(crashed&&(st.lite||'auto')==='auto')LS.setItem('swissSky-spar','1');}}catch(e){}
+  // 16.33 (Luis: «kannst du ausstecken, dass die Grafik immer schlecht wird»): am Computer schaltet sich der Sparmodus nie mehr von selbst ein – ein einziger Abbruch der Grafik (z. B. Standby) liess ihn bisher für immer an
+  if(!MOBILE)LS.removeItem('swissSky-spar');else if(crashed&&(st.lite||'auto')==='auto')LS.setItem('swissSky-spar','1');}}catch(e){}
 const q=(()=>{try{return new URLSearchParams(location.search);}catch(e){return new URLSearchParams('');}})();
 export const LITE_MODE=q.has('lite')?'on':q.has('full')?'off':(st.lite||'auto');
 let sticky=false;try{sticky=!!(LS&&LS.getItem('swissSky-spar'));}catch(e){}

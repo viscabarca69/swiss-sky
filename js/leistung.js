@@ -35,12 +35,12 @@ export function createLeistung(ctx){// ctx: BILD, world(), env(), Q, save(), toa
   P.ganzHoch=()=>{for(let i=P.stapel.length-1;i>=0;i--){const e=P.stapel[i];if(e.n==='Spiegelung')continue;P.stapel.splice(i,1);e.u();}merk();};
   P.neu=()=>{P.stapel.length=0;P.halt=2;P.sperre=0;P.versuch=null;P.fehl=0;FERN.k=FERN.b;P.F.length=0;const w=ctx.world();if(w&&w.uEco)w.uEco.value=0;try{localStorage.removeItem(KEY);}catch(e){/* gesperrt */}};
   // beim Start: Stufen vom letzten Mal (gleiche Qualität und Grafikkarte, höchstens 14 Tage alt); die letzte davon weglassen
-  P.start=()=>{if(LOWMEM||window.__noPerf||S().autog==='aus')return;try{const m=JSON.parse(localStorage.getItem(KEY)||'null');if(!m||m.q!==S().quality||m.g!==ctx.gpu.slice(0,60)||Date.now()-m.t>12096e5)return;for(const n of m.s.slice(0,Math.min(8,m.s.length-1))){const s=ST.find(q=>q.n===n);if(!s||s.not)continue;/* sichtbare Abstriche nicht ins nächste Spiel mitnehmen */const u=s.an();if(u)P.stapel.push({n,s,u});}}catch(e){/* leer */}};
+  P.start=()=>{if(LOWMEM||window.__noPerf||S().autog!=='an')return;try{const m=JSON.parse(localStorage.getItem(KEY)||'null');if(!m||m.q!==S().quality||m.g!==ctx.gpu.slice(0,60)||Date.now()-m.t>12096e5)return;for(const n of m.s.slice(0,Math.min(8,m.s.length-1))){const s=ST.find(q=>q.n===n);if(!s||s.not)continue;/* sichtbare Abstriche nicht ins nächste Spiel mitnehmen */const u=s.an();if(u)P.stapel.push({n,s,u});}}catch(e){/* leer */}};
   P.pause=s=>{P.halt=Math.max(P.halt,s);};P.liste=()=>P.stapel.map(e=>e.n);
   const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]||0;};
   // je Bild: raw = Sekunden seit dem letzten Bild, g/c = gemessene Millisekunden (0 = unbekannt)
   P.bild=(raw,g,c)=>{P.t+=Math.min(raw,1);if(g&&g<400)P.gms=P.gms?P.gms*0.8+g*0.2:g;if(c&&c<400)P.cms=P.cms?P.cms*0.85+c*0.15:c;
-    if(window.__noPerf||document.hidden)return;if(S().autog==='aus'){if(P.stapel.length)P.ganzHoch();return;}if(P.halt>0){P.halt-=Math.min(raw,0.4);P.F.length=0;P.s=0;return;}
+    if(window.__noPerf||document.hidden)return;if(S().autog!=='an'){if(P.stapel.length)P.ganzHoch();return;}if(P.halt>0){P.halt-=Math.min(raw,0.4);P.F.length=0;P.s=0;return;}
     P.F.push(raw);P.s+=raw;const n=P.F.length,lahm=n>=4&&P.F.slice(-4).every(x=>x>0.14);
     if(!lahm&&(n<10||P.s<1))return;const f=P.fps=1/med(P.F.slice(lahm?-4:0));P.F.length=0;P.s=0;const laedt=ctx.laedt&&ctx.laedt(),uhr=P.gms>0;
     // letzte Verbesserung zu teuer? zurück, und länger warten bis zum nächsten Versuch

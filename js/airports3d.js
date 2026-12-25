@@ -148,7 +148,9 @@ export function buildAirports(scene,S,addParked,inReal){
   const frame=(id,p,h)=>{const C=AIRLINER[id],fw={x:Math.sin(h*SD),z:-Math.cos(h*SD)},lf={x:-Math.cos(h*SD),z:-Math.sin(h*SD)},gy=S.heightAt(p.x,p.z);
     return{C,gy,ry:-h*SD,at:(f,l,y)=>new THREE.Vector3(p.x+fw.x*f+lf.x*l,y,p.z+fw.z*f+lf.z*l)};};
   const bruecke=createBruecken({nightMats});
-  out.bruecken=[];const oneBridge=(g,fr,R,floorY,ryF,rot,f0,df)=>out.bruecken.push(fr.at(df,R+1.5,0))&&bruecke(g,{gy:fr.gy,at:fr.at,R,floorY,ryF,rot,f0,df});
+  out.bruecken=[];const oneBridge=(g,fr,R,floorY,ryF,rot,f0,df)=>{const o={id:out.bruecken.length,gy:fr.gy,at:fr.at,R,floorY,ryF,rot,f0,df};out.bruecken.push(Object.assign(fr.at(df,R+1.5,0),{id:o.id,o}));bruecke(g,o);};
+  // 16.33: Brücke beim Pushback – gebackene Fassung ausblenden (Dreiecke auf einen Punkt legen) und bewegliche dafür aufstellen; weg() stellt den alten Zustand her
+  out.brueckeLoesen=b=>{const T=BR_TEILE.get(b.id)||[],alt=T.map(({mesh,s,n})=>{const x=mesh.geometry.index,k=x.array.slice(s,s+n);x.array.fill(x.array[s],s,s+n);x.needsUpdate=true;return k;}),D=bruecke.beweglich(b.o,bakeStatic);scene.add(D.g);return{...D,n:T.length,weg(){T.forEach(({mesh,s},i)=>{const x=mesh.geometry.index;x.array.set(alt[i],s);x.needsUpdate=true;});scene.remove(D.g);D.g.traverse(q=>{if(q.geometry)q.geometry.dispose();});}};};
   // Brücken eines Standplatzes. Zürich: aus dem Fassadenabstand F (Rotunde 9 m vor der Fassade, seitlich versetzt).
   // Genf/Basel: piv = gemessene Drehpunkte (Rotunden) je Tür, fix = Ansatz der Festbrücke an der Fassade (oder 0: Rotunde direkt am Gebäude);
   // ll: Punkte in WGS84 statt LV95
@@ -354,7 +356,7 @@ export function buildAirports(scene,S,addParked,inReal){
       if(addParked&&!parkOnStands(A,LOWMEM?2:big?6:4,big,excl)){let np=0;const P2=(id,al,ac)=>{if(LOWMEM&&np++>=2)return;const r=addParked(id,A,al,ac,parkRot(s));if(r&&r.m)G0.add(r.m);};
         if(big){P2('l320',aC-120,acA+s*30);P2('foehn',aC-20,acA+s*25);P2('titlis',aC+70,acA+s*20);}
         else{P2('foehn',aC-60,acA+s*25);P2('titlis',aC+30,acA+s*20);}
-        P2('alpina',aC-200,acA+s*10);P2('saentis',aC-230,acA+s*10);}
+        P2('alpina',aC-200,acA+s*10);P2('saentis',aC-140,acA+s*10);/* 16.33: stand 10 m neben dem Vorfeld im Gras */}
     }else{
       flat(A,-A.len*0.3,s*(A.w/2+40),60,90,asph2);
       if(!realB){
@@ -419,9 +421,10 @@ export function buildAirports(scene,S,addParked,inReal){
 
 // Starre Teile einer Gruppe je Material zu einem Mesh zusammenfassen (weniger Draw-Calls).
 // skip(o) = true: Objekt samt Kindern bleibt unverändert (z. B. bewegte Teile).
+const BR_TEILE=new Map();// Fluggastbrücke → Stücke der zusammengefassten Netze
 export function bakeStatic(root,skip){
   root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),groups=new Map(),drop=[];
-  const walk=o=>{if(o!==root&&skip&&skip(o))return;
+  const walk=(o,br)=>{if(o!==root&&skip&&skip(o))return;if(o.userData.br!=null)br=o.userData.br;
     if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!Array.isArray(o.material)&&!o.material.transparent&&o.geometry&&o.geometry.attributes.position){
       let vis=true;for(let q=o;q&&q!==root;q=q.parent)if(!q.visible){vis=false;break;}
       if(vis){const g=o.geometry.clone();for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);
@@ -429,11 +432,11 @@ export function bakeStatic(root,skip){
         if(!g.index){const n=g.attributes.position.count,ix=new Uint32Array(n);for(let i=0;i<n;i++)ix[i]=i;g.setIndex(new THREE.BufferAttribute(ix,1));}
         g.morphAttributes={};g.groups=[];const m=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);g.applyMatrix4(m);
         if(m.determinant()<0){const a=g.index.array;for(let k=0;k<a.length;k+=3){const t=a[k];a[k]=a[k+1];a[k+1]=t;}}
-        const key=o.material.uuid+(o.castShadow?'s':'')+(o.receiveShadow?'r':'')+(o.renderOrder?'o'+o.renderOrder:'');if(!groups.has(key))groups.set(key,{mat:o.material,cs:o.castShadow,rs:o.receiveShadow,ro:o.renderOrder||0,gs:[]});groups.get(key).gs.push(g);drop.push(o);}}
-    for(const c of o.children.slice())walk(c);};
+        const key=o.material.uuid+(o.castShadow?'s':'')+(o.receiveShadow?'r':'')+(o.renderOrder?'o'+o.renderOrder:'');if(!groups.has(key))groups.set(key,{mat:o.material,cs:o.castShadow,rs:o.receiveShadow,ro:o.renderOrder||0,gs:[],br:[]});groups.get(key).gs.push(g);groups.get(key).br.push(br);drop.push(o);}}
+    for(const c of o.children.slice())walk(c,br);};
   walk(root);
   for(const o of drop){if(o.children.length){const p=o.parent;for(const c of o.children.slice()){o.remove(c);c.applyMatrix4(o.matrix);p.add(c);}}o.parent&&o.parent.remove(o);}
-  let n=0;for(const {mat,cs,rs,ro,gs} of groups.values()){if(gs.length<2&&!drop.length)continue;
+  let n=0;for(const {mat,cs,rs,ro,gs,br} of groups.values()){if(gs.length<2&&!drop.length)continue;
     for(const g of gs)if(g.index.array instanceof Uint16Array)g.setIndex(new THREE.BufferAttribute(Uint32Array.from(g.index.array),1));
-    const mg=mergeGeometries(gs,false);if(!mg)continue;mg.computeBoundingSphere();const mm=new THREE.Mesh(mg,mat);mm.castShadow=cs;mm.receiveShadow=rs;mm.renderOrder=ro;mm.userData.baked=1;root.add(mm);n++;gs.forEach(g=>g.dispose());}
+    const mg=mergeGeometries(gs,false);if(!mg)continue;mg.computeBoundingSphere();const mm=new THREE.Mesh(mg,mat);mm.castShadow=cs;mm.receiveShadow=rs;mm.renderOrder=ro;mm.userData.baked=1;root.add(mm);n++;if(br.some(q=>q!=null)){let s=0;gs.forEach((g,i)=>{const k=g.index.count;if(br[i]!=null){if(!BR_TEILE.has(br[i]))BR_TEILE.set(br[i],[]);BR_TEILE.get(br[i]).push({mesh:mm,s,n:k});}s+=k;});}gs.forEach(g=>g.dispose());}
   root.userData.baked=true;return root;}

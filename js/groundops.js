@@ -26,7 +26,7 @@ function startPushback(){const {G,atc,audio,toast}=ctx;if(G.push)return;G.atGate
 // Punkt und Richtung auf dem Pushback-Weg bei Bogenlänge s
 function pathAt(p,s){const {P,cum}=p;while(p.i<P.length-2&&cum[p.i+1]<s)p.i++;while(p.i>0&&cum[p.i]>s)p.i--;const i=p.i,t=Math.min(1,Math.max(0,(s-cum[i])/((cum[i+1]-cum[i])||1)));
   const x=P[i][0]+(P[i+1][0]-P[i][0])*t,z=P[i][1]+(P[i+1][1]-P[i][1])*t,a=P[Math.max(0,i-3)],b=P[Math.min(P.length-1,i+4)];return[x,z,b[0]-a[0],b[1]-a[1]];}
-function pushTick(F,dt){const {G,S,audio,toast}=ctx;const p=G.push;let v=2.4;F.vel.set(0,0,0);F.thr=0;
+function pushTick(F,dt){const {G,S,audio,toast}=ctx;const p=G.push;let v=2.4;F.vel.set(0,0,0);F.thr=0;if(p.wart==null)p.wart=ctx.brueckeWeg?ctx.brueckeWeg(F):0;if(p.wart>0){p.wart-=dt;placeTug();return;}/* 16.33: zuerst löst sich die Fluggastbrücke */
   if(p.mode==='path'&&p.ph===0){v=Math.max(0.3,Math.min(2.6,0.5+p.s*0.25,0.3+(p.L-p.s)*0.3));p.s=Math.min(p.L,p.s+v*dt);const [x,z,tx,tz]=pathAt(p,p.s);F.pos.x=x;F.pos.z=z;
     if(Math.hypot(tx,tz)>0.5){const y=Math.atan2(tx,tz);let d=y-p.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));p.yaw+=d*Math.min(1,dt*5);}if(p.s>=p.L-0.01)p.ph=2,p.t=0;}
   else if(p.mode==='path'){}
