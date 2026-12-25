@@ -1093,6 +1093,11 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Grenze auf dem iPhone: je nach iOS-Version rund 1 bis 1,5 GB, neuere 2048 MB für die Seite samt Grafikspeicher (Apple-Forum, «ActiveHard 2048 MB»).
 - Tante Ju: JU52FG.tex ist jetzt 2048 Punkte ohne aufgemalte Streifen, JU52FG.bump das Relief (bumpScale 5, nicht im Sparmodus). kabine.js: Leute mit art 'gast' ohne Kopfhörer, Farben nach Platz.
 
+## Version 16.38 (25.12.2026) – Kamerawechsel am Handy, Anzeige zum Abheben
+- Handy: noCk3 ist bei ck3='auto' jetzt auch für HANDY wahr. ckSync() blendet dort in der Kamera 1 das ganze eigene Flugzeug samt altem Cockpit aus (layers.mask 0) – freie Sicht. Gemessen (Chrome, 844 × 390): Speicher über alle sechs Kameras gleich (338–344 MB, 129 Texturen), vorher mit 3D-Cockpit deutlich mehr.
+- js/startlauf.js: #lauf statt #objbox, solange F.thr > 0,55 am Boden; Schwelle P.Vr (m/s). Nicht bei Helikopter, Segler, Pushback und in den Flugstunden.
+- Prüfen: tw/ck3.mjs (alle Kameras je Flugzeug), tw/lauf.mjs (Startlauf).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

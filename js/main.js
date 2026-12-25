@@ -40,7 +40,7 @@ import {createWeather,WIND_PRESETS} from './weather.js';
 import {createATC,CALLSIGN,setAtcLang,qnhFor} from './atc.js';
 import {createTraffic} from './traffic.js';
 import {createParkiert} from './parkiert.js';
-import {createAbfertigung} from './abfertigung.js';import {createEinwinker} from './einwinker.js';import {createWaechten} from './waechten.js';import {createSpuren} from './spuren.js';import {createHandy} from './handy.js';
+import {createAbfertigung} from './abfertigung.js';import {createStartlauf} from './startlauf.js';import {createEinwinker} from './einwinker.js';import {createWaechten} from './waechten.js';import {createSpuren} from './spuren.js';import {createHandy} from './handy.js';
 import {createAnlauf} from './anlauf.js';
 import {createVollbild} from './vollbild.js';import {createRuckler} from './ruckler.js';
 import {createFlutlicht} from './flutlicht.js';
@@ -77,7 +77,7 @@ const CTX={brueckeWeg:F=>ABF.brueckeWeg(G,F),get GESCH(){return GESCH;},album:()
 const {setupGate,noseDist,placeTug,startPushback,pushTick,planTaxi,buildTaxiDots,routeToRunway}=createGroundOps(CTX);
 const {buildCockpit,updateCockpit}=createCockpit(CTX);
 // 16.0: echte 3D-Cockpits (js/cockpit3d.js)
-const CK3=createCockpit3D({get G(){return G;},vor:o=>BILD.bereit(BILD.vor(o,cam2,true),9000),tex:t=>renderer.initTexture(t),get state(){return state;},get env(){return env;},get cam(){return cam2;},get renderer(){return renderer;},get low(){return(LOWMEM||MOBILE)&&!window.__ckFull;},get audio(){return audio;},get noCk3(){const v=save.settings.ck3||'auto';return v==='off'||v==='auto'&&LOWMEM&&!MOBILE&&!window.__ckFull;},$,
+const CK3=createCockpit3D({get G(){return G;},vor:o=>BILD.bereit(BILD.vor(o,cam2,true),9000),tex:t=>renderer.initTexture(t),get state(){return state;},get env(){return env;},get cam(){return cam2;},get renderer(){return renderer;},get low(){return(LOWMEM||MOBILE)&&!window.__ckFull;},get audio(){return audio;},get noCk3(){const v=save.settings.ck3||'auto';return v==='off'||v==='auto'&&(LOWMEM&&!MOBILE||HANDY)&&!window.__ckFull;/* 16.38: am Handy ist das grosse 3D-Cockpit nur noch auf Wunsch an (Optionen) – es brauchte bis 300 MB auf einmal */},$,
   T:{get S(){return S;},key:c=>keyAction(c),toast,klick:()=>audio.click(),apEin:()=>apEngage(false),apAus:()=>apOff('Autopilot AUS'),ils:F=>ilsDev(F),ll:(x,z)=>({lat:GEO.lat0-z/GEO.kz,lon:GEO.lon0+x/GEO.kx}),euler:q=>new THREE.Euler().setFromQuaternion(q,'YXZ'),
     wind:()=>WF.wind||{x:0,y:0,z:0},temp:y=>simTemp(y),uhr:()=>simClock(),get utc(){return(G&&G.season)==='summer'?2:1;},nacht:()=>env.night,pisteAn:()=>!!(G&&WF.runwayAt(G.F.pos.x,G.F.pos.z)),stall:F=>stallSpeed(F),vmax:F=>vmoAt(F.P,F.pos.y).tas,karte:()=>$('mini'),qnh:()=>{let b=AIRPORTS[0],d=1e12;for(const A of AIRPORTS){const q=(A.x-G.F.pos.x)**2+(A.z-G.F.pos.z)**2;if(q<d){d=q;b=A;}}return qnhFor(b.icao);},alpha:(F,x,y,z)=>{const v=new THREE.Vector3(x,y,z).applyQuaternion(_gq1.copy(F.q).invert());return Math.atan2(-v.y,-v.z)/DEG;},
     ziel:ic=>{const A=AIRPORTS.find(a=>a.icao===ic);if(!A||!G)return null;setWp(A.x,A.z);return A.name;},
@@ -162,13 +162,13 @@ function landLight(){const sp=G&&G.model&&G.model.userData.parts&&G.model.userDa
 const cam2=new THREE.PerspectiveCamera(60,1,0.05,3000);cam2.layers.set(1);let ckMod=null,ckOn=false,ckModel=null;
 // 16.26: schwache Spiegelung in der Frontscheibe: am Tag Himmel und Blendschutz, nachts das Instrumentenlicht
 const _ve=[0,0,0,0];function schleier(){const n=env.night,c=CK3.cur,L=c&&c.ok&&c.A.S&&c.A.S.licht?Math.min(1.2,c.A.S.licht()):0.4,s=Math.min(1,env.sun.intensity/3)*(1-n);_ve[0]=0.80*s+n;_ve[1]=0.88*s+0.78*n;_ve[2]=s+0.52*n;_ve[3]=0.035*(1-n)+0.05*s+0.055*n*L;return _ve;}
-let SPI=null,SPG=null;let GRAS=null,grasT=-9,grasAP=[],grasO=[1e9,1e9],wallIC=null;const WALL=[],wallM=new THREE.MeshStandardMaterial({color:0xdfe5ec,roughness:0.95});let talT=-9,talY=450;let ck3On=null;function ckSync(){const d3=G&&CK3.aktiv(G)?G.model:null,on=!!(G&&G.cam===1&&G.cockpit&&G.cockpit.visible&&G.model&&G.model.visible&&!window.__camHold&&!window.__dbgCam);
+let SPI=null,SPG=null;let GRAS=null,grasT=-9,grasAP=[],grasO=[1e9,1e9],wallIC=null;const WALL=[],wallM=new THREE.MeshStandardMaterial({color:0xdfe5ec,roughness:0.95});let talT=-9,talY=450;let ck3On=null;function ckSync(){const d3=G&&(CK3.aktiv(G)||HANDY)?G.model:null,on=!!(G&&G.cam===1&&G.cockpit&&G.cockpit.visible&&G.model&&G.model.visible&&!window.__camHold&&!window.__dbgCam);
   if(on&&(!ckOn||ckModel!==G.model)){if(ckModel&&ckModel!==G.model)ckModel.traverse(o=>o.layers.disable(1));
     scene.traverse(o=>{if(o.isLight)o.layers.enable(1);});G.model.traverse(o=>o.layers.enable(1));G.cockpit.traverse(o=>o.layers.set(1));ckModel=G.model;}
   else if(!on&&ckOn&&ckModel){ckModel.traverse(o=>o.layers.disable(1));if(G&&G.cockpit)G.cockpit.traverse(o=>o.layers.set(1));ckModel=null;}
   if(G&&G.model&&(on!==ckOn||G.model!==ckMod)&&(ckMod=G.model))G.model.traverse(o=>{if(o.name==='fgInner')o.visible=!on;});/* 15.22: schwarze FG-Innenhülle (L-747) stand als Balken vor den Scheiben */
   // echtes Cockpit: das eigene Flugzeug von aussen ausblenden (nur Ebene 1 mit dem Cockpit bleibt)
-  const w3=on?d3:null;if(w3!==ck3On){if(ck3On)ck3On.traverse(o=>{if(o.userData.lm3!==undefined){o.layers.mask=o.userData.lm3;delete o.userData.lm3;}});if(w3){const R3=new Set();CK3.cur.K.root.traverse(o=>R3.add(o));w3.traverse(o=>{if(R3.has(o)){o.layers.set(1);return;}o.userData.lm3=o.layers.mask&~2;o.layers.mask=0;});}ck3On=w3;}
+  const w3=on?d3:null;if(w3!==ck3On){if(ck3On)ck3On.traverse(o=>{if(o.userData.lm3!==undefined){o.layers.mask=o.userData.lm3;delete o.userData.lm3;}});if(w3){const R3=new Set();if(CK3.aktiv(G))CK3.cur.K.root.traverse(o=>R3.add(o));/* 16.38: Handy ohne 3D-Cockpit – freie Sicht nach vorn, das eigene Flugzeug samt altem Cockpit ausgeblendet */w3.traverse(o=>{if(R3.has(o)){o.layers.set(1);return;}o.userData.lm3=o.layers.mask&~2;o.layers.mask=0;});}ck3On=w3;}
   ckOn=on;
   if(on){cam.near=1;cam.updateProjectionMatrix();cam2.position.copy(cam.position);cam2.quaternion.copy(cam.quaternion);cam2.fov=cam.fov;cam2.aspect=cam.aspect;cam2.updateProjectionMatrix();cam2.updateMatrixWorld();}
   return on;}
@@ -312,7 +312,7 @@ function keyAction(code){
       if(F.P.fixedGear)toast('Festes Fahrwerk – immer ausgefahren');else if(F.onGround)toast('Am Boden bleibt das Fahrwerk unten');else{F.gear=!F.gear;audio.gear();toast(F.gear?'Fahrwerk wird ausgefahren':'Fahrwerk wird eingefahren');}break;
     case'KeyF':if(F.flaps<(F.P.flapCL||[0,0,0,0]).length-1){F.flaps++;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
     case'KeyV':if(F.flaps>0){F.flaps--;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
-    case'KeyC':if(LOWMEM&&!G.ckWart&&(G.cam+1)%6===1&&CK3.laedt(G)){G.ckWart=true;toast('Cockpit wird geladen …',6000);break;}/* 16.36: am Handy lädt das 3D-Cockpit erst jetzt – bis es da ist, bleibt die Aussensicht */G.cam=(G.cam+(G.ckWart?2:1))%6;G.ckWart=false;if(G.cam===4&&!G.model.userData.parts.gcam)G.cam=5;if(G.cam===5&&!AIRLINER[G.P.id])G.cam=0;G.camSnap=true;G.look.set(0,0);toast(['Verfolgerkamera','Cockpit','Vorbeiflug-Kamera','Weitwinkel-Kamera','Fahrwerkskamera (Bauch, Blick aufs Bugrad)','Fensterplatz – Ziehen: umschauen, X: Seite wechseln'][G.cam]);break;
+    case'KeyC':if(LOWMEM&&!G.ckWart&&(G.cam+1)%6===1&&CK3.laedt(G)){G.ckWart=true;toast('Cockpit wird geladen …',6000);break;}/* 16.36: am Handy lädt das 3D-Cockpit erst jetzt – bis es da ist, bleibt die Aussensicht */G.cam=(G.cam+(G.ckWart?2:1))%6;G.ckWart=false;if(G.cam===4&&!G.model.userData.parts.gcam)G.cam=5;if(G.cam===5&&!AIRLINER[G.P.id])G.cam=0;G.camSnap=true;G.look.set(0,0);toast(['Verfolgerkamera',HANDY&&!CK3.aktiv(G)?'Pilotensicht':'Cockpit','Vorbeiflug-Kamera','Weitwinkel-Kamera','Fahrwerkskamera (Bauch, Blick aufs Bugrad)','Fensterplatz – Ziehen: umschauen, X: Seite wechseln'][G.cam]);break;
     case'KeyM':toggleMap();break;
     case'Tab':if(CK3.lupe())break;/* falls through */
     case'KeyP':case'Escape':togglePause();break;
@@ -656,7 +656,7 @@ function updateHUD(dt){
   const pfdWeg=G.cam===1&&CK3.aktiv(G)||document.body.classList.contains('chud')&&!document.body.classList.contains('chudfull');
   if(!pfdWeg&&(T>=(G.pfdT||0)||G.pfdT>T+1)&&!(G.pfdT=T+0.027,0))hud.drawPFD({ils,ground0:F.onGround,units,pitch:e.x,bank:e.z,speed:V,vs0:stallSpeed(F),vr:P.Vr,alt:F.pos.y-P.gearH*(F.onGround?1:0),ground,agl:F.onGround?0:agl,vspeed:F.vel.y,heading:hdg,track:trk,
     gamma:V>3?Math.asin(clamp(F.vel.y/V,-1,1)):e.x,drift:drift*DEG,assist:F.assist,prot:F.prot,stall:F.stalled||(V>5&&!F.onGround&&V<stallSpeed(F)*1.03),wpBrg:G.wp?wpBrg(F):null,trend:G.trend,overspeed:spdW&&spdW.k!=='zone',spdLbl:spdW?spdW.lbl:'',spdAmber:spdW&&spdW.k==='zone',mach:P.fighter?F.mach||0:null});
-  groundCue(F,P,agl,dt);contactShadowTick(F,P);apprSample(F,agl,dt);
+  G.dtL=dt;LAUF.tick(G,V,F.onGround?0:agl);groundCue(F,P,agl,dt);contactShadowTick(F,P);apprSample(F,agl,dt);
   if(G.cam===1&&!CK3.aktiv(G))updateCockpit(F);
   // Systeme
   const eng=F.eng;
@@ -1236,6 +1236,7 @@ buildRemap();renderKeys();
 const TOUCH={on:false,x:0,y:0,yaw:0};
 const isTouchDev=()=>{try{return matchMedia('(pointer: coarse)').matches||'ontouchstart' in window;}catch(e){return false;}};
 function touchActive(){const t=save.settings.touch||'auto';return t==='on'||(t==='auto'&&isTouchDev());}
+const LAUF=createStartlauf({$,save,TOUCH,pad});// 16.38: «Abheben ab …»
 const HY=createHandy({$,save,PLANES,persist,renderFree,thumbImg,desktop:toDesktop});// 16.36: Handy-Oberfläche
 const VB=createVollbild({touch:touchActive,auto:()=>(save.settings.voll||'auto')!=='aus',toast:(m,d)=>toast(m,d)});// 16.33 (Punkt 43)
 // 16.34: Handy hochkant – unten liegen Knüppel und Knöpfe, darum rückt das Bild nach oben (nur Aussenansichten)
