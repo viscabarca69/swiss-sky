@@ -16,7 +16,7 @@ for f in sorted(glob.glob('/home/claude/rb/*.json')):
     ges+=os.path.getsize(z);print(k,os.path.getsize(z)//1000,'kB');fe=EIG.get(k,{});R[k]={'S':q['S'],'pit':q['pit'],'yaw':q['yaw'],'fov':q['fov'],**{x:y for x,y in fe.items() if x!='ohne'},'scr':[[a,e] for n,a,e in q['scr'] if n not in fe.get('ohne',[])]}
 # 16.40: zu vier Dateien bündeln – das Artifact darf höchstens 512 Dateien haben
 for f in glob.glob(D+'data/ck/rb_*.bin'):os.remove(f)
-G=[b'']*4;K=sorted(R,key=lambda k:-os.path.getsize(f'/home/claude/rb/{k}.webp'))
+G=[b'SSRB']*4;K=sorted(R,key=lambda k:-os.path.getsize(f'/home/claude/rb/{k}.webp'))
 for k in K:
     i=min(range(4),key=lambda j:len(G[j]));b=open(f'/home/claude/rb/{k}.webp','rb').read();R[k]['d']=[i+1,len(G[i]),len(b)];G[i]+=b
 for i,b in enumerate(G):open(D+f'data/ck/rb_{i+1}.bin','wb').write(b)
