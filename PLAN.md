@@ -94,6 +94,34 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 77. [x] (16.41: js/tuer.js, js/leute.js, js/fahrten.js; Ablauf in js/abfertigung.js (B.ph 0–6)) (Luis 25.12.: «ich hätte gerne echte Türen, die auf und zu gehen, und Treppen, die wegrollen etc., nicht nur Attrappen») Lebendige Abfertigung: Türe aus dem Rumpf geschnitten, öffnet und schliesst, Blick in die Kabine; Treppe, Bus, Tankwagen, Catering, Band fahren heran und weg; eingebaute Treppen klappen; Pushback wartet darauf; Leute mit Gang, Armen, Haaren, Rollkoffern
 68. [ ] (Luis 25.12.: «Wenn ALLES gemacht ist, mache neue Screenshots mit den BESTEN Bildern») ganz am Schluss: neue Werbebilder in bilder/ mit echten Satellitenbildern und Ultra-Grafik
 
+78. [ ] (Luis 25.12.: «bei den Türen stimmen sie zum Teil nicht mit den Linien auf den Flugzeugen, ersetze die Linien einfach durch Türen») Echte Türen genau auf der gemalten Türfuge, alle 11 Flugzeuge
+
+## H. Version 17 – echter, schöner, flüssiger (Luis 25.12.: «3, 5 und Qualität der Grafik und des Erlebnisses einfach realer und schöner und flüssiger ohne Qualitätsverlust auf eine Liste»; bauen erst auf sein Signal)
+**Flüssiger ohne Qualitätsverlust**
+79. [ ] Zuerst messen: Bildrate und Ruckler auf Luis' Laptop (mit 10/62), danach Ziel 60 Bilder pro Sekunde bei «Hoch»
+80. [ ] Bild aus mehreren Einzelbildern zusammensetzen (zeitliches Hochrechnen): Grafikkarte rechnet weniger Punkte, das Bild bleibt gleich scharf, Kanten flimmern nicht mehr; ersetzt die teure 4-fache Kantenglättung
+81. [ ] Welt im Hintergrund aufbauen (eigene Rechenfäden für Häuser, Gelände, Bäume; heute nur der Wald) und in kleinen Portionen an die Grafikkarte geben: keine Ruckler im Tiefflug
+82. [ ] Alle Shader beim Laden vorbereiten: kein Hänger beim ersten Blick auf Wolken, Wasser, Cockpit oder Nacht
+83. [ ] Nur zeichnen, was man sieht: Häuser und Bäume hinter Bergen weglassen, Zeichenaufrufe bündeln
+**Kaltstart (Nr. 3; Checklisten je Flugzeug gibt es schon)**
+84. [ ] Ganzer Flug von dunkel zu dunkel: Bodenstrom, Einsteigen, Türen zu, Zurückstossen, Triebwerke nacheinander, am Ziel wieder abstellen und aussteigen lassen
+85. [ ] Cockpit erwacht wie echt: Bildschirme mit Selbsttest, Warnlichter leuchten auf, Lüfter, Pumpen und Relais zu hören, Anzeigen laufen beim Anlassen langsam hoch
+86. [ ] Geführter Kaltstart für Einsteiger: der Copilot zeigt auf den nächsten Schalter und sagt, wozu er da ist; auch am Handy
+**Jahreszeiten und Wetter (Nr. 5; vier Jahreszeiten und räumliche Wolken gibt es schon)**
+87. [ ] Richtiges Datum statt vier fester Bilder: goldene Lärchen im Engadin im Oktober, Schneegrenze nach Monat, gefrorene Seen, Blumenwiesen, Stoppelfelder
+88. [ ] Wolken schöner und näher: klare Kanten, Durchfliegen mit Fetzen und Tropfen, Gewittertürme mit Blitz im Innern, Nebelmeer mit Bergspitzen, Lichtstrahlen
+89. [ ] Wetter ändert sich im Flug: Front zieht durch, Regenvorhänge, Regenbogen, Böenwalze, danach nasse Welt
+**Grafik**
+90. [ ] Boden aus der Nähe: Luftbild geht ohne Flecken in Gras, Acker, Fels und Asphalt über
+91. [ ] Licht wie im Foto: Licht prallt von Boden und Wänden ab, weiche Schatten am Boden, Belichtung passt sich an wie das Auge
+92. [ ] Lack, Metall und Glas: Umgebung spiegelt sich echt, feine Verschmutzung und Regenspuren, Hitzeflimmern hinter den Triebwerken
+93. [ ] Häuser und Städte: Dachformen und Farben aus dem Luftbild, bekannte Gebäude, nachts beleuchtete Strassen mit fahrenden Autos
+94. [ ] Seen und Flüsse: Wellen nach Wind, Ufer mit Schilf und Kies, Schiffe mit Kielwelle
+**Erlebnis**
+95. [ ] Man spürt das Flugzeug: Kopf bewegt sich mit Kräften, Rütteln bei Klappen, Fahrwerk und Turbulenz, Aufsetzen mit Nachwippen
+96. [ ] Kamera wie im Film: weiche Aussenkameras, Vorbeiflug vom Zaun aus, Fensterplatz über dem Flügel
+97. [ ] Klang im Raum: Kabine, Cockpit und draussen klar verschieden, Vorbeiflug mit Doppler, Echo in den Bergen
+
 ---
 
 # Frühere Liste (Punkte 1–73, 18.–24.12.2026)
