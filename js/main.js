@@ -40,7 +40,8 @@ import {createWeather,WIND_PRESETS} from './weather.js';
 import {createATC,CALLSIGN,setAtcLang,qnhFor} from './atc.js';
 import {createTraffic} from './traffic.js';
 import {createParkiert} from './parkiert.js';
-import {createAbfertigung} from './abfertigung.js';import {createEinwinker} from './einwinker.js';import {createWaechten} from './waechten.js';import {createSpuren} from './spuren.js';import {createVollbild} from './vollbild.js';import {createRuckler} from './ruckler.js';
+import {createAbfertigung} from './abfertigung.js';import {createEinwinker} from './einwinker.js';import {createWaechten} from './waechten.js';import {createSpuren} from './spuren.js';import {createHandy} from './handy.js';
+import {createVollbild} from './vollbild.js';import {createRuckler} from './ruckler.js';
 import {createFlutlicht} from './flutlicht.js';
 import {createVorfeld} from './vorfeld.js';
 import {createGras,schneewall} from './gras.js';
@@ -309,7 +310,7 @@ function keyAction(code){
       if(F.P.fixedGear)toast('Festes Fahrwerk – immer ausgefahren');else if(F.onGround)toast('Am Boden bleibt das Fahrwerk unten');else{F.gear=!F.gear;audio.gear();toast(F.gear?'Fahrwerk wird ausgefahren':'Fahrwerk wird eingefahren');}break;
     case'KeyF':if(F.flaps<(F.P.flapCL||[0,0,0,0]).length-1){F.flaps++;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
     case'KeyV':if(F.flaps>0){F.flaps--;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
-    case'KeyC':G.cam=(G.cam+1)%6;if(G.cam===4&&!G.model.userData.parts.gcam)G.cam=5;if(G.cam===5&&!AIRLINER[G.P.id])G.cam=0;G.camSnap=true;G.look.set(0,0);toast(['Verfolgerkamera','Cockpit','Vorbeiflug-Kamera','Weitwinkel-Kamera','Fahrwerkskamera (Bauch, Blick aufs Bugrad)','Fensterplatz – Ziehen: umschauen, X: Seite wechseln'][G.cam]);break;
+    case'KeyC':if(LOWMEM&&!G.ckWart&&(G.cam+1)%6===1&&CK3.laedt(G)){G.ckWart=true;toast('Cockpit wird geladen …',6000);break;}/* 16.36: am Handy lädt das 3D-Cockpit erst jetzt – bis es da ist, bleibt die Aussensicht */G.cam=(G.cam+(G.ckWart?2:1))%6;G.ckWart=false;if(G.cam===4&&!G.model.userData.parts.gcam)G.cam=5;if(G.cam===5&&!AIRLINER[G.P.id])G.cam=0;G.camSnap=true;G.look.set(0,0);toast(['Verfolgerkamera','Cockpit','Vorbeiflug-Kamera','Weitwinkel-Kamera','Fahrwerkskamera (Bauch, Blick aufs Bugrad)','Fensterplatz – Ziehen: umschauen, X: Seite wechseln'][G.cam]);break;
     case'KeyM':toggleMap();break;
     case'Tab':if(CK3.lupe())break;/* falls through */
     case'KeyP':case'Escape':togglePause();break;
@@ -1233,6 +1234,7 @@ buildRemap();renderKeys();
 const TOUCH={on:false,x:0,y:0,yaw:0};
 const isTouchDev=()=>{try{return matchMedia('(pointer: coarse)').matches||'ontouchstart' in window;}catch(e){return false;}};
 function touchActive(){const t=save.settings.touch||'auto';return t==='on'||(t==='auto'&&isTouchDev());}
+const HY=createHandy({$,save,PLANES,persist,renderFree,thumbImg,desktop:toDesktop});// 16.36: Handy-Oberfläche
 const VB=createVollbild({touch:touchActive,auto:()=>(save.settings.voll||'auto')!=='aus',toast:(m,d)=>toast(m,d)});// 16.33 (Punkt 43)
 // 16.34: Handy hochkant – unten liegen Knüppel und Knöpfe, darum rückt das Bild nach oben (nur Aussenansichten)
 let SPUR=null;/* eigene Reifenspuren (spuren.js) */let hkAn=0;function hochkant(){const z=TOUCH.on&&state==='fly'&&innerWidth<innerHeight*0.8&&G&&G.cam!==1&&G.cam!==5?innerWidth*1e4+innerHeight:0;if(z===hkAn)return;hkAn=z;if(z)cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*0.15,innerWidth,innerHeight);else cam.clearViewOffset();}
@@ -1253,7 +1255,7 @@ function touchSync(){const on=touchActive()&&state==='fly';TOUCH.on=on;$('touch'
   th.addEventListener('pointerdown',e=>{tid=e.pointerId;th.setPointerCapture(tid);tv(e);});th.addEventListener('pointermove',e=>{if(e.pointerId===tid)tv(e);});th.addEventListener('pointerup',()=>tid=null);
   document.querySelectorAll('#tBtns button').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();audio.init();const c=b.dataset.k;if(b.dataset.hold)K.add(c);else keyAction(c);});
     b.addEventListener('pointerup',()=>{if(b.dataset.hold)K.delete(b.dataset.k);});b.addEventListener('pointerleave',()=>{if(b.dataset.hold)K.delete(b.dataset.k);});});
-  document.querySelectorAll('#tRud button').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();TOUCH.yaw=+b.dataset.y;});const u=()=>TOUCH.yaw=0;b.addEventListener('pointerup',u);b.addEventListener('pointerleave',u);});}
+  document.querySelectorAll('#tRud button').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();TOUCH.yaw=+b.dataset.y;});const u=()=>TOUCH.yaw=0;b.addEventListener('pointerup',u);b.addEventListener('pointerleave',u);});HY.flug();}
 // ---------- Fotomodus ----------
 const PH={yaw:0,pit:0.25,dist:30,filt:0,hud:true,prev:'fly',drag:null};
 const PFILT=[['Normal','none'],['Warm','sepia(0.25) saturate(1.3) contrast(1.05)'],['Kino','contrast(1.18) saturate(0.82) brightness(0.96)'],['Schwarzweiss','grayscale(1) contrast(1.18)'],['Retro','sepia(0.6) contrast(1.08) brightness(1.04)'],['Lebhaft','saturate(1.65) contrast(1.08)']];
@@ -1730,7 +1732,7 @@ function loop(now){
   if(HANDY&&state==='menu'){LEI.pause(2);padTick(dt);audio.update({silent:true});return;}
   // 16.22: Menü und Pause brauchen keine 60 Bilder – Laptop-Grafik und Akku schonen (warme Laptops drosseln sonst genau im Flug); ist ein Bild sehr teuer, nur zwei je Sekunde, damit die Knöpfe sofort reagieren
   if(RUHIG[state]&&!FPSM.rec&&!window.__noPerf){ruhT+=raw;const teuer=Math.max(GT2.cl,GT2.ms),soll=teuer>150?0.5:teuer>60?0.12:state==='menu'?(IGPU?1/30:0):IGPU?1/15:1/30;if(ruhT<soll-0.004){padTick(dt);return;}raw=ruhT;ruhT=0;dt=Math.min(0.1,raw);LEI.bild(teuer/1000,GT2.neu,GT2.cl);}
-  else LEI.bild(raw,GT2.neu,GT2.cl);RU.bild(raw,state==='fly'&&!FPSM.rec,GT2.ms,!window.__lateDone,G?G.t:0);GT2.neu=0;fpsTick(raw);padTick(dt);thumbTick();if((T*4|0)!==TOUCH.tk){TOUCH.tk=T*4|0;touchSync();}if(TOUCH.on&&G&&G.F){const f=$('tThrFill');if(f)f.style.height=(G.F.thr*100)+'%';}if(groundT&&state!=='pause'&&state!=='photo')groundT.update(dt,cam.position,env.night>0.35);
+  else LEI.bild(raw,GT2.neu,GT2.cl);RU.bild(raw,state==='fly'&&!FPSM.rec,GT2.ms,!window.__lateDone,G?G.t:0);GT2.neu=0;fpsTick(raw);padTick(dt);thumbTick();if((T*4|0)!==TOUCH.tk){TOUCH.tk=T*4|0;touchSync();}if(TOUCH.on&&G&&G.F){const f=$('tThrFill');if(f)f.style.height=(G.F.thr*100)+'%';HY.tick(G);}if(groundT&&state!=='pause'&&state!=='photo')groundT.update(dt,cam.position,env.night>0.35);
   if(G&&state==='photo'){photoTick(dt);env.gy=S.groundAt(cam.position.x,cam.position.z);env.update(G.model.position,cam,P_shadow(G.P));audio.update({silent:true});}
   else if(G&&state==='replay'){replayTick(dt);wx.updateRain(dt,cam);env.agl=null;env.gy=S.groundAt(cam.position.x,cam.position.z);env.update(G.model.position,cam,P_shadow(G.P));const a=RP.a;if(a&&!RP.pause&&RP.speed>=0.5&&RP.speed<=2)audio.update({kind:G.P.heli?'heli':G.P.glider?'none':sndKind(),rpm:G.P.heli?1:0.25+0.75*a[9],speed:RP.v.length()*(RP.mode===3||RP.mode===6?1:0.35),id:G.P.id,...camSound({pos:RP.p,vel:RP.v},RP.mode),roll:RP.mode===6?a[10]:0,heavy:G.P.mass>4000,rev:!!(a[14]&2),inside:false,stall:false,gearMove:false,gearDrag:0,ab:!!G.P.ab&&a[9]>0.955});else audio.update({silent:true});}
   else if(G&&(state==='fly'||state==='map'||state==='result'||state==='pause'||state==='jobs')){

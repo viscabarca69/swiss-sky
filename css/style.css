@@ -614,3 +614,69 @@ body.objzu #objbox{opacity:0;transition:opacity .8s;pointer-events:none}.handy #
 /* 16.35: Handy – hinter dem Menü liegt ein Bild statt der 3D-Welt; keine Weichzeichner (kosten auf dem iPhone viel Speicher) */
 .handy #menu{background:#0d1420 var(--hbild,none) center/cover no-repeat}.handy .glass,.handy .side,.handy .panel,.handy .ov,.handy #tBtns button,.handy #tRud button,.handy #tStick{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.handy .side{background:rgba(14,20,31,.93)}
 #hsAb{margin:0;text-align:center;font-size:12px;line-height:1.35;color:#ffe08a}#hsAb b{font-weight:700;color:#fff}
+
+/* ---------- 16.36 (Punkt 71): Handy-Oberfläche (js/handy.js) ---------- */
+.handy{--l:env(safe-area-inset-left);--r:env(safe-area-inset-right);--o:env(safe-area-inset-top);--u:env(safe-area-inset-bottom)}
+.handy #menu{position:fixed;inset:0}.handy #menu .side{position:absolute;inset:0!important;width:auto!important;max-width:none;border:0;border-radius:0;box-shadow:none;margin:0;padding:0!important;display:grid;background:rgba(11,16,26,.95);box-sizing:border-box}
+.handy #menu .brand,.handy #menu #rank{display:none!important}
+.handy #menu .tabs{margin:0!important;padding:0;border-radius:0;background:rgba(0,0,0,.28);display:flex;gap:2px;overflow:visible;justify-content:space-around}
+.handy #menu .tabs button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;font-size:11px;font-weight:650;color:#9fb0c2;border-radius:12px;background:transparent;border:0}
+.handy #menu .tabs button.sel{color:#ffd23f;background:rgba(255,210,63,.12)}
+.handy #menu .tab{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0;padding:14px 16px;box-sizing:border-box;max-height:none!important}
+@media (orientation:landscape){.handy #menu .side{grid-template-columns:calc(82px + var(--l)) 1fr;grid-template-rows:100%}.handy #menu .tabs{flex-direction:column;padding:8px 8px 8px calc(8px + var(--l))}.handy #menu .tab{padding:14px calc(16px + var(--r)) calc(14px + var(--u)) 16px}}
+@media (orientation:portrait){.handy #menu .side{grid-template-columns:100%;grid-template-rows:1fr auto}.handy #menu .tabs{order:2;padding:6px 8px calc(6px + var(--u))}.handy #menu .tabs button{padding:7px 2px}.handy #menu .tab{padding:calc(12px + var(--o)) 14px 14px}}
+/* Freier Flug */
+.handy #tFree>*:not(#hf):not(#hbl):not(#hgr){display:none!important}.handy #tFree:not(.hidden){padding:0!important;overflow:hidden!important;position:relative}
+#hf{display:grid;height:100%;min-height:0}
+.hfl{position:relative;overflow:hidden;background:linear-gradient(180deg,#2b4a6c,#16243a);touch-action:pan-y}
+.hfb{position:absolute;inset:0;background-size:cover;background-position:50% 45%}.hfb .pimg{position:absolute;left:50%;top:46%;width:86%;max-width:440px;transform:translate(-50%,-50%);background:none;aspect-ratio:auto;height:auto;border-radius:0}.hfb .pimg img{width:100%;height:auto;-webkit-mask-image:radial-gradient(ellipse 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50%,#000 62%,transparent 100%)}
+.hfb.vr.da{animation:hfr .28s ease-out}.hfb.vl.da{animation:hfl .28s ease-out}@keyframes hfr{from{transform:translateX(46px);opacity:.2}}@keyframes hfl{from{transform:translateX(-46px);opacity:.2}}
+.hfl:after{content:"";position:absolute;inset:auto 0 0;height:48%;background:linear-gradient(transparent,rgba(6,10,17,.86));pointer-events:none}
+.hft{position:absolute;left:18px;right:18px;bottom:14px;z-index:2;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.6)}.hft b{display:block;font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.hft span{display:block;margin-top:4px;font-size:13px;color:#d5dfea}
+.hfp{position:absolute;top:50%;z-index:3;width:44px;height:64px;margin-top:-32px;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:14px;background:rgba(8,13,22,.42);color:#fff}.hfp.l{left:8px}.hfp.r{right:8px}
+.hfa{position:absolute;top:12px;right:12px;z-index:3;display:flex;align-items:center;gap:7px;padding:8px 12px;border:0;border-radius:12px;background:rgba(8,13,22,.55);color:#fff;font:650 13px Inter,system-ui,sans-serif}.hfa svg{width:17px;height:17px}
+.hfr{display:flex;flex-direction:column;gap:10px;min-height:0;box-sizing:border-box}
+.hfz{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:space-evenly}
+.hfz button{position:relative;display:block;width:100%;text-align:left;padding:7px 30px 7px 2px;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.09);border-radius:0;color:#fff}.hfz button:last-child{border-bottom:0}
+.hfz small{display:block;font-size:11.5px;font-weight:550;color:#93a5b8}.hfz b{display:block;margin-top:1px;font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hfz svg{position:absolute;right:0;top:50%;margin-top:-11px;color:#6f8195}
+#hfGo{flex:none;height:54px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffdc5e,#ffc02e);color:#1b1a12;font:800 19px Inter,system-ui,sans-serif}
+@media (orientation:landscape){#hf{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}.hfr{padding:10px calc(18px + var(--r)) calc(12px + var(--u)) 18px}}
+@media (orientation:portrait){#hf{grid-template-rows:minmax(0,1fr) auto}.hfr{padding:8px 18px 14px}.hfz{flex:none}.hfa{top:calc(12px + var(--o))}.hfz button{padding:10px 30px 10px 2px}}
+/* Blatt mit der Auswahl */
+#hgr{position:absolute;inset:0;z-index:8;background:rgba(4,8,14,.6);opacity:0;pointer-events:none;transition:opacity .2s}#hgr.an{opacity:1;pointer-events:auto}
+#hbl{position:absolute;z-index:9;display:flex;flex-direction:column;background:#141c2a;visibility:hidden;transition:transform .24s cubic-bezier(.2,.8,.3,1),visibility 0s .24s}#hbl.an{visibility:visible;transform:none!important;transition:transform .24s cubic-bezier(.2,.8,.3,1)}
+.hbk{flex:none;display:flex;align-items:center;justify-content:space-between;padding:10px 10px 8px 18px;font-size:17px;font-weight:750}.hbk button{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:#fff}
+.hbi{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 18px 20px}.hbi h4{margin:16px 0 8px}
+@media (orientation:landscape){#hbl{top:0;bottom:0;right:0;width:min(470px,72%);transform:translateX(104%)}#hbl.voll{width:100%}.hbi{padding-right:calc(18px + var(--r));padding-bottom:calc(18px + var(--u))}.hbk{padding-right:calc(10px + var(--r))}}
+@media (orientation:portrait){#hbl{left:0;right:0;bottom:0;max-height:84%;border-radius:22px 22px 0 0;transform:translateY(104%)}}
+.hbi .chips{gap:8px}.hbi .chip{min-height:46px;padding:9px 14px;font-size:15px;border-radius:12px;flex:1 1 auto}.hbi .chip small{font-size:12px}.hbi #fAP .chip{flex:1 1 44%}
+.hbi #fPlanes{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}.hbi #fPlanes .pc small{display:none}.hbi #fPlanes .pc b{font-size:15px}
+#hhi h3{margin:0 0 6px;font-size:19px}#hhi p{margin:0;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px;line-height:1.45;color:#b9c6d4}#hhi p b{display:block;color:#fff;font-size:15px}.handy #tKeys>*:not(#hhi){display:none!important}
+/* übrige Bereiche: grössere Schrift und Tippflächen */
+.handy #menu .chip{min-height:42px;font-size:14px;padding:9px 13px}.handy #menu .mis{min-height:56px}.handy #menu h4{font-size:12px}
+.handy #cTabs{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap;gap:6px;margin:8px 0 12px;position:sticky;top:-14px;z-index:3;background:#0c121d;padding:6px 0}.handy #cTabs button{flex:none;font-size:14px;padding:9px 13px}
+.handy #menu .mis b,.handy #menu .mis.daily b{color:#fff}.handy #menu .mis span{color:#a9b8c8}
+/* Knöpfe im Flug */
+#tTop{display:none}.handy #tTop{position:absolute;left:12px;top:10px;display:flex;gap:8px}.handy #tTop button{width:46px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(12,17,27,.66);color:#fff}
+.handy #tBtns button,.handy #tRud button{display:flex!important;align-items:center;justify-content:center;border-radius:14px!important;border:1px solid rgba(255,255,255,.2)!important;background:rgba(12,17,27,.66)!important;color:#fff}.handy #tBtns button.hidden{display:none!important}
+.handy #tBtns button{flex-direction:column;gap:2px;font-size:11px!important;font-weight:650}.handy #tBtns button.an{border-color:rgba(255,210,63,.75)!important;color:#ffe08a}.handy #tBtns button:active,.handy #tRud button:active,.handy #tTop button:active{background:rgba(255,210,63,.4)!important}
+.handy #tThr{width:62px!important;border-radius:18px!important;background:rgba(12,17,27,.45)!important}.handy #tThr span{font-size:10.5px!important;padding-bottom:6px!important}
+@media (orientation:landscape){.handy #tBtns{grid-template-columns:repeat(2,76px)!important;gap:7px!important;right:88px!important;bottom:10px!important}.handy #tBtns button{height:50px!important}.handy #tThr{height:178px!important;right:14px!important}
+  .handy #tRud{left:14px!important;bottom:160px!important;width:140px;justify-content:space-between}.handy #tRud button{width:64px!important;height:40px!important;padding:0!important}
+  .handy #jobBtn{left:calc(124px + var(--l))!important;top:calc(10px + var(--o))!important;height:44px;border-radius:14px}.handy #hud:not(.ck3) #ctxBtn{top:calc(62px + var(--o))!important;padding:11px 15px!important;font-size:13.5px!important}
+  .handy #hud:not(.ck3) #radio,.handy #radio{left:calc(168px + var(--l))!important;right:calc(258px + var(--r))!important}}
+@media (orientation:portrait){.handy #tTop{top:calc(160px + var(--o))}.handy #jobBtn{left:124px!important;height:44px}.handy #tBtns{grid-template-columns:repeat(4,1fr)!important}.handy #tBtns button{height:50px!important}}
+.handy #jobBtn{width:46px;padding:0!important;font-size:0!important;border-color:rgba(255,255,255,.2)!important;background:rgba(12,17,27,.66)!important}.handy #jobBtn:before{content:"💼";font-size:19px}
+.handy #tRud:after{content:"Ruder";order:1;align-self:center;font-size:11px;font-weight:650;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)}.handy #tRud button:last-of-type{order:2}
+@media (orientation:landscape){.handy #tRud button{width:48px!important}.handy.handy body.chud #objbox{top:calc(80px + var(--o))}}
+/* Fenster am Handy: deckend, Knöpfe immer sichtbar */
+.handy .panel{background:#141c2a!important}.handy .ov{background:rgba(4,8,14,.72)}
+.handy .panel.brief,.handy .panel.ppanel{display:flex;flex-direction:column;max-height:calc(var(--vh,1vh)*100 - 16px - var(--o) - var(--u));box-sizing:border-box;overflow-y:auto;padding-bottom:0}.handy .panel.brief>.btnrow{position:sticky;bottom:0;margin:12px -4px 0;padding:10px 4px 14px;background:#141c2a;z-index:3}.handy .panel.brief>*{flex:none}
+.handy .btnrow button{min-height:48px;font-size:16px;border-radius:14px}
+@media (orientation:landscape){.handy .panel.brief{width:min(700px,calc(100vw - 32px - var(--l) - var(--r)))}.handy .panel.brief h2{font-size:24px;margin:2px 0 4px}.handy .panel.brief #bMap{display:none}.handy .panel.brief .facts{grid-template-columns:repeat(4,1fr)}.handy #hbl .apl,.handy #hbl svg.apl{max-height:210px}}
+@media (orientation:landscape){.handy #toast{max-width:min(520px,calc(100vw - 340px));font-size:13px;padding:8px 14px}}
+@media (orientation:landscape){.handy #hud.ck3 #ctxBtn{left:calc(12px + var(--l))!important;right:auto!important;top:calc(62px + var(--o))!important;bottom:auto!important;padding:11px 15px!important;font-size:13.5px!important}
+  .handy #hud.ck3 #radio{left:calc(168px + var(--l))!important;right:calc(258px + var(--r))!important;top:auto!important;bottom:calc(58px + var(--u))!important;max-width:none!important}
+  .handy #ckBar{left:calc(162px + var(--l))!important;right:calc(252px + var(--r))!important;bottom:calc(8px + var(--u))!important;width:auto!important;max-width:none!important;transform:none!important;border-radius:14px!important;overflow-x:auto;scrollbar-width:none}.handy #ckBar button{padding:10px 12px!important;font-size:13px!important}}
+@media (orientation:landscape) and (max-height:350px){.handy #tThr{height:146px!important}.handy body.touchui #mini{width:88px!important;height:88px!important}.handy #tStick{width:124px!important;height:124px!important}.handy #tRud{bottom:142px!important;width:124px}.handy #tRud button{width:44px!important;height:36px!important}
+  .hfz small{font-size:10.5px}.hfz b{font-size:14px;margin-top:0}.hfz button{padding:4px 26px 4px 2px}.hfr{gap:6px;padding-top:6px!important;padding-bottom:8px!important}#hfGo{height:46px}}

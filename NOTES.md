@@ -1081,6 +1081,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - device.js: stelle(text) merkt die Stelle in swissSky-leben, LETZT = Stelle des letzten Abbruchs, STUFE 0–3 (?stufe=2 zum Testen), gilt je Version. In den Hintergrund gelegt zählt nicht als Absturz.
 - Gemessen (Chrome, Handy-Modus, aufgeräumter Speicher): Flug mit allem geladen 415 → 341 MB Heap, Grafikkarte 270 → 186 MB, dazu kommen die geschlossenen Bitmaps (Alpina-Cockpit rund 70 MB, je Flugzeugtyp 20 MB).
 
+## Version 16.36 (25.12.2026) – Neue Oberfläche fürs Handy
+- js/handy.js (nur mit html.handy = Touch und kürzere Seite unter 500 Punkten): Leiste aus den bestehenden .tabs, #hf (Freier Flug) mit Bild aus bilder/ oder Vorschaubild, Blatt #hbl, in das die Auswahlfelder von renderFree() gehängt werden (IDs bleiben), Hilfe #hhi, Knöpfe im Flug mit Symbolen (flug() nach dem Binden der Ereignisse, tick() setzt Zustände). Ein MutationObserver auf #fWind merkt jedes renderFree().
+- CSS dazu am Ende von css/style.css; --l/--r/--o/--u = Ränder (Notch, Home-Strich). #touch und #hud sind bereits eingerückt, dort die Ränder nicht nochmals rechnen.
+- Cockpit am Handy: KeyC setzt G.ckWart, cockpit3d.js schaltet auf Kamera 1, sobald es geladen ist.
+- Bilder prüfen: tw/hs2.sh quer|hoch '<Tippziele>' <Bildnamen> (HH=300 für Ecosia mit Leisten).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
