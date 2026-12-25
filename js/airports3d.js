@@ -23,6 +23,7 @@ export function inOsmHall(x,z,m){m=m||0;
     if(c)return true;}
   return false;}
 import {createBruecken} from './bruecken.js';
+import {halle} from './hallen.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {LOWMEM,TEXS} from './device.js';
 import {buildOsmTaxi,pave} from './taxirender.js';
@@ -112,7 +113,7 @@ float rst(float x,float f,float P,float d){return clamp((rsi(x+f*0.5,P,d)-rsi(x-
 export function buildAirports(scene,S,addParked,inReal){
   const out={papi:[],flashers:[],windsocks:[]};
   const asph=pave(new THREE.MeshStandardMaterial({color:0x595752,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),-6);
-  const asph2=pave(new THREE.MeshStandardMaterial({color:0x5c5e60,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),-5);
+  const asph2=pave(new THREE.MeshStandardMaterial({color:0x6c6b67,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),-5);
   const white=new THREE.MeshStandardMaterial({color:0xe8e8e6,roughness:0.6}),concrete=new THREE.MeshStandardMaterial({color:0xb9b6ae,roughness:0.85});
   const glass=new THREE.MeshStandardMaterial({color:0x3a5266,roughness:0.08,metalness:0.7,envMapIntensity:1.4});
   const metal=new THREE.MeshStandardMaterial({color:0x9aa3ab,roughness:0.45,metalness:0.6});
@@ -123,10 +124,7 @@ export function buildAirports(scene,S,addParked,inReal){
   // 16.30: belegte Flächen merken, damit dort kein Gras wächst
   const FLA={};out.flach=(A,al,ac)=>!!(FLA[A.id]&&FLA[A.id].some(f=>Math.abs(al-f[0])<f[3]/2+1.2&&Math.abs(ac-f[1])<f[2]/2+1.2));
   const flat=(A,al,ac,w,l,mat,y)=>{(FLA[A.id]=FLA[A.id]||[]).push([al,ac,w,l]);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l).rotateX(-Math.PI/2),mat);m.receiveShadow=true;m.renderOrder=mat.userData.pave||0;place(A,m,al,ac,A.elev+(y||0.04));return m;};
-  const hangar=(A,al,ac,w,d,h,roofMat)=>{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),white);b.position.y=h/2;g.add(b);
-    if(roofMat){const rf=new THREE.Mesh(new THREE.BoxGeometry(w+2,1,d+2),roofMat);rf.position.y=h+0.5;g.add(rf);}
-    else{const R=w*0.6,rf=new THREE.Mesh(new THREE.CylinderGeometry(R,R,d,20,1,false,-Math.asin(w/2/R),2*Math.asin(w/2/R)),metal);rf.rotation.x=Math.PI/2;rf.position.y=h-R*Math.cos(Math.asin(w/2/R))+0.3;g.add(rf);}
-    g.children.forEach(m=>{m.castShadow=true;m.receiveShadow=true;});return place(A,g,al,ac);};
+  let hNr=0;const hangar=(A,al,ac,w,d,h,rot)=>{const k=hNr++;return place(A,halle(w,d,h,-Math.sign(ac)||1,{wand:A.mil?'gruen':['hell','beige','grau'][k%3],dach:rot?'dachRot':'dach',akz:A.mil?2:k}),al,ac);};
   const red=new THREE.MeshStandardMaterial({color:0x8a3a2a,roughness:0.7});
   const nightMats=[];out.nightMats=nightMats;
   const doorT=canvasT(256,256,(x,w,h)=>{x.fillStyle='#b9bec3';x.fillRect(0,0,w,h);for(let i=0;i<16;i++){x.fillStyle=i%2?'#aab0b6':'#c3c8cc';x.fillRect(i*16,0,16,h);x.fillStyle='#8f969c';x.fillRect(i*16,0,1,h);}x.fillStyle='#7b8288';for(let j=1;j<6;j++)x.fillRect(0,j*h/6,w,2);});
@@ -298,14 +296,14 @@ export function buildAirports(scene,S,addParked,inReal){
         for(const o of [-1.4,0,1.4])L(fromLocal(A,al+20+o,s*600),A.elev+29.8,[1,0.92,0.75],6);}
       if(addParked){addParked('foehn',A,1630,s*720,parkRot(s));addParked('titlis',A,1690,s*735,parkRot(s));addParked('alpina',A,1790,s*580,0.3);addParked('saentis',A,1815,s*600,0.3);}
     }else if(A.mil){const n0=grpOf(A).children.length;
-      if(!osmD)flat(A,-A.len*0.2+60,s*(A.w/2+tx+78),150,440,regApron(A));
+      if(!osmD)flat(A,-A.len*0.2+60,s*(A.w/2+tx-40),62,230,regApron(A));/* zwischen Piste und Rollweg – dahinter läuft in Interlaken die A8 */
       if(!realB){
       for(let k=0;k<4;k++){const g=new THREE.Group();const R=14;const sc=new THREE.Mesh(new THREE.CylinderGeometry(R,R,30,16,1,false,-Math.PI/2,Math.PI),new THREE.MeshStandardMaterial({color:0x6f7465,roughness:0.9}));sc.rotation.x=Math.PI/2;g.add(sc);g.children.forEach(m=>m.castShadow=true);place(A,g,-A.len*0.2-180+k*110,s*(A.w/2+tx+150),A.elev,0);}
       hangar(A,-A.len*0.2+260,s*(A.w/2+tx+120),70,60,18);
       const tw2=new THREE.Group();const s1=new THREE.Mesh(new THREE.BoxGeometry(7,18,7),concrete);s1.position.y=9;tw2.add(s1);const c2=new THREE.Mesh(new THREE.BoxGeometry(10,5,10),glass);c2.position.y=20.5;tw2.add(c2);place(A,tw2,A.len*0.1,s*(A.w/2+tx+60));
       clearOf(A,grpOf(A).children.slice(n0),s);
       }
-      if(addParked&&!parkOnStands(A,LOWMEM?1:3,false)){addParked('titlis',A,-A.len*0.2+120,s*(A.w/2+tx+60),parkRot(s));addParked('titlis',A,-A.len*0.2+150,s*(A.w/2+tx+60),parkRot(s));}
+      if(addParked&&!parkOnStands(A,LOWMEM?1:3,false)){const q=osmD?60:-30;addParked('titlis',A,-A.len*0.2+90,s*(A.w/2+tx+q),parkRot(s));addParked('titlis',A,-A.len*0.2+120,s*(A.w/2+tx+q),parkRot(s));}
     }else if(zrh){/* Nebenpisten in Zürich: Gebäude stehen beim Hauptterminal */
     }else if(!A.small){
       // Regionalflughafen: Vorfeld mit Standplätzen, Terminal mit Glasfront und Namen, Tower, Hangars, Tanklager, Parkplatz, Fahrzeuge

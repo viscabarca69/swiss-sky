@@ -12,6 +12,10 @@ export function createLagen(X){// X: {S,toast,say,audio,pad,save,geld,award,AIRP
     vogel:{titel:'Vogelschlag',gew:3,wann:(F,G)=>!F.P.heli&&!F.P.glider&&!F.onGround&&F.airTime>9&&F.airTime<150&&agl(F)>40&&agl(F)<900&&F.vel.length()>35,
       start(F,G){X.audio.ein&&X.audio.ein('auf',1.3,.8);X.pad.rumble(.8,.8,500);G.shake=Math.max(G.shake||0,.5);const m=mehr(F.P);L.vib=.045;if(m){const s=Math.random()<.5?-1:1;F.thrMul=.56;F.asym=s;G.deadProp=s<0?0:1;L.txt=`Ein Schwarm Vögel ist ins ${s<0?'linke':'rechte'} Triebwerk geraten. Es liefert kaum noch Schub.`;}else{F.thrMul=.72;L.txt='Ein Vogel hat den Propeller getroffen. Der Motor läuft rau und zieht schlechter.';}},
       schritte:(F,G)=>[...(mehr(F.P)?[{t:'Gerade halten: Querlage unter 12°, 4 Sekunden',ok:halt(q=>ba(q)<12,4)},{t:'Vollen Schub auf dem guten Triebwerk',ok:q=>q.thr>.9}]:[{t:'Leistung nachschieben',ok:q=>q.thr>.75}]),...(F.P.fixedGear?[]:[{t:'Positive Steigrate – Fahrwerk ein',ok:q=>vs(q)>.8&&!q.gear||agl(q)>700}]),{t:'Auf 300 m über Grund steigen',ok:q=>agl(q)>300},wahl(naechster(F)?.name),landen]},
+    motor:{titel:'Triebwerke ausgefallen',gew:2,wann:(F,G)=>F.P.heli&&!F.onGround&&!F.engAus&&F.airTime>70&&agl(F)>220&&F.vel.length()>25&&(!G.mission||!!G.mission.contract),
+      start(F){F.engAus=true;X.audio.ein&&X.audio.ein('quH',.7,.6);X.pad.rumble(.6,.6,500);L.txt='Beide Triebwerke stehen still. Keine Panik: Der Fahrtwind hält den Rotor in Schwung (Autorotation). Du sinkst jetzt mit rund 9 m/s.';},
+      weg(F){F.engAus=false;},
+      schritte:()=>[{t:'Vorwärts bleiben: 90–160 km/h',ok:halt(q=>{const v=Math.hypot(q.vel.x,q.vel.z);return v>25&&v<45;},2)},{t:'Freie Wiese suchen und geradeaus gleiten',ok:q=>agl(q)<70},{t:'Unter 40 m die Nase hochziehen (↓) und bremsen',ok:q=>agl(q)<40&&Math.hypot(q.vel.x,q.vel.z)<15||q.onGround},{t:'Nase flach und weich aufsetzen',ok:q=>q.onGround&&!q.crashed}]},
     krank:{titel:'Medizinischer Notfall',gew:2,wann:(F,G)=>!F.onGround&&!F.P.glider&&!F.P.fighter&&F.airTime>80&&agl(F)>500&&(gross(F.P)||G.mission&&G.mission.comfort),
       start(F,G){const n=naechster(F),d=Math.hypot(n.x-F.pos.x,n.z-F.pos.z);L.frist=G.t+Math.max(240,d/(F.P.Vref*1.25)+210);L.txt='Ein Passagier hat starke Schmerzen in der Brust. An Bord ist eine Ärztin, sie rät zur sofortigen Landung.';},
       schritte:(F,G)=>[wahl(naechster(F)?.name),{t:'Zügig hin: Tempo über Anfluggeschwindigkeit halten',ok:q=>q.vel.length()>q.P.Vref*1.3},{t:'Landen, bevor die Zeit abläuft',ok:landen.ok},{t:'Anhalten – die Ambulanz wartet',ok:q=>q.onGround&&q.vel.length()<2}]},
@@ -44,5 +48,5 @@ export function createLagen(X){// X: {S,toast,say,audio,pad,save,geld,award,AIRP
     if(L.vib&&!F.onGround)G.shake=Math.max(G.shake||0,L.vib*F.eng);
     const T=ART[L.k],br=T.bruch&&T.bruch(F,G);if(br){ende(false,br);return;}
     if(L.frist){const r=L.frist-G.t,z=document.getElementById('lagez');if(z)z.textContent=r>0?`Noch ${Math.floor(r/60)}:${String(Math.floor(r%60)).padStart(2,'0')}`:'';if(r<=0){ende(false,'Zu spät –');return;}}
-    let neu=false;const i=L.S.findIndex(s=>!s.fertig);if(i<0){ende(true);return;}const s=L.S[i];if(s.ok(F,dt,G)){s.fertig=true;neu=true;X.audio.click();}if(neu)zeig();};
+    let neu=false;const i=L.S.findIndex(s=>!s.fertig);if(i<0){ende(true);if(T.weg)T.weg(F);return;}const s=L.S[i];if(s.ok(F,dt,G)){s.fertig=true;neu=true;X.audio.click();}if(neu)zeig();};
   return A;}

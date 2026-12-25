@@ -65,7 +65,7 @@ vec3 c;
 if(abs(nW.y)<0.4&&k>15.5){
   // Flughafengebäude: Glasfassaden, Metallpaneele, Fensterbänder
   float sub=floor((k-16.0)/48.0),hb=k-16.0-sub*48.0;float hA=vWP.y-(200.0+vInfo.x*2.0);
-  float u=abs(nW.x)>abs(nW.z)?vWP.z:vWP.x;float vr=hh(vec2(floor(vInfo.x+0.5)*1.7+3.0,hb*2.3+floor(vInfo.x+0.5)));/* 16.30: je Gebäude statt je 40-m-Feld, vorher wechselte die Farbe mitten in der Wand */
+  float u=abs(nW.x)>abs(nW.z)?vWP.z:vWP.x;float vr=hh(vec2(floor(vInfo.x+0.5)*1.7+3.0,floor(hb+0.5)*2.3+floor(vInfo.x+0.5)));/* 16.30: je Gebäude statt je 40-m-Feld, vorher wechselte die Farbe mitten in der Wand */
   float top=step(hb-1.1,hA);cool=1.0;
   // 16.30: Blick in die Räume hinter dem Glas (Decke mit Lichtbändern, Boden, Rückwand), Brüstungen je Geschoss, Paneelfugen, Schmutz am Sockel, Schatten unter der Dachkante
   float nah=1.0-smoothstep(140.0,420.0,distance(vWP,cameraPosition));float innen=0.35;
