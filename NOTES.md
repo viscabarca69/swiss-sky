@@ -1111,6 +1111,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Neues Cockpit gebaut oder geändert: Rundbild neu backen.
 - Alpina: tools/cockpit/c172fenster.py entartet die Dreiecke, die cksimp.mjs über die Seitenfenster gespannt hatte (data/ck/c172.bin).
 
+## Version 16.41 (25.12.2026) – Echte Türen, fahrende Treppen, gehende Leute
+- js/tuer.js createTuer(model, {zM,y0,y1,b,art,…}): schneidet alle Netze, die im Türbereich links liegen, entlang eines Umrisses mit runden Ecken (teilen(): Dreiecke an 20 Ebenen, Eckwerte baryzentrisch gemischt). Aussen bleibt als neues Netz, innen wird der Türflügel mit demselben Material; Teile mehr als 6 cm hinter der Haut (Innenschale) fallen weg. stell(0) setzt die Originalnetze zurück, im Flug kostet es nichts. Vorraum = ein Netz mit MeshBasicMaterial, Breite aus Strahlen auf den Rumpf.
+- js/leute.js: InstancedMesh, aT = Farbart und Glied je Ecke, aG = Schrittphase, Ausschlag, Zufall, Gepäck (0 Rucksack, 1 Rollkoffer, 2 nichts) je Person. Beine und Arme dreht der Eckpunkt-Shader.
+- js/fahrten.js: eigene Netze aus fahrzeug(); bahn() rundet die Ecken, Richtung aus Vorder- und Hinterachse, Anhänger über Abstand auf derselben Bahn. Freier Platz über B.frei() (Gebäude VF.gebaeude, abgestellte Flugzeuge, fremde Fahrzeuge, belegte Abstellplätze B.parkt).
+- Prüfen: tw/abflauf.py <flugzeuge> <plätze> (Zeiten, Kreuzungen, eiliger Pushback), tw/abft.sh (Bilder zu Zeiten), tw/abfh.mjs (Handy).
+- Achtung Artifact: höchstens 512 Dateien, .bin darf nicht mit einer Bildkennung beginnen (rb_*.bin haben darum «SSRB» davor).
+- tools/mkstart.mjs: START hängt nicht mehr an data/ck/ – sonst fielen die Startdaten bei jeder Cockpit-Änderung weg (144 MB mehr am Handy).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

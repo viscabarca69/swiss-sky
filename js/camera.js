@@ -10,7 +10,9 @@ addEventListener('keydown',e=>{if(e.code!=='PageUp'&&e.code!=='PageDown')return;
   ctx.toast(`Sitzhöhe ${seat>=0?'+':''}${Math.round(seat*100)} cm (Bild↑/Bild↓)`);});
 function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,clamp}=ctx;
   const F=G.F,P=G.P,e=new THREE.Euler().setFromQuaternion(F.q,'YXZ');
-  if(performance.now()-lastDrag>2500&&!drag&&G.cam!==1){G.look.x*=Math.exp(-dt*1.2);G.look.y*=Math.exp(-dt*1.2);}
+  // 16.41: Während eingestiegen wird, schaut die Verfolgerkamera von vorne links auf Türe und Treppe; wer Gas gibt oder den Pushback ruft, sieht wieder von hinten
+  const abf=G.cam===0&&ctx.abfBlick?ctx.abfBlick():0;if(abf&&!G.abfB){G.abfB=1;G.look.x=abf;G.camSnap=true;}
+  if(performance.now()-lastDrag>2500&&!drag&&G.cam!==1){G.look.x=abf+(G.look.x-abf)*Math.exp(-dt*1.2);G.look.y*=Math.exp(-dt*1.2);}
   G.cockpit.visible=G.cam===1&&!F.crashed;{const ck=G.cam===1&&!F.crashed;if(ck!==G.ckHud){G.ckHud=ck;$('hud').classList.toggle('ck',ck);}}
   if(G.cam===1&&!F.crashed&&ctx.CK3&&ctx.CK3.aktiv(G)){ctx.CK3.kamera(dt,cam,seat);applyShake(dt);return;}// 16.0: echtes Cockpit
   if(G.cam===1&&!F.crashed&&ctx.RBD&&ctx.RBD.aktiv(G)){ctx.RBD.kamera(dt,cam,seat);applyShake(dt);return;}// 16.40: Rundbild am Handy
