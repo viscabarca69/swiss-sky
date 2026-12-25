@@ -13,6 +13,7 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
   if(performance.now()-lastDrag>2500&&!drag&&G.cam!==1){G.look.x*=Math.exp(-dt*1.2);G.look.y*=Math.exp(-dt*1.2);}
   G.cockpit.visible=G.cam===1&&!F.crashed;{const ck=G.cam===1&&!F.crashed;if(ck!==G.ckHud){G.ckHud=ck;$('hud').classList.toggle('ck',ck);}}
   if(G.cam===1&&!F.crashed&&ctx.CK3&&ctx.CK3.aktiv(G)){ctx.CK3.kamera(dt,cam,seat);applyShake(dt);return;}// 16.0: echtes Cockpit
+  if(G.cam===1&&!F.crashed&&ctx.RBD&&ctx.RBD.aktiv(G)){ctx.RBD.kamera(dt,cam,seat);applyShake(dt);return;}// 16.40: Rundbild am Handy
   if(G.cam===1&&!F.crashed){
     // Sitzhöhe: Grundwert höher als der gemessene Augenpunkt (bessere Sicht über den Blendschutz), mit Bild↑/Bild↓ verstellbar
     const body=G.model.children[0];const p=G.model.userData.parts.eye.clone().add(body.position);p.y+=(AIRLINER[P.id]?0.14:0.07)+seat;p.applyQuaternion(F.q).add(F.pos);

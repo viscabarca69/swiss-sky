@@ -10,5 +10,5 @@ const S=await pg.evaluate(()=>{const s=window.__START;let c='';for(let i=0;i<s.c
 const N=S.nodes.sort((a,c)=>a[0]-c[0]),lv=[...new Set(N.map(n=>n[1]))];if(lv.length>255)throw new Error('zu viele Pegel');
 const H=Buffer.from(JSON.stringify({cover:S.cover,cov:S.cov,half:S.half,ns:N.length,lv})),q=[];let p=0;for(const [k] of N){let v=k-p;p=k;do{const e=v%128;v=Math.floor(v/128);q.push(v?e|128:e);}while(v);}
 const L=Buffer.alloc(4);L.writeUInt32LE(H.length);const z=zlib.gzipSync(Buffer.concat([L,H,Buffer.from([...S.covBytes].map(Number)),Buffer.from(q),Buffer.from(N.map(n=>lv.indexOf(n[1])))]),{level:9});
-const f=path.join(ROOT,'js/dataver.js'),s=fs.readFileSync(f,'utf8'),V=JSON.parse(s.match(/DATAV=(\{.*\});/)[1]),src=Object.fromEntries(Object.entries(V).filter(e=>!/lines|forest/.test(e[0])).map(e=>[e[0],e[1][0]]));
+const f=path.join(ROOT,'js/dataver.js'),s=fs.readFileSync(f,'utf8'),V=JSON.parse(s.match(/DATAV=(\{.*\});/)[1]),src=Object.fromEntries(Object.entries(V).filter(e=>!/lines|forest|data\/ck\//.test(e[0])).map(e=>[e[0],e[1][0]]));
 fs.writeFileSync(f,s.replace(/export const START=.*/,()=>'export const START='+JSON.stringify({src,b:z.toString('base64')})+';'));console.log('Startdaten',N.length,'Uferknoten,',(z.length/1024).toFixed(0),'KB');

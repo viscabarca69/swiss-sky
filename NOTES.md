@@ -1104,6 +1104,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - js/fussweg.js: kürzester Weg auf einem 0,5-m-Raster um Rechtecke herum, danach Ecken abkürzen. abfertigung.js wege() baut ihn, sobald die Mannschaft steht (B.crew), je Bustür einen.
 - Prüfen: tw/abfpr.py <flugzeuge> <platz> (Leute gegen Fahrzeuge, Fahrzeuge gegeneinander), tw/abfb.sh (Bild).
 
+## Version 16.40 (25.12.2026) – Echte Cockpits auf dem Handy
+- Rundbild (Punkt 76): tools/rundbild/backen.py lässt das volle 3D-Cockpit in der Prüfumgebung (tw/repl.mjs, Ordner mit fertigem Stand) in sechs Würfelseiten zeichnen und setzt sie zu einer Zylinderkarte zusammen (300° × 125°, linear/S als sRGB). PFD und ND sind Löcher, ihre Ecken stehen in js/rb_daten.js. fertig.py verkleinert auf 2560 × 1067, zieht die Farbe an den Scheibenrändern hinaus und schreibt data/ck/rb_<id>.bin (WebP). Danach node tools/mkdata.mjs .
+- js/rundbild.js: hängt an G.cockpit (Ebene 1), Flächen für die Bildschirme zuerst (renderOrder 900), dann die Kugel darüber. Zeichnet mit hud.pfdCanvas und #mini. Gilt überall, wo ck3Aus() wahr ist.
+- Neues Cockpit gebaut oder geändert: Rundbild neu backen.
+- Alpina: tools/cockpit/c172fenster.py entartet die Dreiecke, die cksimp.mjs über die Seitenfenster gespannt hatte (data/ck/c172.bin).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
