@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ton.py <ordner-mit-repos>: baut data/ton.bin (16.29) aus echten Aufnahmen freier FlightGear-Repos (GPL v2 / CC0, siehe LICENSE-TON.txt).
+# ton.py <ordner-mit-repos>: baut data/ton.bin (16.29) aus echten Aufnahmen freier FlightGear-Repos (GPL v2 / CC0, siehe LICENSE-FLIGHTGEAR.txt, Abschnitt Klänge).
 # Aufbau: uint32 Länge des Kopfs, Kopf JSON {name:[offset,länge,schleifenanfang s,schleifenlänge s, Pegel im Original]}, danach MP3-Stücke. Schleifen: mit Überblendung nahtlos gemacht und
 # mit Vor- und Nachlauf kodiert, damit die Naht nie am MP3-Rand liegt. RMS je Stück angeglichen (die Pegel stehen dann in js/ton.js).
 import sys,subprocess,json,struct,os,numpy as np

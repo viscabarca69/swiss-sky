@@ -1,5 +1,5 @@
 // 16.29 (Punkt 51, Luis: «der Sound des Spiels soll nochmals deutlich besser werden»): echte Aufnahmen statt Oszillatoren.
-// data/ton.bin (tools/ton.py) enthält Schleifen und Einzelklänge aus freien FlightGear-Repos (GPL v2 / CC0, siehe LICENSE-TON.txt). Jedes Triebwerk besteht aus Schichten
+// data/ton.bin (tools/ton.py) enthält Schleifen und Einzelklänge aus freien FlightGear-Repos (GPL v2 / CC0, siehe LICENSE-FLIGHTGEAR.txt, Abschnitt Klänge). Jedes Triebwerk besteht aus Schichten
 // (Leerlauf, Kompressorpfeifen, Kreissäge, Strahlgrollen …), deren Lautstärke und Tonhöhe der Drehzahl folgen – Kurven wie im A320-Projekt von Octal450.
 // Aussen mischt die Blickrichtung (vorne Bläser, hinten Strahl), die Entfernung (Pfeifen verschwindet, Grollen bleibt) und ein Echo aus dem Tal. Fehlt die Datei, klingt audio.js wie bisher.
 const cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,k)=>a+(b-a)*k;

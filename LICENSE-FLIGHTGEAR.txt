@@ -392,3 +392,15 @@ proprietary programs.  If your program is a subroutine library, you may
 consider it more useful to permit linking proprietary applications with the
 library.  If this is what you want to do, use the GNU Library General
 Public License instead of this License.
+
+======================================================================
+Klänge (data/ton.bin, js/ton.js, tools/ton.py) – seit Version 16.29
+======================================================================
+Geschnitten, angeglichen und als MP3 gepackt aus freien Projekten für FlightGear. Lizenz GNU GPL v2 (Text oben), wo nicht anders angegeben:
+- A320-family (legoboyvdlp/A320-family; Josh Davidson, Jonathan Redpath, merspieler, Matthew Maring, Thorsten Herrmann, Semir Gebran u. a.;
+  Triebwerks-, Kabinen- und Rollgeräusche laut Projekt «SASA», mit Erlaubnis verwendet): CFM56, V2500, Cockpit, Kabine, Fahrwerk, Klappen, Ansagen, Regen, Donner
+- A330-200 (FGMEMBERS): Trent- und GE-Triebwerke · CRJ700-family (FGMEMBERS): Reifen, Fahrwerk, Wind
+- ec135 (FGMEMBERS): Rotor, Fenestron, Turbinen · F-18D (FGMEMBERS/FGUK): Triebwerk, Nachbrenner, Überschallknall
+- dhc6 (FGMEMBERS): Propellerturbine · ask21 (FGMEMBERS): Fahrtwind, Bremsklappen, Winde
+- c172p (c172p-team): Kolbenmotor und Anlasser nach einer Aufnahme von JLWSound (freesound.org 322321, CC0), Reifen, Klappenmotor
+- ju52 (FGMEMBERS): Sternmotoren aus den DC-3-Aufnahmen von Trev Morson, frei für jede Verwendung mit Namensnennung («credit me as the original author»)
