@@ -54,7 +54,7 @@ export function stepFlight(F,ctl,dt,W){
   const alpha=Vs>2?Math.atan2(-wv,Math.max(Math.abs(u),0.5)):0,beta=Vs>3?Math.atan2(sv,Math.max(Math.abs(u),2)):0;
   F.alpha=alpha;F.beta=beta;
   const rho=1.225*Math.exp(-F.pos.y/8500),qbar=0.5*rho*Vs*Vs;F.qbar=qbar;
-  const flapCL=interp(P.flapCL,F.flapPos),as=(P.alphaStall+(P.asF??-2)*F.flapPos)*DEG;/* 16.29: asF – mit Klappen steht die Nase im Anflug wie beim Vorbild 3–4° hoch (vorher flogen L-350 und L-380 mit der Nase nach unten an) */
+  const flapCL=interp(P.flapCL,F.flapPos),as=(P.alphaStall+(P.asF??-2)*F.flapPos-(F.eis||0)*3.4)*DEG;/* 16.30: Eis auf den Flügeln → früherer Strömungsabriss *//* 16.29: asF – mit Klappen steht die Nase im Anflug wie beim Vorbild 3–4° hoch (vorher flogen L-350 und L-380 mit der Nase nach unten an) */
   let CL;
   if(alpha>as){const CLs=P.CL0+flapCL+P.CLa*as;CL=CLs*Math.max(0.55,1-(alpha-as)*2.4);F.stalled=!F.onGround;}
   else if(alpha<-as*0.8){const CLs=P.CL0+flapCL-P.CLa*as*0.8;CL=CLs*Math.max(0.55,1-(-as*0.8-alpha)*2.4);F.stalled=!F.onGround;}

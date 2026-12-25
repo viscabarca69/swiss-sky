@@ -22,6 +22,7 @@ export function inOsmHall(x,z,m){m=m||0;
       if(m){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(a.x+dx*t-x,a.z+dz*t-z)<m)return true;}}
     if(c)return true;}
   return false;}
+import {createBruecken} from './bruecken.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {LOWMEM,TEXS} from './device.js';
 import {buildOsmTaxi,pave} from './taxirender.js';
@@ -137,30 +138,8 @@ export function buildAirports(scene,S,addParked,inReal){
   const blk=(g,x,y,z,w,hh,d,ry,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mat);m.position.set(x,y+hh/2,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
   const frame=(id,p,h)=>{const C=AIRLINER[id],fw={x:Math.sin(h*SD),z:-Math.cos(h*SD)},lf={x:-Math.cos(h*SD),z:-Math.sin(h*SD)},gy=S.heightAt(p.x,p.z);
     return{C,gy,ry:-h*SD,at:(f,l,y)=>new THREE.Vector3(p.x+fw.x*f+lf.x*l,y,p.z+fw.z*f+lf.z*l)};};
-  // eine Brücke: Festbrücke (Fassadenpunkt f0 -> Rotunde, mit Stützen), Rotunde, Teleskoptunnel zur Tür (df vor der Mitte, linke Seite)
-  function oneBridge(g,fr,R,floorY,ryF,rot,f0,df){const {gy,ry,at}=fr;
-    if(f0){const ux=rot.x-f0.x,uz=rot.z-f0.z,ul=Math.hypot(ux,uz)||1,ex=ux/ul,ez=uz/ul;
-      if(ul>3.5){const a=new THREE.Vector3(f0.x,ryF,f0.z),b=new THREE.Vector3(rot.x-ex*2.2,ryF,rot.z-ez*2.2);beam(g,a,b,3.0,3.0,bW);beam(g,a.clone().setY(ryF+0.95),b.clone().setY(ryF+0.95),3.08,1.25,bG);
-        for(let q=5;q<ul-1;q+=7)blk(g,rot.x-ex*q,gy,rot.z-ez*q,0.45,ryF-gy,0.45,ry,bS);}}
-    // Rotunde
-    {const c=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.6,ryF-gy,10),bS);c.position.set(rot.x,(ryF+gy)/2,rot.z);c.castShadow=true;g.add(c);
-     const r=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,3.3,18),bW);r.position.set(rot.x,ryF+1.65,rot.z);r.castShadow=true;r.receiveShadow=true;g.add(r);
-     const rr2=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,0.35,18),bS);rr2.position.set(rot.x,ryF+3.4,rot.z);g.add(rr2);}
-    // Tunnel: Richtung Rotunde -> Kabine
-    const cab=at(df,R+2.1,floorY-0.15),dir=cab.clone().sub(rot);dir.y=0;dir.normalize();
-    const t0=rot.clone().addScaledVector(dir,2.2),t1=cab.clone().addScaledVector(dir,-1.9);t0.y=ryF;t1.y=floorY-0.15;
-    const tm=t0.clone().lerp(t1,0.56),tm2=t0.clone().lerp(t1,0.5);
-    beam(g,t0,tm,3.4,3.25,bW);beam(g,t0.clone().setY(t0.y+0.95),tm.clone().setY(tm.y+0.95),3.48,1.3,bG);
-    beam(g,tm2,t1,3.05,2.95,bW);beam(g,tm2.clone().setY(tm2.y+0.85),t1.clone().setY(t1.y+0.85),3.13,1.2,bG);
-    // Fahrwerk (Hubsäulen + Drehgestell)
-    const dv=t0.clone().lerp(t1,0.74),px=-dir.z,pz=dir.x,yaw=Math.atan2(dir.x,dir.z);
-    for(const sd of [-1,1])blk(g,dv.x+px*sd*1.15,gy+0.9,dv.z+pz*sd*1.15,0.42,dv.y-gy-0.9,0.42,yaw,bS);
-    blk(g,dv.x,gy+0.15,dv.z,3.2,0.75,1.5,yaw,bD);blk(g,dv.x,dv.y-0.35,dv.z,3.2,0.35,0.6,yaw,bS);
-    // Kabine (quer zum Rumpf) + Faltenbalg
-    const n=at(0,-1,0).sub(at(0,0,0));const cy=Math.atan2(n.x,n.z);
-    blk(g,cab.x,cab.y,cab.z,3.5,3.3,3.4,cy,bW);blk(g,cab.x,cab.y+1.0,cab.z,3.58,1.3,2.6,cy,bG);
-    const cb=at(df,R+0.25,0);blk(g,cb.x,cab.y-0.05,cb.z,3.0,3.0,0.9,cy,bD);
-    const ws=at(df,R+3.9,0);blk(g,ws.x,cab.y+3.3,ws.z,1.6,0.28,0.5,cy,bS);}
+  const bruecke=createBruecken({nightMats});
+  out.bruecken=[];const oneBridge=(g,fr,R,floorY,ryF,rot,f0,df)=>out.bruecken.push(fr.at(df,R+1.5,0))&&bruecke(g,{gy:fr.gy,at:fr.at,R,floorY,ryF,rot,f0,df});
   // Brücken eines Standplatzes. Zürich: aus dem Fassadenabstand F (Rotunde 9 m vor der Fassade, seitlich versetzt).
   // Genf/Basel: piv = gemessene Drehpunkte (Rotunden) je Tür, fix = Ansatz der Festbrücke an der Fassade (oder 0: Rotunde direkt am Gebäude);
   // ll: Punkte in WGS84 statt LV95

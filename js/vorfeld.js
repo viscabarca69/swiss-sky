@@ -32,6 +32,6 @@ export function createVorfeld({scene,PLANES,AIRLINER}){const FP=createFuhrpark(s
   const X={FP,mannschaft,rahmen,legen,
     // W = Welt (Gebäude). Nach dem Aufstellen aller Flugzeuge aufrufen
     async aufstellen(PARKED,S,W,wait,knapp){let tri=[];D={S,haus:(px,pz)=>{for(let q=0;q<tri.length;q+=6){const ax=tri[q],az=tri[q+1],bx=tri[q+2],bz=tri[q+3],cx=tri[q+4],cz=tri[q+5],d1=(px-bx)*(az-bz)-(ax-bx)*(pz-bz),d2=(px-cx)*(bz-cz)-(bx-cx)*(pz-cz),d3=(px-ax)*(cz-az)-(cx-ax)*(pz-az);if(!((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0)))return true;}return W.hitHaus(px,pz,S.heightAt(px,pz)+1.5,.6);}};FP.entferne(()=>true);let n=0;for(const p of PARKED){if(p.weg||!p.m.visible)continue;const m=p.m;m.updateWorldMatrix(true,false);const e=new THREE.Vector3().setFromMatrixPosition(m.matrixWorld),q=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromRotationMatrix(m.matrixWorld),'YXZ');
-        tri=W.grund(e.x-75,e.z-75,e.x+75,e.z+75);p.crew=mannschaft(p.id,e.x,e.z,q.y,{bruecke:!!p.fest,saat:(Math.round(e.x)*7349+Math.round(e.z)*31)|0,dichte:knapp?.4:1});if(++n%6===0&&wait)await wait();}return FP.liste.length;},
+        tri=W.grund(e.x-75,e.z-75,e.x+75,e.z+75);p.crew=mannschaft(p.id,e.x,e.z,q.y,{bruecke:!!p.fest,saat:(Math.round(e.x)*7349+Math.round(e.z)*31)|0,dichte:knapp?.4:1});if(++n%6===0&&wait)await wait();}X.fertig=true;return FP.liste.length;},
     tick(cam){FP.tick(cam);}};
   return X;}
