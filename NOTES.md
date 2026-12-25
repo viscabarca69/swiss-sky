@@ -1049,6 +1049,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - tools/preload.mjs schreibt die Modulliste für modulepreload in index.html; bei jeder neuen Datei in js/ laufen lassen (nur auf github.io und localhost aktiv, Artifact und Offline-Datei sind gebündelt).
 - Shader: Attribute, die je Haus konstant sind, als «flat varying» oder gerundet, sonst rauschen Zufallswerte je Bildpunkt.
 
+## Version 16.32 (25.12.2026) – Flutlicht abgestimmt
+- flutlicht.js: Kegel auch an abgestellten Verkehrsflugzeugen (mehr), Stärke 2,3; env.vorfeld 0,95. FLU.orte sperrt auch das Gras.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
