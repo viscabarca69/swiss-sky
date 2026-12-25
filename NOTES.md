@@ -1033,6 +1033,13 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Klappen: P.asF verschiebt den Überziehwinkel mit den Klappen; so steht die Nase im Anflug hoch, ohne dass sich die Geschwindigkeiten ändern.
 - Himmel: Wolkenpunkte ohne Entfernung (z.g < 0,0025) verwerfen – sonst lag der Wolkenrand vor dem Hang.
 
+## Version 16.30 (25.12.2026) – Karriere mit Geschichte, lebendige Flughäfen und Flugshow
+- Neue Module: geschichte.js (Kapitel KAP, Vorbereitung zählt aus dem Logbuch, Prüfung in finish()), passagiere.js, lagen.js (ART je Lage: wann/start/schritte/bruch), album.js (ORTE, Foto über SCHNAPP), show.js (Formation fliegt die Bahn mit Verzögerung nach, 9000 Rauchpunkte), film.js (MediaRecorder auf eigener 1280 × 720-Fläche, Musik aus Oszillatoren), abfertigung.js (startet mit dem Flug am Gate; Fahrzeuge erst, wenn VF.fertig; F.eis senkt den Abrisswinkel um bis zu 3,4°).
+- bruecken.js: Fluggastbrücken; alle Kisten mit UV in Metern, werden von bakeStatic je Material zusammengefasst. airports.bruecken = Türpunkte (abfertigung lässt dort Treppe und Fussgänger weg).
+- realcity.js: Flughafengebäude mit Innenraum hinter Glas (Strahl in eine 6 × 4,2 × 7 m Kiste), Glas ist metallisch, darum helle Grundfarbe; Art 4 = Kontrollturm (schlank, über 16 m), Kanzel je Platz auf dem höchsten: turmKanzeln().
+- taxirender.js: Mittellinien auch über dem Luftbild, schwarzer Rand, Haltebalken, Standnummern (Atlas), Einrolllinien.
+- Prüfen: /home/claude/tw/inhalt.sh, inhalt2.sh, show.sh, film.sh, gatem.sh, plaetze.sh (nicht im Repo) spielen alles im Browser durch.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
