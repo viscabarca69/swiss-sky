@@ -1087,6 +1087,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Cockpit am Handy: KeyC setzt G.ckWart, cockpit3d.js schaltet auf Kamera 1, sobald es geladen ist.
 - Bilder prüfen: tw/hs2.sh quer|hoch '<Tippziele>' <Bildnamen> (HH=300 für Ecosia mit Leisten).
 
+## Version 16.37 (25.12.2026) – Sanfter Start am Handy, Tante Ju überarbeitet
+- js/anlauf.js (nur HANDY): startFlight() setzt state='pause' und ANL.start(); loop() ruft statt BILD.zeichne ANL.bild(), das je Bild einen Schritt macht: Programme je Szenenteil (BILD.vor + BILD.bereit), Texturen mit renderer.initTexture, dann die Szenenteile nach und nach sichtbar. Jeder Schritt geht an stelle() → Startbildschirm nach einem Abbruch. boot() übersetzt am Handy keine Programme mehr im Voraus.
+- Speicher beim Losfliegen (Chrome, Seite + Grafikprozess): Spitze 1600 → 1280 MB (Softwaregrafik, die Programme selbst brauchen dort rund 380 MB).
+- Grenze auf dem iPhone: je nach iOS-Version rund 1 bis 1,5 GB, neuere 2048 MB für die Seite samt Grafikspeicher (Apple-Forum, «ActiveHard 2048 MB»).
+- Tante Ju: JU52FG.tex ist jetzt 2048 Punkte ohne aufgemalte Streifen, JU52FG.bump das Relief (bumpScale 5, nicht im Sparmodus). kabine.js: Leute mit art 'gast' ohne Kopfhörer, Farben nach Platz.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

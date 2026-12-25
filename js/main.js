@@ -41,6 +41,7 @@ import {createATC,CALLSIGN,setAtcLang,qnhFor} from './atc.js';
 import {createTraffic} from './traffic.js';
 import {createParkiert} from './parkiert.js';
 import {createAbfertigung} from './abfertigung.js';import {createEinwinker} from './einwinker.js';import {createWaechten} from './waechten.js';import {createSpuren} from './spuren.js';import {createHandy} from './handy.js';
+import {createAnlauf} from './anlauf.js';
 import {createVollbild} from './vollbild.js';import {createRuckler} from './ruckler.js';
 import {createFlutlicht} from './flutlicht.js';
 import {createVorfeld} from './vorfeld.js';
@@ -178,6 +179,7 @@ const kSchirm=()=>Math.min(window.devicePixelRatio||1,IGPU?1.6:2);
 function buildComposer(){const an=!(MOBILE||LOWMEM);BILD.bau({an,bloom:!!Q.bloom,ao:an?aoWanted():0,pr:Math.min(window.devicePixelRatio||1,Q.pr),k:kSchirm()});}
 const cam=new THREE.PerspectiveCamera(60,1,1,160000);
 const BILD=createBild({renderer,scene,cam,cam2,IGPU});
+const ANL=createAnlauf({renderer,scene,BILD,stelle});
 function resize(){BILD.groesse();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 // 16.34: iPhone-Browser melden beim Drehen und beim Ein- und Ausblenden ihrer Leisten zuerst noch die alte Grösse – kurz danach nochmals nachmessen
@@ -242,7 +244,7 @@ async function boot(){
   env.setTime(20.0,'fair');
   menuCam(0);world.updateTrees(cam.position,true);
   prog(0.97,'Shader werden vorbereitet');await new Promise(r=>setTimeout(r,0));
-  LEI.start();try{await BILD.bereit(BILD.vor(scene),12000);}catch(e){console.warn('Shader',e);}
+  LEI.start();if(!HANDY)/* am Handy übersetzt der Anlauf (anlauf.js) die Programme einzeln */try{await BILD.bereit(BILD.vor(scene),12000);}catch(e){console.warn('Shader',e);}
   prog(1,'Bereit');
   $('loading').classList.add('fade');setTimeout(()=>$('loading').remove(),900);
   showMenu();if(window.__deskGo){const z=window.__deskGo;window.__deskGo=null;setTimeout(()=>deskZiel(z),60);}
@@ -411,7 +413,7 @@ function startFlight(cfg){
     const msg=G.atGate?`Am Standplatz${standS.ref?' '+standS.ref:''} – Enter/J: Pushback, danach T: Rollfreigabe.`:`Am Standplatz${standS.ref?' '+standS.ref:''} – T: Rollfreigabe anfordern, dann den grünen Punkten folgen.`;setTimeout(()=>{if(!G.push&&G.F&&G.F.onGround)toast(msg,6000);},600);}
   objMeshes(pos,yaw,air,P);ABF.weg();EW.weg();if((gateP||standS)&&!P.heli&&!lesson&&!G.F.P.fighter)try{ABF.start(G,G.F,weather==='snow'||seasonF==='winter');}catch(e){console.warn('Abfertigung',e);}
   if(mission&&mission.show){const F=G.F;F.flaps=0;F.flapPos=0;F.vel.setLength(195);F.thr=.82;F.eng=.82;}// Flugshow: sauber und schnell in der Luft beginnen
-  state='fly';
+  state='fly';if(HANDY){state='pause';ANL.start(P.name,()=>{if(state==='pause'&&$('pause').classList.contains('hidden')){state='fly';last=performance.now();}});}/* 16.37: am Handy kommt die Welt Stück für Stück auf die Grafik */
   ['menu','brief','result','pause','mapov'].forEach(id=>$(id).classList.add('hidden'));$('hud').classList.remove('hidden');
   world.updateTrees(pos,true);
   // Wetter, Wind, Funk, Verkehr
@@ -1731,7 +1733,7 @@ function loop(now){
   // 16.35 (Punkt 71): am Handy liegt hinter dem Menü ein Bild – die 3D-Welt wird erst im Flug gezeichnet (spart Speicher, Akku und Wartezeit beim Tippen)
   if(HANDY&&state==='menu'){LEI.pause(2);padTick(dt);audio.update({silent:true});return;}
   // 16.22: Menü und Pause brauchen keine 60 Bilder – Laptop-Grafik und Akku schonen (warme Laptops drosseln sonst genau im Flug); ist ein Bild sehr teuer, nur zwei je Sekunde, damit die Knöpfe sofort reagieren
-  if(RUHIG[state]&&!FPSM.rec&&!window.__noPerf){ruhT+=raw;const teuer=Math.max(GT2.cl,GT2.ms),soll=teuer>150?0.5:teuer>60?0.12:state==='menu'?(IGPU?1/30:0):IGPU?1/15:1/30;if(ruhT<soll-0.004){padTick(dt);return;}raw=ruhT;ruhT=0;dt=Math.min(0.1,raw);LEI.bild(teuer/1000,GT2.neu,GT2.cl);}
+  if(RUHIG[state]&&!ANL.an&&!FPSM.rec&&!window.__noPerf){ruhT+=raw;const teuer=Math.max(GT2.cl,GT2.ms),soll=teuer>150?0.5:teuer>60?0.12:state==='menu'?(IGPU?1/30:0):IGPU?1/15:1/30;if(ruhT<soll-0.004){padTick(dt);return;}raw=ruhT;ruhT=0;dt=Math.min(0.1,raw);LEI.bild(teuer/1000,GT2.neu,GT2.cl);}
   else LEI.bild(raw,GT2.neu,GT2.cl);RU.bild(raw,state==='fly'&&!FPSM.rec,GT2.ms,!window.__lateDone,G?G.t:0);GT2.neu=0;fpsTick(raw);padTick(dt);thumbTick();if((T*4|0)!==TOUCH.tk){TOUCH.tk=T*4|0;touchSync();}if(TOUCH.on&&G&&G.F){const f=$('tThrFill');if(f)f.style.height=(G.F.thr*100)+'%';HY.tick(G);}if(groundT&&state!=='pause'&&state!=='photo')groundT.update(dt,cam.position,env.night>0.35);
   if(G&&state==='photo'){photoTick(dt);env.gy=S.groundAt(cam.position.x,cam.position.z);env.update(G.model.position,cam,P_shadow(G.P));audio.update({silent:true});}
   else if(G&&state==='replay'){replayTick(dt);wx.updateRain(dt,cam);env.agl=null;env.gy=S.groundAt(cam.position.x,cam.position.z);env.update(G.model.position,cam,P_shadow(G.P));const a=RP.a;if(a&&!RP.pause&&RP.speed>=0.5&&RP.speed<=2)audio.update({kind:G.P.heli?'heli':G.P.glider?'none':sndKind(),rpm:G.P.heli?1:0.25+0.75*a[9],speed:RP.v.length()*(RP.mode===3||RP.mode===6?1:0.35),id:G.P.id,...camSound({pos:RP.p,vel:RP.v},RP.mode),roll:RP.mode===6?a[10]:0,heavy:G.P.mass>4000,rev:!!(a[14]&2),inside:false,stall:false,gearMove:false,gearDrag:0,ab:!!G.P.ab&&a[9]>0.955});else audio.update({silent:true});}
@@ -1784,7 +1786,7 @@ function loop(now){
     // Schneewälle an den geräumten Pisten (Winter)
     const A=W0&&G&&G.F?nearestAP(G.F.pos):null,ic=A&&Math.hypot(A.x-p.x,A.z-p.z)<A.len/2+5000?A.icao:null;if(ic!==wallIC){wallIC=ic;for(const m of WALL){scene.remove(m);m.geometry.dispose();}WALL.length=0;if(ic)for(const B of AIRPORTS)if(B.icao===ic){const m=new THREE.Mesh(schneewall(B,fromLocal,(x,z)=>S.heightAt(x,z),(x,z)=>airports.osm.paved(ic,x,z,2)||AIRPORTS.some(C=>{if(C===B||C.icao!==ic)return false;const l=toLocal(C,x,z);return Math.abs(l.across)<C.w/2+8&&Math.abs(l.along)<C.len/2+60;})),wallM);m.receiveShadow=true;m.userData.noAO=1;scene.add(m);WALL.push(m);}}});
   bildZeichnen();gtBegin();if(env)safe('Himmel',()=>env.vorBild(cam,T));if(BILD.bloom)BILD.bloom.strength=0.22+0.5*env.night;{const ci=ckOn&&G&&G.F&&(G.cam===1||G.cam===5),nass=ci&&wx.rain>0&&!wx.snow,kalt=ci&&env.tempC!=null&&env.tempC<-2;G&&(G.regS=(G.regS||0)+((nass?wx.rain:0)-(G.regS||0))*Math.min(1,dt*0.8));const R=ci&&(G.regS||0)>0.02?G.regS:0,V=ci?G.F.vel.length():0;BILD.scheibe&&BILD.scheibe(R,T,V,R>0.05&&V<130&&(G.P.cls==='jet'||G.P.cls==='regional')?1:0,ci&&(wx.snow&&wx.rain>0?0.8:world.season==='winter'?0.45:kalt?0.3:0)||0,ci?G.model.quaternion:cam.quaternion,ci&&G.cam===1?schleier():null);}
-  if(state!=='map'||mapN++%4===0)pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));if(SCHNAPP)schnappTick();if(FILM.an())FILM.bild(renderer.domElement,Math.min(0.1,T-(FILM.lt??T)));FILM.lt=T;
+  if(ANL.an&&!ANL.bild()){/* noch nichts zu zeichnen */}else if(state!=='map'||mapN++%4===0)pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));if(SCHNAPP)schnappTick();if(FILM.an())FILM.bild(renderer.domElement,Math.min(0.1,T-(FILM.lt??T)));FILM.lt=T;
   gtEnd();
 }
 const P_shadow=P=>P.shadow;

@@ -1,5 +1,5 @@
 // Flugzeuge: Daten + detaillierte 3D-Modelle
-import {TEXS} from './device.js';
+import {TEXS,LOWMEM} from './device.js';
 import * as THREE from 'three';
 import {makeGlow} from './env.js';
 import {mergeGeometries,mergeVertices,toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -2049,16 +2049,22 @@ function porterTex(L){const key=JSON.stringify([L.tpl,L.c1,L.c2,L.base,L.name]);
   OLDT.set(key,t);return t;}
 const PFLIP=[1,0];const mul32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 // 16.34: Tante Ju – die Fensteröffnungen der Vorlage sind echte Löcher: Cockpit mit Glas, Rahmen und Innenraum, Kabine mit dunklem Glas, übrige Spalten mit Blech geschlossen (vorher ragten schwarze Kästen aus dem Rumpf)
-let JUF=null;function juFenster(body,g,X,V){if(!JUF){const ck=[],cab=[],di=[],ra=[],bl=[],m=V(0,5,-.1);for(const L of raender(g)){const {c,N}=schleifeN(L,V(0,c0(L),-.1));let u=0;L.forEach((a,i)=>{u+=a.distanceTo(L[(i+1)%L.length]);});if(Math.abs(c.x)>1.05||u>4||u<.3||c.z>12)continue;const NN=L.map(()=>N);
+let JUF=null;function juFenster(body,g,X,V){if(!JUF){const ck=[],cab=[],di=[],ra=[],bl=[],fz=[],m=V(0,5,-.1);for(const L of raender(g)){const {c,N}=schleifeN(L,V(0,c0(L),-.1));let u=0;L.forEach((a,i)=>{u+=a.distanceTo(L[(i+1)%L.length]);});if(Math.abs(c.x)>1.05||u>4||u<.3||c.z>12)continue;const NN=L.map(()=>N);
       if(c.y>.4&&c.z<3.3){ck.push(scheibe(L,NN,-.004,2));di.push(leiste(L,NN,[[-.012,-.006],[-.010,.004],[.004,.004]]));}
-      else if(c.y>.15&&c.y<.75&&u<2.6){cab.push(scheibe(L,NN,-.010,1));di.push(leiste(L,NN,[[-.014,-.010],[-.012,.003],[.004,.003]]));ra.push(leiste(L,NN,[[.004,.002],[.006,.007],[.026,.007],[.028,.0]]));}
+      else if(c.y>.15&&c.y<.75&&u<2.6){fz.push([c.x,c.y,c.z]);cab.push(scheibe(L,NN,-.010,1));di.push(leiste(L,NN,[[-.014,-.010],[-.012,.003],[.004,.003]]));ra.push(leiste(L,NN,[[.004,.002],[.006,.007],[.026,.007],[.028,.0]]));}
       else if(u<4)bl.push(scheibe(L,NN,-.002,1));}
-    void m;const z=L=>L.length?mergeGeometries(L,false):null;JUF={ck:z(ck),cab:z(cab),di:z(di),ra:z(ra),bl:z(bl)};}
-  const S=stoffe(),add=(g,m,n,o=0)=>{if(!g)return;const q=new THREE.Mesh(g,m);q.name=n;q.renderOrder=o;q.receiveShadow=true;body.add(q);};add(JUF.di,S.gummi,'ckDichtung');add(JUF.ra,X.alu,'ckRand');add(JUF.bl,X.bl||(X.bl=new THREE.MeshStandardMaterial({color:0x8d9299,roughness:.6,metalness:.4,side:THREE.DoubleSide})),'juBlech');add(JUF.cab,X.kab||(X.kab=glasZu()),'fensterGlas');add(JUF.ck,AI?X.gl:X.gk||(X.gk=glas(.58)),'ckGlas',2);if(AI)return;
+    void m;const z=L=>L.length?mergeGeometries(L,false):null;JUF={ck:z(ck),cab:z(cab),di:z(di),ra:z(ra),bl:z(bl),fz};}
+  const S=stoffe(),add=(g,m,n,o=0)=>{if(!g)return;const q=new THREE.Mesh(g,m);q.name=n;q.renderOrder=o;q.receiveShadow=true;body.add(q);};add(JUF.di,S.gummi,'ckDichtung');add(JUF.ra,X.alu,'ckRand');add(JUF.bl,X.bl||(X.bl=new THREE.MeshStandardMaterial({color:0x8d9299,roughness:.6,metalness:.4,side:THREE.DoubleSide})),'juBlech');add(JUF.cab,AI||LOWMEM?X.kab||(X.kab=glasZu()):X.kabG||(X.kabG=glas(.46)),'fensterGlas',AI||LOWMEM?0:2);add(JUF.ck,AI?X.gl:X.gk||(X.gk=glas(.58)),'ckGlas',2);if(AI)return;
+  // 16.37: Kabine mit Einzelsitzen links und rechts, Fluggästen und Vorhängen an den Fenstern
+  if(!LOWMEM){const R=[4.15,5.0,5.85,6.7,7.55,8.4],frei=[[1,3],[-1,1],[1,5]],S1=[];for(let i=0;i<R.length;i++)for(const s of[-1,1])S1.push([s*.50,R[i],'gast',s,i]);
+    body.add(kabine('jukab',{x:.5,y:.53,z:4,w:.80,vorn:3.6,hinten:10.4,wandH:1.5,wandC:0x7c6a52,boden:-.62,sitzB:.44,c:0x6e2b28,leute:S1.filter(q=>!frei.some(f=>f[0]===q[3]&&f[1]===q[4])).map(q=>[q[0],q[1],'gast']),sitze:S1.map(q=>[q[0],q[1]]),
+      extra:B=>{for(const [x,y,zz] of JUF.fz){const s=Math.sign(x);for(const e of[-.23,.23])for(let k=0;k<3;k++)B.box(.02,.40,.032,x-s*.06,y,zz+e*(1-k*.13),0xd8c9a6,k%2?.82:1);B.box(.02,.05,.54,x-s*.055,y+.19,zz,0xc9b88f);}B.box(1.5,.02,6.6,0,.98,7,0xcfc4ae,.9);}}));}
   body.add(kabine('ju52',{x:.36,y:.90,z:3.02,w:.70,vorn:2.16,brett:.66,brettZ:2.52,brettB:.60,brettV:.42,hinten:3.42,wandH:1.15,wandC:0x6a6d6a,steuer:1,leute:[[-.36,3.02,'pilot'],[.36,3.02,'pilot']],sitzB:.40,c:0x4a3527,schirme:[]}));}
 const c0=L=>L.reduce((a,p)=>a+p.z,0)/L.length;
 function buildOld(id,body,parts,root,L){const ju=id==='ju52',D=ju?JU52FG:PC6FG;D.id=id;const cg=ju?5.45:3.98,V=(x,X,Y)=>new THREE.Vector3(x,Y,X);
-  let skin;if(ju){skin=OLDT.get('ju');if(!skin){const t=new THREE.Texture(),im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;};im.src=D.tex;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=THREE.RepeatWrapping;skin=new THREE.MeshStandardMaterial({map:t,roughness:0.42,metalness:0.45,side:THREE.DoubleSide,envMapIntensity:1.1});
+  let skin;if(ju){skin=OLDT.get('ju');if(!skin){const bi=(src,srgb)=>{const t=new THREE.Texture(),im=new Image();im.onload=()=>{if(LOWMEM){const c=document.createElement('canvas');c.width=c.height=1024;c.getContext('2d').drawImage(im,0,0,1024,1024);t.onUpdate=()=>{t.onUpdate=null;c.width=c.height=1;};t.image=c;}else t.image=im;t.needsUpdate=true;};im.src=src;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;};
+      // 16.37 (Punkt 72): Wellblech als Relief statt aufgemalter Streifen, blankes Dural spiegelt den Himmel
+      skin=new THREE.MeshStandardMaterial({map:bi(D.tex,1),roughness:0.36,metalness:0.62,side:THREE.DoubleSide,envMapIntensity:1.15});if(!LOWMEM){skin.bumpMap=bi(D.bump);skin.bumpScale=5;}
       // Glas: die schwarzen Fensterfelder der Textur spiegeln
       OLDT.set('ju',skin);}}
   else{const k='m'+JSON.stringify(L);skin=OLDT.get(k);if(!skin){const t=porterTex(L);skin=new THREE.MeshPhysicalMaterial({map:t,roughness:0.32,metalness:0.08,clearcoat:0.8,clearcoatRoughness:0.1,side:THREE.DoubleSide,envMapIntensity:0.95});OLDT.set(k,skin);}}
