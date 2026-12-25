@@ -38,14 +38,14 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 26. [~] (16.26: Gischt, Bremsen, Aufsetzen gebaut; Abfangen noch nachmessen) Landung gleich gründlich: Abfangen, Aufsetzen, Bremsen, Schubumkehr mit Gischt auf nasser Piste (neu)
 
 ## E. Welt und Licht
-27. [~] (16.26: nahe Bäume mit Zweigen und Blättern (js/baeume.js); Jahreszeiten noch ansehen) Bäume neu: echte Baumbilder statt eckiger Körper, Laub und Nadel, vier Jahreszeiten (früher 68)
-28. [ ] Flughäfen echt: Terminals, Hallen, Tower, Fluggastbrücken, passende Fassaden (früher 68, 73)
-29. [ ] Bodenfahrzeuge richtig modelliert: Tankwagen, Schlepper, Gepäckwagen, Bus (früher 68)
-30. [ ] Piste und Boden aus der Nähe: Asphalt mit Rissen und Gummispuren, Gras mit Halmen, Lichter statt Flecken im Luftbild (neu)
-31. [ ] Nasse Piste mit Spiegelung, Pfützen, Gischt; Schneetreiben und geräumte Ränder (neu)
-32. [ ] Morgen- und Abendlicht: goldenes Licht, Talnebel, Alpenglühen (neu)
-33. [ ] Berge aus der Nähe: Felsstruktur, Gletscherspalten, Wächten (neu)
-34. [ ] Dörfer: verschiedene Dächer, Balkone, Gärten, Autos auf den Strassen (neu)
+27. [x] (16.28: Jahreszeiten angesehen, Blätter ohne schwarze Ränder, kahle Bäume mit Schnee) (16.26: nahe Bäume mit Zweigen und Blättern (js/baeume.js); Jahreszeiten noch ansehen) Bäume neu: echte Baumbilder statt eckiger Körper, Laub und Nadel, vier Jahreszeiten (früher 68)
+28. [~] (16.28: Fassaden, Vorfeld belebt; Fluggastbrücken und die einzelnen Plätze unter Punkt 55) Flughäfen echt: Terminals, Hallen, Tower, Fluggastbrücken, passende Fassaden (früher 68, 73)
+29. [x] (16.28: js/fahrzeuge.js, js/vorfeld.js) Bodenfahrzeuge richtig modelliert: Tankwagen, Schlepper, Gepäckwagen, Bus (früher 68)
+30. [x] (16.28: js/belag.js, js/gras.js) Piste und Boden aus der Nähe: Asphalt mit Rissen und Gummispuren, Gras mit Halmen, Lichter statt Flecken im Luftbild (neu)
+31. [x] (16.28: js/spiegel.js, Pfützen, Schneetreiben, Schneewälle) Nasse Piste mit Spiegelung, Pfützen, Gischt; Schneetreiben und geräumte Ränder (neu)
+32. [x] (16.28: Talnebel, Alpenglühen, Dämmerungslicht) Morgen- und Abendlicht: goldenes Licht, Talnebel, Alpenglühen (neu)
+33. [x] (16.28: js/felsbild.js, Gletscherspalten, Schnee auf Bändern; Wächten nicht gebaut) Berge aus der Nähe: Felsstruktur, Gletscherspalten, Wächten (neu)
+34. [x] (16.28: js/dorf.js) Dörfer: verschiedene Dächer, Balkone, Gärten, Autos auf den Strassen (neu)
 
 ## F. Neuer Inhalt (Ideen Claude)
 35. [ ] Karriere mit Geschichte: vom Segelflieger zum L-380-Captain, in Kapiteln mit Prüfungsflügen (neu)
@@ -56,22 +56,22 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 40. [ ] Flugshow mit Formation: Patrouille Suisse mit Rauch, Noten von der Jury (neu)
 41. [ ] Filmmodus: das Spiel schneidet aus dem Flug automatisch einen kurzen Clip zum Teilen (neu)
 42. [ ] Entdecker-Album: Gipfel, Schlösser, Stauseen und Pässe sammeln, mit kurzem Text dazu (neu)
-46. [ ] (Luis 25.12.: «generelle Überarbeitung des Helikopters, der ist scheisse») Rega-Helikopter H145 von Grund auf: Aussenmodell nach Fotos (ref/h145), Rotor, Kufen, Türen, Lackierung, Kabine, Klang und Flugverhalten (Schweben, Autorotation)
+46. [~] (16.28: Aussenmodell js/helis.js; Cockpit, Klang und Flugverhalten folgen) (Luis 25.12.: «generelle Überarbeitung des Helikopters, der ist scheisse») Rega-Helikopter H145 von Grund auf: Aussenmodell nach Fotos (ref/h145), Rotor, Kufen, Türen, Lackierung, Kabine, Klang und Flugverhalten (Schweben, Autorotation)
 49. [ ] (Luis 25.12.: «dieselben Details wie bei allen anderen Flugzeugen, auch beim Helikopter») gilt für 46, 47 und 48: Cockpit, Fahrwerk, Lichter, Vorschaubild, Lackierungen, Checkliste, Klang
 50. [ ] (Luis 25.12.) Neue Screenshots über den Browser: echte Satellitenbilder und Grafik «Ultra»
 47. [ ] (Luis 25.12.: «noch einen richtig edlen Helikopter») Neuer VIP-Helikopter; Vorschlag Claude: nach Vorbild Airbus ACH160 (Biplan-Leitwerk, geschwungene Blue-Edge-Rotorblätter, Fenestron), dunkle Lackierung, Lederkabine
 48. [ ] (Luis 25.12.: «einen geilen Privatjet») Neuer Privatjet; Vorschlag Claude: nach Vorbild Pilatus PC-24 (Schweizer Jet, landet auch auf kurzen Pisten und Gras), eigenes Cockpit, Lederkabine. Luis 25.12.: «48 ja, aber die geilste und edelste Version, die du davon findest» → PC-24 in der edelsten Lackierung und Ausstattung
 51. [ ] (Luis 25.12.: «der Sound des Spiels soll auch noch einmal deutlich besser werden») Klang nochmals deutlich besser: alle Flugzeuge, Cockpit innen/aussen, Rollen, Aufsetzen, Wetter, Umgebung
 52. [ ] (Luis 25.12.: «der Autopilot beim FL18 ist scheisse») Autopilot der F/L-18 überarbeiten: Steigen, Kurven, Tempo, Anflug und Landung
-53. [ ] (Luis 25.12.: «die Grafik stellt sich automatisch immer auf schlecht») Automatische Anpassung sanfter und abschaltbar
+53. [x] (16.28: js/leistung.js) (Luis 25.12.: «die Grafik stellt sich automatisch immer auf schlecht») Automatische Anpassung sanfter und abschaltbar
 54. [ ] (Luis 25.12.: «Handling auch nicht super») Flugverhalten der F/L-18: Rollen, Ziehen, Trimmen, Tempo, Langsamflug und Landung
 55. [ ] (Luis 25.12.) Alle Flughäfen einzeln anschauen und perfektionieren: Pisten, Rollwege, Gebäude, Gates, Lichter, abgestellte Flugzeuge, Umgebung, Ufer
-56. [ ] (Luis 25.12., Screenshot) F/L-18: Klappenanzeige «undefined»
+56. [x] (16.28) (Luis 25.12., Screenshot) F/L-18: Klappenanzeige «undefined»
 57. [ ] (Luis 25.12.: «und auch Helikopter Handling») Flugverhalten der Helikopter: Schweben, Übergang, Kurven, Landen, Autorotation, Steuerung per Tastatur und Maus
 43. [ ] Vollbild fürs Handy (erst auf «jetzt machen») (früher 63)
 
 ## G. Neu von Luis
-45. [ ] (Luis 24.12., Bild ref/luis-bugs/2026-12-24-triebwerke-l320neo.jpg: «meine ich es nur oder sehen die Triebwerke ein bisschen komisch aus?») Triebwerke wie echt: Einlaufring breit und silbern poliert, einzelne gebogene Schaufeln sichtbar, Kegel stumpf und weiter hinten, Verkleidung bauchig und hinten schmaler, Pylon sichtbar. Zuerst L-320neo/L-321neo (Fotos ref/l320, ref/l321), dann alle Jets prüfen
+45. [x] (16.28: js/triebwerk.js) (Luis 24.12., Bild ref/luis-bugs/2026-12-24-triebwerke-l320neo.jpg: «meine ich es nur oder sehen die Triebwerke ein bisschen komisch aus?») Triebwerke wie echt: Einlaufring breit und silbern poliert, einzelne gebogene Schaufeln sichtbar, Kegel stumpf und weiter hinten, Verkleidung bauchig und hinten schmaler, Pylon sichtbar. Zuerst L-320neo/L-321neo (Fotos ref/l320, ref/l321), dann alle Jets prüfen
 
 ---
 

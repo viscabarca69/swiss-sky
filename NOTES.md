@@ -1018,6 +1018,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Kartendaten binär, siehe Eintrag zu 16.26: 23 MB weniger zu laden.
 - Neu auf der Liste: 45 Triebwerke wie echt.
 
+## Version 16.28 (25.12.2026) – Lebendige Flughäfen, echter Fels, Rega H145 neu
+- Helikopter: js/rumpf.js (Rumpf aus Spanten: Oben-, Unten-, Breiten-, Exponentkurven; Maler malt Fenster, Fugen, Schrift in Metern auf die Abwicklung; Fenster = Löcher im Bild mit alphaTest, dahinter Glasnetz und dunkle Innenhaut) und js/helis.js (H145 aus ref/h145/1_seite.jpg, 131 px = 1 m). E-160 und M-24 (js/m24.js) liegen bei, sind aber noch nicht in PLANES.
+- Fels: tools/fels.py rechnet ein kachelbares Relief (1024², 48 m); liegt als js/felsbild.js im rgb-Teil der Waldfenster-Textur foB (Geländeshader hat 16 Texturen, mehr geht nicht). Falle: `mix(vWP.z,vWP.x,wz)` als Rauschkoordinate gibt Pixelrauschen, weil sich wz über 40 km Unterschied mischt – immer erst rauschen, dann mischen.
+- Geländeschürzen gehen in den Hang hinein.
+- Leistung: GPU_DISJOINT-Abfrage entfernt (wartete jedes Mal auf die Grafikkarte), eigene Hüllen für instanzierte Netze (tempo.js huellen), Nachtfilter nur noch auf den Anzeigen. Bild auf Luis' Laptop: Prozessor 29 ms, Grafikkarte 23 ms (vorher).
+- Blatt- und Grasbilder als DataTexture: putImageData verliert Farben unter durchsichtigen Punkten.
+- leistung.js: Stufen mit `not` (sichtbar) erst unter 20 bzw. 13 Bildern/s, Schwelle 26 statt 31, settings.autog='aus' schaltet ab.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

@@ -4,7 +4,7 @@ window.backe=async function(A,id,W){const T=A.THREE,R=A.renderer,b64=a=>{const u
   const pose=g=>{for(let i=0;i<60;i++)A.animateModel(m,{...st,gearPos:g},0,0.2);m.updateMatrixWorld(true);};
   const sicht=o=>{for(let q=o;q&&q!==sc;q=q.parent)if(!q.visible)return false;return true;},prop=new Set();for(const p of P.props||[]){p.disc&&(p.disc.userData.weg=1);p.bl&&p.bl.traverse(o=>prop.add(o));}if(P.rotor&&P.rotor.disc)P.rotor.disc.userData.weg=1;
   // 16.25: durchsichtige Cockpitscheiben mit Innenraum: im gebackenen Bild dunkles Glas, Innenraum weglassen
-  m.traverse(o=>{if(o.userData.innenraum)o.userData.weg=1;const q=o.material;if(q&&q.blending===T.CustomBlending){q.color.set(0x1b272e);q.opacity=1;q.metalness=0.4;}});
+  m.traverse(o=>{if(o.userData.innenraum)o.userData.weg=1;const q=o.material;if(q&&q.blending===T.CustomBlending&&q.color&&!q.isShaderMaterial){q.color.set(0x1b272e);q.opacity=1;q.metalness=0.4;}});
   pose(0);const M0=new Map();m.traverse(o=>{if(o.isMesh)M0.set(o,[sicht(o),o.matrixWorld.clone()]);});pose(1);
   const L=[];m.traverse(o=>{if(!o.isMesh)return;const q=[].concat(o.material)[0];let weg=!sicht(o)||o.userData.weg||q.isShaderMaterial||q.blending===T.AdditiveBlending||(q.transparent&&q.opacity<0.3&&q.depthWrite===false);for(let p=o;p&&!weg;p=p.parent)if(p.userData.weg)weg=true;if(weg){o.visible=false;o.layers.mask=0;return;}
     const v=M0.get(o);let bew=!v[0];if(!bew)for(let i=0;i<16;i++)if(Math.abs(v[1].elements[i]-o.matrixWorld.elements[i])>2e-3){bew=true;break;}L.push({o,g:prop.has(o)?2:bew?1:0});});
