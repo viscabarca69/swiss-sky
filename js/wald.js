@@ -92,7 +92,7 @@ export async function initWald(inCH,tick){const a=new Uint8Array(N1*N1);
 export function waldWindow(cam,inCH,go){if(!far8)return;const g=WN/8;const ci=Math.round((cam.x+HALF)/CF/g)*g,cj=Math.round((cam.z+HALF)/CF/g)*g;
   if(win&&!win.todo&&Math.max(Math.abs(win.ci-ci),Math.abs(win.cj-cj))<WN/6)return;
   if(!win||!win.todo)win={ci,cj,row:0,a:new Uint8Array(WN*WN),todo:true};
-  const X=-HALF+(win.ci-WN/2)*CF,Z=-HALF+(win.cj-WN/2)*CF;for(let q=0;q<64&&win.row<WN&&(!go||q<2||go());q++,win.row++){const z=Z+win.row*CF;for(let i=0;i<WN;i++){const x=X+i*CF;if(isF(x,z)&&inCH(x,z))win.a[win.row*WN+i]=255;}}
+  const X=-HALF+(win.ci-WN/2)*CF,Z=-HALF+(win.cj-WN/2)*CF;for(let q=0;q<64&&win.row<WN&&(!go||q<1||go());q++,win.row++){const z=Z+win.row*CF;for(let i=0;i<WN;i++){const x=X+i*CF;if(isF(x,z)&&inCH(x,z))win.a[win.row*WN+i]=255;}}
   if(win.row>=WN){win.todo=false;for(let i=0;i<WN*WN;i++)fD[i*4+3]=win.a[i];WDU.foB.value.needsUpdate=true;WDU.foBB.value.set(X-CF/2,Z-CF/2,WN*CF,1);}}
 // Wald in die Karte malen (das Geländebild selbst enthält in der Schweiz keinen Wald mehr)
 export function waldCanvas(q=1){if(!far8)return null;const c=document.createElement('canvas'),M=Math.ceil(N1/q);c.width=c.height=M;const x=c.getContext('2d'),d=x.createImageData(M,M);

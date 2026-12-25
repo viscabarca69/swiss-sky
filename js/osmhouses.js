@@ -199,10 +199,11 @@ export function createHouses(scene,D,opt){
           ch.push(cx,cy+hr*0.45+1.2,cz);}}
     }
     if(!nw)return {ms:[],n:0,HI};
+    yield;
     const g1=WG.clone();g1.setAttribute('iFac',new THREE.InstancedBufferAttribute(wf.subarray(0,nw),1));g1.setAttribute('iSl',new THREE.InstancedBufferAttribute(wsl.subarray(0,nw*2),2));g1.setAttribute('iRoof',new THREE.InstancedBufferAttribute(wr.subarray(0,nw*3),3));
     const M1=new THREE.InstancedMesh(g1,wallMat,nw);M1.instanceMatrix=new THREE.InstancedBufferAttribute(wm.subarray(0,nw*16),16);M1.instanceColor=new THREE.InstancedBufferAttribute(wc.subarray(0,nw*3),3);
     M1.count=nw;M1.computeBoundingSphere();M1.matrixAutoUpdate=false;M1.frustumCulled=true;const ms=[M1];
-    if(nr){const g2=RG.clone();g2.setAttribute('iRid',new THREE.InstancedBufferAttribute(rr.subarray(0,nr),1));
+    yield;if(nr){const g2=RG.clone();g2.setAttribute('iRid',new THREE.InstancedBufferAttribute(rr.subarray(0,nr),1));
       g2.setAttribute('iSl',new THREE.InstancedBufferAttribute(rsl.subarray(0,nr*2),2));g2.setAttribute('iWal',new THREE.InstancedBufferAttribute(rwl.subarray(0,nr*3),3));const M2=new THREE.InstancedMesh(g2,roofMat,nr);M2.instanceMatrix=new THREE.InstancedBufferAttribute(rm.subarray(0,nr*16),16);M2.instanceColor=new THREE.InstancedBufferAttribute(rc.subarray(0,nr*3),3);
       M2.count=nr;M2.computeBoundingSphere();M2.matrixAutoUpdate=false;ms.push(M2);}
     for(const m of ms){scene.add(m);}
@@ -227,6 +228,7 @@ export function createHouses(scene,D,opt){
       q.setFromAxisAngle(UP,P.ang[j]/128*Math.PI);m4.compose(p.set(x,y-1.5,z),q,sc.set(w,he+1.5+(sh?Math.min(5,w*0.3):0.3),d));m4.toArray(fm,nf*16);
       const RPl=sh===0?FLAT:sh===3?SPIRE:ROOFS[fac],WP=WALLS[fac];col.copy(RPl[(h2>>3)%RPl.length]).lerp(WP[h2%WP.length],sh?0.3:0.55);col.toArray(fc,nf*3);fsl.set(slopeOf(S,x,z),nf*2);nf++;}
     if(!nf)return {ms:[]};
+    yield;
     // 15.26 (28v): grosse Gebäude zuerst – ganz ferne Blöcke zeigen nur noch diese (ein Einfamilienhaus ist auf 10 km kaum ein Pixel gross)
     {const o=[...Array(nf).keys()],A=i=>Math.hypot(fm[i*16],fm[i*16+2])*Math.hypot(fm[i*16+8],fm[i*16+10]);const ar=o.map(A);o.sort((a,b)=>ar[b]-ar[a]);const a=fm.slice(0,nf*16),b=fc.slice(0,nf*3),c=fsl.slice(0,nf*2);
       o.forEach((s,d)=>{fm.set(a.subarray(s*16,s*16+16),d*16);fc.set(b.subarray(s*3,s*3+3),d*3);fsl.set(c.subarray(s*2,s*2+2),d*2);});}

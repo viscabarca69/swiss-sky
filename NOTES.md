@@ -1127,6 +1127,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Bilder: tools/bilder_packen.py bündelt bilder/mehr/*.jpg zu bilder/mehr.bin und schreibt Lage und Dateiliste in js/bilder.js. bilder/mehr/ gehört ins Repo, nicht ins Artifact.
 - Prüfen am Handy: tw/hand.mjs (Steuerung mit Zahlen), tw/hand2.mjs (Räder und Boden), tw/hand3.mjs (Anflug, Cockpit, Heli, Standplatz).
 
+## Version 17.0 (25.12.2026) – Flüssiger, und der Autopilot fliegt auch am Handy
+- js/zeit.js (Zeitbild): zeitliches Hochrechnen. Kamera wird je Bild um Bruchteile verschoben (Halton), das alte Bild mit den Bewegungen von Welt und eigenem Flugzeug (Kasten, B.eigen) zurückgerechnet, mit Farbstreuung begrenzt und mit Lanczos-2 zusammengesetzt. zeitAn()/ZANT in js/main.js: Anteil der Bildpunkte je Qualität (ultra .87 … low .62). Option «Kantenglättung» = settings.kante auto|zeit|msaa. Für Bilder (Werbung) kante='msaa' oder mindestens 12 Bilder warten.
+- js/warte.js (Warteschlange): umhüllt renderer.renderBufferDirect. Stoffe ohne currentProgram werden nicht gezeichnet, sondern nach dem Bild übersetzt (KHR_parallel_shader_compile); eigenes Flugzeug und Tiefenstoffe laufen sofort. warteTick() in js/main.js bereitet 45 Bilder nach dem Start alles Unsichtbare vor.
+- env.js: sun.castShadow bleibt immer an; bei Regen, Schnee und Nacht wird die Schattenkarte einmal weiss geleert (schattenLeer), E.scharf sagt, ob es scharfe Schatten gibt.
+- js/sicht.js: Horizont in 192 Richtungen × 46 Abständen aus dem 120-m-Raster, Netze darunter bekommen layers.mask = 0. Bei neuen Netz-Vorräten layers.mask wieder auf 1 setzen (getMesh in world3d.js).
+- Autopilot am Handy: HAP (main.js) + apBau/apTick (handy.js). AUTOLAND gilt am Handy auch für Kleinflugzeuge (Test am Computer: window.__apAlle=1). ECHTL = echte Pistenlängen für den Vorschlag. Wer im Feld einen Knopf baut: innerHTML wird bei jeder Änderung neu gesetzt, darum pointerdown/pointerup am Rahmen statt click am Knopf.
+- Prüfen: tw/hand5.mjs (Autopilot am Handy), tw/aplan.sh (Autoland mit Zahlen), tw/sicht3.sh (Bildvergleich mit/ohne Verdecktes), tw/upl2.sh (Rechenteile im Tiefflug).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

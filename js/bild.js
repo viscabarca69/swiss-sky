@@ -7,6 +7,7 @@ import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {Umgebung} from './ao.js';
+import {Zeitbild} from './zeit.js';
 import {nur} from './tempo.js';
 // Ausgabe: Belichtung und Farbraum wie bisher (ACES), dazu Schärfen nach Umgebungskontrast (wie AMD CAS) und feines Rauschen gegen Farbstufen im Himmel
 class Ausgabe extends Pass{constructor(){super();this.material=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tDiffuse:{value:null},uPx:{value:new THREE.Vector2()},uS:{value:0.35},uB:{value:0},uRg:{value:0},uRt:{value:0},uRv:{value:0},uWi:{value:0},uEi:{value:0},uKR:{value:new THREE.Matrix3()},uTan:{value:new THREE.Vector2(1,1)},uSo:{value:new THREE.Vector4()},uSoC:{value:new THREE.Color(1,1,1)},uSoK:{value:0},uAs:{value:1.6},uVe:{value:new THREE.Vector4()},tBl:{value:null},uBl:{value:0},tAo:{value:null},tTi:{value:null},uAo:{value:0},uNF:{value:new THREE.Vector2(1,1e5)},uAp:{value:new THREE.Vector2()}},
@@ -59,23 +60,24 @@ void main(){vec2 su=vUv;float bl=0.0,eis=0.0,rnd=0.0;
  c*=c;gl_FragColor=vec4(c,1.0);
 #include <colorspace_fragment>
  gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0;}`});this.q=new FullScreenQuad(this.material);}
-  render(r,w,read){const u=this.material.uniforms,b=this.bloom,a=this.ao;u.uBl.value=b&&b.enabled?1:0;if(b)u.tBl.value=b.renderTargetsHorizontal[0].texture;u.uAo.value=a&&a.enabled?a.staerke:0;if(a){u.tAo.value=a.texture;u.tTi.value=read.depthTexture;u.uNF.value.copy(a.nf);u.uAp.value.set(1/a.w,1/a.h);}u.tDiffuse.value=read.texture;u.uPx.value.set(1/read.width,1/read.height);r.setRenderTarget(this.renderToScreen?null:w);this.q.render(r);}
+  render(r,w,read){const u=this.material.uniforms,b=this.bloom,a=this.ao;u.uBl.value=b&&b.enabled?1:0;if(b)u.tBl.value=b.renderTargetsHorizontal[0].texture;u.uAo.value=a&&a.enabled?a.staerke:0;if(a){u.tAo.value=a.texture;u.tTi.value=read.depthTexture;u.uNF.value.copy(a.nf);u.uAp.value.set(1/a.w,1/a.h);}{const z=this.zeit;u.tDiffuse.value=z?z.texture:read.texture;if(z)u.uPx.value.copy(z.u.uF.value);else u.uPx.value.set(1/read.width,1/read.height);}/* 17.0: mit zeitlichem Hochrechnen ist das Bild hier schon in voller Schärfe */r.setRenderTarget(this.renderToScreen?null:w);this.q.render(r);}
   dispose(){this.material.dispose();this.q.dispose();}}
 export function createBild({renderer,scene,cam,cam2,IGPU}){
-  const B={composer:null,bloom:null,ao:null,pr:1,ck:false};let bw=1,bh=1;
+  const B={composer:null,bloom:null,ao:null,zeit:null,pr:1,ck:false};let eM=null,eK=null;let bw=1,bh=1;
   // an = eigene Fläche (Computer); sonst direkt auf den Bildschirm (Handy, Sparmodus)
-  B.bau=({an,bloom,ao,pr,k})=>{if(B.composer){B.composer.dispose();for(const p of B.composer.passes)if(p.dispose)p.dispose();}B.composer=B.bloom=B.ao=null;B.pr=pr;B.k=k;if(!an){B.groesse();return;}
-    const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4,...(ao?{depthTexture:new THREE.DepthTexture(4,4,THREE.UnsignedIntType)}:{})}),C=B.composer=new EffectComposer(renderer,rt);C.addPass(new RenderPass(scene,cam));
+  B.bau=({an,bloom,ao,pr,k,zeit})=>{if(B.composer){B.composer.dispose();for(const p of B.composer.passes)if(p.dispose)p.dispose();}B.composer=B.bloom=B.ao=B.zeit=null;B.pr=pr;B.k=k;if(!an){B.groesse();return;}
+    const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:zeit?0:4,...(ao||zeit?{depthTexture:new THREE.DepthTexture(4,4,THREE.UnsignedIntType)}:{})}),C=B.composer=new EffectComposer(renderer,rt);C.addPass(new RenderPass(scene,cam));
     if(ao)C.addPass(B.ao=new Umgebung(cam));
     if(bloom){const b=B.bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.3,0.5,2.2);{const h=b.materialHighPassFilter;h.fragmentShader=h.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel = texture2D( tDiffuse, vUv );\n\t\t\tif(!(dot(texel.rgb,vec3(1.0))<1e5))texel=vec4(0.0,0.0,0.0,1.0);texel.rgb=clamp(texel.rgb,0.0,60.0);');h.needsUpdate=true;}/* 16.21: ein einziger ungültiger Bildpunkt (NaN) wurde durch das Leuchten zu einem grossen schwarzen Rechteck */
       // 16.26: Der Weichzeichner von three.js schneidet die Glockenkurve bei einer Standardabweichung ab – helle Lampen bekamen nachts einen eckigen Hof. Jetzt fällt sie bis zum Rand auf null
       for(const m of b.separableBlurMaterials){const c=m.uniforms.gaussianCoefficients&&m.uniforms.gaussianCoefficients.value;if(!c||!c.length)continue;const n=c.length,su=c.reduce((a,v,i)=>a+v*(i?2:1),0),w=c.map((v,i)=>Math.exp(-0.5*Math.pow(i/(n/2.5),2))),sw=w.reduce((a,v,i)=>a+v*(i?2:1),0);for(let i=0;i<n;i++)c[i]=w[i]/sw*su;}
       if(IGPU){const s=b.setSize.bind(b);b.setSize=(w,h)=>s(w>>1,h>>1);}{const q=b.fsQuad,z=q.render.bind(q);q.render=r=>{if(q.material!==b.blendMaterial)z(r);};}/* 16.34: das Dazurechnen macht die Ausgabe */C.addPass(b);}
-    B.aus=new Ausgabe();B.aus.bloom=B.bloom;B.aus.ao=B.ao;C.addPass(B.aus);B.groesse();};
+    if(zeit){C.addPass(B.zeit=new Zeitbild(cam));B.zeit.eigen(eM,eK);}
+    B.aus=new Ausgabe();B.aus.zeit=B.zeit;B.aus.bloom=B.bloom;B.aus.ao=B.ao;C.addPass(B.aus);B.groesse();};
   // Bildschirmfläche: k = Bildpunkte je CSS-Pixel (fest), Welt: pr (wird angepasst)
   B.groesse=()=>{const d=window.devicePixelRatio||1;bw=innerWidth;bh=innerHeight;if(!B.composer){renderer.setPixelRatio(Math.min(d,B.pr));renderer.setSize(bw,bh);return;}
     const k=Math.min(d,B.k||1);if(renderer.getPixelRatio()!==k)renderer.setPixelRatio(k);renderer.setSize(bw,bh);B.welt();};
-  B.welt=()=>{const C=B.composer,p=Math.min(B.pr,renderer.getPixelRatio());if(!C)return;C.setPixelRatio(p);C.setSize(bw,bh);{const U=B.aus.material.uniforms,k=p<renderer.getPixelRatio()-0.05;U.uS.value=k?0:0.3;U.uB.value=k?1:0;}/* 16.23: hochgerechnetes Bild nicht nachschärfen – das machte aus feinem Rauschen ein Muster */};
+  B.welt=()=>{const C=B.composer,p=Math.min(B.pr,renderer.getPixelRatio());if(!C)return;C.setPixelRatio(1);C.setSize(Math.round(bw*p),Math.round(bh*p));/* ganze Zahlen, sonst passt das Raster nicht zum Bild */if(B.zeit)B.zeit.gross(bw*renderer.getPixelRatio(),bh*renderer.getPixelRatio());{const U=B.aus.material.uniforms,k=!B.zeit&&p<renderer.getPixelRatio()-0.05;U.uS.value=B.zeit?0.55:k?0:0.3;U.uB.value=k?1:0;}/* 16.23: hochgerechnetes Bild nicht nachschärfen – das machte aus feinem Rauschen ein Muster */};
   B.setPr=v=>{B.pr=v;if(B.composer)B.welt();else B.groesse();};
   // Höhe und Grösse der Weltfläche in Bildpunkten (Lampen, Wolken)
   B.hoehe=()=>B.composer?B.composer.renderTarget1.height:renderer.domElement.height;
@@ -88,7 +90,9 @@ export function createBild({renderer,scene,cam,cam2,IGPU}){
   // Sonne für die Blendung: d = Richtung, k = Stärke, ck = Frontscheibe davor (0–1)
   const _so=new THREE.Vector3(),_sf=new THREE.Vector3();
   B.sonne=(d,c,k,ck)=>{if(!B.aus)return false;const u=B.aus.material.uniforms;u.uSo.value.z=0;u.uSoK.value=ck;if(k<=0.01)return true;cam.getWorldDirection(_sf);if(_sf.dot(d)<0.1)return true;_so.copy(d).multiplyScalar(5e4).add(cam.position).project(cam);if(Math.abs(_so.x)>1.03||Math.abs(_so.y)>1.03)return true;const r=0.0125/(2*Math.tan(cam.fov*Math.PI/360)),e=Math.min(1,(1.03-Math.max(Math.abs(_so.x),Math.abs(_so.y)))*12);u.uSo.value.set(_so.x*0.5+0.5,_so.y*0.5+0.5,k*e,r);u.uAs.value=cam.aspect;const m=Math.max(c.r,c.g,c.b,1e-3);u.uSoC.value.setRGB(c.r/m,c.g/m,c.b/m);return true;};
-  B.zeichne=(mitCk,model)=>{if(B.composer&&!window.__noComp)B.composer.render();else renderer.render(scene,cam);if(mitCk)cockpit(model);};
+  // eigenes Flugzeug und seine Grösse (für das zeitliche Hochrechnen)
+  B.eigen=(m,k)=>{eM=m;eK=k;if(B.zeit)B.zeit.eigen(m,k);};
+  B.zeichne=(mitCk,model)=>{if(B.composer&&!window.__noComp){const z=B.zeit;if(z)z.vor();try{B.composer.render();}finally{if(z)z.nach();}}else renderer.render(scene,cam);if(mitCk)cockpit(model);};
   // Programme schon beim Laden übersetzen, und zwar für die Fläche, auf die später wirklich gezeichnet wird. Alle zugleich im Hintergrund statt eines nach dem anderen
   B.vor=(obj,camera=cam,schirm)=>{const p=renderer.getRenderTarget();renderer.setRenderTarget(B.composer&&!schirm?B.composer.renderTarget1:null);try{return renderer.compile(obj,camera,scene);}finally{renderer.setRenderTarget(p);}};
   B.bereit=async(M,ms=4000)=>{const t0=performance.now(),P=renderer.properties;let L=[...(M||[])];while(L.length&&performance.now()-t0<ms){L=L.filter(m=>{const p=P.get(m).currentProgram;return p&&!p.isReady();});if(L.length)await new Promise(r=>setTimeout(r,20));}};

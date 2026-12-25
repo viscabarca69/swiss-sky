@@ -357,7 +357,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
     if(GC.size>gcMax){const used=new Set();for(const c of CK)for(const l of c.leaves)used.add(l.mesh.geometry);for(const [k2,g2] of GC){if(GC.size<=Math.max(170,used.size+60))break;/* 15.31: frisch gebaute, noch nicht gezeigte Teilkacheln behalten */if(!used.has(g2)){GC.delete(k2);g2.dispose();}}gcMax=Math.max(220,used.size+110);}
     return g;}
   // Mesh-Vorrat (Blätter werden zwischen Kacheln weitergegeben)
-  const POOL=[];const getMesh=()=>{const m=POOL.pop()||new THREE.Mesh(undefined,tmat);m.receiveShadow=true;m.renderOrder=-10;m.matrixAutoUpdate=false;m.visible=true;terrain.add(m);return m;};
+  const POOL=[];const getMesh=()=>{const m=POOL.pop()||new THREE.Mesh(undefined,tmat);m.layers.mask=1;/* 17.0: sicht.js kann es ausgeblendet haben */m.receiveShadow=true;m.renderOrder=-10;m.matrixAutoUpdate=false;m.visible=true;terrain.add(m);return m;};
   const putMesh=m=>{terrain.remove(m);POOL.push(m);};
   const CK=[];
   for(let cj=0;cj<NCB;cj++)for(let ci=0;ci<NCB;ci++){const fi0=ci*BIG,fj0=cj*BIG;

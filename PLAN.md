@@ -104,13 +104,15 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 106. [x] (16.42: Belag und Markierung liegen 3–6 cm über dem Boden, der Bodenschatten lag 22 cm hoch über den Rädern) (Luis 25.12.: «Räder in der Piste») Räder stehen in der Piste
 107. [x] (16.42: touchSteuer in js/main.js) (Luis 25.12.: «und Controller mit Joystick schwierig») Handy: Knüppel einfacher und genauer
 
+108. [x] (17.0: js/handy.js apBau, HAP in js/main.js; am nachgestellten iPhone mit M-24, L-321neo, Alpina und Rega von Start bis Landung geflogen) (Luis 26.12.: «Autopilot auf Handy geht auch nicht») Autopilot am Handy: Knopf, Ziel anfliegen, landen lassen
+
 ## H. Version 17 – echter, schöner, flüssiger (Luis 25.12.: «3, 5 und Qualität der Grafik und des Erlebnisses einfach realer und schöner und flüssiger ohne Qualitätsverlust auf eine Liste»; bauen erst auf sein Signal)
 **Flüssiger ohne Qualitätsverlust**
-79. [ ] Zuerst messen: Bildrate und Ruckler auf Luis' Laptop (mit 10/62), danach Ziel 60 Bilder pro Sekunde bei «Hoch»
-80. [ ] Bild aus mehreren Einzelbildern zusammensetzen (zeitliches Hochrechnen): Grafikkarte rechnet weniger Punkte, das Bild bleibt gleich scharf, Kanten flimmern nicht mehr; ersetzt die teure 4-fache Kantenglättung
-81. [ ] Welt im Hintergrund aufbauen (eigene Rechenfäden für Häuser, Gelände, Bäume; heute nur der Wald) und in kleinen Portionen an die Grafikkarte geben: keine Ruckler im Tiefflug
-82. [ ] Alle Shader beim Laden vorbereiten: kein Hänger beim ersten Blick auf Wolken, Wasser, Cockpit oder Nacht
-83. [ ] Nur zeichnen, was man sieht: Häuser und Bäume hinter Bergen weglassen, Zeichenaufrufe bündeln
+79. [~] (17.0: auf meinem Rechner gemessen; die Bildrate auf Luis' Laptop kann nur er messen (10/62)) Zuerst messen: Bildrate und Ruckler auf Luis' Laptop (mit 10/62), danach Ziel 60 Bilder pro Sekunde bei «Hoch»
+80. [x] (17.0: js/zeit.js; gleiche Ansicht gleich scharf, im Test ohne Grafikkarte 2,7-mal schneller) Bild aus mehreren Einzelbildern zusammensetzen (zeitliches Hochrechnen): Grafikkarte rechnet weniger Punkte, das Bild bleibt gleich scharf, Kanten flimmern nicht mehr; ersetzt die teure 4-fache Kantenglättung
+81. [x] (17.0: nachgemessen – Häuser, Gelände und Bäume entstehen schon in kleinen Schritten; Tiefflug mit 790 km/h: nach dem Laden ein einziges Bild über 90 ms in 80 s, an die Grafikkarte gehen höchstens 2,4 MB je Bild. Eigene Rechenfäden brächten nichts mehr) Welt im Hintergrund aufbauen (eigene Rechenfäden für Häuser, Gelände, Bäume; heute nur der Wald) und in kleinen Portionen an die Grafikkarte geben: keine Ruckler im Tiefflug
+82. [x] (17.0: js/warte.js; Regen 33 → 3 neue Programme, alles Spätere wird 45 Bilder nach dem Start vorbereitet) Alle Shader beim Laden vorbereiten: kein Hänger beim ersten Blick auf Wolken, Wasser, Cockpit oder Nacht
+83. [x] (17.0: js/sicht.js; im Bergtal rund 900 von 2000 Netzen weg, Bild auf den Punkt gleich. Gewinn klein (4–5 % weniger Zeichenaufrufe), weil das meiste schon ausserhalb des Blickfelds lag) Nur zeichnen, was man sieht: Häuser und Bäume hinter Bergen weglassen, Zeichenaufrufe bündeln
 **Kaltstart (Nr. 3; Checklisten je Flugzeug gibt es schon)**
 84. [ ] Ganzer Flug von dunkel zu dunkel: Bodenstrom, Einsteigen, Türen zu, Zurückstossen, Triebwerke nacheinander, am Ziel wieder abstellen und aussteigen lassen
 85. [ ] Cockpit erwacht wie echt: Bildschirme mit Selbsttest, Warnlichter leuchten auf, Lüfter, Pumpen und Relais zu hören, Anzeigen laufen beim Anlassen langsam hoch

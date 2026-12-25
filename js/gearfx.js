@@ -127,8 +127,8 @@ function makeContactShadow(model){
   const mat=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},uA:{value:0},uB:{value:0}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-9,polygonOffsetUnits:-9,
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:'uniform sampler2D map;uniform float uA,uB;varying vec2 vUv;void main(){float s=texture2D(map,vUv,uB).a;vec2 d=(vUv-0.5)*2.0;float blob=(1.0-smoothstep(0.2,1.0,length(d)))*0.6;gl_FragColor=vec4(0.0,0.0,0.0,mix(s,blob,clamp(uB/6.0,0.0,0.8))*uA);}'});
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(hw*2,hl*2).rotateX(-Math.PI/2),mat);m.renderOrder=1;m.frustumCulled=false;m.userData={rt,span:hw*2};return m;}
-const _ce=new THREE.Euler(),S0=e=>renderer.shadowMap.enabled&&e.sun&&e.sun.castShadow&&e.sun.intensity>1;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(hw*2,hl*2).rotateX(-Math.PI/2),mat);m.renderOrder=1;m.frustumCulled=false;m.userData={rt,span:hw*2,box};return m;}
+const _ce=new THREE.Euler(),S0=e=>renderer.shadowMap.enabled&&e.scharf&&e.sun.intensity>1;
 function contactShadowTick(F,P){const m=G.cshadow;if(!m)return;const gy=S.groundAt(F.pos.x,F.pos.z),agl=F.pos.y-gy-P.gearH*(F.onGround?1:0);
   const span=m.userData.span,k=clamp(1-agl/(span*1.4+20),0,1),day=1-env.night;
   m.visible=k>0.01&&!F.crashed&&G.model.visible;if(!m.visible)return;

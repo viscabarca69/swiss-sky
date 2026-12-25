@@ -76,7 +76,7 @@ const blank=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1);blank.n
 export const ORU={orSea:{value:new THREE.Vector4(0,0,0,0)},orA:{value:blank},orB:{value:blank},orH0:{value:blank},orH1:{value:blank},orH2:{value:blank},orH3:{value:blank},
   orAE:{value:new THREE.Vector3()},orAN:{value:new THREE.Vector3()},orBE:{value:new THREE.Vector3()},orBN:{value:new THREE.Vector3()},
   orABox:{value:new THREE.Vector4(0,0,1,1)},orBBox:{value:new THREE.Vector4(0,0,1,1)},orOn:{value:new THREE.Vector2(0,0)},
-  orHT:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,0,0))},orGain:{value:0.92},...STU};
+  orHT:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,0,0))},orGain:{value:0.92},orLB:{value:0}/* 17.0: Schärfe der Luftbilder, wenn das Bild zeitlich hochgerechnet wird */,...STU};
 // im Shader relativ zur Südwest-Ecke des Gebiets rechnen (kleine Zahlen -> genug Genauigkeit in float32)
 // zwei Plätze im Shader (A, B): jeweils die zwei Gebiete, die der Kamera am nächsten sind und schon geladen sind
 const rel=(a,o)=>[a[0],a[1],a[2]-o],SLOT=[null,null];
@@ -107,15 +107,15 @@ vec3 seasonPhoto(vec3 c,vec3 wp,vec4 sea){
   float hs=0.86+0.14*smoothstep(380.0,800.0,wp.y);float s=sea.x*hs*((1.0-dark)*0.97+dark*0.36);
   s=mix(s,sea.x*(sA*0.98+(1.0-sA)*(0.16+0.30*smoothstep(0.10,0.30,l))),alp);float ground=0.97;vec3 sn=vec3(0.78,0.81,0.86)*(0.88+0.25*seaH(wp.xz/5.0));sn*=mix(1.0,0.90+0.22*smoothstep(0.03,0.30,l),alp);c=mix(c,sn,clamp(s*ground*(1.0-pav),0.0,1.0));}
  return c;}
-uniform sampler2D orA,orB,orH0,orH1,orH2,orH3;uniform vec3 orAE,orAN,orBE,orBN;uniform vec4 orABox,orBBox;uniform vec2 orOn;uniform vec4 orHT[4];uniform float orGain;
+uniform sampler2D orA,orB,orH0,orH1,orH2,orH3;uniform vec3 orAE,orAN,orBE,orBN;uniform vec4 orABox,orBBox;uniform vec2 orOn;uniform vec4 orHT[4];uniform float orGain,orLB;
 ${STREAM_GLSL}
 // Luftbild an einer Weltposition: rgb (linear) + Deckung (0 ausserhalb, weicher Rand 350 m)
 vec4 orthoStatic(vec2 wp){vec3 P3=vec3(wp.x,wp.y,1.0);vec2 eA=vec2(dot(P3,orAE),dot(P3,orAN)),eB=vec2(dot(P3,orBE),dot(P3,orBN));vec3 oc=vec3(0.0);float m=0.0;
  vec2 uA=(eA-orABox.xy)/orABox.zw,uB=(eB-orBBox.xy)/orBBox.zw;
- if(orOn.x>0.5&&uA.x>0.0&&uA.x<1.0&&uA.y>0.0&&uA.y<1.0){float ed=min(min(eA.x,orABox.z-eA.x),min(eA.y,orABox.w-eA.y));vec4 t4=texture2D(orA,uA);m=smoothstep(0.0,350.0,ed)*smoothstep(0.5,1.0,t4.a);oc=t4.rgb/max(t4.a,0.5);}
- else if(orOn.y>0.5&&uB.x>0.0&&uB.x<1.0&&uB.y>0.0&&uB.y<1.0){float ed=min(min(eB.x,orBBox.z-eB.x),min(eB.y,orBBox.w-eB.y));vec4 t4=texture2D(orB,uB);m=smoothstep(0.0,350.0,ed)*smoothstep(0.5,1.0,t4.a);oc=t4.rgb/max(t4.a,0.5);}
+ if(orOn.x>0.5&&uA.x>0.0&&uA.x<1.0&&uA.y>0.0&&uA.y<1.0){float ed=min(min(eA.x,orABox.z-eA.x),min(eA.y,orABox.w-eA.y));vec4 t4=texture2D(orA,uA,orLB);m=smoothstep(0.0,350.0,ed)*smoothstep(0.5,1.0,t4.a);oc=t4.rgb/max(t4.a,0.5);}
+ else if(orOn.y>0.5&&uB.x>0.0&&uB.x<1.0&&uB.y>0.0&&uB.y<1.0){float ed=min(min(eB.x,orBBox.z-eB.x),min(eB.y,orBBox.w-eB.y));vec4 t4=texture2D(orB,uB,orLB);m=smoothstep(0.0,350.0,ed)*smoothstep(0.5,1.0,t4.a);oc=t4.rgb/max(t4.a,0.5);}
  if(m>0.0){
-  #define ORHI(k,S) if(orHT[k].z>0.5){vec2 u=((orHT[k].w>0.5?eB:eA)-orHT[k].xy)/1000.0;if(u.x>0.0&&u.x<1.0&&u.y>0.0&&u.y<1.0)oc=texture2D(S,u).rgb;}
+  #define ORHI(k,S) if(orHT[k].z>0.5){vec2 u=((orHT[k].w>0.5?eB:eA)-orHT[k].xy)/1000.0;if(u.x>0.0&&u.x<1.0&&u.y>0.0&&u.y<1.0)oc=texture2D(S,u,orLB).rgb;}
   ORHI(0,orH0) ORHI(1,orH1) ORHI(2,orH2) ORHI(3,orH3)
  }
  return vec4(oc*orGain,m);}

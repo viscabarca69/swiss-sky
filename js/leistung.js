@@ -39,7 +39,7 @@ export function createLeistung(ctx){// ctx: BILD, world(), env(), Q, save(), toa
   P.pause=s=>{P.halt=Math.max(P.halt,s);};P.liste=()=>P.stapel.map(e=>e.n);
   const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]||0;};
   // 16.34 (Punkt 62): «fein» – nichts wird ausgeschaltet, nur die Schärfe der Landschaft gleitet in kleinen Schritten zwischen Voll und rund drei Vierteln (nie unter 1,0); Schrift, Cockpit und Effekte bleiben immer gleich
-  let fz=0,fn=0,fw=0;const fein=raw=>{if(LOWMEM||ctx.state()!=='fly'){fz=fn=0;return;}if(P.halt>0){P.halt-=Math.min(raw,0.4);fz=fn=0;return;}fz+=raw;fn++;if(fz<1.6||fn<8)return;const f=fn/fz,b=ctx.prBase(),lo=Math.min(b,Math.max(1,b*0.72)),v=BILD.pr,g=P.gms;P.fps=f;fz=fn=0;if(ctx.laedt&&ctx.laedt()&&f>12)return;
+  let fz=0,fn=0,fw=0;const fein=raw=>{if(LOWMEM||ctx.state()!=='fly'){fz=fn=0;return;}if(P.halt>0){P.halt-=Math.min(raw,0.4);fz=fn=0;return;}fz+=raw;fn++;if(fz<1.6||fn<8)return;const f=fn/fz,b=ctx.prBase(),lo=ctx.zeit&&ctx.zeit()?b*0.74:Math.min(b,Math.max(1,b*0.72)),v=BILD.pr,g=P.gms;P.fps=f;fz=fn=0;if(ctx.laedt&&ctx.laedt()&&f>12)return;
     let z=v;if(g>0){if(g>25)z=v*Math.max(0.86,Math.sqrt(22/g));else if(g<17&&g*1.17<21)z=v*1.08;}else if(f<27&&P.cms<22)z=v*0.9;else if(f>50)z=v*1.08;z=Math.min(b,Math.max(lo,Math.round(z*50)/50));
     if(Math.abs(z-v)<0.03){fw=0;return;}if(z>v&&++fw<3)return;/* erst nach fünf ruhigen Sekunden wieder schärfer */fw=0;BILD.setPr(z);P.gms=0;P.halt=1.2;};
   // 16.42: Handy – nur die Schärfe passt sich an, in wenigen festen Schritten (jede Änderung legt die Bildfläche neu an): hinauf bei stabil über 54 Bildern pro Sekunde, hinunter unter 36

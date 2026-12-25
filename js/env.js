@@ -109,6 +109,8 @@ export function createEnv(renderer,scene,Q){
   const sun=new THREE.DirectionalLight(0xffffff,3);scene.add(sun,sun.target);
   if(Q.shadows){sun.castShadow=true;const big=renderer.capabilities.maxTextureSize>=16384&&!/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);const ms=Q.shadowMap||(big?4096:2048);sun.shadow.mapSize.set(ms,ms);// schärfere Schatten auf dem Desktop
     const c=sun.shadow.camera;c.left=c.bottom=-80;c.right=c.top=80;c.near=1;c.far=2000;sun.shadow.bias=-0.00002;sun.shadow.normalBias=0.12;}/* 16.24: vorher 1,2 m Versatz – tiefe Flügel, Räder und Kisten warfen gar keinen Schatten, am Übergang entstand ein körniger Rand */
+  let shV=null;const _cl=new THREE.Color();function schattenLeer(){const h=sun.shadow;if(E.scharf!==false){h.autoUpdate=true;shV=null;return;}if(shV&&shV===h.map){h.autoUpdate=false;return;}if(!h.map){h.autoUpdate=true;return;}
+    const r=renderer.getRenderTarget(),a=renderer.getClearAlpha();renderer.getClearColor(_cl);renderer.setRenderTarget(h.map);renderer.setClearColor(0xffffff,1);renderer.clear();renderer.setClearColor(_cl,a);renderer.setRenderTarget(r);h.autoUpdate=false;shV=h.map;}
   const moon=new THREE.DirectionalLight(0x8fa8d8,0);moon.position.set(3000,6000,-2000);scene.add(moon);
   // 16.24: Himmelslicht im Schatten weniger blau (echter Schatten auf Beton ist nur leicht bläulich) – gilt für alle Materialien
   if(!THREE.ShaderChunk.lights_fragment_maps.includes('mix(vec3(dot(iblI')){const k='iblIrradiance += getIBLIrradiance( geometryNormal );';THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.replace(k,k+'iblIrradiance=mix(vec3(dot(iblIrradiance,vec3(0.3,0.59,0.11))),iblIrradiance,0.55);');}
@@ -176,7 +178,7 @@ export function createEnv(renderer,scene,Q){
     U.uSun.value.copy(d);if(E.onSun)E.onSun(d,el);
     const st=weather==='storm',sn=weather==='snow',cl=weather==='cloudy'||weather==='rain'||weather==='fog'||st||sn,wet=weather==='rain'||st,fog=weather==='fog',fo=weather==='foehn';E.weather=weather;E.sheetT=fog?1:0;if(!smooth){E.sheetA=E.sheetT;}fogSheet.visible=E.sheetA>0.002;
     const night=1-sstep(-7,2,el);E.night=night;fogSheet.material.emissive.setRGB(0.55,0.57,0.6).multiplyScalar(1-night);
-    const sunI=3.4*sstep(-2,10,el)*(st?0.10:sn?0.22:wet?0.17:fog?0.55:cl?0.45:1);{const sw=!!Q.shadows&&!(st||sn||wet);if(sun.castShadow!==sw)sun.castShadow=sw;}/* 16.26: unter geschlossener Regen- oder Schneewolke gibt es keine scharfen Schatten */
+    const sunI=3.4*sstep(-2,10,el)*(st?0.10:sn?0.22:wet?0.17:fog?0.55:cl?0.45:1);E.scharf=!!Q.shadows&&!(st||sn||wet)&&sunI>0.02;/* 16.26: unter geschlossener Regen- oder Schneewolke gibt es keine scharfen Schatten. 17.0 (Punkt 82): dafür wird die Schattenkarte einmal geleert (schattenLeer) – das Licht selbst bleibt gleich, sonst übersetzte die Grafikkarte beim Regen 33 Programme neu */
     const warm=sstep(2,30,el);sun.color.setRGB(1,0.55+0.42*warm,0.32+0.6*warm);sun.intensity=sunI;
     moon.intensity=0.35*night;
     const tDay=sstep(4,24,el),tDusk=sstep(-7,4,el);
@@ -220,6 +222,7 @@ export function createEnv(renderer,scene,Q){
     sun.target.position.copy(target);sun.position.copy(target).addScaledVector(E.sunDir.y>0.02?E.sunDir:new THREE.Vector3(0.3,1,0.2).normalize(),1000);
     // 15.21 (Arbeitsliste 18): kleinere Schattenkarte (Grafik automatisch angepasst) → Ausschnitt mitverkleinern, damit der Schatten des eigenen
     // Flugzeugs scharf bleibt (vorher 512 px auf 240 m = 47 cm je Pixel, treppig); fernere Schatten fallen dafür früher weg
+    if(Q.shadows)schattenLeer();
     if(Q.shadows)size*=Math.min(1,Math.max(0.35,sun.shadow.mapSize.x/2048));
     if(Q.shadows){const c=sun.shadow.camera;if(c.right!==size){c.left=c.bottom=-size;c.right=c.top=size;c.updateProjectionMatrix();}sun.shadow.normalBias=2.8*size/sun.shadow.mapSize.x;/* 1,4 Bildpunkte der Schattenkarte */}
     E.stars.position.copy(camera.position);

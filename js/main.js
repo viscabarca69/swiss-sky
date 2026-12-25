@@ -26,7 +26,7 @@ import {createFlight,stepFlight,stallSpeed} from './flight.js';
 import {biegeAn,biege,stoss} from './biegung.js';
 import {MISSIONS as ALL_MISSIONS,buildObjectives,objPath,turnRadius} from './missions.js';
 import {runwayAt,approachOptions,planApproach,approachGuide,finalSlope} from './approach.js';
-import {initOrtho,onOrthoReady,orthoPaved} from './ortho.js';
+import {initOrtho,onOrthoReady,orthoPaved,ORU} from './ortho.js';
 let orthoUp=null,streamUp=null,streamWarned=false;
 const HB_R=new THREE.Vector3();
 const MISSIONS=ALL_MISSIONS;
@@ -48,6 +48,7 @@ import {createVorfeld} from './vorfeld.js';
 import {createGras,schneewall} from './gras.js';
 import {createSpiegel} from './spiegel.js';
 import {tempo,huellen,bildNeu,bildZeichnen} from './tempo.js';
+import {createWarte} from './warte.js';import {createSicht} from './sicht.js';
 import {createBild} from './bild.js';
 import {createAnordnen} from './anordnen.js';
 import {createFlug} from './flug.js';
@@ -180,9 +181,13 @@ let SPI=null,SPG=null;let GRAS=null,grasT=-9,grasAP=[],grasO=[1e9,1e9],wallIC=nu
 function aoWanted(){const v=save.settings.ao||'auto',q=LOWMEM?'low':save.settings.quality||'high';if(MOBILE||LOWMEM||v==='off')return 0;return v==='on'||q==='ultra'||q==='high'&&!IGPU?1:0;}
 // Bildschirmfläche: am Computer in voller Schärfe (Laptop-Grafik höchstens 1,6-fach); die Welt darin nach Qualität und gemessener Leistung
 const kSchirm=()=>Math.min(window.devicePixelRatio||1,IGPU?1.6:2);
-function buildComposer(){const an=!(MOBILE||LOWMEM);BILD.bau({an,bloom:!!Q.bloom,ao:an?aoWanted():0,pr:Math.min(window.devicePixelRatio||1,HANDY&&LOWMEM?Math.min(Q.pr,1.3):Q.pr),k:kSchirm()});}
+// 17.0 (Punkt 80): Kantenglättung – «Auto»: auf Laptop-Grafik zeitlich hochgerechnet (js/zeit.js), sonst vierfach. Anteil der gerechneten Bildpunkte je Seite nach Qualität
+const zeitAn=()=>{const v=save.settings.kante||'auto';return!(MOBILE||LOWMEM)&&(v==='zeit'||v==='auto'&&IGPU);},ZANT={ultra:0.87,high:0.77,medium:0.70,low:0.62},prWelt=()=>zeitAn()?kSchirm()*(ZANT[save.settings.quality]||0.77):Math.min(window.devicePixelRatio||1,HANDY&&LOWMEM?Math.min(Q.pr,1.3):Q.pr);
+if(zeitAn()&&!/, -0\.4 \)/.test(THREE.ShaderChunk.map_fragment))THREE.ShaderChunk.map_fragment=THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, vMapUv, -0.4 )');/* weniger Bildpunkte: Bilder dafür schärfer lesen, die Zeit glättet */
+function buildComposer(){const an=!(MOBILE||LOWMEM);ORU.orLB.value=zeitAn()?-0.4:0;BILD.bau({an,bloom:!!Q.bloom,ao:an?aoWanted():0,pr:prWelt(),k:kSchirm(),zeit:an&&zeitAn()});}
 const cam=new THREE.PerspectiveCamera(60,1,1,160000);
 const BILD=createBild({renderer,scene,cam,cam2,IGPU});
+const WARTE=createWarte({renderer,vor:(o,sch)=>BILD.vor(o,sch?cam2:cam,sch)});// 17.0 (Punkt 82): Neues im Hintergrund übersetzen
 const ANL=createAnlauf({renderer,scene,BILD,stelle});
 function resize(){BILD.groesse();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
@@ -214,6 +219,7 @@ function toDesktop(){if(!window.__desk||!window.__desk.show)return;if(state==='m
 // Auto: am Computer ab «Mittel», auf Handys und im Sparmodus aus (Handy: nur auf «An», mit weniger Auflösung)
 function wolkenStufe(){const v=save.settings.wolk3||'auto',q=LOWMEM?'low':save.settings.quality||'high';if(v==='off'||!NEU_LICHT)return null;if(v==='auto'&&(MOBILE||LOWMEM||q==='low'))return null;
   return MOBILE||LOWMEM?{skala:0.22,schritte:40,takt:2}:IGPU||q==='medium'||q==='low'?{skala:0.3,schritte:54,takt:2}:q==='ultra'?{skala:0.5,schritte:96,takt:1}:{skala:0.42,schritte:72,takt:1};}
+let SICHT=null;/* 17.0 (Punkt 83): verdecktes Gelände weglassen (sicht.js) */const sichtNeu=H=>{SICHT=createSicht({scene,S,half:HALF,cell:2*HALF/(N1-1),n1:N1,H});};
 function himmelNeu(H){if(!NEU_LICHT)return;try{const st=wolkenStufe()||{};env.h3=createHimmel(renderer,scene,env,H,N1,HALF,{...st,...(IGPU?{hn:1536,bn:1024,wn:512}:{})});env.spiegelt=!!Q.reflect;env.h3.takt=st.takt;env.h3.setzeWolken(!!wolkenStufe());if(world.sat)env.h3.satellit(world.sat);}catch(e){console.warn('Neue Grafik',e);env.h3=null;}}
 function wolkenWahl(){const h=env&&env.h3,s=wolkenStufe();if(!h)return;h.setzeWolken(!!s);if(s){h.skala=s.skala;h.schritte=s.schritte;h.takt=s.takt;h.neu();}}
 
@@ -223,7 +229,7 @@ async function boot(){
   prog(0.01,'Höhenmodell wird berechnet');await new Promise(r=>setTimeout(r,30));
   const {H,LK}=await buildGrid(p=>prog(p*0.08,'Höhendaten der Schweiz werden geladen'));S=makeSampler(H,LK);
   snapRivers(S);// Flüsse in die Talsohle
-  world=await buildWorld(scene,H,LK,S,Q,(p,t)=>prog(0.08+p*1.1,t));
+  world=await buildWorld(scene,H,LK,S,Q,(p,t)=>prog(0.08+p*1.1,t));sichtNeu(H);
   orthoUp=initOrtho(renderer);onOrthoReady(()=>{if(world)world.treesDirty();});
   // Luftbilder der ganzen Schweiz live von swisstopo (fällt still auf den generierten Boden zurück)
   try{streamUp=initStream(renderer,{focus:inFocus,eco:()=>world.uEco.value>0.5,enabled:(save.settings.stream||'on')!=='off'&&STUFE<2,onDead:()=>{if(streamWarned)return;streamWarned=true;
@@ -410,7 +416,7 @@ function startFlight(cfg){
   else if(P.glider&&!air&&!mission&&!lesson){G.tow=createTow({scene,buildModel,animateModel,P:PLANES.alpina,F,heightAt:(x,z)=>WF.heightAt(x,z),toast});}
   // Cockpit-Innenraum
   G.cockpit=buildCockpit(model,P);G.cockpit.traverse(o=>o.layers.set(1));
-  try{G.cshadow=makeContactShadow(model);scene.add(G.cshadow);G.dyn.push(G.cshadow);}catch(e){console.warn('Kontaktschatten',e);G.cshadow=null;}
+  try{G.cshadow=makeContactShadow(model);scene.add(G.cshadow);G.dyn.push(G.cshadow);{const b=G.cshadow.userData.box.clone().expandByScalar(0.25);b.min.y=P.heli?b.min.y:-P.gearH+0.05;BILD.eigen(model,b);}}catch(e){console.warn('Kontaktschatten',e);G.cshadow=null;}
   G.vap=null;try{vaporSetup();}catch(e){console.warn('Kondensfahnen',e);}
   setupStage3(mission,P);G.atGate=!!gateP;if(gateP&&!mission)G.obj=buildObjectives({obj:({TX})=>[TX()]},S);if(gateP)setupGate();
   if(standS){G.standStart=standS;if(standPB){G.pushPlan=standPB.pb;G.taxiRoute=standPB.pb.taxi;G.taxiHold=standPB.h;G.atGate=true;}
@@ -816,7 +822,8 @@ $('mMit').onclick=$('pMit').onclick=()=>{audio.init();MP.oeffnen();};
 $('mQuick').onclick=()=>{audio.init();const f=save.free||{};startFlight({...f,ap:'ZRH10',rev:true,gate:false,hold:false,air:false,liveCH:false,live:null,plane:PLANES[f.plane]?f.plane:'l32n'});};
 $('qReload').onclick=()=>{try{location.reload();}catch(e){}};
 function togglePause(){if(state==='fly'){state='pause';renderPause();$('pause').classList.remove('hidden');nav.clear();try{speechSynthesis.pause();}catch(e){}}else if(state==='pause'){state='fly';$('pause').classList.add('hidden');$('hud').classList.remove('hidden');nav.clear();try{speechSynthesis.resume();}catch(e){}}}
-function toggleMap(){if(state==='fly'){state='map';$('mapov').classList.remove('hidden');MV.cur=null;if(!G.mapSeen){G.mapSeen=true;mapFit();}else if(MV.z>1)mapCenter();mapHint();}else if(state==='map'){state='fly';$('mapov').classList.add('hidden');MV.drag=null;}}
+function karteZu(){if(!HAP.karte||state!=='map')return;HAP.karte=false;setTimeout(()=>{if(state==='map')toggleMap();},650);}
+function toggleMap(){if(state==='map')HAP.karte=false;if(state==='fly'){state='map';$('mapov').classList.remove('hidden');MV.cur=null;if(!G.mapSeen){G.mapSeen=true;mapFit();}else if(MV.z>1)mapCenter();mapHint();}else if(state==='map'){state='fly';$('mapov').classList.add('hidden');MV.drag=null;}}
 // ---------- Interaktive Karte: eigenes Ziel, Zoom, Verschieben ----------
 const MV={z:1,cx:0,cz:0,cur:null,drag:null,padCur:false};
 const mapXf=()=>hud.mapXf($('mapc').width,HALF,MV);
@@ -837,10 +844,33 @@ function setWp(x,z){if(!G)return;const p=poiNear(x,z,26/mapXf().k);const h=HALF-
   if(MV.plan){if(!G.plan||!G.plan.length){G.plan=[];G.planFrom={x:G.F.pos.x,z:G.F.pos.z};}G.plan.push(w);G.planN=(G.planN||0);if(G.plan.length===1){G.wp=w;G.wpDone=false;if(G.ap){G.ap.nav=true;G.ap.alt=Math.max(G.ap.alt,routeSafeAlt(G.F.pos,w));}}
     audio.click();toast(`Flugplan: + ${w.name||'Kartenpunkt'} (${G.plan.length} ${G.plan.length>1?'Punkte':'Punkt'})`,1800);return;}
   G.plan=null;G.wp=w;
-  G.wpDone=false;if(G.ap){G.ap.nav=true;G.ap.alt=Math.max(G.ap.alt,routeSafeAlt(G.F.pos,G.wp));}audio.click();pad.rumble(0.1,0.3,80);toast(`Ziel gesetzt: ${G.wp.name||'Kartenpunkt'} – folge der türkisen Linie`,2600);}
+  G.wpDone=false;if(G.ap){G.ap.nav=true;G.ap.alt=Math.max(G.ap.alt,routeSafeAlt(G.F.pos,G.wp));}audio.click();pad.rumble(0.1,0.3,80);toast(HAP.karte?`Autopilot fliegt nach ${G.wp.name||'Kartenpunkt'}`:`Ziel gesetzt: ${G.wp.name||'Kartenpunkt'} – folge der türkisen Linie`,2600);karteZu();}
 // 16.0: APPR am Autopilot-Bedienfeld: Anflug auf den nächsten passenden Flugplatz voraus
-function apprNah(){if(!G||!G.F)return;if(G.appr){if(G.ap)G.ap.nav=true;return;}const F=G.F,vh=Math.max(1,Math.hypot(F.vel.x,F.vel.z)),w=WF.wind;let b=null,bs=1e9;for(const A of AIRPORTS){if(A.small&&G.P.cls==='jet')continue;const dx=A.x-F.pos.x,dz=A.z-F.pos.z,d=Math.hypot(dx,dz);if(d>60000||d<4000)continue;const ah=(dx*F.vel.x+dz*F.vel.z)/(d*vh),s=d*(1.5-0.5*ah);if(s<bs){bs=s;b=A;}}
+// echte Pistenlängen (im Spiel sind kleine Plätze verlängert) – der Vorschlag richtet sich nach dem Vorbild
+const ECHTL={LSZN:700,LSZF:717,LSGR:650,LSMI:1370,LSMM:2000,LSMA:2000,LSZC:2000,LSTA:1000,LSZG:1000,LSZB:1730,LSME:2500,LSZS:1840,LSZA:1420,LSGS:2000,LSZR:1500,LSXZ:620};
+// reicht die Piste? Landestrecke aus der Anfluggeschwindigkeit, Grossraumflugzeuge brauchen mehr (vorher schlug der Autopilot der L-321neo Hausen am Albis vor)
+function pisteReicht(A){const P=G.P,C=AIRLINER[P.id];if(A.small&&P.cls==='jet')return false;return(ECHTL[A.icao]||A.len)>=Math.max(C&&C.L>55?2300:0,P.Vref*P.Vref/4.6*(P.cls==='jet'?1.25:1)+(P.cls==='small'||P.prop?120:300));}
+function apprNah(){if(!G||!G.F)return;if(G.appr){if(G.ap)G.ap.nav=true;return;}const F=G.F,vh=Math.max(1,Math.hypot(F.vel.x,F.vel.z)),w=WF.wind;let b=null,bs=1e9;for(const A of AIRPORTS){if(!pisteReicht(A))continue;const dx=A.x-F.pos.x,dz=A.z-F.pos.z,d=Math.hypot(dx,dz);if(d>60000||d<4000)continue;const ah=(dx*F.vel.x+dz*F.vel.z)/(d*vh),s=d*(1.5-0.5*ah);if(s<bs){bs=s;b=A;}}
   if(!b){toast('Kein passender Flugplatz im Umkreis von 60 km',2500);return;}const O=approachOptions(b.icao);let best=null,bw=-1e9;for(const o of O){const h=o.A.a+(o.rev?Math.PI:0),hw=-(w.x*Math.sin(h)-w.z*Math.cos(h)),sc=hw+(o.safe?6:0)+(o.A===b?0.5:0);if(sc>bw){bw=sc;best=o;}}if(best){setAppr(best);if(G.ap)G.ap.nav=true;}}
+// 17.0 (Punkt 108, Luis: «Autopilot auf Handy geht auch nicht»): der Autopilot am Handy. Ein Tipp schaltet ihn ein, darunter öffnet sich das Feld mit Landen, Ziel, Aus und den Werten.
+const HAP={karte:false,an:()=>!!(G&&(G.ap||G.hap)),
+  ein(){const F=G.F,P=G.P;if(HAP.an())return true;if(F.crashed)return false;if(F.onGround){toast('Autopilot: zuerst starten – ab etwa 30 m über Boden übernimmt er',2600);return false;}
+    if(P.heli){heliApTaste(F);return!!G.hap;}const agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(agl<30){toast('Autopilot: noch etwas höher steigen',1800);return false;}apEngage(false);if(!G.ap)return false;
+    // kurz nach dem Start: weiter steigen, beschleunigen, Fahrwerk und Klappen einfahren – sonst hielte er das Flugzeug langsam und knapp über den Dächern
+    const A=G.ap;if(!P.glider&&!G.appr&&!G.path&&agl<700){A.alt=Math.max(A.alt,S.groundAt(F.pos.x,F.pos.z)+(P.cls==='small'?600:1000));A.spd=Math.max(A.spd,Math.min(apMaxSpd(F,P),P.Vref*(P.fighter?2.6:P.cls==='small'?1.5:1.85)));}A.kon=true;return true;},
+  aus(){if(G.hap)heliApTaste(G.F);else apOff('Autopilot AUS – du fliegst');},
+  stand(){if(!G||!G.F)return null;const F=G.F,P=G.P,A=G.ap,H=G.hap,m=save.settings.units==='metric',z=P.heli?heliZiel():null;if(!A&&!H)return{an:false};
+    const L=A&&A.nav!==false&&G.appr,R=A&&A.nav!==false&&!L&&G.path&&G.obj&&G.obj[G.oi]&&G.obj[G.oi].pi,W=A&&A.nav!==false&&!L&&!R&&G.wp;
+    return{an:true,heli:!!H,anflug:!!(L||R||A&&A.al),txt:A&&A.al?'landet':A&&A.ga?'startet durch':L?`Anflug ${G.appr.name} · Piste ${G.appr.rwy}`:R?'folgt der Route':W?`fliegt nach ${G.wp.name||'Kartenpunkt'}`:z?`fliegt ${z.n}`:A&&A.nav!==false&&G.mission&&A.mode==='ZIEL'?'fliegt zum nächsten Ziel':'hält Kurs und Höhe',
+      hoehe:m?Math.round((H?H.soll??H.h:A.alt)/10)*10+' m':Math.round((H?H.soll??H.h:A.alt)*3.281/50)*50+' ft',tempo:A?m?Math.round(A.spd*3.6/5)*5+' km/h':Math.round(A.spd*1.944/5)*5+' kt':'',kurs:A?String(Math.round(A.hdg)%360).padStart(3,'0')+'°':'',land:!H&&!P.glider};},
+  dreh(w,d){const m=save.settings.units==='metric',A=G.ap,H=G.hap,F=G.F;audio.click();if(H){if(w==='h'){const q=d*(m?50:200/3.281);H.dh=clamp(H.dh+q,-60,600);if(H.h!=null)H.h+=q;}return;}if(!A)return;
+    if(w==='h'){const e=m?100:500/3.281;A.alt=Math.max(S.groundAt(F.pos.x,F.pos.z)+150,Math.round(A.alt/e+d)*e);A.vs=null;}
+    else if(w==='v'){const e=m?20/3.6:10/1.944;A.max=false;A.spd=clamp(Math.round(A.spd/e+d)*e,Math.max(stallSpeed(F)*1.3,G.P.Vref*1.05),apMaxSpd(F,G.P));}
+    else{A.nav=false;A.hdg=(Math.round(A.hdg/10+d)*10+360)%360;}},
+  tempo(v){const A=G.ap;if(!A)return false;const F=G.F,lo=Math.max(stallSpeed(F)*1.3,G.P.Vref*1.1);A.max=v>0.97;A.spd=lo+(Math.max(lo,apMaxSpd(F,G.P))-lo)*v;return true;},
+  ziel(){HAP.karte=true;toggleMap();},
+  plaetze(){const F=G.F,vh=Math.max(1,Math.hypot(F.vel.x,F.vel.z)),q=[],da=new Set();for(const A of AIRPORTS){if(!pisteReicht(A)||da.has(AP_NAME(A.icao)))continue;const dx=A.x-F.pos.x,dz=A.z-F.pos.z,d=Math.hypot(dx,dz);if(d>90000)continue;da.add(AP_NAME(A.icao));q.push({icao:A.icao,name:AP_NAME(A.icao),km:Math.round(d/1000),w:d*(1.35-0.35*(dx*F.vel.x+dz*F.vel.z)/(d*vh||1))+(d<4000?9000:0)});}return q.sort((a,b)=>a.w-b.w).slice(0,4);},
+  lande(ic){const w=WF.wind;let best=null,bw=-1e9;for(const o of approachOptions(ic)){const h=o.A.a+(o.rev?Math.PI:0),sc=-(w.x*Math.sin(h)-w.z*Math.cos(h))+(o.safe?6:0);if(sc>bw){bw=sc;best=o;}}if(!best){toast('Hier geht kein Anflug',2000);return;}if(!G.ap)HAP.ein();setAppr(best);if(G.ap)G.ap.nav=true;}};
 function clearWp(){if(!G||!G.wp)return;G.wp=null;G.plan=null;if(G.ap)G.ap.nav=false;audio.click();toast('Eigenes Ziel gelöscht',1500);}
 // ---------- Anflugplaner: Piste auf der Karte antippen → Anflug wählen ----------
 function apprMenu(x,z,cx,cy){if(!G||G.lesson||MV.plan)return false;const A=runwayAt(x,z,Math.max(350,24/mapXf().k));if(!A)return false;
@@ -857,7 +887,7 @@ function apprAuto(x,z){if(!G||G.lesson)return false;const A=runwayAt(x,z,Math.ma
 // keine geländesichere Bahn: andere Pistenrichtung nehmen, wenn sie geht; sonst sagen, welche Höhe es braucht (nie eine Linie durch den Berg zeigen)
 function apprRefuse(nw,o){for(const q of approachOptions(o.A.icao)){if(!q.safe||q.A===o.A&&q.rev===o.rev)continue;const p=planApproach(G.F,G.P,q,S);if(p&&p.ok){setAppr(q);toast(`Piste ${o.rwy}: von hier kein sicherer Weg (Berg im Weg) – Anflug auf Piste ${q.rwy} geplant`,6000);return true;}}
   clearAppr();G.apprOpt=null;toast(`Kein sicherer Anflug auf Piste ${o.rwy} von hier: ein Berg ist im Weg. Zuerst auf etwa ${Math.round(nw.needY/50)*50} m steigen, dann den Anflug nochmals wählen.`,7500);audio.warn&&audio.warn();return true;}
-function setAppr(o){if(!G)return;G.apprOpt=o;const nw=planApproach(G.F,G.P,o,S);if(nw&&nw.refused&&apprRefuse(nw,o))return;G.appr=nw;if(G.appr&&G.appr.fafUsed)G.apprOpt={...o,faf:G.appr.fafUsed,fafMin:1};G.apprT=G.t;G.wp=null;buildApprRibbon();if(G.ap)G.ap.nav=true;audio.click();
+function setAppr(o){if(!G)return;G.apprOpt=o;const nw=planApproach(G.F,G.P,o,S);if(nw&&nw.refused&&apprRefuse(nw,o))return;G.appr=nw;if(G.appr&&G.appr.fafUsed)G.apprOpt={...o,faf:G.appr.fafUsed,fafMin:1};G.apprT=G.t;G.wp=null;buildApprRibbon();if(G.ap)G.ap.nav=true;audio.click();karteZu();
   const pl=G.appr,tod=pl.iTOD>=0?` · Sinkflug in ${(pl.pts[pl.iTOD].s/1000).toFixed(1)} km`:'';
   if(pl.unsafe){const alt=approachOptions(o.A.icao).find(q=>q!==o&&q.safe);toast(pl.cdef>40?`Achtung: Von hier aus steigt kein Flugzeug schnell genug über das Gelände vor Piste ${pl.rwy} – zuerst Höhe gewinnen (in einem Tal kreisen) und den Anflug dann neu wählen.`:`Achtung: Aus dieser Richtung gibt es keinen sicheren Anflug auf Piste ${pl.rwy} – das Gelände ist im Weg.${alt?' Besser Piste '+alt.rwy+' wählen.':''}`,6500);audio.warn&&audio.warn();return;}
   const orb=pl.detour?' · holt weiter aus, um abzusinken':pl.loop?` · grosse Abbauschlaufe im Tal (${pl.orbits}×)`:pl.orbits?` · ${pl.orbits} ${pl.climbOrb?'Steigkreise':'Abbaukreise'}`:'',hi=pl.vex>120?` · Achtung: ${Math.round(pl.vex)} m zu hoch am Gleitpfad – stark sinken`:pl.gE>0.062?' · steiler Sinkflug, Luftbremse (B)':'';
@@ -920,7 +950,7 @@ function vmoAt(P,h){const j=VMO_JET[P.id];if(!j)return{tas:VMO[P.id]||P.Vr*3};co
 // ---------- Autoland (15.18, Arbeitsliste 26): Airliner und Regionaljets landen mit dem Autopiloten bis zum Stillstand ----------
 // unter 110 m: Pistenachse statt Bahn, Abfangen ab einer Höhe passend zur Sinkrate (Sinkrate exponentiell abbauen), Schub auf Leerlauf («Retard»),
 // nach dem Aufsetzen Bugrad absenken, Spoiler, Autobrake und Umkehrschub, auf der Mittellinie bleiben, bei Rollgeschwindigkeit AUS
-const AUTOLAND=P=>P.cls==='jet'||P.cls==='regional'||!!P.fighter;/* 16.29: auch F/L-18 */
+const AUTOLAND=P=>P.cls==='jet'||P.cls==='regional'||!!P.fighter||(HANDY||window.__apAlle)&&!P.heli&&!P.glider;/* 16.29: auch F/L-18. 17.0 (Punkt 108): am Handy landen auch die Kleinflugzeuge von selbst (Vorbild: Garmin Autoland) */
 function autoland(F,ctl,dt,R,agl){const A=G.ap,P=F.P;if(!R){apOff('Autopilot AUS – jetzt von Hand landen');return;}
   const v=Math.max(1,F.vel.length()),vh=Math.max(1,Math.hypot(F.vel.x,F.vel.z)),trk=Math.atan2(F.vel.x,-F.vel.z);agl-=P.gearH||2;/* Radhöhe */
   if(!A.al){const s=Math.sign(F.vel.x*R.sin-F.vel.z*R.cos)||1;A.al={R,s,ph:'land'};toast('Autoland: Landung mit Autopilot – Steuereingabe übernimmt',2600);}
@@ -1044,6 +1074,9 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
       else if(fk>fd&&!landing&&v>P.Vref*(1.2+0.1*(fk-1))){F.flaps=fk-1;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}}
     if(!G.gearStuck&&!P.fixedGear){if((landing&&agl<1200||mode==='ANFLUG'&&G.apprG&&G.appr&&(G.apprG.phase==='if'||G.appr.sS<G.appr.sIF-500&&G.apprG.p.s>G.appr.sS-1500)&&ff<-0.062&&v<P.Vref*1.75)&&!F.gear){F.gear=true;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk aus',1600);}
       else if(!landing&&F.gear&&agl>120&&F.vel.y>1.5&&mode!=='ANFLUG'&&(G.oi===0||mode==='ROUTE')&&!(G.obj[G.oi]&&G.obj[G.oi].final)){F.gear=false;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk ein',1600);}}}
+  else if(A.kon&&!P.heli&&agl>90&&F.vel.y>-1&&(mode==='HDG'||mode==='ZIEL')){/* 17.0: am Handy räumt der Copilot nach dem Start auf (einmal; danach gehören Klappen und Fahrwerk wieder dem Piloten) */
+    if(!G.gearStuck&&!P.fixedGear&&F.gear){F.gear=false;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk ein',1600);}
+    else if((F.flaps|0)>0){if(G.t-(A.flT||-99)>4&&v>P.Vref*(1.2+0.1*((F.flaps|0)-1))){F.flaps--;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}}else A.kon=false;}
   const vT=Math.max(stallSpeed(F)*1.25,landing?P.Vref*1.06:0,pull?P.Vref*1.45:0,Math.min(A.spd,cap,vfe));A.vT=vT;A.mode=mode;
   A.why=vT<A.spd-1?(vT>=vfe-0.5?'Klappen':cap<=ZONE_AP+0.5?'Tempolimit Nahbereich':cap<A.spd?(landing?'Anflug':'Kurve/Anflug voraus'):''):A.max?apMaxWhy(F,P):'';/* warum begrenzt */
   const er=vT-v;if(A.ti==null)A.ti=F.thr;A.ti=clamp(A.ti+er*0.012*dt,0,1);F.thr=pull&&er>-15?1:clamp(A.ti+er*0.045+Math.sin(F.gammaT)*2.2,0,1);
@@ -1256,7 +1289,7 @@ const TOUCH={on:false,x:0,y:0,yaw:0};
 const isTouchDev=()=>{try{return matchMedia('(pointer: coarse)').matches||'ontouchstart' in window;}catch(e){return false;}};
 function touchActive(){const t=save.settings.touch||'auto';return t==='on'||(t==='auto'&&isTouchDev());}
 const LAUF=createStartlauf({$,save,TOUCH,pad});// 16.38: «Abheben ab …»
-const HY=createHandy({$,save,PLANES,persist,renderFree,thumbImg,desktop:toDesktop});// 16.36: Handy-Oberfläche
+const HY=createHandy({$,save,PLANES,persist,renderFree,thumbImg,desktop:toDesktop,ap:HAP});// 16.36: Handy-Oberfläche
 const VB=createVollbild({touch:touchActive,auto:()=>(save.settings.voll||'auto')!=='aus',toast:(m,d)=>toast(m,d)});// 16.33 (Punkt 43)
 // 16.34: Handy hochkant – unten liegen Knüppel und Knöpfe, darum rückt das Bild nach oben (nur Aussenansichten)
 let SPUR=null;/* eigene Reifenspuren (spuren.js) */let hkAn=0;function hochkant(){const z=TOUCH.on&&state==='fly'&&innerWidth<innerHeight*0.8&&G&&G.cam!==1&&G.cam!==5?innerWidth*1e4+innerHeight:0;if(z===hkAn)return;hkAn=z;if(z)cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*0.15,innerWidth,innerHeight);else cam.clearViewOffset();}
@@ -1276,7 +1309,7 @@ function touchSync(){const on=touchActive()&&state==='fly';TOUCH.on=on;$('touch'
     if(HANDY){const x=clamp(e.clientX,r.width*0.42,innerWidth*0.45),y=clamp(e.clientY,innerHeight*0.30,innerHeight-r.height*0.30);st.style.transform=`translate(${x-cx}px,${y-cy}px)`;cx=x;cy=y;st.classList.add('an');}mv(e);});
   zo.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
   const up=e=>{if(e.pointerId!==id)return;id=null;TOUCH.x=TOUCH.y=0;kn.style.transform='';st.style.transform='';st.classList.remove('an');};zo.addEventListener('pointerup',up);zo.addEventListener('pointercancel',up);
-  const th=$('tThr');let tid=null;const tv=e=>{const r=th.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);if(G&&G.F){G.F.thr=v;}$('tThrFill').style.height=(v*100)+'%';};
+  const th=$('tThr');let tid=null;const tv=e=>{const r=th.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);if(G&&G.F&&!(HANDY&&HAP.tempo(v)))G.F.thr=v;$('tThrFill').style.height=(v*100)+'%';};
   th.addEventListener('pointerdown',e=>{tid=e.pointerId;th.setPointerCapture(tid);tv(e);});th.addEventListener('pointermove',e=>{if(e.pointerId===tid)tv(e);});th.addEventListener('pointerup',()=>tid=null);
   document.querySelectorAll('#tBtns button').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();audio.init();const c=b.dataset.k;if(b.dataset.hold)K.add(c);else keyAction(c);});
     b.addEventListener('pointerup',()=>{if(b.dataset.hold)K.delete(b.dataset.k);});b.addEventListener('pointerleave',()=>{if(b.dataset.hold)K.delete(b.dataset.k);});});
@@ -1712,8 +1745,8 @@ function bericht(titel,txt){const d=document.createElement('div');d.style.cssTex
 window.__messflug=messflug;
 {const a=$('sFps'),b=$('sMess');if(a){a.onclick=()=>fpsToggle();a.classList.toggle('sel',!!save.settings.fps);}{const c=$('sBer');if(c)c.onclick=()=>{const t=RU.letzter();if(t)bericht('Bericht vom letzten Flug',t);else toast('Noch kein Flug aufgezeichnet – zuerst eine Minute fliegen',3000);};}if(b)b.onclick=()=>{document.querySelectorAll('.overlay.show,.panel.show').forEach(e=>e.classList.remove('show'));messflug();};
  if(save.settings.fps||/[?&]fps\b/.test(location.search))setTimeout(()=>fpsToggle(true),500);}
-const prBase=()=>Math.min(window.devicePixelRatio||1,Q.pr);
-const LEI=createLeistung({BILD,FERN,renderer,LOWMEM,HANDY,gpu:GPU,prBase,Q,world:()=>world,env:()=>env,save:()=>save,state:()=>state,toast:(...a)=>toast(...a),laedt:()=>!window.__lateDone});
+const prBase=()=>zeitAn()?prWelt():Math.min(window.devicePixelRatio||1,Q.pr);
+const LEI=createLeistung({zeit:zeitAn,BILD,FERN,renderer,LOWMEM,HANDY,gpu:GPU,prBase,Q,world:()=>world,env:()=>env,save:()=>save,state:()=>state,toast:(...a)=>toast(...a),laedt:()=>!window.__lateDone});
 // ---------- Controller ----------
 setTimeout(()=>{pad.maps=save.settings.joy||(save.settings.joy={});pad.onMap=persist;},0);const PADFLY={[BTN.O]:'KeyG',[BTN.SQ]:'KeyF',[BTN.TRI]:'KeyV',[BTN.UP]:'KeyM',[BTN.DOWN]:'Space',[BTN.LEFT]:'KeyU',[BTN.RIGHT]:'KeyH',[BTN.R3]:'KeyC',[BTN.L3]:'KeyT',[BTN.CREATE]:'KeyL',[BTN.PAD]:'KeyM',[BTN.OPTIONS]:'KeyP'};
 function padTick(dt){pad.poll(dt);if(!pad.connected)return;if(state==='photo'){PH.yaw-=pad.rx*dt*1.6+pad.lx*dt*1.6;PH.pit=clamp(PH.pit+(pad.ry+pad.ly)*dt*1.2,-0.35,1.45);PH.dist=clamp(PH.dist*(1+(pad.l2-pad.r2)*dt*1.5),4,600);}
@@ -1809,10 +1842,12 @@ function loop(now){
     // Schneewälle an den geräumten Pisten (Winter)
     const A=W0&&G&&G.F?nearestAP(G.F.pos):null,ic=A&&Math.hypot(A.x-p.x,A.z-p.z)<A.len/2+5000?A.icao:null;if(ic!==wallIC){wallIC=ic;for(const m of WALL){scene.remove(m);m.geometry.dispose();}WALL.length=0;if(ic)for(const B of AIRPORTS)if(B.icao===ic){const m=new THREE.Mesh(schneewall(B,fromLocal,(x,z)=>S.heightAt(x,z),(x,z)=>airports.osm.paved(ic,x,z,2)||AIRPORTS.some(C=>{if(C===B||C.icao!==ic)return false;const l=toLocal(C,x,z);return Math.abs(l.across)<C.w/2+8&&Math.abs(l.along)<C.len/2+60;})),wallM);m.receiveShadow=true;m.userData.noAO=1;scene.add(m);WALL.push(m);}}});
   bildZeichnen();gtBegin();if(env)safe('Himmel',()=>env.vorBild(cam,T));if(BILD.bloom)BILD.bloom.strength=0.22+0.5*env.night;{const ci=ckOn&&G&&G.F&&(G.cam===1||G.cam===5),nass=ci&&wx.rain>0&&!wx.snow,kalt=ci&&env.tempC!=null&&env.tempC<-2;G&&(G.regS=(G.regS||0)+((nass?wx.rain:0)-(G.regS||0))*Math.min(1,dt*0.8));const R=ci&&(G.regS||0)>0.02?G.regS:0,V=ci?G.F.vel.length():0;BILD.scheibe&&BILD.scheibe(R,T,V,R>0.05&&V<130&&(G.P.cls==='jet'||G.P.cls==='regional')?1:0,ci&&(wx.snow&&wx.rain>0?0.8:world.season==='winter'?0.45:kalt?0.3:0)||0,ci?G.model.quaternion:cam.quaternion,ci&&G.cam===1?schleier():null);}
-  if(ANL.an&&!ANL.bild()){/* noch nichts zu zeichnen */}else if(state!=='map'||mapN++%4===0)pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));if(SCHNAPP)schnappTick();if(FILM.an())FILM.bild(renderer.domElement,Math.min(0.1,T-(FILM.lt??T)));FILM.lt=T;
+  if(ANL.an&&!ANL.bild()){/* noch nichts zu zeichnen */}else if(state!=='map'||mapN++%4===0){warteTick();if(SICHT&&G)pf('Verdeckt',()=>SICHT.tick(cam.position,!!G.camSnap));pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));WARTE.nach();}if(SCHNAPP)schnappTick();if(FILM.an())FILM.bild(renderer.domElement,Math.min(0.1,T-(FILM.lt??T)));FILM.lt=T;
   gtEnd();
 }
 const P_shadow=P=>P.shadow;
+// 17.0 (Punkt 82): nach dem Start eines Flugs alles, was erst später sichtbar wird, in Ruhe übersetzen (Regen, Rauch, Cockpit-Durchgang, Fahrwerk)
+let wtG=null,wtN=0;function warteTick(){const an=state==='fly'&&!!G&&!ANL.an&&!FILM.an();if(G!==wtG){wtG=G;wtN=0;WARTE.leeren();WARTE.eigen=G&&G.model;}WARTE.an=an&&wtN>20;if(!an)return;wtN++;if(wtN===45){WARTE.vorbereiten(scene);if(!HANDY&&!LOWMEM&&G.model)WARTE.schirm(G.model);}if(wtN>45&&wtN%3===0)WARTE.ruhig();}
 boot().then(()=>requestAnimationFrame(loop)).catch(e=>{console.error(e);$('lstep').textContent='Fehler: '+e.message;});
 // ---------- Zusammen fliegen (16.2) ----------
 const MP=createMitfliegen({get state(){return state;},get G(){return G;},get S(){return S;},get env(){return env;},get wx(){return wx;},get cam(){return cam;},scene,save,persist,audio,PLANES,livSpec,buildModel,optimizeModel,animateModel,esc,fmtD,toast:(...a)=>toast(...a),startFlight:c=>startFlight(c),livery:id=>livSpec(id,myLivery(id)),
@@ -1821,7 +1856,7 @@ const MP=createMitfliegen({get state(){return state;},get G(){return G;},get S()
 // 16.21: Ziele vom Desktop aus (Direkt losfliegen, Suche): 'quick', Menü-Reiter oder {plane,ap}
 function deskZiel(z){if(state==='load'||!world){window.__deskGo=z;return;}if(state!=='menu')return;if(z==='quick'){$('mQuick').click();return;}if(z&&typeof z==='object'){const f=save.free;if(PLANES[z.plane])f.plane=z.plane;if(z.ap&&AP[z.ap])Object.assign(f,{ap:z.ap,rev:false,air:false,gate:false,hold:false});persist();renderFree();z='tFree';}const b=document.querySelector(`#menu .tabs [data-t="${z}"]`);if(b)b.click();}
 window.__deskZiel=deskZiel;
-window.__af={get ABF(){return ABF;},get EW(){return EW;},get WAE(){return WAE;},get SPUR(){return SPUR;},VB,TOUCH,RU,get FILM(){return FILM;},get LAG(){return LAG;},get ALB(){return ALB;},PAX,GESCH,get SHOW6(){return SHOW6;},get SCHNAPP(){return SCHNAPP;},VF,audio,get SPI(){return SPI;},PK,MP,get cam2(){return cam2;},get streamUp(){return streamUp;},CK3,RBD,get late(){return lateP;},updateCam:d=>updateCam(d),BILD,LEI,__simStep:(n,dt)=>{for(let i=0;i<n&&G&&!G.done;i++)step(dt);},__gradeAppr:(A,s)=>gradeApproach(A,s,G.F),__airportPlan:(i,f)=>airportPlan(i,f),__setWp:(x,z,plan)=>{MV.plan=!!plan;setWp(x,z);MV.plan=false;},__VORS:VORS,setStream:v=>{if(streamUp)streamUp.setEnabled(v);},get stream(){return streamUp&&streamUp.state;},pushTick:(dt)=>{if(G.push)pushTick(G.F,dt);return !!G.push;},setAO:v=>{save.settings.ao=v;buildComposer();return !!BILD.ao;},get helipads(){return helipads;},get taxiDbg(){return planTaxi.dbg;},apEngage,get taxiPath(){return G.taxiPath;},get taxiMs(){return G.taxiMs;},startPushback,animateModel,AIRLINER,get attr(){return attr;},buildObjectives,AIRPORTS,fromLocal,get airports(){return airports;},apprTest:(icao,i)=>{setAppr(approachOptions(icao)[i]);return G.appr;},apprMenu,mapXf,get groundT(){return groundT;},MSH,THUMB,TH,thumbTick,setWp,clearWp,MV,mapZoom,mapCenter,__jm:jobMission,career,showMenu,setSub,renderCareer,openCareer,getDaily,showBrief,finish,award,toXZ,get S(){return S;},MISSIONS,get traffic(){return traffic;},atc,keyAction,startReplay,get env(){return env;},renderer,get world(){return world;},get composer(){return BILD.composer;},set noComp(v){window.__noComp=v;},buildModel,PLANES,THREE,get G(){return G;},startFlight,K,get state(){return state;},cam,scene,simAP:(sec)=>{for(let t=0;t<sec;t+=1/30){const F=G.F;K.clear();const A=G.obj.find(o=>o.type==='land')?.ap||(G.lesson&&AP[G.lesson.ap]);if(!A)break;const l=toLocal(A,F.pos.x,F.pos.z);const sgn0=(F.vel.x*A.sin-F.vel.z*A.cos)>=0?1:-1;const d=(-sgn0*A.len/2-l.along)*sgn0;const ideal=A.elev+F.P.gearH+Math.max(0,d+150)*0.0524;const agl=F.pos.y-F.P.gearH-S.heightAt(F.pos.x,F.pos.z);
+window.__af={get save(){return save;},WARTE,get SICHT(){return SICHT;},HAP,lokal:toLocal,buildComposer,get ABF(){return ABF;},get EW(){return EW;},get WAE(){return WAE;},get SPUR(){return SPUR;},VB,TOUCH,RU,get FILM(){return FILM;},get LAG(){return LAG;},get ALB(){return ALB;},PAX,GESCH,get SHOW6(){return SHOW6;},get SCHNAPP(){return SCHNAPP;},VF,audio,get SPI(){return SPI;},PK,MP,get cam2(){return cam2;},get streamUp(){return streamUp;},CK3,RBD,get late(){return lateP;},updateCam:d=>updateCam(d),BILD,LEI,__simStep:(n,dt)=>{for(let i=0;i<n&&G&&!G.done;i++)step(dt);},__gradeAppr:(A,s)=>gradeApproach(A,s,G.F),__airportPlan:(i,f)=>airportPlan(i,f),__setWp:(x,z,plan)=>{MV.plan=!!plan;setWp(x,z);MV.plan=false;},__VORS:VORS,setStream:v=>{if(streamUp)streamUp.setEnabled(v);},get stream(){return streamUp&&streamUp.state;},pushTick:(dt)=>{if(G.push)pushTick(G.F,dt);return !!G.push;},setAO:v=>{save.settings.ao=v;buildComposer();return !!BILD.ao;},get helipads(){return helipads;},get taxiDbg(){return planTaxi.dbg;},apEngage,get taxiPath(){return G.taxiPath;},get taxiMs(){return G.taxiMs;},startPushback,animateModel,AIRLINER,get attr(){return attr;},buildObjectives,AIRPORTS,fromLocal,get airports(){return airports;},apprTest:(icao,i)=>{setAppr(approachOptions(icao)[i]);return G.appr;},apprMenu,mapXf,get groundT(){return groundT;},MSH,THUMB,TH,thumbTick,setWp,clearWp,MV,mapZoom,mapCenter,__jm:jobMission,career,showMenu,setSub,renderCareer,openCareer,getDaily,showBrief,finish,award,toXZ,get S(){return S;},MISSIONS,get traffic(){return traffic;},atc,keyAction,startReplay,get env(){return env;},renderer,get world(){return world;},get composer(){return BILD.composer;},set noComp(v){window.__noComp=v;},buildModel,PLANES,THREE,get G(){return G;},startFlight,K,get state(){return state;},cam,scene,simAP:(sec)=>{for(let t=0;t<sec;t+=1/30){const F=G.F;K.clear();const A=G.obj.find(o=>o.type==='land')?.ap||(G.lesson&&AP[G.lesson.ap]);if(!A)break;const l=toLocal(A,F.pos.x,F.pos.z);const sgn0=(F.vel.x*A.sin-F.vel.z*A.cos)>=0?1:-1;const d=(-sgn0*A.len/2-l.along)*sgn0;const ideal=A.elev+F.P.gearH+Math.max(0,d+150)*0.0524;const agl=F.pos.y-F.P.gearH-S.heightAt(F.pos.x,F.pos.z);
   const wantVs=F.onGround?0:agl>6?clamp((ideal-F.pos.y)*0.15-0.0524*F.vel.length(),-6,2):-0.5;const vs=F.vel.y;if(!F.onGround){if(vs<wantVs-0.3)K.add('ArrowDown');else if(vs>wantVs+0.3)K.add('ArrowUp');}
   {const sgn=(F.vel.x*A.sin-F.vel.z*A.cos)>=0?1:-1;const ac=l.across*sgn;const vlat=(F.vel.x*A.cos+F.vel.z*A.sin)*sgn;const want=clamp(-ac*0.05,-25,25);const err=want-vlat;const bk=(F.bank||0)/DEG;const wb=clamp(-err*3,-20,20);if(F.onGround){if(ac>2)K.add('KeyA');else if(ac<-2)K.add('KeyD');}else if(bk<wb-3)K.add('KeyA');else if(bk>wb+3)K.add('KeyD');}const V=F.vel.length();if(!F.onGround){if(V<F.P.Vref*1.05)K.add('KeyW');else if(V>F.P.Vref*1.15)K.add('KeyS');}else{K.add('KeyS');K.add('KeyB');}
   step(1/30);if(G.done||F.crashed)break;}K.clear();const F=G.F;return{v:F.vel.length(),y:F.pos.y,gnd:F.onGround,done:G.done,crashed:F.crashed,lt:G.lastTouch&&G.lastTouch.letter,oi:G.oi,n:G.obj.length};},
