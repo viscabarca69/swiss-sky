@@ -41,6 +41,7 @@ import {createATC,CALLSIGN,setAtcLang,qnhFor} from './atc.js';
 import {createTraffic} from './traffic.js';
 import {createParkiert} from './parkiert.js';
 import {createAbfertigung} from './abfertigung.js';
+import {createFlutlicht} from './flutlicht.js';
 import {createVorfeld} from './vorfeld.js';
 import {createGras,schneewall} from './gras.js';
 import {createSpiegel} from './spiegel.js';
@@ -250,7 +251,7 @@ async function boot(){
 }
 // Abgestellte Flugzeuge: js/parkiert.js
 const FLUG=createFlug(renderer);
-const VF=createVorfeld({scene,PLANES,AIRLINER});const ABF=createAbfertigung({scene,terrain:()=>S,VF,AIRLINER,toast:(m,d)=>toast(m,d),audio,bruecken:()=>airports.bruecken||[]});// 16.30 (Punkt 36)
+let FLU=null;const VF=createVorfeld({scene,PLANES,AIRLINER});const ABF=createAbfertigung({scene,terrain:()=>S,VF,AIRLINER,toast:(m,d)=>toast(m,d),audio,bruecken:()=>airports.bruecken||[]});// 16.30 (Punkt 36)
 
 const PK=createParkiert({scene,PLANES,buildModel,bakeModel,FLUG,get S(){return S;}}),PARKED=PK.PARKED,addParked=PK.addParked,parkVis=PK.vis;
 
@@ -1734,7 +1735,7 @@ function loop(now){
   nightU.value=env.night;litU.value=litFrac(G&&G.hour!=null?G.hour:20);
   FX.update(now/1000,dt,G&&G.F?WF.wind:null,BILD.hoehe());
   if((fxChimT-=dt)<0){fxChimT=2.5;FX.chimneys(world&&world.season==='winter'&&world.osmHouses?world.osmHouses.chimneys(cam.position,LOWMEM?80:220,1600):[]);}
-  world.windS=wx.cfg.spd||0;setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){X.windSpd=wx.cfg.spd;if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T,cam.position,wx.cfg.spd);}
+  world.windS=wx.cfg.spd||0;setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);if(!FLU&&S)FLU=createFlutlicht({scene,S,AIRPORTS});env.vorfeld=FLU?FLU.tick(env.night,cam.position):0;world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){X.windSpd=wx.cfg.spd;if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T,cam.position,wx.cfg.spd);}
   if(window.__camHold){const h=window.__camHold;cam.position.set(h[0],h[1],h[2]);cam.up.set(0,1,0);cam.lookAt(h[3],h[4],h[5]);cam.fov=h[6]||50;cam.near=1;cam.updateProjectionMatrix();}
   if(window.__dbgCam){const d=window.__dbgCam;cam.position.set(d[0],d[1],d[2]);cam.up.set(0,1,0);cam.lookAt(d[3],d[4],d[5]);cam.fov=d[6]||50;cam.near=0.5;cam.updateProjectionMatrix();}// Testkamera (nur für Bild-Tests)
   safe('Abgestellt',()=>{PK.tick(cam);VF.tick(cam);});safe('Flugzeugbilder',()=>{FLUG.nacht(Math.min(1,env.night*1.4));FLUG.pflege();});safe('Mitflieger',()=>MP.tick(dt||0.016,T));safe('Scheinwerfer',landLight);safe('Cockpit 3D',()=>CK3.tick(state==='fly'?dt*(G?G.warp||1:1):0,T));safe('Cockpit-Ebene',ckSync);safe('Cockpit-Schatten',()=>CK3.vorBild(renderer));

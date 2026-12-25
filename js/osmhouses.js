@@ -108,9 +108,9 @@ function wallMaterial(){
   const m=windowShader(new THREE.MeshStandardMaterial({roughness:0.9})),ob=m.onBeforeCompile;
   m.onBeforeCompile=sh=>{ob(sh);Object.assign(sh.uniforms,ORU);sh.uniforms.uHS=HSUN;
     const fl=t=>t.replace('varying vec3 vSz;varying vec2 vSeed;','flat varying vec3 vSz;flat varying vec2 vSeed;');sh.vertexShader=fl(sh.vertexShader);sh.fragmentShader=fl(sh.fragmentShader);/* je Haus konstant, sonst rauscht floor() */
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+SLV+'attribute float aTop;attribute float iFac;attribute vec3 iRoof;varying float vTop;varying float vFac;varying vec3 vRoof;varying vec3 vWPh;')
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+SLV+'attribute float aTop;attribute float iFac;attribute vec3 iRoof;flat varying float vTop;flat varying float vFac;flat varying vec3 vRoof;varying vec3 vWPh;')
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSl=iSl;vTop=aTop;vFac=iFac;vRoof=iRoof;vWPh=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SLF+'varying float vTop;varying float vFac;varying vec3 vRoof;varying vec3 vWPh;\n'+FILT+ORTHO_GLSL_HEAD)
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SLF+'flat varying float vTop;flat varying float vFac;flat varying vec3 vRoof;varying vec3 vWPh;\n'+FILT+ORTHO_GLSL_HEAD)
       .replace(/if\(abs\(vNo\.y\)<0\.5\)\{float u=[\s\S]*?diffuseColor\.rgb\*=0\.55;\}/,'')
       .replace('#include <color_fragment>','#include <color_fragment>\n'+FACADE)
       .replace('#include <lights_physical_fragment>',SLS('vWPh')+HFADE('vWPh')+'#include <lights_physical_fragment>');

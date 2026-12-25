@@ -214,7 +214,7 @@ export function createEnv(renderer,scene,Q){
     U.uCir.value=E.eco?0:(E.cir||0);// Schleierwolken entfallen im Sparmodus
     // Himmel und Nebeldecke wandern mit der Kamera (grosse Karte: sonst fehlt am Rand der Himmel)
     sky.position.copy(camera.position);U.uHor.value.copy(scene.fog.color);fogSheet.position.x=Math.round(camera.position.x/3000)*3000;fogSheet.position.z=Math.round(camera.position.z/3000)*3000;
-    if(E.fl>0.01){hemi.intensity=E.hemiBase+E.fl*3;E.fl*=0.82;if(E.fl<=0.01)hemi.intensity=E.hemiBase;}
+    if(E.fl>0.01){hemi.intensity=E.hemiBase+E.fl*3;E.fl*=0.82;if(E.fl<=0.01)hemi.intensity=E.hemiBase;}else if(E.hemiBase!=null)hemi.intensity=E.hemiBase+(E.vorfeld||0)*0.55;/* 16.31: nachts am beleuchteten Vorfeld */
     sun.target.position.copy(target);sun.position.copy(target).addScaledVector(E.sunDir.y>0.02?E.sunDir:new THREE.Vector3(0.3,1,0.2).normalize(),1000);
     // 15.21 (Arbeitsliste 18): kleinere Schattenkarte (Grafik automatisch angepasst) → Ausschnitt mitverkleinern, damit der Schatten des eigenen
     // Flugzeugs scharf bleibt (vorher 512 px auf 240 m = 47 cm je Pixel, treppig); fernere Schatten fallen dafür früher weg
