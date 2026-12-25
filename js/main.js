@@ -889,7 +889,7 @@ function autoland(F,ctl,dt,R,agl){const A=G.ap,P=F.P;if(!R){apOff('Autopilot AUS
   F.thr=0;F.spoiler=true;ctl.roll=0;ctl.pitch=-0.12;
   const vl=Math.hypot(F.vel.x,F.vel.z),yErr=wrapA(psiD-hdgR);ctl.yaw=clamp(-yErr*4,-1,1);F.revOn=vl>30;A.abrk=!F.abOn&&vl>6;
   if(vl<6){A.abrk=false;F.revOn=false;F.spoiler=false;apOff('Autoland: ausgerollt – Autopilot AUS. T: Rollfreigabe zum Standplatz');}}
-function apOff(msg){if(!G||!G.ap)return;if(G.F){G.F.apSb=false;G.F.revOn=false;}G.ap=null;if(msg)toast(msg,3000);}
+function apOff(msg){if(!G||!G.ap)return;if(G.F){G.F.apSb=false;G.F.revOn=false;}G.ap=null;if(audio.apAus&&(G.P.cls==='jet'||G.P.cls==='regional'||G.P.fighter))audio.apAus();if(msg)toast(msg,3000);}
 // Krümmung je Bahnpunkt mit Vorzeichen (+ = Rechtskurve), Kompass-Richtung: atan2(dx,-dz)
 function pathCurv(pts){if(pts.kk)return pts.kk;const n=pts.length,kk=new Float32Array(n);
   for(let i=0;i<n;i++){const a=pts[Math.max(0,i-4)],b=pts[i],c=pts[Math.min(n-1,i+4)];if(a.brk||c.brk||a===c)continue;
@@ -1119,7 +1119,9 @@ function dockTick(F){const el=$('dock'),H=G.taxiHold;if(!H||!H.stand||H.fx==null
   if(G.dkK!==k){G.dkK=k;el.className=st==='STOPP'||st==='ZU WEIT'?'stop':fast?'fast':'';el.children[0].textContent=st;el.children[1].textContent=(d<10?Math.max(0,d).toFixed(1).replace('.',','):Math.round(d))+' m';el.querySelector('.dkb i').style.height=clamp(d/30,0,1)*100+'%';const a=Math.abs(l)<0.5?'●':l>0?'◀':'▶';el.children[3].textContent=a==='●'?a:`${a} ${Math.abs(l).toFixed(1).replace('.',',')} m`;}
   return{d,l};}
 const sndKind=()=>G.P.prop?(['alpina','saentis','ju52'].includes(G.P.id)?'piston':'turboprop'):'jet';
-function camSound(F,m){if(m!=null?(m===3||m===6):G.cam!==2)return{dist:0,dop:1};if(m===0||m===5)return{dist:_cs.copy(cam.position).sub(F.pos).length(),dop:1};_cs.copy(cam.position).sub(F.pos);const d=_cs.length()||1,v=_cs.dot(F.vel)/d;return{dist:d,dop:clamp(343/(343-clamp(v,-250,250)),0.55,2.2)};}
+// 16.29: zusätzlich, ob man vor (1) oder hinter (−1) dem Flugzeug steht – vorne hört man den Bläser, hinten den Strahl
+const _cf=new THREE.Vector3();function camSound(F,m){const o=camSound0(F,m);if(G.model){_cs.copy(cam.position).sub(G.model.position);const d=_cs.length()||1;_cf.set(0,0,-1).applyQuaternion(G.model.quaternion);o.vorn=_cs.dot(_cf)/d;if(m==null&&G.cam!==2||m!=null&&m!==3&&m!==6)o.dist=Math.max(o.dist,d*0.6);}o.agl=Math.max(0,cam.position.y-S.groundAt(cam.position.x,cam.position.z));return o;}
+function camSound0(F,m){if(m!=null?(m===3||m===6):G.cam!==2)return{dist:0,dop:1};if(m===0||m===5)return{dist:_cs.copy(cam.position).sub(F.pos).length(),dop:1};_cs.copy(cam.position).sub(F.pos);const d=_cs.length()||1,v=_cs.dot(F.vel)/d;return{dist:d,dop:clamp(343/(343-clamp(v,-250,250)),0.55,2.2)};}
 $('pPhoto').onclick=()=>togglePhoto();$('pReplay').onclick=()=>startReplay();$('pRestart').onclick=()=>startFlight(G.cfg);$('pMenu').onclick=showMenu;
 function finish(ok,reason){
   if(!G||G.done)return;G.done=true;state='result';$('hud').classList.add('hidden');$('mapov').classList.add('hidden');atc.stop();
@@ -1231,7 +1233,7 @@ $('phDl').onclick=async()=>{const d=await getDL();
   cv.addEventListener('pointerup',()=>{PH.drag=null;});cv.addEventListener('wheel',e=>{if(state==='photo'){e.preventDefault();PH.dist=clamp(PH.dist*(1+Math.sign(e.deltaY)*0.1),4,600);}},{passive:false});}
 // ---------- Callouts & Kabinenansagen ----------
 function pickVoice(lang){try{const vs=speechSynthesis.getVoices();return vs.find(v=>v.lang===lang)||vs.find(v=>v.lang&&v.lang.replace('_','-').startsWith(lang.slice(0,2)))||null;}catch(e){return null;}}
-function say(text,lang,rate,pitch,force){if(save.settings.callouts===false&&!force)return;try{const u=new SpeechSynthesisUtterance(text),v=pickVoice(lang);if(v)u.voice=v;u.lang=lang;u.rate=rate||1;u.pitch=pitch||1;u.volume=Math.min(1,(save.settings.vol??0.7)+0.25);speechSynthesis.speak(u);}catch(e){}}
+function say(text,lang,rate,pitch,force){if(save.settings.callouts===false&&!force)return;if(lang==='en-US'&&audio.stimme&&audio.stimme(text))return;try{const u=new SpeechSynthesisUtterance(text),v=pickVoice(lang);if(v)u.voice=v;u.lang=lang;u.rate=rate||1;u.pitch=pitch||1;u.volume=Math.min(1,(save.settings.vol??0.7)+0.25);speechSynthesis.speak(u);}catch(e){}}
 const CO_H=[2500,1000,500,200,100,50,40,30,20,10],CO_T={2500:'twenty five hundred',1000:'one thousand',500:'five hundred',200:'minimums',100:'one hundred',50:'fifty',40:'forty',30:'thirty',20:'twenty',10:'ten'};
 function airlineName(){const n=(livSpec(G.P.id,myLivery(G.P.id)).name||'LUIS AIRLINES').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());return n;}
 // ILS-Anzeige: Abweichung vom Landekurs und vom 3°-Gleitpfad (Punkte: 1 Punkt = 0,7° quer bzw. 0,35° Gleitpfad)
@@ -1674,7 +1676,7 @@ function loop(now){
     // 15.42: das eigene Flugzeug zuerst zeichnen – der Boden dahinter wird dann nicht berechnet
     if(!G.model.userData.vorne){G.model.userData.vorne=true;G.model.traverse(o=>{const m=o.material;if(o.isMesh&&m&&!Array.isArray(m)&&!m.transparent&&m.depthWrite&&!o.renderOrder)o.renderOrder=-30;});}
     env.gy=S.groundAt(cam.position.x,cam.position.z);pf('Umgebung',()=>env.update(F.pos,cam,P_shadow(G.P)));flareTick(!(BILD.sonne&&BILD.sonne(env.sunDir,env.sun.color,env.elev>-1?1:0,G.cam===1&&F?1:0)));
-    audio.update({silent:state!=='fly'&&state!=='map'||F.crashed,kind:G.P.heli?'heli':G.P.glider||(F.cold&&!F.cold.ok&&F.eng<0.004)?'none':sndKind(),rpm:G.P.heli?F.rotor*(0.6+0.4*F.eng):F.cold&&!F.cold.ok?F.eng*4:0.25+0.75*F.eng,speed:F.vel.length(),id:G.P.id,...camSound(F),roll:F.onGround&&!F.crashed?F.vel.length():0,heavy:G.P.mass>4000,rev:!!F.reversing,flapMove:Math.abs((F.flapPos??0)-(G.fpL??0))>1e-4&&((G.fpL=F.flapPos),true),inside:G.cam===1||G.cam===5,stall:F.stalled&&!F.onGround,gearMove:GT.move,gearDrag:F.P.fixedGear?0:F.gearPos,ab:!!F.P.ab&&F.eng>0.955});
+    audio.update({silent:state!=='fly'&&state!=='map'||F.crashed,kind:G.P.heli?'heli':G.P.glider||(F.cold&&!F.cold.ok&&F.eng<0.004)?'none':sndKind(),rpm:G.P.heli?F.rotor*(0.6+0.4*F.eng):F.cold&&!F.cold.ok?F.eng*4:0.25+0.75*F.eng,speed:F.vel.length(),id:G.P.id,...camSound(F),roll:F.onGround&&!F.crashed?F.vel.length():0,heavy:G.P.mass>4000,rev:!!F.reversing,flapMove:Math.abs((F.flapPos??0)-(G.fpL??0))>1e-4&&((G.fpL=F.flapPos),true),inside:G.cam===1||G.cam===5,stall:F.stalled&&!F.onGround,gearMove:GT.move,gearDrag:F.P.fixedGear?0:F.gearPos,ab:!!F.P.ab&&F.eng>0.955,fenster:G.cam===5?1:0,rot:F.rotor,last:G.P.heli?clamp((F.thrust||0)/((F.m||G.P.mass)*9.81*1.25)-0.35,0,1):0,bvi:F.ruettel||0,fw:F.P.fixedGear?0.6:F.gearPos,brems:!!F.airbrake,gras:F.onGround&&!S.runwayAt(F.pos.x,F.pos.z)&&!WF.airportZone(F.pos.x,F.pos.z),schlepp:!!(F.tow&&F.tow.winch)});
   }else if(state==='menu'){GFX.hideFlare();if(BILD.sonne)BILD.sonne(env.sunDir,env.sun.color,0,0);menuCam(T);env.update(cam.position.clone().add(new THREE.Vector3(0,-60,0)),cam,120);audio.update({silent:true});}
   if(traffic&&state!=='load')safe('Verkehr',()=>{traffic.clock=G&&state!=='menu'?simClock():null;traffic.claim=G&&state!=='menu'&&atc.on&&atc.clrLdg&&atc.ldgAP&&!G.F.onGround?atc.ldgAP.icao:null;traffic.update(state==='pause'?0:dt,G&&state!=='menu'?G.F:null,T,env.night,{s:glowU.uScale.value,f:glowU.uFogD.value},cam.position);});
   if(attr&&state!=='load')safe('Attraktionen',()=>attr.update(state==='pause'?0:dt,T,cam,env.night,glowU.uScale.value,wx.wind));
