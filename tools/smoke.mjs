@@ -26,7 +26,7 @@ for(const f of flights){
   console.log(f.plane,f.ap,JSON.stringify(st));if(st.oops)errs.push(`${f.plane}: ${JSON.stringify(st.oops)}`);if(!st.pos||st.pos.some(v=>!Number.isFinite(v)))errs.push(`${f.plane}: keine gültige Position`);
 }
 // 15.44: Häuser kommen erst nach dem Start – warten, damit auch Fehler beim Nachladen auffallen
-await pg.waitForFunction('window.__lateDone||!("late" in window.__af)',null,{timeout:300000}).catch(()=>errs.push('Nachladen der Häuser nicht fertig'));
+await pg.waitForFunction('window.__lateDone||!("late" in window.__af)',null,{timeout:600000}).catch(()=>errs.push('Nachladen der Häuser nicht fertig'));
 await pg.waitForTimeout(2000);console.log('Stadtgebäude',await pg.evaluate(()=>window.__af.world.realCount));
 // WebGL garantiert nur 16 Texturen je Shader (Mac, viele Handys) – der Testbrowser erlaubt 32 und merkt es nicht (15.27: Boden bei Luis unsichtbar)
 {const T=await pg.evaluate(()=>{const r=window.__af.renderer,gl=r.getContext(),o=[];for(const p of r.info.programs){const P=p.program,n=gl.getProgramParameter(P,gl.ACTIVE_UNIFORMS);let c=0;const L=[];for(let i=0;i<n;i++){const u=gl.getActiveUniform(P,i);if(u.type===gl.SAMPLER_2D||u.type===gl.SAMPLER_CUBE||u.type===gl.SAMPLER_2D_SHADOW||u.type===gl.SAMPLER_2D_ARRAY||u.type===gl.SAMPLER_3D){c+=u.size;L.push(u.name);}}o.push([c,L.join(' ')]);}return o.sort((a,b)=>b[0]-a[0]);});

@@ -27,4 +27,4 @@ function bau(){const P=[],N=[],C=[],col=new THREE.Color(),a=new THREE.Vector3(),
 export function kanzel(z){if(!geo){geo=bau();mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,metalness:0});}
   const m=new THREE.Mesh(geo,mat);m.position.z=z;m.name='fgInner';m.userData.innenraum=1;m.receiveShadow=true;return m;}
 // Glas: spiegelt den Himmel, lässt den Innenraum durchscheinen (Spiegelung kommt dazu, statt mit der Deckkraft schwächer zu werden)
-export const kanzelGlas=()=>new THREE.MeshStandardMaterial({color:0x5f7a86,roughness:0.04,metalness:1,envMapIntensity:2.2,transparent:true,opacity:0.3,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,depthWrite:false});
+export const kanzelGlas=()=>new THREE.MeshStandardMaterial({color:0x4a453b,roughness:0.05,metalness:1,envMapIntensity:1.25,transparent:true,opacity:0.66,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,depthWrite:false});

@@ -12,7 +12,7 @@ import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js'
 import {spiegelung} from './himmel3d.js';
 import {inOsmHall} from './airports3d.js';
 import {createDorf} from './dorf.js';
-import {crownStep,onCrowns,streamCrown,forestFrac,forestKind,freeMap,WDU,WALD_GLSL,initWald,ladeFels,waldWindow,waldCanvas,far8,setForestClear} from './wald.js';
+import {crownStep,onCrowns,streamCrown,forestFrac,forestKind,freeMap,WDU,WALD_GLSL,initWald,ladeFels,waldWindow,waldCanvas,waldFrei,far8,setForestClear} from './wald.js';
 import {loadHouses,housesCover,createHouses,winterRoofs,distFade} from './osmhouses.js';
 import {loadLines,createLines,eachLine} from './osmlines.js';
 
@@ -25,7 +25,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   // 15.44 (Punkt 13): mit den Startdaten (Abdeckung, Ufer) geht es ohne die Hausdaten los; diese kommen nach dem Start (W.late)
   const EXP=typeof location!=='undefined'&&/[?&]exportstart/.test(location.search),ST=EXP||Q.house===0?null:await startData();if(!ST)dataStart(true);
   let RC=null;if(!ST)try{RC=await loadRealCity();}catch(e){console.warn('Echte Gebäude nicht geladen:',e.message);}
-  const RCc=ST?{H:{cover:ST.H.cover}}:RC,inReal=coverTest(RCc);W.inReal=inReal;W.inRealAp=coverTest(RCc,true);W.inOrtho=inOrtho;
+  const RCc=ST?{H:{cover:ST.H.cover}}:RC,inReal=LOWMEM&&!EXP?()=>false:coverTest(RCc);/* 16.34: am Handy ohne die genauen 3D-Stadtgebäude (rund 230 MB) – dort stehen die Häuser aus OpenStreetMap wie im übrigen Land */W.inReal=inReal;W.inRealAp=coverTest(RCc,true);W.inOrtho=inOrtho;
   // Echte Gebäude ganze Schweiz (OpenStreetMap + GWR): wo Daten liegen, keine erfundenen Häuser, Kirchtürme, Hochhäuser
   progress(0.015,'Gebäude der ganzen Schweiz werden geladen');await tick();
   let HD=null;if(!ST&&!(Q.house===0)){try{HD=await loadHouses();}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}}
@@ -37,19 +37,21 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   const RWS=AIRPORTS.filter(a=>inOrtho(a.x,a.z,-2000)).map(a=>({x:a.x,z:a.z,dx:Math.sin(a.a),dz:-Math.cos(a.a),h:a.len/2}));
   const rwNear=(x,z,d)=>RWS.some(r=>{const px=x-r.x,pz=z-r.z,t=Math.max(-r.h,Math.min(r.h,px*r.dx+pz*r.dz));return Math.hypot(px-t*r.dx,pz-t*r.dz)<d;});
   // ---------- Hilfsgitter ----------
-  let SL=new Float32Array(N1*N1),FO=new Float32Array(N1*N1),TW=new Float32Array(N1*N1);const VA=new Float32Array(N1*N1);
+  // 16.34 (Punkt 66): am Handy von Anfang an 16 Bit je Wert (qX = Umrechnung) – der Aufbau brauchte sonst 95 MB mehr
+  const F16=s=>{if(!LOWMEM)return new Float32Array(N1*N1);const A=new Int16Array(N1*N1);A.q=1/s;return A;};let SL=F16(6000),FO=F16(5000),TW=F16(20000),VA=F16(9000);
+  const qS=LOWMEM?1/6000:1,qF=LOWMEM?1/5000:1,qT=LOWMEM?1/20000:1,qV=LOWMEM?1/9000:1,wS=1/qS,wF=1/qF,wT=1/qT,wV=1/qV;
   // 16.25: nach dem Aufbau genügen 16 Bit je Wert (spart rund 57 MB)
-  const kompakt=()=>{const k=(A,s)=>{const B=new Int16Array(A.length);for(let i=0;i<A.length;i++)B[i]=Math.max(-32767,Math.min(32767,Math.round(A[i]*s)));B.q=1/s;return B;};SL=k(SL,6000);FO=k(FO,5000);TW=k(TW,20000);};
+  const kompakt=()=>{VA=null;if(LOWMEM)return;const k=(A,s)=>{const B=new Int16Array(A.length);for(let i=0;i<A.length;i++)B[i]=Math.max(-32767,Math.min(32767,Math.round(A[i]*s)));B.q=1/s;return B;};SL=k(SL,6000);FO=k(FO,5000);TW=k(TW,20000);};
   for(let j=0;j<N1;j++){const z=-HALF+j*CELL;
     for(let i=0;i<N1;i++){const x=-HALF+i*CELL,k=j*N1+i;
       const hx=H[j*N1+Math.min(G,i+1)]-H[j*N1+Math.max(0,i-1)],hz=H[Math.min(G,j+1)*N1+i]-H[Math.max(0,j-1)*N1+i];
-      SL[k]=Math.hypot(hx,hz)/(2*CELL);
-      VA[k]=fbm(SV,x/6000,z/6000,3);
+      SL[k]=Math.min(5.4,Math.hypot(hx,hz)/(2*CELL))*wS;
+      VA[k]=fbm(SV,x/6000,z/6000,3)*wV;
     }
     if(j%128===0){progress(0.02+0.08*j/N1,'Landschaft wird analysiert');await tick();}
   }
   for(const T of TOWNS){const R=T.r*1.35,i0=Math.max(0,Math.floor((T.x-R+HALF)/CELL)),i1=Math.min(G,Math.ceil((T.x+R+HALF)/CELL)),j0=Math.max(0,Math.floor((T.z-R+HALF)/CELL)),j1=Math.min(G,Math.ceil((T.z+R+HALF)/CELL));
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=-HALF+i*CELL,z=-HALF+j*CELL,d=Math.hypot(x-T.x,z-T.z)/T.r;if(d<1.35){const k=j*N1+i;TW[k]=Math.max(TW[k],1-d+0.3*SV(x/350,z/350));}}}
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=-HALF+i*CELL,z=-HALF+j*CELL,d=Math.hypot(x-T.x,z-T.z)/T.r;if(d<1.35){const k=j*N1+i;TW[k]=Math.max(TW[k],Math.min(1.6,1-d+0.3*SV(x/350,z/350))*wT);}}}
   const isWater=k=>LK[k]&&H[k]<LAKES[LK[k]-1].level;
   const FLR=new Map(FLATS.map(A=>[A,Math.hypot(A.flatW,A.flatL)]));
   const airportNear=(x,z,m)=>{const F=flatCells(x,z,m);for(let i=0;i<F.length;i++){const A=F[i],r=FLR.get(A)+(m>0?m*1.5:0),dx=x-A.x,dz=z-A.z;if(dx*dx+dz*dz>r*r)continue;const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW+m&&Math.abs(l.along)<A.flatL+m)return A;}return null;};
@@ -59,7 +61,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   // Schweiz-Maske aus der Landesgrenze (240 m): dort gelten die echten Walddaten (LFI), ausserhalb der erfundene Wald
   const CHM=(()=>{if(!BORDER.length||!FINE.W)return null;const N=1536,cv=document.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d',{willReadFrequently:true});
     const P=v=>(v+HALF)/(2*HALF)*N;c.fillStyle='#fff';c.beginPath();for(const r of BORDER){for(let i=0;i<r.length;i+=2)i?c.lineTo(P(r[i]),P(r[i+1])):c.moveTo(P(r[i]),P(r[i+1]));c.closePath();}c.fill('evenodd');
-    const d=c.getImageData(0,0,N,N).data,m=new Uint8Array(N*N);for(let k=0;k<N*N;k++)m[k]=d[k*4]>127?1:0;return{N,m};})();
+    const d=c.getImageData(0,0,N,N).data,m=new Uint8Array(N*N);for(let k=0;k<N*N;k++)m[k]=d[k*4]>127?1:0;cv.width=cv.height=0;/* 16.34: gibt den Speicher der Zeichenfläche sofort frei (Safari hält ihn sonst lange) */return{N,m};})();
   const inCH=(x,z)=>{if(!CHM)return false;const N=CHM.N,i=Math.floor((x+HALF)/(2*HALF)*N),j=Math.floor((z+HALF)/(2*HALF)*N);return i>=0&&j>=0&&i<N&&j<N&&CHM.m[j*N+i]===1;};
   W.inCH=inCH;
   // Laubholzanteil für die Herbstfärbung (240 m): 0 Nadel … 255 Laub; 255 auch ohne Daten (Shader: Höhe entscheidet)
@@ -70,7 +72,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
       if(j%192===0)await tick();}
     laubAt=(x,z)=>u8[Math.max(0,Math.min(N-1,Math.round((z+HALF)/C2)))*N+Math.max(0,Math.min(N-1,Math.round((x+HALF)/C2)))];}
   // erfundener Wald nur dort rechnen, wo er gebraucht wird (ausserhalb der Schweiz; innen -5 = keiner)
-  for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;FO[j*N1+i]=CHM&&inCH(x,z)?-5:fbm(SF,x/2600,z/2600,4)+0.35*fbm(SF,x/750+9,z/750,2);}if(j%256===0)await tick();}
+  for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;FO[j*N1+i]=(CHM&&inCH(x,z)?-5:fbm(SF,x/2600,z/2600,4)+0.35*fbm(SF,x/750+9,z/750,2))*wF;}if(j%256===0)await tick();}
   // Waldboden in der Schweiz: malt der Geländeshader aus den echten Daten (wald.js, 30 m um die Kamera); im Geländebild selbst steht dort keiner
   if(CHM){setForestClear((x,z)=>!!airportNear(x,z,30)||rwCells(x-6,z-6,x+6,z+6).length>0&&!!rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+30,true));
     await initWald(inCH,tick);setTimeout(ladeFels,3000);}
@@ -93,15 +95,15 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
       const x=-HALF+(i+0.5)*px,gx=(x+HALF)/CELL,i0=Math.min(G-1,gx|0),fx=gx-i0,k=j0*N1+i0;
       const w00=(1-fx)*(1-fz),w10=fx*(1-fz),w01=(1-fx)*fz,w11=fx*fz;
       const h=H[k]*w00+H[k+1]*w10+H[k+N1]*w01+H[k+N1+1]*w11;
-      const sl=SL[k]*w00+SL[k+1]*w10+SL[k+N1]*w01+SL[k+N1+1]*w11;
-      const va=VA[k]*w00+VA[k+1]*w10+VA[k+N1]*w01+VA[k+N1+1]*w11;
+      const sl=(SL[k]*w00+SL[k+1]*w10+SL[k+N1]*w01+SL[k+N1+1]*w11)*qS;
+      const va=(VA[k]*w00+VA[k+1]*w10+VA[k+N1]*w01+VA[k+N1+1]*w11)*qV;
       const kk=(fx<0.5?0:1)+(fz<0.5?0:N1)+k,lid=LK[kk];
       const hn=hash2(i,j),hn2=hash2(i>>1,j>>1);
       let r,g,b;
       if(lid&&h<LAKES[lid-1].level){const t=clamp((LAKES[lid-1].level-h)/50,0,1);r=58-30*t;g=86-34*t;b=88-26*t;}
       else{
-        const fo=FO[k]*w00+FO[k+1]*w10+FO[k+N1]*w01+FO[k+N1+1]*w11;
-        const tw=TW[k]*w00+TW[k+1]*w10+TW[k+N1]*w01+TW[k+N1+1]*w11;
+        const fo=(FO[k]*w00+FO[k+1]*w10+FO[k+N1]*w01+FO[k+N1+1]*w11)*qF;
+        const tw=(TW[k]*w00+TW[k+1]*w10+TW[k+N1]*w01+TW[k+N1+1]*w11)*qT;
         const snow=2450+va*300+hn*50-(sl<0.5?150:0);
         if(h>snow&&sl<1.4){const s=0.88+0.12*hn;r=236*s;g=240*s;b=248*s;}
         else if(sl>1.0||h>2150+va*220||(sl>0.72&&h>1450)){const t=hn2*0.5+0.25+va*0.35;r=110+42*t;g=104+38*t;b=94+34*t;if(sl<0.7){r+=14;g+=12;b+=6;}if(h>snow-200&&hn>0.6){r=214;g=218;b=226;}}
@@ -127,33 +129,33 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   {const rs=Math.max(0.55,21.5/px),runs=R=>{if(!LD||!CHM)return [R.pts];const o=[];let c=[];for(const p of R.pts){if(inCH(p[0],p[1])){if(c.length>1)o.push(c);c=[];}else c.push(p);}if(c.length>1)o.push(c);return o;};
     // mit OSM-Linien: in der Schweiz die echten Hauptstrassen (Autobahn bis Nebenstrasse), ausserhalb weiter die groben
     for(const R of ROADS)for(const pts of runs(R)){ctx.strokeStyle='rgba(72,70,68,0.92)';ctx.lineWidth=(R.w*0.7+0.6)*rs;stroke(ctx,pts);ctx.strokeStyle='rgba(152,148,142,0.9)';ctx.lineWidth=R.w*0.35*rs;stroke(ctx,pts);}
-    if(LD){const RW={motorway:2.6,trunk:2.1,primary:1.7,secondary:1.1,rail:0.9};
+    if(LD&&!LOWMEM){/* 16.34: am Handy ist ein Bildpunkt 180 m breit, die Strassen sieht man nicht – ihre Punktlisten brauchten kurz rund 600 MB */const RW={motorway:2.6,trunk:2.1,primary:1.7,secondary:1.1,rail:0.9};
       eachLine(LD,['secondary','primary','trunk','motorway','rail'],(pts,k)=>{ctx.strokeStyle=k==='rail'?'rgba(96,86,76,0.75)':'rgba(72,70,68,0.92)';ctx.lineWidth=RW[k]*rs;stroke(ctx,pts);
         if(k!=='rail'){ctx.strokeStyle='rgba(152,148,142,0.9)';ctx.lineWidth=RW[k]*0.45*rs;stroke(ctx,pts);}});}}
   for(const A of AIRPORTS){ctx.save();ctx.translate(W2P(A.x),W2P(A.z));ctx.rotate(A.a);ctx.fillStyle='rgb(100,124,64)';ctx.fillRect(-A.flatW*0.85/px,-A.flatL*0.97/px,A.flatW*1.7/px,A.flatL*1.94/px);ctx.restore();}
   progress(0.52,'Textur wird hochgeladen');await tick();
-  const sat=new THREE.CanvasTexture(cv);sat.colorSpace=THREE.SRGBColorSpace;sat.anisotropy=Q.aniso;sat.minFilter=THREE.LinearMipmapLinearFilter;
+  const sat=new THREE.CanvasTexture(cv);if(LOWMEM)sat.onUpdate=()=>{sat.onUpdate=null;cv.width=cv.height=1;};sat.colorSpace=THREE.SRGBColorSpace;sat.anisotropy=Q.aniso;sat.minFilter=THREE.LinearMipmapLinearFilter;
   // Klassenkarte (Felder, Wald, Siedlung)
   // 16.1: mit neuem Licht teilen sich Klassen- und Seekarte eine Feldtextur (Ebenen 0 und 1) – der Geländeshader darf höchstens 16 Texturen haben
-  const NL=!!THREE.ShaderChunk.__neu,kb=new Uint8Array(N1*N1*(NL?8:4)),cls=NL?kb.subarray(0,N1*N1*4):kb;
-  for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const k=j*N1+i,x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)*N1+i)*4,h=H[k],sl=SL[k];
-    const wat=isWater(k),town=TW[k]>0.05,fo=!wat&&!town&&FO[k]-forestThr(h,sl)>0&&sl<=1.0&&h<2050;
-    cls[o]=(!wat&&!town&&!fo&&sl<0.16&&h<1150&&!airportNear(x,z,-40))?255:0;cls[o+1]=far8&&inCH(x,z)?far8[k]:fo?255:0;cls[o+2]=town?Math.min(255,40+TW[k]*200):0;cls[o+3]=town&&(inReal(x,z)||inHouses(x,z))?0:255;}
-  const clsTex=NL?new THREE.DataArrayTexture(kb,N1,N1,2):new THREE.DataTexture(cls,N1,N1,THREE.RGBAFormat);clsTex.magFilter=THREE.LinearFilter;clsTex.minFilter=THREE.LinearFilter;if(!NL)clsTex.needsUpdate=true;
+  const NL=!!THREE.ShaderChunk.__neu,QK=!NL&&LOWMEM?2:1,NK=G/QK+1/* Handy: beide Karten in halber Auflösung (240 m), spart 57 MB im Speicher und auf der Grafikkarte */,kb=new Uint8Array(NK*NK*(NL?8:4)),cls=NL?kb.subarray(0,N1*N1*4):kb;
+  for(let j=0;j<N1;j+=QK)for(let i=0;i<N1;i+=QK){const k=j*N1+i,x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)/QK*NK+i/QK)*4,h=H[k],sl=SL[k]*qS;
+    const wat=isWater(k),town=TW[k]*qT>0.05,fo=!wat&&!town&&FO[k]*qF-forestThr(h,sl)>0&&sl<=1.0&&h<2050;
+    cls[o]=(!wat&&!town&&!fo&&sl<0.16&&h<1150&&!airportNear(x,z,-40))?255:0;cls[o+1]=far8&&inCH(x,z)?far8[k]:fo?255:0;cls[o+2]=town?Math.min(255,40+TW[k]*qT*200):0;cls[o+3]=town&&(inReal(x,z)||inHouses(x,z))?0:255;}
+  const clsTex=NL?new THREE.DataArrayTexture(kb,N1,N1,2):new THREE.DataTexture(cls,NK,NK,THREE.RGBAFormat);clsTex.magFilter=THREE.LinearFilter;clsTex.minFilter=THREE.LinearFilter;if(!NL)clsTex.needsUpdate=true;
   // Seespiegel je Gitterpunkt (auch 3 Punkte um den See herum) für den Uferstreifen: R/G = Höhe·16 (16 bit), 0 = kein See
-  const lkd=NL?kb.subarray(N1*N1*4):new Uint8Array(N1*N1*4);{const R=3;for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const id=LK[j*N1+i];if(!id)continue;const lv=Math.round(LAKES[id-1].level*16);
-    for(let b=-R;b<=R;b++)for(let a2=-R;a2<=R;a2++){const ii=i+a2,jj=j+b;if(ii<0||jj<0||ii>G||jj>G)continue;const o=((G-jj)*N1+ii)*4;if(lkd[o]|lkd[o+1])continue;lkd[o]=lv>>8;lkd[o+1]=lv&255;}}
+  const lkd=NL?kb.subarray(N1*N1*4):new Uint8Array(NK*NK*4);{const R=3;for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const id=LK[j*N1+i];if(!id)continue;const lv=Math.round(LAKES[id-1].level*16);
+    for(let b=-R;b<=R;b++)for(let a2=-R;a2<=R;a2++){const ii=i+a2,jj=j+b;if(ii<0||jj<0||ii>G||jj>G)continue;const o=(((G-jj)/QK|0)*NK+(ii/QK|0))*4;if(lkd[o]|lkd[o+1])continue;lkd[o]=lv>>8;lkd[o+1]=lv&255;}}
     // B = Laubholzanteil (255 = keine Daten), A = in der Schweiz: spart zwei Texturen
-    for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)*N1+i)*4;lkd[o+2]=laubAt?laubAt(x,z):255;lkd[o+3]=far8&&inCH(x,z)?255:0;}}
-  const lkTex=NL?null:new THREE.DataTexture(lkd,N1,N1,THREE.RGBAFormat);if(NL)clsTex.needsUpdate=true;else{lkTex.magFilter=THREE.NearestFilter;lkTex.minFilter=THREE.NearestFilter;lkTex.needsUpdate=true;}
+    for(let j=0;j<N1;j+=QK)for(let i=0;i<N1;i+=QK){const x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)/QK*NK+i/QK)*4;lkd[o+2]=laubAt?laubAt(x,z):255;lkd[o+3]=far8&&inCH(x,z)?255:0;}}
+  const lkTex=NL?null:new THREE.DataTexture(lkd,NK,NK,THREE.RGBAFormat);if(NL)clsTex.needsUpdate=true;else{lkTex.magFilter=THREE.NearestFilter;lkTex.minFilter=THREE.NearestFilter;lkTex.needsUpdate=true;}
   // Kartenbild
-  const MW=T>=4096?4096:T>=2048?2048:1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';m.drawImage(cv,0,0,MW,MW);{const w=waldCanvas();if(w)m.drawImage(w,0,0,MW,MW);}
+  const MW=T>=4096?4096:T>=2048?2048:1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';m.drawImage(cv,0,0,MW,MW);{const w=waldCanvas(LOWMEM?2:1);if(w){m.drawImage(w,0,0,MW,MW);w.width=w.height=0;}}
     // Reliefschattierung (Licht aus Nordwesten) für eine plastische Karte
-    {const hc=document.createElement('canvas');hc.width=hc.height=N1;const hx=hc.getContext('2d'),id=hx.createImageData(N1,N1),L=[-0.55,0.68,-0.48],ll=Math.hypot(...L),fl=L[1]/ll;
-      for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const hl=H[j*N1+Math.max(0,i-1)],hr=H[j*N1+Math.min(N1-1,i+1)],hu=H[Math.max(0,j-1)*N1+i],hd=H[Math.min(N1-1,j+1)*N1+i];
-        const dx=(hr-hl)/(2*CELL)*1.6,dz=(hd-hu)/(2*CELL)*1.6,nl=Math.hypot(dx,1,dz),sh=(-dx*L[0]+L[1]-dz*L[2])/nl/ll,v=Math.max(0,Math.min(255,128+190*(sh-fl))),o=(j*N1+i)*4;
+    {const q=LOWMEM?2:1,HN=Math.ceil(N1/q),hc=document.createElement('canvas');hc.width=hc.height=HN;const hx=hc.getContext('2d'),id=hx.createImageData(HN,HN),L=[-0.55,0.68,-0.48],ll=Math.hypot(...L),fl=L[1]/ll;
+      for(let j=0;j<N1;j+=q)for(let i=0;i<N1;i+=q){const hl=H[j*N1+Math.max(0,i-1)],hr=H[j*N1+Math.min(N1-1,i+1)],hu=H[Math.max(0,j-1)*N1+i],hd=H[Math.min(N1-1,j+1)*N1+i];
+        const dx=(hr-hl)/(2*CELL)*1.6,dz=(hd-hu)/(2*CELL)*1.6,nl=Math.hypot(dx,1,dz),sh=(-dx*L[0]+L[1]-dz*L[2])/nl/ll,v=Math.max(0,Math.min(255,128+190*(sh-fl))),o=(j/q*HN+i/q)*4;
         id.data[o]=id.data[o+1]=id.data[o+2]=v;id.data[o+3]=255;}
-      hx.putImageData(id,0,0);m.save();m.globalCompositeOperation='soft-light';m.globalAlpha=0.85;m.drawImage(hc,0,0,MW,MW);m.restore();}const k=MW/WORLD,P=v=>(v+HALF)*k;m.lineCap=m.lineJoin='round';
+      hx.putImageData(id,0,0);m.save();m.globalCompositeOperation='soft-light';m.globalAlpha=0.85;m.drawImage(hc,0,0,MW,MW);m.restore();hc.width=hc.height=0;}const k=MW/WORLD,P=v=>(v+HALF)*k;m.lineCap=m.lineJoin='round';
     // Landesgrenze: Ausland abgedunkelt und entsättigt (Linie, Flüsse und Strassen zeichnet hud.js als Vektoren in jeder Zoomstufe scharf, siehe mc.vec)
     if(BORDER.length){const ring=(r)=>{for(let i=0;i<r.length;i+=2)i?m.lineTo(P(r[i]),P(r[i+1])):m.moveTo(P(r[i]),P(r[i+1]));m.closePath();};
       m.save();m.beginPath();m.rect(0,0,MW,MW);BORDER.forEach(ring);m.clip('evenodd');m.globalCompositeOperation='saturation';m.fillStyle='hsl(0,0%,50%)';m.globalAlpha=0.55;m.fillRect(0,0,MW,MW);
@@ -291,6 +293,15 @@ ${ORTHO_GLSL_BODY}
  float veg=smoothstep(-0.02,0.14,(c0.g-c0.r)/max(c0.g,0.004));vec2 w=vec2(gn(p*0.37),gn(p*0.37+11.0))*3.0;// Gitter der Rauschfunktion brechen: gedreht und verzogen
  float k1=a>0.01?(gn(mat2(0.86,-0.51,0.51,0.86)*p*4.1+w*2.0)+gn(mat2(0.42,-0.91,0.91,0.42)*p*7.3-w))*0.5:0.5,k2=(gn(mat2(0.64,-0.77,0.77,0.64)*p*0.93+w)+gn(mat2(0.95,0.31,-0.31,0.95)*p*1.61+w.yx*1.4))*0.5,k3=gn(mat2(0.77,0.64,-0.64,0.77)*p*0.21+w*0.3);
  float g=(k1-0.5)*a*1.3+(k2-0.5)*b*0.9+(k3-0.5)*0.45;
+ float pv=0.0;
+ // 16.34 (Punkt 64): Asphalt und Beton im Luftbild (Vorfeld Genf) aus der Nähe: ruhiger Farbton aus dem weichen Bild, darüber Körnung, Flicken, Ölflecken – statt hochgezogener Bildpunkte und Bodenmuster
+ float nb=(1.0-smoothstep(140.0,300.0,dCam))*step(0.5,oM)*smoothstep(0.975,0.992,vWN.y)*(1.0-uWin);if(nb>0.01){vec3 wb=orWeich(vWP.xz);if(wb.r>=0.0){float mx=max(wb.r,max(wb.g,wb.b)),mn=min(wb.r,min(wb.g,wb.b)),wl=dot(wb,vec3(0.3,0.59,0.11));
+   pv=nb*(1.0-smoothstep(0.20,0.34,(mx-mn)/max(mx,0.01)))*smoothstep(0.030,0.070,wl)*(1.0-smoothstep(0.42,0.60,wl));if(pv>0.01){vec3 ph=c0,pc=mix(wb,ph,0.16);float fp=1.0-smoothstep(0.02,0.10,mpp),mt=1.0-smoothstep(0.10,0.6,mpp);
+    pc*=1.0+fp*0.20*(gh(floor(p*28.0))-0.5)+0.13*mt*(gn(p*0.9)-0.5)+0.12*(gn(p*0.11+7.0)-0.5);
+    vec2 fc=floor(p/vec2(19.0,13.0)),fq=fract(p/vec2(19.0,13.0));float fz=gh(fc+3.0);pc*=1.0-0.13*mt*step(0.80,fz)*step(0.2,fq.x)*step(fq.x,0.4+0.4*fz)*step(0.25,fq.y)*step(fq.y,0.75);
+    vec2 oc=floor(p/9.0),oq=(fract(p/9.0)-0.2-0.6*vec2(gh(oc+11.0),gh(oc+23.0)))*9.0;float oz=gh(oc+41.0);pc*=1.0-0.42*mt*step(0.72,oz)*(1.0-smoothstep(0.25+0.6*gh(oc),0.55+0.9*gh(oc+5.0),length(oq)+0.35*(gn(p*2.3)-0.5)));
+    diffuseColor.rgb=mix(diffuseColor.rgb,pc,pv);}}}
+ g*=1.0-pv;veg*=1.0-pv;
  diffuseColor.rgb*=1.0+g*dn*mix(0.3,0.85,veg);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.2,1.06,0.74),dn*veg*b*smoothstep(0.5,0.75,k3*0.6+k2*0.4)*0.5);}}`)
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {float e=1.2;float s=(1.0-smoothstep(300.0,2500.0,dCam))*0.55*(1.0-oM*0.85)*(1.0-uEco);if(s>0.01){vec2 p=vWP.xz;float h0=detH(p),hx=detH(p+vec2(e,0.0)),hz=detH(p+vec2(0.0,e));
@@ -482,6 +493,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   // nach dem Start: zuerst die Häuser der ganzen Schweiz (bauen sich um die Kamera selbst auf), dann die Stadtgebäude in kleinen Schritten. Rückgabe: Nachtlichter
   W.late=!ST?null:async()=>{const L=[],fr=()=>new Promise(r=>{let d=false;const f=()=>{if(!d){d=true;r();}};requestAnimationFrame(f);setTimeout(f,120);});dataStart(true);
     try{const D=await loadHouses();await fr();HD=D;W.treesDirty();/* 15.45: Bäume weichen den Häusern aus – neu setzen, sobald die Häuser da sind */mkOsm(D,L);if(osm&&W.lastCam)osm.update(W.lastCam,false);}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}
+    if(LOWMEM){W.realCount=0;return L;}
     try{const D=await loadRealCity(),api={};await fr();const g=realCityJob(scene,D,S,L,api);let r;for(;;){const t=performance.now();do r=g.next();while(!r.done&&performance.now()-t<5);if(api.update&&!real)real=api;if(r.done)break;await fr();}
       real=r.value;W.realCount=real.count;W.heavy.push(...real.meshes);}catch(e){console.warn('Echte Gebäude nicht geladen:',e.message);}
     return L;};
@@ -585,8 +597,8 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
     for(const [k,c] of TKA)if(Math.hypot(c.x-camPos.x,c.z-camPos.z)>RAD+TC*0.8){dropCell(c);TKA.delete(k);}
   };
   progress(0.68,'Wälder werden gepflanzt');await tick();
-  await tick();kompakt();
-  if(NL)clsTex.onUpdate=()=>{clsTex.onUpdate=null;clsTex.image.data=null;};/* liegt jetzt auf der Grafikkarte (75 MB) */
+  await tick();kompakt();if(LOWMEM)waldFrei();
+  for(const t of NL?[clsTex]:[clsTex,lkTex])t.onUpdate=()=>{t.onUpdate=null;t.image.data=null;};/* liegt jetzt auf der Grafikkarte (75 MB) */
   W.LK=LK;W.extras=buildExtras(scene,S,Q,W,airportNear);
   W.setWinter=on=>W.setSeason(on?'winter':'summer');
   // Jahreszeit: Gelände/Luftbild (ORU.orSea), Bäume werden neu eingefärbt

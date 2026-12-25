@@ -6,24 +6,25 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {Umgebung} from './ao.js';
 import {nur} from './tempo.js';
-// Umgebungsverdeckung (GTAO): nur feste Flächen in der Nähe der Kamera, Wolken/Wasser/Partikel bleiben aussen vor
-class AOPass extends GTAOPass{constructor(sc,cm,w,h,res){super(sc,cm,Math.round(w*res),Math.round(h*res));this.res=res;}
-  setSize(w,h){super.setSize(Math.max(1,Math.round(w*(this.res||1))),Math.max(1,Math.round(h*(this.res||1))));}
-  overrideVisibility(){const c=this._visibilityCache;this.scene.traverse(o=>{c.set(o,o.visible);const m=o.material;
-  if(o.isPoints||o.isLine||o.isSprite||o.userData.noAO||(m&&!Array.isArray(m)&&(m.transparent||m.depthWrite===false)))o.visible=false;});}}
 // Ausgabe: Belichtung und Farbraum wie bisher (ACES), dazu Schärfen nach Umgebungskontrast (wie AMD CAS) und feines Rauschen gegen Farbstufen im Himmel
-class Ausgabe extends Pass{constructor(){super();this.material=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tDiffuse:{value:null},uPx:{value:new THREE.Vector2()},uS:{value:0.35},uB:{value:0},uRg:{value:0},uRt:{value:0},uRv:{value:0},uWi:{value:0},uEi:{value:0},uKR:{value:new THREE.Matrix3()},uTan:{value:new THREE.Vector2(1,1)},uSo:{value:new THREE.Vector4()},uSoC:{value:new THREE.Color(1,1,1)},uSoK:{value:0},uAs:{value:1.6},uVe:{value:new THREE.Vector4()}},
+class Ausgabe extends Pass{constructor(){super();this.material=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tDiffuse:{value:null},uPx:{value:new THREE.Vector2()},uS:{value:0.35},uB:{value:0},uRg:{value:0},uRt:{value:0},uRv:{value:0},uWi:{value:0},uEi:{value:0},uKR:{value:new THREE.Matrix3()},uTan:{value:new THREE.Vector2(1,1)},uSo:{value:new THREE.Vector4()},uSoC:{value:new THREE.Color(1,1,1)},uSoK:{value:0},uAs:{value:1.6},uVe:{value:new THREE.Vector4()},tBl:{value:null},uBl:{value:0},tAo:{value:null},tTi:{value:null},uAo:{value:0},uNF:{value:new THREE.Vector2(1,1e5)},uAp:{value:new THREE.Vector2()}},
     // 16.26: Blendung durch die Sonne – ob die Scheibe frei ist, liest der Eckpunkt-Teil direkt aus dem fertigen Bild (die alte Lösung konnte das geglättete Bild nicht lesen und leuchtete durch Berge und Dach)
     vertexShader:'varying vec2 vUv;varying float vSo;uniform sampler2D tDiffuse;uniform vec4 uSo;uniform float uAs;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);vSo=0.0;if(uSo.z>0.0){float s=0.0;for(int i=0;i<25;i++){vec2 o=(vec2(float(i%5),float(i/5))-2.0)*0.5*uSo.w;vec2 p=uSo.xy+vec2(o.x/uAs,o.y);if(p.x<0.0||p.y<0.0||p.x>1.0||p.y>1.0)continue;s+=smoothstep(3.5,9.0,dot(textureLod(tDiffuse,p,0.0).rgb,vec3(0.3333)));}vSo=uSo.z*min(1.0,s/20.0);}}',
     fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uPx;uniform float uS;varying vec2 vUv;
 uniform float uB;varying float vSo;uniform vec4 uSo;uniform vec3 uSoC;uniform float uSoK,uAs;uniform vec4 uVe;
+// 16.34: Leuchten und Umgebungsschatten kommen erst hier dazu – vorher waren das je ein eigener Durchgang in voller, vierfach geglätteter Auflösung
+uniform sampler2D tBl,tAo;uniform highp sampler2D tTi;uniform float uBl,uAo;uniform vec2 uNF,uAp;
+float schatt(vec2 u){float d=textureLod(tTi,u,0.0).r,z=uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));if(z>850.0)return 1.0;vec2 p=u/uAp-0.5,f=fract(p),b=(floor(p)+0.5)*uAp;float k=1.0/(0.04+0.01*z);
+ vec2 q0=textureLod(tAo,b,0.0).rg,q1=textureLod(tAo,b+vec2(uAp.x,0.0),0.0).rg,q2=textureLod(tAo,b+vec2(0.0,uAp.y),0.0).rg,q3=textureLod(tAo,b+uAp,0.0).rg;
+ vec4 w=vec4((1.0-f.x)*(1.0-f.y),f.x*(1.0-f.y),(1.0-f.x)*f.y,f.x*f.y)*(1.0/(1.0+abs(vec4(q0.g,q1.g,q2.g,q3.g)-z)*k*4.0))+1e-4;return mix(1.0,dot(w,vec4(q0.r,q1.r,q2.r,q3.r))/(w.x+w.y+w.z+w.w),uAo);}
+vec3 gZ;float gS;
 vec3 H(vec2 u){return min(texture2D(tDiffuse,u).rgb,vec3(60.0));}
 // Hochrechnen mit Catmull-Rom (5 Proben) statt Bildpunkte linear zu verschmieren
 vec3 K(vec2 u){vec2 s=u/uPx,t1=floor(s-0.5)+0.5,f=s-t1,w0=f*(-0.5+f*(1.0-0.5*f)),w1=1.0+f*f*(-2.5+1.5*f),w2=f*(0.5+f*(2.0-1.5*f)),w3=f*f*(-0.5+0.5*f),w12=w1+w2,o=w2/w12;vec2 a=(t1-1.0)*uPx,b=(t1+o)*uPx,c=(t1+2.0)*uPx;
  float k0=w12.x*w0.y,k1=w0.x*w12.y,k2=w12.x*w12.y,k3=w3.x*w12.y,k4=w12.x*w3.y;return max((H(vec2(b.x,a.y))*k0+H(vec2(a.x,b.y))*k1+H(b)*k2+H(vec2(c.x,b.y))*k3+H(vec2(b.x,c.y))*k4)/(k0+k1+k2+k3+k4),0.0);}
-vec3 T(vec2 u){vec3 c=uB>0.5?K(u):H(u);
+vec3 T(vec2 u){vec3 c=(uB>0.5?K(u):H(u))*gS+gZ;
 #ifdef TONE_MAPPING
  c=toneMapping(c);
 #endif
@@ -45,7 +46,7 @@ void main(){vec2 su=vUv;float bl=0.0,eis=0.0,rnd=0.0;
   if(uRg>0.0){float w=1.0,b1=0.0,b2=0.0;if(uWi>0.0){w=min(wisch(p,vec2(-0.62,-0.95),-0.35,1.05,1.28,1.5,b1),wisch(p,vec2(1.55,-0.95),-1.05,0.35,1.28,1.5,b2));w=mix(1.0,w,uWi);bl=max(b1,b2)*uWi;}
    vec3 o=perlen(p,24.0,uRt,0.0)+perlen(p,43.0,uRt,21.0)*0.8+perlen(p,75.0,uRt,43.0)*0.6+laeufer(p,uRt);o*=smoothstep(0.02,0.5,w);vec2 q=(o.xy*0.050+0.0022*w*uRg*(vec2(zn(p*9.0+uRt*0.3),zn(p*9.0+40.0))-0.5));su=clamp(vUv-q/uTan*0.5,vec2(0.001),vec2(0.999));rnd=clamp(o.z,0.0,1.0)*length(o.xy);}
   if(uEi>0.0){vec2 e=abs(p-vec2(0.35,0.05))*vec2(0.62,1.25);float k=max(e.x,e.y)+0.16*(zn(p*14.0)-0.5)+0.10*(zn(p*41.0)-0.5);eis=smoothstep(1.02-0.42*uEi,1.30-0.30*uEi,k)*uEi*(0.75+0.25*zn(p*90.0));}}}
- vec3 c=T(su);if(rnd>0.0)c*=1.0-0.18*smoothstep(0.55,1.0,rnd);if(eis>0.0)c=mix(c,sqrt(vec3(0.78,0.84,0.90))*clamp(0.35+dot(c,vec3(0.45)),0.0,1.0),eis*0.82);c=mix(c,vec3(0.02),bl);
+ gZ=uBl>0.0?textureLod(tBl,su,0.0).rgb*uBl:vec3(0.0);gS=uAo>0.0?schatt(su):1.0;vec3 c=T(su);if(rnd>0.0)c*=1.0-0.18*smoothstep(0.55,1.0,rnd);if(eis>0.0)c=mix(c,sqrt(vec3(0.78,0.84,0.90))*clamp(0.35+dot(c,vec3(0.45)),0.0,1.0),eis*0.82);c=mix(c,vec3(0.02),bl);
  if(uS>0.0&&uRg<=0.0){vec3 a=T(vUv+vec2(uPx.x,0.0)),b=T(vUv-vec2(uPx.x,0.0)),d=T(vUv+vec2(0.0,uPx.y)),e=T(vUv-vec2(0.0,uPx.y));vec3 mi=min(c,min(min(a,b),min(d,e))),mx=max(c,max(max(a,b),max(d,e)));
   vec3 k=sqrt(clamp(min(mi,1.0-mx)/max(mx,vec3(1e-4)),0.0,1.0))*(-uS*0.2);c=clamp((c+(a+b+d+e)*k)/(1.0+4.0*k),0.0,1.0);}
  // 16.26 (Punkt 18): Spiegelung von Blendschutz und Kabinenlicht in der Frontscheibe, nur ganz schwach
@@ -58,19 +59,19 @@ void main(){vec2 su=vUv;float bl=0.0,eis=0.0,rnd=0.0;
  c*=c;gl_FragColor=vec4(c,1.0);
 #include <colorspace_fragment>
  gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0;}`});this.q=new FullScreenQuad(this.material);}
-  render(r,w,read){const u=this.material.uniforms;u.tDiffuse.value=read.texture;u.uPx.value.set(1/read.width,1/read.height);r.setRenderTarget(this.renderToScreen?null:w);this.q.render(r);}
+  render(r,w,read){const u=this.material.uniforms,b=this.bloom,a=this.ao;u.uBl.value=b&&b.enabled?1:0;if(b)u.tBl.value=b.renderTargetsHorizontal[0].texture;u.uAo.value=a&&a.enabled?a.staerke:0;if(a){u.tAo.value=a.texture;u.tTi.value=read.depthTexture;u.uNF.value.copy(a.nf);u.uAp.value.set(1/a.w,1/a.h);}u.tDiffuse.value=read.texture;u.uPx.value.set(1/read.width,1/read.height);r.setRenderTarget(this.renderToScreen?null:w);this.q.render(r);}
   dispose(){this.material.dispose();this.q.dispose();}}
 export function createBild({renderer,scene,cam,cam2,IGPU}){
   const B={composer:null,bloom:null,ao:null,pr:1,ck:false};let bw=1,bh=1;
   // an = eigene Fläche (Computer); sonst direkt auf den Bildschirm (Handy, Sparmodus)
   B.bau=({an,bloom,ao,pr,k})=>{if(B.composer){B.composer.dispose();for(const p of B.composer.passes)if(p.dispose)p.dispose();}B.composer=B.bloom=B.ao=null;B.pr=pr;B.k=k;if(!an){B.groesse();return;}
-    const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4}),C=B.composer=new EffectComposer(renderer,rt);C.addPass(new RenderPass(scene,cam));
-    if(ao){const a=B.ao=new AOPass(scene,cam,innerWidth,innerHeight,ao);a.normalMaterial.flatShading=true;a.normalMaterial.side=THREE.DoubleSide;a.normalMaterial.needsUpdate=true;a.updateGtaoMaterial({radius:3.5,distanceExponent:1.3,thickness:3,scale:1.5,samples:16,distanceFallOff:1});a.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:12,rings:2,samples:16});a.blendIntensity=1;C.addPass(a);}
+    const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4,...(ao?{depthTexture:new THREE.DepthTexture(4,4,THREE.UnsignedIntType)}:{})}),C=B.composer=new EffectComposer(renderer,rt);C.addPass(new RenderPass(scene,cam));
+    if(ao)C.addPass(B.ao=new Umgebung(cam));
     if(bloom){const b=B.bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.3,0.5,2.2);{const h=b.materialHighPassFilter;h.fragmentShader=h.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel = texture2D( tDiffuse, vUv );\n\t\t\tif(!(dot(texel.rgb,vec3(1.0))<1e5))texel=vec4(0.0,0.0,0.0,1.0);texel.rgb=clamp(texel.rgb,0.0,60.0);');h.needsUpdate=true;}/* 16.21: ein einziger ungültiger Bildpunkt (NaN) wurde durch das Leuchten zu einem grossen schwarzen Rechteck */
       // 16.26: Der Weichzeichner von three.js schneidet die Glockenkurve bei einer Standardabweichung ab – helle Lampen bekamen nachts einen eckigen Hof. Jetzt fällt sie bis zum Rand auf null
       for(const m of b.separableBlurMaterials){const c=m.uniforms.gaussianCoefficients&&m.uniforms.gaussianCoefficients.value;if(!c||!c.length)continue;const n=c.length,su=c.reduce((a,v,i)=>a+v*(i?2:1),0),w=c.map((v,i)=>Math.exp(-0.5*Math.pow(i/(n/2.5),2))),sw=w.reduce((a,v,i)=>a+v*(i?2:1),0);for(let i=0;i<n;i++)c[i]=w[i]/sw*su;}
-      if(IGPU){const s=b.setSize.bind(b);b.setSize=(w,h)=>s(w>>1,h>>1);}C.addPass(b);}
-    B.aus=new Ausgabe();C.addPass(B.aus);B.groesse();};
+      if(IGPU){const s=b.setSize.bind(b);b.setSize=(w,h)=>s(w>>1,h>>1);}{const q=b.fsQuad,z=q.render.bind(q);q.render=r=>{if(q.material!==b.blendMaterial)z(r);};}/* 16.34: das Dazurechnen macht die Ausgabe */C.addPass(b);}
+    B.aus=new Ausgabe();B.aus.bloom=B.bloom;B.aus.ao=B.ao;C.addPass(B.aus);B.groesse();};
   // Bildschirmfläche: k = Bildpunkte je CSS-Pixel (fest), Welt: pr (wird angepasst)
   B.groesse=()=>{const d=window.devicePixelRatio||1;bw=innerWidth;bh=innerHeight;if(!B.composer){renderer.setPixelRatio(Math.min(d,B.pr));renderer.setSize(bw,bh);return;}
     const k=Math.min(d,B.k||1);if(renderer.getPixelRatio()!==k)renderer.setPixelRatio(k);renderer.setSize(bw,bh);B.welt();};

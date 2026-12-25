@@ -1061,6 +1061,19 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - himmel3d.js: Entfernung der Wolken auf 60 000 m begrenzt (halbe Genauigkeit lief über). Achtung bei Testbildern mit __dbgCam: der Himmel steht beim Flugzeug (Radius 140 km), weiter weg wird er schwarz.
 - css/style.css: Anordnung für Handys quer (max-height 500 px).
 
+## Version 16.34 (25.12.2026) – Getönte Fenster, Reifenspuren, flüssiger auf Laptops, neu gebaut fürs Handy
+- js/ao.js: Umgebungsschatten aus der Tiefentextur in halber Auflösung (12 Proben, zwei Glättungen); Hochrechnen, Leuchten und Schatten verrechnet erst die Ausgabe in js/bild.js. GTAOPass entfällt. Das Ziel braucht dafür depthTexture (UnsignedInt). Zum Prüfen: __af.BILD.ao.staerke=2.5 zeigt ihn übertrieben, 0 schaltet ihn aus.
+- js/leistung.js: autog 'fein' (Vorgabe am Computer, settings.agv=3), 'an' (Vorgabe am Handy), 'aus'. «Fein» ändert nur BILD.pr zwischen 72 und 100 Prozent, nie unter 1,0.
+- Glas: js/glas.js glas(op,ref,farbe) ist Rauchglas über einem Innenraum, glasZu() dunkel und geschlossen. Spiegelung absichtlich schwach und warm getönt, sonst wird sie blau. Flugzeuge mit {ai:true} bekommen geschlossenes Glas ohne Innenraum.
+- js/haut.js/hautdat.js (tools/pipeline/haut.py): weiche Aussenhaut; beim L-747 nur die ersten 15,5 m, dahinter war die Fläche wellig und verschluckte Fenster.
+- env.umgebung(): Spiegelbild des Himmels wird entsättigt (uGrau), am Abend stärker.
+- Handy: --vh (sichtbare Höhe) statt vh in css/style.css; Regeln für hochkant und für Höhen unter 360 px am Ende der Datei; hochkant() in main.js verschiebt das Bild nach oben.
+- WebKit-Prüfung in der Arbeitsumgebung: apt install webkit2gtk-driver xvfb, dann WebKitWebDriver mit MiniBrowser (tw/wk.py). Gleiche Technik wie Safari und Ecosia auf dem iPhone.
+- js/spuren.js: eigene Reifenspuren (72 Stück, ein Zeichenaufruf).
+- Speicher am Handy (LOWMEM, Punkt 66): keine genauen Stadtgebäude (inReal=false, buildings.bin wird nicht geladen), SL/FO/TW/VA von Anfang an Int16 mit Umrechnung qS/qF/qT/qV, cls/lk-Karten in halber Auflösung (QK), keine Strassenstriche in die Bodentextur, ortho.js lädt nur Gebiete in der Nähe mit 256 Punkten je km, tileBig(...,frei) gibt grosse Netze nach dem Hochladen frei (attribute.array ist dann null!), Verkehr wärmt nur zwei Modelle vor, houses.bin wird fliessend entpackt (dataload.strom).
+- Gemessen (Chrome-Heap mit aufgeräumtem Speicher, Handy-Modus): Menü 750 → 423 MB, Flug 770 → 398 MB; WebKit nach Vollaufräumen im Flug 1200 → 640 MB. JSC_logGC=1 zeigt es in WebKit.
+- #dreh/drehTick() in main.js: Hochformat hält den Flug mit state='pause' an; DREH.ok = trotzdem hochkant. #touch und #hud halten die Ränder (safe-area) selbst ein, Kinder nicht nochmals einrücken.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

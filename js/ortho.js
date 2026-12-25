@@ -119,6 +119,9 @@ vec4 orthoStatic(vec2 wp){vec3 P3=vec3(wp.x,wp.y,1.0);vec2 eA=vec2(dot(P3,orAE),
   ORHI(0,orH0) ORHI(1,orH1) ORHI(2,orH2) ORHI(3,orH3)
  }
  return vec4(oc*orGain,m);}
+// 16.34 (Punkt 64): weichgezeichnetes Übersichtsbild (rund 8 m) – liefert den Farbton von Belägen aus der Nähe, wo das Foto selbst nur noch aus Flecken besteht
+vec3 orWeich(vec2 wp){vec3 P3=vec3(wp.x,wp.y,1.0);vec2 u=(vec2(dot(P3,orAE),dot(P3,orAN))-orABox.xy)/orABox.zw;if(orOn.x>0.5&&u.x>0.0&&u.x<1.0&&u.y>0.0&&u.y<1.0)return textureLod(orA,u,1.0).rgb*orGain;
+ u=(vec2(dot(P3,orBE),dot(P3,orBN))-orBBox.xy)/orBBox.zw;if(orOn.y>0.5&&u.x>0.0&&u.x<1.0&&u.y>0.0&&u.y<1.0)return textureLod(orB,u,1.0).rgb*orGain;return vec3(-1.0);}
 // mitgelieferte Luftbilder (Zürich, Strengelbach: Flugzeuge entfernt) vor dem Stream; dazwischen weich überblenden
 vec4 orthoAt(vec2 wp){vec4 s=orthoStatic(wp);if(s.a>0.999)return s;vec4 t=streamAt(wp);if(t.a<0.001)return s;t.rgb*=orGain;
  float A=s.a+t.a*(1.0-s.a);return vec4((s.rgb*s.a+t.rgb*t.a*(1.0-s.a))/max(A,1e-4),A);}`;
@@ -152,12 +155,16 @@ export function initOrtho(renderer){
   const cache=new Map(),slots=[null,null,null,null],loader=new THREE.TextureLoader();let last=-1,slotDirty=true;
   const aniso=renderer.capabilities.getMaxAnisotropy();
   const loadImg=src=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src;});
-  ORTHO_REGIONS.forEach(async(R,ri)=>{const nx=R.e1-R.e0,ny=R.n1-R.n0,T=R.T,cv=document.createElement('canvas');cv.width=nx*T;cv.height=ny*T;const c=cv.getContext('2d');
-    const jobs=[];for(let e=R.e0;e<R.e1;e++)for(let n=R.n0;n<R.n1;n++)if(!(R.skip&&R.skip.includes(e+'_'+n)))jobs.push(loadImg(url(e,n,'l')).then(im=>{if(im)c.drawImage(im,(e-R.e0)*T,(R.n1-1-n)*T,T,T);}));
+  // 16.34 (Punkt 66): Handy – nur Gebiete in der Nähe laden (eines nach dem anderen) und ferne wieder freigeben; alle zehn auf einmal brauchten rund 270 MB (Zeichenfläche, Bildpunkte, Grafikspeicher). Die Zeichenfläche wird überall freigegeben, sobald das Bild auf der Grafikkarte liegt
+  let holt=false;const holen=async(R,ri)=>{holt=true;const nx=R.e1-R.e0,ny=R.n1-R.n0,T=R.T,cv=document.createElement('canvas');cv.width=nx*T;cv.height=ny*T;const c=cv.getContext('2d',{willReadFrequently:LOWMEM});
+    const jobs=[];for(let e=R.e0;e<R.e1;e++)for(let n=R.n0;n<R.n1;n++)if(!(R.skip&&R.skip.includes(e+'_'+n)))jobs.push(loadImg(url(e,n,'l')).then(im=>{if(im&&c)c.drawImage(im,(e-R.e0)*T,(R.n1-1-n)*T,T,T);}));
     await Promise.all(jobs);try{R.pix=c.getImageData(0,0,cv.width,cv.height).data;R.pw=cv.width;R.ph=cv.height;}catch(e){}
-    const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=aniso;tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping;
-    R.tex=tx;last=-1;slotDirty=true;
-    for(const f of READY)f(R);});
+    const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=aniso;tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping;tx.onUpdate=()=>{tx.onUpdate=null;cv.width=cv.height=1;};
+    if(LOWMEM)renderer.initTexture(tx);R.tex=tx;last=-1;slotDirty=true;holt=false;
+    for(const f of READY)f(R);};
+  if(!LOWMEM)ORTHO_REGIONS.forEach(holen);
+  if(LOWMEM)for(const R of ORTHO_REGIONS)R.T=Math.min(R.T,256);
+  const sparsam=cp=>{let best=null,bd=22000;ORTHO_REGIONS.forEach((R,ri)=>{const d=regionDist(R,cp.x,cp.z);if(R.tex){if(d>45000){if(SLOT.includes(R)){const i=SLOT.indexOf(R);setSlot(i,null);}R.tex.dispose();R.tex=null;R.pix=null;slotDirty=true;}}else if(d<bd){bd=d;best=[R,ri];}});if(best&&!holt)holen(...best);};
 
   // scharfe Kacheln (2048²): im Hintergrund dekodieren, dann höchstens eine je Bild auf die Grafikkarte (sonst Hänger beim Nachladen)
   const PEND=[],bitmapOK=typeof createImageBitmap==='function';
@@ -169,7 +176,7 @@ export function initOrtho(renderer){
     o.used=performance.now();return o;};
   return function update(cp,agl){
     if(PEND.length){const {o,t}=PEND.shift();if(cache.get(o.key)===o){renderer.initTexture(t);o.tex=t;last=-1;}else{t.dispose();if(t.image&&t.image.close)t.image.close();}}
-    const now=performance.now();if(now-last<400)return;last=now;
+    const now=performance.now();if(now-last<400)return;last=now;if(LOWMEM)sparsam(cp);
     // die zwei nächsten geladenen Gebiete in die Shader-Plätze (ein Gebiet behält seinen Platz)
     const near=ORTHO_REGIONS.filter(R=>R.tex).map(R=>({R,d:regionDist(R,cp.x,cp.z)})).sort((a,b)=>a.d-b.d).slice(0,2).map(o=>o.R);
     if(slotDirty||near.some(R=>!SLOT.includes(R))||SLOT.some(R=>R&&!near.includes(R))){slotDirty=false;

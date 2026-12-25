@@ -84,7 +84,7 @@ export async function ladeFels(){try{const {FELS}=await import('./felsbild.js'),
 // a = Anteil aus der 120-m-Karte; die steckt seit 15.29 in clsMap.g (Schweiz-Maske in lkMap.a) – der Geländeshader darf höchstens 16 Texturen haben
 export const WALD_GLSL=`uniform sampler2D foB;uniform vec4 foBB;
 float waldAt(vec2 p,float a){if(foBB.w>0.5){vec2 u=(p-foBB.xy)/foBB.z,e=min(u,1.0-u);float k=smoothstep(0.0,0.06,min(e.x,e.y));if(k>0.0)a=mix(a,textureLod(foB,u,0.0).a,k);}return a;}`;
-export let far8=null;let win=null;
+export let far8=null;let win=null;export const waldFrei=()=>{if(far8)far8=[];};/* 16.34: nach dem Bauen der Karten nicht mehr nötig (9 MB) */
 export async function initWald(inCH,tick){const a=new Uint8Array(N1*N1);
   for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;if(!inCH(x,z))continue;let n=0;for(let q=-2;q<2;q++)for(let p=-2;p<2;p++)if(isF(x+(p+0.5)*CF,z+(q+0.5)*CF))n++;a[j*N1+i]=n*255/16;}
     if(j%256===0)await tick();}
@@ -95,5 +95,5 @@ export function waldWindow(cam,inCH,go){if(!far8)return;const g=WN/8;const ci=Ma
   const X=-HALF+(win.ci-WN/2)*CF,Z=-HALF+(win.cj-WN/2)*CF;for(let q=0;q<64&&win.row<WN&&(!go||q<2||go());q++,win.row++){const z=Z+win.row*CF;for(let i=0;i<WN;i++){const x=X+i*CF;if(isF(x,z)&&inCH(x,z))win.a[win.row*WN+i]=255;}}
   if(win.row>=WN){win.todo=false;for(let i=0;i<WN*WN;i++)fD[i*4+3]=win.a[i];WDU.foB.value.needsUpdate=true;WDU.foBB.value.set(X-CF/2,Z-CF/2,WN*CF,1);}}
 // Wald in die Karte malen (das Geländebild selbst enthält in der Schweiz keinen Wald mehr)
-export function waldCanvas(){if(!far8)return null;const c=document.createElement('canvas');c.width=c.height=N1;const x=c.getContext('2d'),d=x.createImageData(N1,N1);
-  for(let k=0;k<N1*N1;k++){const o=k*4;d.data[o]=34;d.data[o+1]=52;d.data[o+2]=29;d.data[o+3]=far8[k]>100?235:far8[k]*1.6;}x.putImageData(d,0,0);return c;}
+export function waldCanvas(q=1){if(!far8)return null;const c=document.createElement('canvas'),M=Math.ceil(N1/q);c.width=c.height=M;const x=c.getContext('2d'),d=x.createImageData(M,M);
+  for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=j*q*N1+i*q,o=(j*M+i)*4;d.data[o]=34;d.data[o+1]=52;d.data[o+2]=29;d.data[o+3]=far8[k]>100?235:far8[k]*1.6;}x.putImageData(d,0,0);return c;}

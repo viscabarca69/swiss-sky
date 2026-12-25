@@ -51,7 +51,7 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
   // Boden: vorausschauend und weich anheben (vorher hart auf Geländehöhe + 2 m, das hüpfte über jede Kuppe)
   {let up=0;for(const t of [0,0.35,0.8])up=Math.max(up,S.groundAt(G.camPos.x+F.vel.x*t,G.camPos.z+F.vel.z*t)+2-G.camPos.y-Math.max(0,F.vel.y)*t);
     const L=G.camLift||0;G.camLift=G.camNew?up:L+(up-L)*(1-Math.exp(-dt*(up>L?5:1.6)));G.camNew=false;G.camPos.y=Math.max(G.camPos.y+G.camLift,S.groundAt(G.camPos.x,G.camPos.z)+0.8);}
-  cam.position.copy(G.camPos);cam.up.set(0,1,0);cam.lookAt(target);const fv=(far?50:60)+clamp((F.vel.length()-40)/120,0,1)*6;cam.fov+=(fv-cam.fov)*Math.min(1,dt*2);nearFit(cam.position.distanceTo(F.pos));cam.updateProjectionMatrix();applyShake(dt);
+  cam.position.copy(G.camPos);cam.up.set(0,1,0);cam.lookAt(target);const fv=(far?50:60)+(innerWidth<innerHeight*0.8?14:0)/* Handy hochkant */+clamp((F.vel.length()-40)/120,0,1)*6;cam.fov+=(fv-cam.fov)*Math.min(1,dt*2);nearFit(cam.position.distanceTo(F.pos));cam.updateProjectionMatrix();applyShake(dt);
 }
 // Nahebene so weit hinaus wie möglich (Tiefenauflösung in der Ferne ~ 1/near): halber Abstand zum Flugzeugrand bzw. zum Boden, 1–12 m
 function nearFit(d){const {G,S,cam,clamp}=ctx,P=G.P,r=Math.max(P.wingTip||8,AIRLINER[P.id]?AIRLINER[P.id].L/2:8)*1.15,agl=cam.position.y-Math.max(S.groundAt(cam.position.x,cam.position.z),0);

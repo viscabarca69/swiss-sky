@@ -22,7 +22,7 @@ export function createAnordnen($){
         if(u-y<Math.min(ckl.scrollHeight+2,H*0.6)&&tr){x=W-tr.left+10;const li=W-x-250;o=14;for(const r of [ob,fp])if(r&&r.right>li)o=Math.max(o,r.bottom+8);un=H-20;for(const r of [rr,pfd,sys])if(r&&r.right>li&&r.left<W-x)un=Math.min(un,r.top-10);}
         setz(ckl,'right',x+'px');setz(ckl,'top',o+'px');setz(ckl,'maxHeight',Math.max(90,un-o)+'px');}setz(ckl,'overflowY','auto');}
     // Unerwartete Lage: links oben, unter FPS-Zeile bzw. Funk, über dem Fluginstrument
-    for(const lg of [$('lage'),$('abf')])if(lg&&lg.className){let y=14;for(const r of [fp,ck3?rr:null])if(r&&r.left<300)y=Math.max(y,r.bottom+10);if(ob&&ob.left<290)y=Math.max(y,ob.bottom+10);setz(lg,'top',y+'px');setz(lg,'maxHeight',Math.max(120,(pfd&&pfd.left<300?pfd.top-12:H-20)-y)+'px');}
+    for(const lg of [$('lage'),$('abf')])if(lg&&lg.className){let y=14;for(const r of [fp,ck3?rr:null])if(r&&r.left<300)y=Math.max(y,r.bottom+10);if(ob&&ob.left<290)y=Math.max(y,ob.bottom+10);if(H<500)for(const r of [da($('jobBtn')),ck3?null:da(ctx)])if(r&&r.left<290&&r.top<H*0.4)y=Math.max(y,r.bottom+8);/* Handy quer: Knöpfe oben links */setz(lg,'top',y+'px');setz(lg,'maxHeight',Math.max(120,(pfd&&pfd.left<300?pfd.top-12:H-20)-y)+'px');}
     // Vorschlagsknopf über dem Funkfeld
     if(ctx&&!ck3&&!ctx.classList.contains('hidden')){const c=ctx.getBoundingClientRect();let b=0;for(const r of [rr,pfd,sys])if(r&&r.left<c.right+8&&r.right>c.left-8&&r.top>H*0.35)b=Math.max(b,H-r.top+10);ctx.style.setProperty('--ctxb',(b||118)+'px');}
     // Warnungen und Hinweise unter dem Auftragsfeld

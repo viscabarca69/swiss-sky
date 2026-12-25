@@ -2,6 +2,7 @@
 // Vorher baute das Spiel nach dem Start rund 15 Modelle in voller Auflösung zusammen (etwa 15 s Rechenzeit, einzelne Hänger über 1 s) und hielt deren Lackierungen im Speicher.
 import * as THREE from 'three';
 import {dfetch} from './dataload.js';
+import {LOWMEM} from './device.js';
 import {makeGlow} from './env.js';
 const OFF=typeof window!=='undefined'&&window.__OFF,KL=256;// Breite der kleinen Bilder für die Ferne
 export function createFlug(renderer){
@@ -15,12 +16,12 @@ export function createFlug(renderer){
   const tex=b=>{const t=new THREE.Texture(b);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;return t;};
   const bild=async(J,w)=>createImageBitmap(new Blob([new Uint8Array(B,I0+J.t[0],J.t[1])],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none',...(w?{resizeWidth:w,resizeHeight:Math.round(w*J.H/J.W),resizeQuality:'high'}:{})});
   async function laden(wait){let b;const q=OFF&&OFF.ck&&OFF.ck('flug');if(q){const s=atob(q),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);b=u.buffer;}else{const r=await dfetch('data/ck/flug.bin');if(!r.ok)throw new Error('flug.bin '+r.status);b=await r.arrayBuffer();}
-    B=b;const n=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));I0=4+n+H.net;const N=await new Response(new Blob([new Uint8Array(b,4+n,H.net)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const n=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));B=b.slice(4+n+H.net);I0=0;/* 16.34: nur die Bilder behalten, 9 MB frei */const EN=LOWMEM?a=>a.slice():a=>a;const N=await new Response(new Blob([new Uint8Array(b,4+n,H.net)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     for(const [id,J] of Object.entries(H.typ)){const box=new THREE.Box3(new THREE.Vector3(...J.box.slice(0,3)),new THREE.Vector3(...J.box.slice(3))),bs=box.getBoundingSphere(new THREE.Sphere());
-      const L=J.G.map(g=>{const u=new Uint16Array(N,g.p[0],g.n*3),P=new Float32Array(g.n*3);for(let i=0;i<g.n;i++)for(let e=0;e<3;e++)P[i*3+e]=u[i*3+e]*J.s+J.box[e];
-        const at={position:new THREE.BufferAttribute(P,3),normal:new THREE.BufferAttribute(new Int8Array(N,g.o[0],g.n*4),4,true),uv:new THREE.BufferAttribute(new Uint16Array(N,g.u[0],g.n*2),2,true),color:new THREE.BufferAttribute(new Uint8Array(N,g.f[0],g.n*4),4,true),aRM:new THREE.BufferAttribute(new Uint8Array(N,g.m[0],g.n*4),4,true)};
-        const ix=new THREE.BufferAttribute(g.by===4?new Uint32Array(N,g.i[0],g.i[1]/4):new Uint16Array(N,g.i[0],g.i[1]/2),1),mk=(a,c)=>{const q=new THREE.BufferGeometry();for(const k in at)q.setAttribute(k,at[k]);q.setIndex(ix);q.setDrawRange(a,c);q.boundingSphere=bs;q.boundingBox=box;return q;},[z,f,r,p]=g.c;
-        return{alles:mk(z,f+r+p),boden:mk(z,f),luft:mk(0,z+f),rad:r?mk(z+f,r):null,prop:p?mk(z+f+r,p):null};});
+      const L=(LOWMEM?[J.G[1],J.G[1],J.G[2]]:J.G).map((g,k,A)=>{if(k&&g===A[k-1])return null;const u=new Uint16Array(N,g.p[0],g.n*3),P=new Float32Array(g.n*3);for(let i=0;i<g.n;i++)for(let e=0;e<3;e++)P[i*3+e]=u[i*3+e]*J.s+J.box[e];
+        const at={position:new THREE.BufferAttribute(P,3),normal:new THREE.BufferAttribute(EN(new Int8Array(N,g.o[0],g.n*4)),4,true),uv:new THREE.BufferAttribute(EN(new Uint16Array(N,g.u[0],g.n*2)),2,true),color:new THREE.BufferAttribute(EN(new Uint8Array(N,g.f[0],g.n*4)),4,true),aRM:new THREE.BufferAttribute(EN(new Uint8Array(N,g.m[0],g.n*4)),4,true)};
+        const ix=new THREE.BufferAttribute(EN(g.by===4?new Uint32Array(N,g.i[0],g.i[1]/4):new Uint16Array(N,g.i[0],g.i[1]/2)),1),mk=(a,c)=>{const q=new THREE.BufferGeometry();for(const k in at)q.setAttribute(k,at[k]);q.setIndex(ix);q.setDrawRange(a,c);q.boundingSphere=bs;q.boundingBox=box;return q;},[z,f,r,p]=g.c;
+        return{alles:mk(z,f+r+p),boden:mk(z,f),luft:mk(0,z+f),rad:r?mk(z+f,r):null,prop:p?mk(z+f+r,p):null};});if(!L[1])L[1]=L[0];/* Handy: die feinste Stufe entfällt */
       const t=tex(await bild(J,KL));T.set(id,{id,J,L,box,klein:t,gross:null,d:1e9,m:mat(t,J)});if(wait)await wait();}
     return T.size;}
   // grosses Bild nur für Typen in der Nähe

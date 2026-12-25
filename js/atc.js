@@ -47,7 +47,7 @@ export function createATC(audio,opts){
   try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}
   const el=()=>document.getElementById('radio');
   function render(){const r=el();if(!r)return;if(!A.on){r.style.display='none';return;}r.style.display='';
-    r.innerHTML=A.log.slice(-3).map(m=>`<div class="rl ${m.who}"><b>${m.who!=='me'?(m.nm||A.twrName).toUpperCase():'DU'}</b><span>${m.txt}</span></div>`).join('')+(A.prompt?`<div class="rp">${A.prompt}</div>`:'');}
+    r.innerHTML=A.log.slice(-3).map(m=>`<div class="rl ${m.who}"><b>${m.who!=='me'?(m.nm||A.twrName).toUpperCase():'DU'}</b><span>${m.txt}</span></div>`).join('')+(A.prompt&&!(/ drücken/.test(A.prompt)&&document.body.classList.contains('touchui'))/* am Handy steht dafür der gelbe Knopf da */?`<div class="rp">${A.prompt}</div>`:'');}
   function say(who,txt,spk,delay){const e=LANG==='en';A.queue.push({at:A.t+(delay||0),who,txt:e?atcEN(txt):txt,spk:e&&spk?atcEN(spk):spk,nm:e?atcEN(' '+A.twrName).trim():A.twrName});}
   function flush(){while(A.queue.length&&A.queue[0].at<=A.t){const m=A.queue.shift();A.log.push(m);if(A.log.length>12)A.log.shift();audio.radio&&audio.radio();
       if(opts.voice()&&m.spk&&!(audio.funk&&audio.funk(LANG,funkUnits(m.spk,m.who==='me'),m.who==='me'))){try{const u=new SpeechSynthesisUtterance(m.spk);u.lang=voice?voice.lang:LANG==='en'?'en-GB':'de-DE';if(voice)u.voice=voice;u.rate=m.who!=='me'?1.12:1.05;u.pitch=m.who!=='me'?0.85:1.15;u.volume=0.9;speechSynthesis.speak(u);}catch(e){}}

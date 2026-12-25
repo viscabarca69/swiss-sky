@@ -67,7 +67,7 @@ function apronMat(A){
 
 
 // Vorfeld eines Regionalflughafens: Betonplatten, gelbe Rolllinien und Standplätze
-function regApron(A){const t=canvasT(768,2304,(x,W0,H0)=>{const W=256,H=768;x.scale(3,3);/* 16.30: dreifach so scharf, feine Linien mit dunklem Rand */x.fillStyle='#8a8b88';x.fillRect(0,0,W,H);const r=mulberry(A.len|0);
+function regApron(A){const q=LOWMEM?1.5:3,t=canvasT(256*q,768*q,(x,W0,H0)=>{const W=256,H=768;x.scale(q,q);/* 16.30: dreifach so scharf, feine Linien mit dunklem Rand */x.fillStyle='#8a8b88';x.fillRect(0,0,W,H);const r=mulberry(A.len|0);
     for(let i=0;i<20;i++)for(let j=0;j<60;j++){const v=128+(r()-0.5)*8|0;x.fillStyle=`rgb(${v},${v},${v-2})`;x.fillRect(i*W/20+0.5,j*H/60+0.5,W/20-1,H/60-1);}
     for(let i=0;i<140;i++){x.fillStyle=`rgba(40,35,30,${r()*0.12})`;x.beginPath();x.arc(r()*W,r()*H,2+r()*10,0,7);x.fill();}
     {const r2=mulberry(77);for(let i=0;i<2600;i++){const v=110+r2()*60|0;x.fillStyle=`rgba(${v},${v},${v-2},.22)`;x.fillRect(r2()*W,r2()*H,.4+r2()*.7,.4+r2()*.7);}for(let i=0;i<26;i++){x.strokeStyle='rgba(50,50,48,.28)';x.lineWidth=.3;x.beginPath();let px=r2()*W,py=r2()*H;x.moveTo(px,py);for(let k=0;k<6;k++)x.lineTo(px+=(r2()-.5)*16,py+=(r2()-.5)*16);x.stroke();}}
@@ -78,15 +78,16 @@ function regApron(A){const t=canvasT(768,2304,(x,W0,H0)=>{const W=256,H=768;x.sc
   return pave(new THREE.MeshStandardMaterial({map:t,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),-4.5);}
 // 15.23 (18/23): Piste im Shader statt als grosse Textur – Markierungen mit Flächendeckung je Pixel (messerscharf, ohne Treppen, kein Flimmern),
 // Asphalt mit Körnung, Bahnen, Reifenabrieb in den Aufsetzzonen. Nur die Pistennummern bleiben eine kleine Textur. Spart je Piste bis 11 MB und viel Ladezeit.
-function rwyNumTex(A){const W=256,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+function rwyNumTex(A){const W=256,H=512,q=LOWMEM?.5:1,c=document.createElement('canvas');c.width=W*q;c.height=H*q;const x=c.getContext('2d');x.scale(q,q);x.fillStyle='#000';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
   [A.rwyA,A.rwyB].forEach((t,i)=>{const n=String(t).replace(/[LRC]$/,''),l=(String(t).match(/[LRC]$/)||[''])[0];x.save();x.translate(W/2,i*H/2+H/4);const f=(s,px,y,h)=>{x.font='bold '+px+'px Arial';const w=x.measureText(s).width;x.save();x.translate(0,y);x.scale(Math.min(1.25,W*0.82/w),h);x.fillText(s,0,0);x.restore();};if(l){f(n,120,-52,1);f(l,110,62,1);}else f(n,170,4,1.35);x.restore();});
   const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t;}
 let RWN=null;function rwyNoise(){if(RWN)return RWN;const N=256,d=new Uint8Array(N*N*4),r=mulberry(77);for(let i=0;i<N*N;i++){const v=r();d[4*i]=v*255;d[4*i+1]=r()*255;d[4*i+2]=r()<0.04?255:r()*120;d[4*i+3]=255;}RWN=new THREE.DataTexture(d,N,N);RWN.wrapS=RWN.wrapT=THREE.RepeatWrapping;RWN.magFilter=THREE.LinearFilter;RWN.minFilter=THREE.LinearMipmapLinearFilter;RWN.generateMipmaps=true;RWN.anisotropy=8;RWN.needsUpdate=true;return RWN;}
 function runwayMat(A,o){const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.92,...o}),big=A.len>=2400,keys=Math.min(8,Math.max(2,Math.floor((A.w/2-2.5)/3.6))),aim=big?400:A.len>=1200?250:150,aw=A.w>=45?10:A.w>=30?6:4,ao=A.w>=45?10:A.w*0.27;
-  const U={rwD:{value:new THREE.Vector4(A.w,A.len,keys,aim)},rwE:{value:new THREE.Vector4(aw,ao,A.len>=1200?1:0,A.w>=30?13:Math.max(5,A.w*0.4))},rwT:{value:rwyNumTex(A)},rwN:{value:rwyNoise()}};
+  const U={rwD:{value:new THREE.Vector4(A.w,A.len,keys,aim)},rwE:{value:new THREE.Vector4(aw,ao,A.len>=1200?1:0,A.w>=30?13:Math.max(5,A.w*0.4))},rwT:{value:rwyNumTex(A)},rwN:{value:rwyNoise()},rwR:{value:({LSZH:1,LSGG:1,LFSB:.85,LSZB:.5,LSZA:.45,LSGS:.42,LSME:.5,LSMP:.5,LSMM:.4,LSZR:.38,LSZG:.3})[A.icao]||(big?.3:.14)}};
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vRw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRw=vec2(position.x,-position.z);');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying vec2 vRw;uniform vec4 rwD,rwE;uniform sampler2D rwT,rwN;
+varying vec2 vRw;uniform vec4 rwD,rwE;uniform sampler2D rwT,rwN;uniform float rwR;
+float rh(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float rcv(float x,float f,float a,float b){return clamp((min(x+f*0.5,b)-max(x-f*0.5,a))/f,0.0,1.0);}
 float rbx(vec2 p,vec2 f,vec2 c,vec2 h){return rcv(p.x,f.x,c.x-h.x,c.x+h.x)*rcv(p.y,f.y,c.y-h.y,c.y+h.y);}
 // periodische Streifen: Anteil der Fläche [0,d) je Periode P (Integral, deshalb auch in der Ferne ruhig)
@@ -94,11 +95,19 @@ float rsi(float x,float P,float d){return floor(x/P)*d+min(mod(x,P),d);}
 float rst(float x,float f,float P,float d){return clamp((rsi(x+f*0.5,P,d)-rsi(x-f*0.5,P,d))/f,0.0,1.0);}`).replace('#include <map_fragment>',`
 {vec2 p=vRw,f=max(vec2(length(vec2(dFdx(p.x),dFdy(p.x))),length(vec2(dFdx(p.y),dFdy(p.y)))),vec2(1e-4));float W=rwD.x,L=rwD.y,ax=abs(p.x),e=L*0.5-abs(p.y);/* e: Abstand vom Pistenende */
  vec3 n1=texture2D(rwN,p/3.1).rgb,n2=texture2D(rwN,p/vec2(37.0,160.0)).rgb,n3=texture2D(rwN,p/vec2(260.0,900.0)+0.37).rgb;
- float g=0.104+0.030*(n1.r-0.5)+0.026*(n2.r-0.5)+0.022*(n3.g-0.5)+0.05*step(0.97,n1.b)*smoothstep(0.35,0.05,f.x);
+ float g=0.140+0.034*(n1.r-0.5)+0.026*(n2.r-0.5)+0.022*(n3.g-0.5)+0.05*step(0.97,n1.b)*smoothstep(0.35,0.05,f.x);
  float lane=abs(fract(p.x/7.5+0.5)-0.5)*7.5;g*=1.0-0.28*clamp(1.0-lane/max(0.05,f.x),0.0,1.0)*smoothstep(0.6,0.1,f.x);/* Arbeitsnähte alle 7,5 m */
  g*=1.0+0.05*step(0.5,fract(floor(p.x/7.5+0.5)*0.37));
  float tz=smoothstep(120.0,320.0,e)*(1.0-smoothstep(rwD.w+250.0,rwD.w+900.0,e)),tr=exp(-pow((ax-3.6)/2.6,2.0))+0.45*exp(-pow((ax-9.0)/2.2,2.0))*step(40.0,W);
- float st=texture2D(rwN,vec2(p.x/1.9,p.y/420.0)).r;float rub=clamp(tz*tr*(0.45+0.75*st),0.0,0.85);g=mix(g,0.040,rub);
+ float st=texture2D(rwN,vec2(p.x/1.9,p.y/420.0)).r;float rub=clamp(tz*tr*(0.45+0.75*st),0.0,0.85);
+ // 16.34 (Punkt 69): Gummiabrieb. Grundton der Aufsetzzone nach Verkehr (rwR), darüber einzelne Reifenspuren – je Bahn von 28 cm Breite eigene Länge, Lage und Stärke, am Anfang scharf, hinten auslaufend
+ rub*=0.35+0.65*rwR;
+ {float fein=1.0-smoothstep(0.10,0.34,f.x),su=0.0;if(fein>0.0){for(int k=0;k<3;k++){float b=k==2?0.42:0.28,o=float(k)*0.37,cx=floor(p.x/b+o),fx=abs(fract(p.x/b+o)-0.5)*2.0,h=rh(vec2(cx,float(k)*7.0+3.0)),P=k==2?190.0:120.0,y=e/P+h*5.0,iy=floor(y),fy=fract(y),h2=rh(vec2(cx+float(k)*31.0,iy)),h3=rh(vec2(iy,cx+17.0));
+   float len=0.10+0.45*h3,sp=smoothstep(0.0,0.02,fy)*(1.0-smoothstep(len*0.55,len,fy))*(1.0-smoothstep(0.55,0.95,fx));su=max(su,sp*step(1.0-(0.10+0.62*tz*tr)*(0.25+0.75*rwR),h2)*(0.45+0.55*h3)*(tz*0.9+0.10*step(e,L*0.5)));}
+   // Bremsspuren am Ende der Rollstrecke und vor den Abzweigungen: selten, lang, als Paar
+   float cy=floor(p.y/95.0),q1=rh(vec2(cy,5.0));if(q1>1.0-0.30*rwR){float x0=(rh(vec2(cy,9.0))-0.5)*W*0.45,bg=(rh(vec2(cy,2.0))-0.5)*0.05,yl=fract(p.y/95.0),pa=abs(abs(p.x-x0-bg*yl*95.0)-1.9);su=max(su,(1.0-smoothstep(0.10,0.22,pa))*smoothstep(0.05,0.10,yl)*(1.0-smoothstep(0.35,0.80,yl))*0.55);}}
+  rub=clamp(max(rub,su*fein*0.88),0.0,0.92);}
+ g=mix(g,0.034,rub);
  vec2 q=vec2(p.x,e);float mk=0.0;
  mk=max(mk,rcv(ax,f.x,W*0.5-1.65,W*0.5-0.75)*rcv(e,f.y,5.0,1e5));/* Seitenlinien */
  mk=max(mk,rcv(p.x,f.x,-0.45,0.45)*rst(e-75.0,f.y,50.0,30.0)*step(75.0,e));/* Mittellinie 30 m / 20 m Lücke */
@@ -107,7 +116,7 @@ float rst(float x,float f,float P,float d){return clamp((rsi(x+f*0.5,P,d)-rsi(x-
  if(rwE.z>0.5){for(int i=0;i<4;i++){float d=i==0?150.0:450.0+150.0*float(i);if(d>L*0.5-100.0)continue;mk=max(mk,rbx(vec2(ax,e),f,vec2(rwE.y-1.6,d+11.0),vec2(0.9,11.0)));if(i<2)mk=max(mk,rbx(vec2(ax,e),f,vec2(rwE.y+1.6,d+11.0),vec2(0.9,11.0)));}}
  {float s=p.y<0.0?1.0:-1.0;vec2 nu=vec2(p.x*s/rwE.w+0.5,(e-46.0)/18.0);if(nu.x>0.0&&nu.x<1.0&&nu.y>0.0&&nu.y<1.0){vec2 uv=vec2(nu.x,nu.y*0.5+(s>0.0?0.5:0.0));mk=max(mk,smoothstep(0.35,0.65,texture2D(rwT,uv).r));}}
  float wear=0.80+0.20*n1.g-0.55*rub-0.10*(1.0-n2.g);diffuseColor.rgb=mix(vec3(g*1.02,g,g*0.955),vec3(0.80,0.80,0.77),clamp(mk*wear,0.0,1.0));}`);};
-  m.customProgramCacheKey=()=>'runway2';return m;}
+  m.customProgramCacheKey=()=>'runway3';return m;}
 
 // inReal(x,z): echte swisstopo-Gebäude decken die Stelle ab – dann keine erfundenen Terminals, Hallen, Tower
 export function buildAirports(scene,S,addParked,inReal){

@@ -38,9 +38,13 @@ export function createLeistung(ctx){// ctx: BILD, world(), env(), Q, save(), toa
   P.start=()=>{if(LOWMEM||window.__noPerf||S().autog!=='an')return;try{const m=JSON.parse(localStorage.getItem(KEY)||'null');if(!m||m.q!==S().quality||m.g!==ctx.gpu.slice(0,60)||Date.now()-m.t>12096e5)return;for(const n of m.s.slice(0,Math.min(8,m.s.length-1))){const s=ST.find(q=>q.n===n);if(!s||s.not)continue;/* sichtbare Abstriche nicht ins nächste Spiel mitnehmen */const u=s.an();if(u)P.stapel.push({n,s,u});}}catch(e){/* leer */}};
   P.pause=s=>{P.halt=Math.max(P.halt,s);};P.liste=()=>P.stapel.map(e=>e.n);
   const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]||0;};
+  // 16.34 (Punkt 62): «fein» – nichts wird ausgeschaltet, nur die Schärfe der Landschaft gleitet in kleinen Schritten zwischen Voll und rund drei Vierteln (nie unter 1,0); Schrift, Cockpit und Effekte bleiben immer gleich
+  let fz=0,fn=0,fw=0;const fein=raw=>{if(LOWMEM||ctx.state()!=='fly'){fz=fn=0;return;}if(P.halt>0){P.halt-=Math.min(raw,0.4);fz=fn=0;return;}fz+=raw;fn++;if(fz<1.6||fn<8)return;const f=fn/fz,b=ctx.prBase(),lo=Math.min(b,Math.max(1,b*0.72)),v=BILD.pr,g=P.gms;P.fps=f;fz=fn=0;if(ctx.laedt&&ctx.laedt()&&f>12)return;
+    let z=v;if(g>0){if(g>25)z=v*Math.max(0.86,Math.sqrt(22/g));else if(g<17&&g*1.17<21)z=v*1.08;}else if(f<27&&P.cms<22)z=v*0.9;else if(f>50)z=v*1.08;z=Math.min(b,Math.max(lo,Math.round(z*50)/50));
+    if(Math.abs(z-v)<0.03){fw=0;return;}if(z>v&&++fw<3)return;/* erst nach fünf ruhigen Sekunden wieder schärfer */fw=0;BILD.setPr(z);P.gms=0;P.halt=1.2;};
   // je Bild: raw = Sekunden seit dem letzten Bild, g/c = gemessene Millisekunden (0 = unbekannt)
   P.bild=(raw,g,c)=>{P.t+=Math.min(raw,1);if(g&&g<400)P.gms=P.gms?P.gms*0.8+g*0.2:g;if(c&&c<400)P.cms=P.cms?P.cms*0.85+c*0.15:c;
-    if(window.__noPerf||document.hidden)return;if(S().autog!=='an'){if(P.stapel.length)P.ganzHoch();return;}if(P.halt>0){P.halt-=Math.min(raw,0.4);P.F.length=0;P.s=0;return;}
+    if(window.__noPerf||document.hidden)return;if(S().autog==='fein'){if(P.stapel.length)P.ganzHoch();fein(raw);return;}if(S().autog!=='an'){if(P.stapel.length)P.ganzHoch();return;}if(P.halt>0){P.halt-=Math.min(raw,0.4);P.F.length=0;P.s=0;return;}
     P.F.push(raw);P.s+=raw;const n=P.F.length,lahm=n>=4&&P.F.slice(-4).every(x=>x>0.14);
     if(!lahm&&(n<10||P.s<1))return;const f=P.fps=1/med(P.F.slice(lahm?-4:0));P.F.length=0;P.s=0;const laedt=ctx.laedt&&ctx.laedt(),uhr=P.gms>0;
     // letzte Verbesserung zu teuer? zurück, und länger warten bis zum nächsten Versuch

@@ -13,7 +13,7 @@ import {LOWMEM} from './device.js';
 export function pave(m,order,riss=true){m.depthWrite=false;m.userData.pave=order;return belag(m,riss);}
 const BIG=new Set(['LSZH','LSGG','LFSB']);
 function canvasT(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-  if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}t.anisotropy=4;return t;}
+  if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}t.anisotropy=4;if(LOWMEM)t.onUpdate=()=>{c.width=c.height=1;};/* 16.34: Handy – das Bild liegt danach auf der Grafikkarte */return t;}
 function rnd(s){return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};}
 // einfache Geometrie-Sammler (Position + Welt-UV)
 function Buf(){const P=[],U=[],I=[];return{P,U,I,v(x,y,z,uS){P.push(x,y,z);U.push(x/(uS||10),z/(uS||10));return P.length/3-1;},

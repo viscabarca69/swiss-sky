@@ -40,7 +40,7 @@ import {createWeather,WIND_PRESETS} from './weather.js';
 import {createATC,CALLSIGN,setAtcLang,qnhFor} from './atc.js';
 import {createTraffic} from './traffic.js';
 import {createParkiert} from './parkiert.js';
-import {createAbfertigung} from './abfertigung.js';import {createEinwinker} from './einwinker.js';import {createWaechten} from './waechten.js';import {createVollbild} from './vollbild.js';import {createRuckler} from './ruckler.js';
+import {createAbfertigung} from './abfertigung.js';import {createEinwinker} from './einwinker.js';import {createWaechten} from './waechten.js';import {createSpuren} from './spuren.js';import {createVollbild} from './vollbild.js';import {createRuckler} from './ruckler.js';
 import {createFlutlicht} from './flutlicht.js';
 import {createVorfeld} from './vorfeld.js';
 import {createGras,schneewall} from './gras.js';
@@ -97,8 +97,8 @@ const AP=APM;
 let save={stars:{},grades:{},settings:{units:'metric',assist:true,vol:0.7,quality:'high',invert:false,level:'weak',atc:true,voice:true,traffic:true,padSensS:'1',callouts:true,guide:true,dialekt:false,atcLang:'en',vib:'1',touch:'auto',keys:{}},free:{plane:'alpina',ap:'ZRH16',rev:false,air:false,hour:12.5,weather:'fair'}};
 save.lessons={};
 try{const s=JSON.parse(localStorage.getItem('alpenflug-ch1'));if(s){save.lessons=s.lessons||{};save.stars=s.stars||{};save.grades=s.grades||{};Object.assign(save.settings,s.settings||{});Object.assign(save.free,s.free||{});save.edelweiss=s.edelweiss||[];save.edelweissBO=s.edelweissBO||[];save.edelweissCH=s.edelweissCH||[];if(s.career)save.career=s.career;}}catch(e){}
-// 16.33: automatische Anpassung ab Werk aus, auch bei gespeicherten Einstellungen (einmalig umgestellt)
-if(save.settings.agv!==2){save.settings.autog='aus';save.settings.agv=2;}
+// 16.34: am Computer «Fein» (nur die Schärfe gleitet, js/leistung.js), am Handy die volle Automatik – 16.33 hatte sie auch dort ausgeschaltet (einmalig umgestellt)
+if(save.settings.agv!==3){save.settings.autog=MOBILE?'an':'fein';save.settings.agv=3;}
 const persist=()=>{try{localStorage.setItem('alpenflug-ch1',JSON.stringify(save));}catch(e){}};
 const career=createCareer(save,persist);
 // 16.30: neuer Inhalt – Album, Passagiere mit Meinung, unerwartete Lagen, Geschichte
@@ -169,10 +169,8 @@ let SPI=null,SPG=null;let GRAS=null,grasT=-9,grasAP=[],grasO=[1e9,1e9],wallIC=nu
   ckOn=on;
   if(on){cam.near=1;cam.updateProjectionMatrix();cam2.position.copy(cam.position);cam2.quaternion.copy(cam.quaternion);cam2.fov=cam.fov;cam2.aspect=cam.aspect;cam2.updateProjectionMatrix();cam2.updateMatrixWorld();}
   return on;}
-const aoBox=new THREE.Box3();
-// Auflösung des Umgebungsschattens: 1 = voll (Ultra am Computer), 0.5 = halb (Hoch am Computer, Handy auf «An»), 0 = aus
-function aoWanted(){const v=save.settings.ao||'auto',mob=MOBILE||LOWMEM,q=LOWMEM?'low':save.settings.quality;
-  if(v==='off')return 0;if(v==='on')return mob||q==='low'||q==='medium'?0.5:1;return mob||IGPU?0:q==='ultra'?1:0;}// Auto: nur Ultra mit eigener Grafikkarte (AO rendert die Szene ein zweites Mal)
+// Umgebungsschatten (16.34: aus dem Tiefenbild, js/ao.js – kein zweiter Durchgang durch die Szene mehr): «Auto» ab «Hoch», auf Laptop-Grafik ab «Ultra»
+function aoWanted(){const v=save.settings.ao||'auto',q=LOWMEM?'low':save.settings.quality||'high';if(MOBILE||LOWMEM||v==='off')return 0;return v==='on'||q==='ultra'||q==='high'&&!IGPU?1:0;}
 // Bildschirmfläche: am Computer in voller Schärfe (Laptop-Grafik höchstens 1,6-fach); die Welt darin nach Qualität und gemessener Leistung
 const kSchirm=()=>Math.min(window.devicePixelRatio||1,IGPU?1.6:2);
 function buildComposer(){const an=!(MOBILE||LOWMEM);BILD.bau({an,bloom:!!Q.bloom,ao:an?aoWanted():0,pr:Math.min(window.devicePixelRatio||1,Q.pr),k:kSchirm()});}
@@ -180,6 +178,8 @@ const cam=new THREE.PerspectiveCamera(60,1,1,160000);
 const BILD=createBild({renderer,scene,cam,cam2,IGPU});
 function resize(){BILD.groesse();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
+// 16.34: iPhone-Browser melden beim Drehen und beim Ein- und Ausblenden ihrer Leisten zuerst noch die alte Grösse – kurz danach nochmals nachmessen
+{let w=innerWidth,h=innerHeight;const nach=()=>{for(const t of[120,400,1000])setTimeout(()=>{if(innerWidth!==w||innerHeight!==h){w=innerWidth;h=innerHeight;dispatchEvent(new Event('resize'));}},t);};addEventListener('orientationchange',nach);if(window.visualViewport)visualViewport.addEventListener('resize',nach);}
 
 const hud=createHUD(),audio=createAudio();audio.setVolume(save.settings.vol);
 const wx=createWeather(scene);
@@ -236,7 +236,7 @@ async function boot(){
     runwayAt:(x,z)=>{for(const A of AIRPORTS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.w/2+3&&Math.abs(l.along)<A.len/2+6)return A;}return null;},
     airportZone:(x,z)=>{for(const A of AIRPORTS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW-8&&Math.abs(l.along)<A.flatL-8)return A;}return null;},
     isForest:(x,z)=>!!(world.isForest&&world.isForest(x,z,0)>0)};
-  try{world.water.userData.far=90000;tileBig(scene);lampCull(scene);}catch(e){console.warn('Kacheln',e);}
+  try{world.water.userData.far=90000;tileBig(scene,24000,LOWMEM);lampCull(scene);}catch(e){console.warn('Kacheln',e);}
   env.setTime(20.0,'fair');
   menuCam(0);world.updateTrees(cam.position,true);
   prog(0.97,'Shader werden vorbereitet');await new Promise(r=>setTimeout(r,0));
@@ -247,7 +247,7 @@ async function boot(){
   // 15.44: Häuser und Stadtgebäude im Hintergrund nachladen
   // zuerst abgestellte Flugzeuge und Verkehrsmodelle (je ~0,1 s Rechenzeit, mit Pausen), gleichzeitig laden die Hausdaten
   dataStart(true);const pause=()=>new Promise(r=>setTimeout(r,state==='fly'?400:30));
-  lateP=(async()=>{await pause();try{await FLUG.laden(pause);}catch(e){console.warn('Flugzeugdaten:',e.message);}try{await PK.finalize(pause,['l346']);}catch(e){console.warn('Abgestellte Flugzeuge',e);}try{await traffic.prewarm(pause);}catch(e){console.warn('Verkehrsmodelle',e);}})();
+  lateP=(async()=>{await pause();try{await FLUG.laden(pause);}catch(e){console.warn('Flugzeugdaten:',e.message);}try{await PK.finalize(pause,LOWMEM?[]:['l346']);}catch(e){console.warn('Abgestellte Flugzeuge',e);}try{await traffic.prewarm(pause);}catch(e){console.warn('Verkehrsmodelle',e);}})();
   if(world.late){lateP=lateP.then(()=>world.late()).then(async L=>{try{window.__park=await PK.entwirren(world,(...q)=>airports.osm.paved(...q),pause);window.__vf=await VF.aufstellen(PK.PARKED,S,world,pause,LOWMEM);}catch(e){console.warn('Standplätze',e);}const n=L.length/3,col=[],sz=[];cityCol(L,col,sz);if(n){const g=makeGlow(L,col,sz,cityU);CITYG.push(g);scene.add(g);lampCull(scene);}appReady(null);window.__lateDone=true;}).catch(e=>console.warn('Nachladen:',e));}else lateP.then(()=>{window.__lateDone=true;});
   if(OHNE_GPU(GPU)&&!/Headless/.test(navigator.userAgent))setTimeout(()=>toast('Dein Browser zeichnet ohne Grafikkarte – so läuft kein 3D-Spiel flüssig. Browser-Einstellungen → System → «Hardwarebeschleunigung verwenden» einschalten und den Browser neu starten.',15000),1500);
   zweitesFenster(()=>toast('Swiss Sky ist noch in einem anderen Fenster offen. Beide teilen sich die Grafikkarte – schliess eines davon, dann läuft es flüssiger.',9000));
@@ -584,7 +584,7 @@ function step(dt){
     if(ev.type==='nosedown'&&!F.water){audio.nose&&audio.nose(ev.rate);G.shake=Math.max(G.shake||0,0.04+Math.min(0.25,ev.rate*3));pad.rumble(0.25,0.2,120);}
     if(ev.type==='touchdown'&&ev.rw&&!ev.water&&F.airTime>20&&!G.mission){G.arrAP=ev.rw;G.arrDone=false;G.arrTry=0;G.parked=false;}
     if(ev.type==='touchdown'){G.recTd=G.rec.length;pad.rumble(Math.min(1,0.25+ev.sink*0.18),0.5,180+ev.sink*60);if(!G.lesson){const ap0=ev.rw||WF.airportZone(F.pos.x,F.pos.z);if(ap0)markVisit(ap0);}atc.event('touchdown',{ap:ev.rw||WF.airportZone(F.pos.x,F.pos.z)});if(G.mission&&G.mission.comfort&&ev.sink>2.2)G.comfort-=Math.min(30,(ev.sink-2.2)*15);audio.touch(ev.sink);if(ev.heli){const gr=heliGrade(ev);G.lastTouch=gr;toast(`Landung ${gr.letter} · Sinkrate ${ev.sink.toFixed(1)} m/s`,2600);}else if(ev.rw){const gr=gradeLanding(ev,F);G.lastTouch=gr;G.tdLetter=gr.letter;G.tdAppr=gr.appr?gr.appr.letter:null;if(gr.appr&&!G.mission&&!G.lesson)toast('Anflug: '+gr.appr.txt,5000);}}
-    if(ev.type==='touchdown'&&!ev.water){stoss(ev.sink);touchFx(F,ev);if(ev.pitch<-2.5)toast('Bugrad zuerst aufgesetzt – harte Landung. Kurz vor dem Aufsetzen die Nase leicht anheben (↓).',4500);}
+    if(ev.type==='touchdown'&&!ev.water){stoss(ev.sink);touchFx(F,ev);if(ev.rw&&!wx.snow&&!F.P.heli){if(!SPUR)SPUR=createSpuren({scene,hoehe:(x,z)=>S.heightAt(x,z)});SPUR.aufsetzen(F,F.ct,ev.sink);}if(ev.pitch<-2.5)toast('Bugrad zuerst aufgesetzt – harte Landung. Kurz vor dem Aufsetzen die Nase leicht anheben (↓).',4500);}
     if(ev.type==='touchdown'&&ev.water){audio.splash(1.5);G.waterTouch=ev.sink;}
     if(ev.type==='touchdown'){const so=G.obj[G.oi];if(so&&so.type==='spot'&&(ev.rw===so.ap)){const al=toLocal(so.ap,ev.x,ev.z).along,d=Math.abs(al-(-so.ap.len/2+so.tgt));(G.spots=G.spots||[]).push(d);G.oi++;audio.chime();toast(`Ziellandung ${so.k}/${so.n}: ${d.toFixed(1)} m neben der Linie${so.k<so.n?' – Vollgas und durchstarten!':''}`,3200);}}
     if(ev.type==='outlanding'){audio.touch(ev.sink||1);const gr=gradeOutlanding(ev,F);G.lastTouch=gr;G.tdLetter=gr.letter;toast(`Aussenlandung geglückt · Note ${gr.letter}`,3200);}
@@ -709,7 +709,7 @@ function updateHUD(dt){
   if(G.P.amphib&&G.mission&&!(o&&(o.type==='scoop'||o.type==='fire')))txt+=` · Tank ${G.tank?'voll':'leer'}`;
   {const w=wx.cur;if(w&&w.spd>0.8){const um=save.settings.units==='metric';setSty('windInd','display','');const rel=Math.round((w.dir-hdg)/3)*3*DEG;
     setHTML('windInd',`<i style="transform:rotate(${rel+Math.PI}rad)">➤</i><b>${String(Math.round(w.dir/10)*10||360).padStart(3,'0')}° · ${um?Math.round(w.spd*3.6)+' km/h':Math.round(w.spd*1.944)+' kt'}</b>${wx.mtn&&wx.mtn.txt?' · <span style="color:#ffd23f">'+wx.mtn.txt+'</span>':''}`);}else setSty('windInd','display','none');}
-  UNITS.mode=save.settings.units||'metric';setTxt('objtitle',uTxt(title));setTxt('objtext',uTxt(txt));setTxt('objdist',uTxt(dist));setHTML('glide',uTxt(glide));setSty('glide','display',glide?'':'none');
+  UNITS.mode=save.settings.units||'metric';setTxt('objtitle',uTxt(title));setTxt('objtext',uTxt(TOUCH.on?txt.replace(/ \((?:Taste )?[A-Z]\)/g,''):txt));/* am Handy gibt es keine Tasten */document.body.classList.toggle('objzu',TOUCH.on&&!G.mission&&!G.lesson&&!G.race&&title==='FREIER FLUG'&&G.t>12);setTxt('objdist',uTxt(dist));setHTML('glide',uTxt(glide));setSty('glide','display',glide?'':'none');
   // Warnungen
   let w='';const vs=stallSpeed(F);
   if(!F.onGround&&(F.stalled||(V<vs*1.04&&V>5)))w='ÜBERZOGEN – NASE RUNTER, SCHUB!';
@@ -1232,6 +1232,16 @@ const TOUCH={on:false,x:0,y:0,yaw:0};
 const isTouchDev=()=>{try{return matchMedia('(pointer: coarse)').matches||'ontouchstart' in window;}catch(e){return false;}};
 function touchActive(){const t=save.settings.touch||'auto';return t==='on'||(t==='auto'&&isTouchDev());}
 const VB=createVollbild({touch:touchActive,auto:()=>(save.settings.voll||'auto')!=='aus',toast:(m,d)=>toast(m,d)});// 16.33 (Punkt 43)
+// 16.34: Handy hochkant – unten liegen Knüppel und Knöpfe, darum rückt das Bild nach oben (nur Aussenansichten)
+let SPUR=null;/* eigene Reifenspuren (spuren.js) */let hkAn=0;function hochkant(){const z=TOUCH.on&&state==='fly'&&innerWidth<innerHeight*0.8&&G&&G.cam!==1&&G.cam!==5?innerWidth*1e4+innerHeight:0;if(z===hkAn)return;hkAn=z;if(z)cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*0.15,innerWidth,innerHeight);else cam.clearViewOffset();}
+// 16.34 (Luis: «man soll doch auf Querformat spielen auf dem Handy»): im Hochformat wartet der Flug, bis das Handy quer liegt. Drehen kann eine Webseite auf dem iPhone nicht selbst
+const DREH={el:null,ok:false,t:0};function drehTick(){const hoch=innerWidth<innerHeight*0.9;
+  if(DREH.el){if(hoch&&!DREH.ok&&state==='pause')return;DREH.el.remove();DREH.el=null;if(state==='pause'){state='fly';K.clear();try{speechSynthesis.resume();}catch(e){}}return;}
+  if(!hoch||DREH.ok||state!=='fly'||!G||!document.documentElement.classList.contains('handy')){DREH.t=0;return;}
+  const n=performance.now();if(!DREH.t)DREH.t=n;if(VB.geht&&n-DREH.t<1600)return;/* Android dreht beim Vollbild von selbst */
+  state='pause';try{speechSynthesis.pause();}catch(e){}const d=DREH.el=document.createElement('div');d.id='dreh';
+  d.innerHTML='<svg viewBox="0 0 64 64" width="104" height="104" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><g><rect x="20" y="8" width="24" height="48" rx="5"/><path d="M29 13h6"/></g></svg><h2>Handy quer halten</h2><p>Swiss Sky fliegst du im Querformat. Der Flug wartet, bis du gedreht hast.</p><p class="kl">Es dreht sich nichts? Schalte im Kontrollzentrum die Drehsperre aus.</p><button>Im Hochformat weiterfliegen</button>';
+  d.querySelector('button').onclick=()=>{DREH.ok=true;};document.body.append(d);}
 function touchSync(){const on=touchActive()&&state==='fly';TOUCH.on=on;$('touch').classList.toggle('hidden',!on);if(document.body.classList.contains('touchui')!==touchActive()){document.body.classList.toggle('touchui',touchActive());VB.zeigen();}}
 {const st=$('tStick'),kn=$('tKnob');let id=null;const mv=e=>{const r=st.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2;let dx=(e.clientX-cx)/R,dy=(e.clientY-cy)/R;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
     TOUCH.x=dx;TOUCH.y=dy;kn.style.transform=`translate(${dx*R*0.6}px,${dy*R*0.6}px)`;};
@@ -1755,6 +1765,7 @@ function loop(now){
   FX.update(now/1000,dt,G&&G.F?WF.wind:null,BILD.hoehe());
   if((fxChimT-=dt)<0){fxChimT=2.5;FX.chimneys(world&&world.season==='winter'&&world.osmHouses?world.osmHouses.chimneys(cam.position,LOWMEM?80:220,1600):[]);}
   world.windS=wx.cfg.spd||0;setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);if(!FLU&&S&&VF.fertig)FLU=createFlutlicht({scene,S,AIRPORTS,mehr:PK.PARKED.filter(q=>AIRLINER[q.id]&&!q.weg).map(q=>({ic:q.A.icao,x:q.m.position.x,z:q.m.position.z}))});env.vorfeld=FLU?FLU.tick(env.night,cam.position):0;world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){X.windSpd=wx.cfg.spd;if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T,cam.position,wx.cfg.spd);}
+  hochkant();drehTick();
   if(window.__camHold){const h=window.__camHold;cam.position.set(h[0],h[1],h[2]);cam.up.set(0,1,0);cam.lookAt(h[3],h[4],h[5]);cam.fov=h[6]||50;cam.near=1;cam.updateProjectionMatrix();}
   if(window.__dbgCam){const d=window.__dbgCam;cam.position.set(d[0],d[1],d[2]);cam.up.set(0,1,0);cam.lookAt(d[3],d[4],d[5]);cam.fov=d[6]||50;cam.near=0.5;cam.updateProjectionMatrix();}// Testkamera (nur für Bild-Tests)
   safe('Abgestellt',()=>{PK.tick(cam);VF.tick(cam);});safe('Flugzeugbilder',()=>{FLUG.nacht(Math.min(1,env.night*1.4));FLUG.pflege();});safe('Mitflieger',()=>MP.tick(dt||0.016,T));safe('Scheinwerfer',landLight);safe('Cockpit 3D',()=>CK3.tick(state==='fly'?dt*(G?G.warp||1:1):0,T));safe('Cockpit-Ebene',ckSync);safe('Cockpit-Schatten',()=>CK3.vorBild(renderer));
@@ -1766,7 +1777,7 @@ function loop(now){
     GRAS.tick(p,agl,wx.cfg.spd||0,T,!W0&&!LOWMEM&&!MOBILE&&(Q.treeCards||0)>0&&state!=='menu',Q.treeCards>=260?58:Q.treeCards>=200?48:34);
     // Schneewälle an den geräumten Pisten (Winter)
     const A=W0&&G&&G.F?nearestAP(G.F.pos):null,ic=A&&Math.hypot(A.x-p.x,A.z-p.z)<A.len/2+5000?A.icao:null;if(ic!==wallIC){wallIC=ic;for(const m of WALL){scene.remove(m);m.geometry.dispose();}WALL.length=0;if(ic)for(const B of AIRPORTS)if(B.icao===ic){const m=new THREE.Mesh(schneewall(B,fromLocal,(x,z)=>S.heightAt(x,z),(x,z)=>airports.osm.paved(ic,x,z,2)||AIRPORTS.some(C=>{if(C===B||C.icao!==ic)return false;const l=toLocal(C,x,z);return Math.abs(l.across)<C.w/2+8&&Math.abs(l.along)<C.len/2+60;})),wallM);m.receiveShadow=true;m.userData.noAO=1;scene.add(m);WALL.push(m);}}});
-  bildZeichnen();gtBegin();if(env)safe('Himmel',()=>env.vorBild(cam,T));if(BILD.bloom)BILD.bloom.strength=0.22+0.5*env.night;if(BILD.ao){const p=cam.position;aoBox.min.set(p.x-700,p.y-700,p.z-700);aoBox.max.set(p.x+700,p.y+700,p.z+700);BILD.ao.setSceneClipBox(aoBox);}{const ci=ckOn&&G&&G.F&&(G.cam===1||G.cam===5),nass=ci&&wx.rain>0&&!wx.snow,kalt=ci&&env.tempC!=null&&env.tempC<-2;G&&(G.regS=(G.regS||0)+((nass?wx.rain:0)-(G.regS||0))*Math.min(1,dt*0.8));const R=ci&&(G.regS||0)>0.02?G.regS:0,V=ci?G.F.vel.length():0;BILD.scheibe&&BILD.scheibe(R,T,V,R>0.05&&V<130&&(G.P.cls==='jet'||G.P.cls==='regional')?1:0,ci&&(wx.snow&&wx.rain>0?0.8:world.season==='winter'?0.45:kalt?0.3:0)||0,ci?G.model.quaternion:cam.quaternion,ci&&G.cam===1?schleier():null);}
+  bildZeichnen();gtBegin();if(env)safe('Himmel',()=>env.vorBild(cam,T));if(BILD.bloom)BILD.bloom.strength=0.22+0.5*env.night;{const ci=ckOn&&G&&G.F&&(G.cam===1||G.cam===5),nass=ci&&wx.rain>0&&!wx.snow,kalt=ci&&env.tempC!=null&&env.tempC<-2;G&&(G.regS=(G.regS||0)+((nass?wx.rain:0)-(G.regS||0))*Math.min(1,dt*0.8));const R=ci&&(G.regS||0)>0.02?G.regS:0,V=ci?G.F.vel.length():0;BILD.scheibe&&BILD.scheibe(R,T,V,R>0.05&&V<130&&(G.P.cls==='jet'||G.P.cls==='regional')?1:0,ci&&(wx.snow&&wx.rain>0?0.8:world.season==='winter'?0.45:kalt?0.3:0)||0,ci?G.model.quaternion:cam.quaternion,ci&&G.cam===1?schleier():null);}
   if(state!=='map'||mapN++%4===0)pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));if(SCHNAPP)schnappTick();if(FILM.an())FILM.bild(renderer.domElement,Math.min(0.1,T-(FILM.lt??T)));FILM.lt=T;
   gtEnd();
 }
@@ -1779,7 +1790,7 @@ const MP=createMitfliegen({get state(){return state;},get G(){return G;},get S()
 // 16.21: Ziele vom Desktop aus (Direkt losfliegen, Suche): 'quick', Menü-Reiter oder {plane,ap}
 function deskZiel(z){if(state==='load'||!world){window.__deskGo=z;return;}if(state!=='menu')return;if(z==='quick'){$('mQuick').click();return;}if(z&&typeof z==='object'){const f=save.free;if(PLANES[z.plane])f.plane=z.plane;if(z.ap&&AP[z.ap])Object.assign(f,{ap:z.ap,rev:false,air:false,gate:false,hold:false});persist();renderFree();z='tFree';}const b=document.querySelector(`#menu .tabs [data-t="${z}"]`);if(b)b.click();}
 window.__deskZiel=deskZiel;
-window.__af={get ABF(){return ABF;},get EW(){return EW;},get WAE(){return WAE;},VB,TOUCH,RU,get FILM(){return FILM;},get LAG(){return LAG;},get ALB(){return ALB;},PAX,GESCH,get SHOW6(){return SHOW6;},get SCHNAPP(){return SCHNAPP;},VF,audio,get SPI(){return SPI;},PK,MP,get cam2(){return cam2;},get streamUp(){return streamUp;},CK3,get late(){return lateP;},updateCam:d=>updateCam(d),BILD,LEI,__simStep:(n,dt)=>{for(let i=0;i<n&&G&&!G.done;i++)step(dt);},__gradeAppr:(A,s)=>gradeApproach(A,s,G.F),__airportPlan:(i,f)=>airportPlan(i,f),__setWp:(x,z,plan)=>{MV.plan=!!plan;setWp(x,z);MV.plan=false;},__VORS:VORS,setStream:v=>{if(streamUp)streamUp.setEnabled(v);},get stream(){return streamUp&&streamUp.state;},pushTick:(dt)=>{if(G.push)pushTick(G.F,dt);return !!G.push;},setAO:v=>{save.settings.ao=v;buildComposer();return !!BILD.ao;},get helipads(){return helipads;},get taxiDbg(){return planTaxi.dbg;},apEngage,get taxiPath(){return G.taxiPath;},get taxiMs(){return G.taxiMs;},startPushback,animateModel,AIRLINER,get attr(){return attr;},buildObjectives,AIRPORTS,fromLocal,get airports(){return airports;},apprTest:(icao,i)=>{setAppr(approachOptions(icao)[i]);return G.appr;},apprMenu,mapXf,get groundT(){return groundT;},MSH,THUMB,TH,thumbTick,setWp,clearWp,MV,mapZoom,mapCenter,__jm:jobMission,career,showMenu,setSub,renderCareer,openCareer,getDaily,showBrief,finish,award,toXZ,get S(){return S;},MISSIONS,get traffic(){return traffic;},atc,keyAction,startReplay,get env(){return env;},renderer,get world(){return world;},get composer(){return BILD.composer;},set noComp(v){window.__noComp=v;},buildModel,PLANES,THREE,get G(){return G;},startFlight,K,get state(){return state;},cam,scene,simAP:(sec)=>{for(let t=0;t<sec;t+=1/30){const F=G.F;K.clear();const A=G.obj.find(o=>o.type==='land')?.ap||(G.lesson&&AP[G.lesson.ap]);if(!A)break;const l=toLocal(A,F.pos.x,F.pos.z);const sgn0=(F.vel.x*A.sin-F.vel.z*A.cos)>=0?1:-1;const d=(-sgn0*A.len/2-l.along)*sgn0;const ideal=A.elev+F.P.gearH+Math.max(0,d+150)*0.0524;const agl=F.pos.y-F.P.gearH-S.heightAt(F.pos.x,F.pos.z);
+window.__af={get ABF(){return ABF;},get EW(){return EW;},get WAE(){return WAE;},get SPUR(){return SPUR;},VB,TOUCH,RU,get FILM(){return FILM;},get LAG(){return LAG;},get ALB(){return ALB;},PAX,GESCH,get SHOW6(){return SHOW6;},get SCHNAPP(){return SCHNAPP;},VF,audio,get SPI(){return SPI;},PK,MP,get cam2(){return cam2;},get streamUp(){return streamUp;},CK3,get late(){return lateP;},updateCam:d=>updateCam(d),BILD,LEI,__simStep:(n,dt)=>{for(let i=0;i<n&&G&&!G.done;i++)step(dt);},__gradeAppr:(A,s)=>gradeApproach(A,s,G.F),__airportPlan:(i,f)=>airportPlan(i,f),__setWp:(x,z,plan)=>{MV.plan=!!plan;setWp(x,z);MV.plan=false;},__VORS:VORS,setStream:v=>{if(streamUp)streamUp.setEnabled(v);},get stream(){return streamUp&&streamUp.state;},pushTick:(dt)=>{if(G.push)pushTick(G.F,dt);return !!G.push;},setAO:v=>{save.settings.ao=v;buildComposer();return !!BILD.ao;},get helipads(){return helipads;},get taxiDbg(){return planTaxi.dbg;},apEngage,get taxiPath(){return G.taxiPath;},get taxiMs(){return G.taxiMs;},startPushback,animateModel,AIRLINER,get attr(){return attr;},buildObjectives,AIRPORTS,fromLocal,get airports(){return airports;},apprTest:(icao,i)=>{setAppr(approachOptions(icao)[i]);return G.appr;},apprMenu,mapXf,get groundT(){return groundT;},MSH,THUMB,TH,thumbTick,setWp,clearWp,MV,mapZoom,mapCenter,__jm:jobMission,career,showMenu,setSub,renderCareer,openCareer,getDaily,showBrief,finish,award,toXZ,get S(){return S;},MISSIONS,get traffic(){return traffic;},atc,keyAction,startReplay,get env(){return env;},renderer,get world(){return world;},get composer(){return BILD.composer;},set noComp(v){window.__noComp=v;},buildModel,PLANES,THREE,get G(){return G;},startFlight,K,get state(){return state;},cam,scene,simAP:(sec)=>{for(let t=0;t<sec;t+=1/30){const F=G.F;K.clear();const A=G.obj.find(o=>o.type==='land')?.ap||(G.lesson&&AP[G.lesson.ap]);if(!A)break;const l=toLocal(A,F.pos.x,F.pos.z);const sgn0=(F.vel.x*A.sin-F.vel.z*A.cos)>=0?1:-1;const d=(-sgn0*A.len/2-l.along)*sgn0;const ideal=A.elev+F.P.gearH+Math.max(0,d+150)*0.0524;const agl=F.pos.y-F.P.gearH-S.heightAt(F.pos.x,F.pos.z);
   const wantVs=F.onGround?0:agl>6?clamp((ideal-F.pos.y)*0.15-0.0524*F.vel.length(),-6,2):-0.5;const vs=F.vel.y;if(!F.onGround){if(vs<wantVs-0.3)K.add('ArrowDown');else if(vs>wantVs+0.3)K.add('ArrowUp');}
   {const sgn=(F.vel.x*A.sin-F.vel.z*A.cos)>=0?1:-1;const ac=l.across*sgn;const vlat=(F.vel.x*A.cos+F.vel.z*A.sin)*sgn;const want=clamp(-ac*0.05,-25,25);const err=want-vlat;const bk=(F.bank||0)/DEG;const wb=clamp(-err*3,-20,20);if(F.onGround){if(ac>2)K.add('KeyA');else if(ac<-2)K.add('KeyD');}else if(bk<wb-3)K.add('KeyA');else if(bk>wb+3)K.add('KeyD');}const V=F.vel.length();if(!F.onGround){if(V<F.P.Vref*1.05)K.add('KeyW');else if(V>F.P.Vref*1.15)K.add('KeyS');}else{K.add('KeyS');K.add('KeyB');}
   step(1/30);if(G.done||F.crashed)break;}K.clear();const F=G.F;return{v:F.vel.length(),y:F.pos.y,gnd:F.onGround,done:G.done,crashed:F.crashed,lt:G.lastTouch&&G.lastTouch.letter,oi:G.oi,n:G.obj.length};},

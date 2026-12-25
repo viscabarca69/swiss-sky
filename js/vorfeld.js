@@ -16,7 +16,8 @@ export function createVorfeld({scene,PLANES,AIRLINER}){const FP=createFuhrpark(s
     if(!C){// Föhn, Titlis und kleine Maschinen
       if(id==='foehn'){st('strom',8.6,-2.6,0);st('zugmaschine',3.2,-6.6,Math.PI);st('wagen',.3+6.2,-6.6,Math.PI);st('kegel',14.6,0,0);st('mann',5.0,-5.0,1.2);st('tanker',2.5,-15.5,0);if(r()<.6)st('bus',9,9.5,Math.PI);st('kegel',2.4,13.8,0);st('kegel',2.4,-13.8,0);}
       else if(id==='titlis'){st('klotz',-1.4,2.3,0);if(r()<.5)st('strom',5.4,-1.9,0);st('kegel',-1.2,8.9,0);st('kegel',-1.2,-8.9,0);if(r()<.4)st('transporter',5,-6.5,2.6);}
-      else{st('kegel',.6,6,0);st('kegel',.6,-6,0);if(r()<.25)st('transporter',3,8.5,1.1);}
+      else if(id==='m24'){st('klotz',-1.1,1.45,0);st('strom',7.0,-2.7,0);for(const s of[-1,1])st('kegel',-2.6,s*9.2,0);st('kegel',9.0,0,0);if(r()<.6)st('transporter',5.5,-7.5,2.7);}
+      else{const hs=P.wingTip||5.5;/* 16.34 (Punkt 63): Abstand nach der wirklichen Spannweite – vorher steckte der Servicewagen im Flügel des M-24 */st('kegel',.6,hs+.6,0);st('kegel',.6,-hs-.6,0);if(r()<.25)st('transporter',3,hs+3.4,1.1);}
       return L;}
     const hl=C.L/2,Rb=C.R,gross=C.L>50,ng=-C.ng,W=C.wing,le=l=>-(W.z0+(l-W.x0)/W.span*W.sweep),e1=C.eng[0],bf=hl-.27*C.L;
     st('klotz',ng+.75,0,0);st('klotz',ng-.75,0,0);if(!spieler&&r()<.8)st('schlepper',ng+7.6,0,Math.PI);

@@ -49,7 +49,7 @@ export function rwObstacle(x0,z0,x1,z1,top,real){
     if(amax>-L2-ov&&amin<L2+ov&&cmax>-sw&&cmin<sw)return A;
     const cAbs=cmin>0?cmin:cmax<0?-cmax:0;
     for(const sg of [1,-1]){if(sg>0?amax<=L2:amin>=-L2)continue;const d=Math.max(0,sg>0?amin-L2:-amax-L2);
-      if(rs?(d<1200&&cAbs<A.w/2+25+0.1*d&&top>A.elev+d/15-1):(d<4000&&cAbs<A.w/2+60+0.15*d&&top>A.elev+d/40-2))return A;}}
+      if(rs?(d<1200&&cAbs<A.w/2+25+0.1*d&&top>A.elev+d/15-1):(real?d<3500&&cAbs<A.w/2+30+0.1*d&&top>A.elev+5+d/24:d<4000&&cAbs<A.w/2+60+0.15*d&&top>A.elev+d/40-2))return A;}}/* 16.34 (Punkt 61): echte Häuser fallen nur noch weg, wenn sie wirklich in den Anflug ragen (Gleitweg 3° = 15 m + d/19) – vorher fehlte die halbe Ortschaft vor der Piste */
   return null;}
 export const ICAOS=[...new Set(AIRPORTS.map(a=>a.icao))].map(icao=>({icao,name:AIRPORTS.find(a=>a.icao===icao).name,rwys:AIRPORTS.filter(a=>a.icao===icao)}));
 
@@ -59,9 +59,10 @@ export async function buildGrid(progress){
   else{const res=await dfetch(TERRAIN);if(!res.ok)throw new Error('Höhendaten fehlen ('+res.status+')');blob=await res.blob();}
   let bmp;try{bmp=await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'});}catch(e){bmp=await createImageBitmap(blob);}
   const cv=document.createElement('canvas');cv.width=bmp.width;cv.height=bmp.height;const ctx=cv.getContext('2d',{willReadFrequently:true});
-  ctx.drawImage(bmp,0,0);const d=ctx.getImageData(0,0,N1,N1).data;
+  ctx.drawImage(bmp,0,0);bmp.close&&bmp.close();blob=null;
   const H=new Float32Array(N1*N1),LK=new Uint8Array(N1*N1);
-  for(let k=0;k<N1*N1;k++){H[k]=((d[k*4]<<8)|d[k*4+1])/10-100;LK[k]=d[k*4+2];}
+  // 16.34 (Punkt 66): in Streifen lesen und die Leinwand sofort freigeben – vorher lagen vier Kopien der Karte (150 MB) gleichzeitig im Speicher
+  for(let j=0;j<N1;j+=256){const n=Math.min(256,N1-j),d=ctx.getImageData(0,j,N1,n).data;for(let k=0,o=j*N1;k<N1*n;k++){H[o+k]=((d[k*4]<<8)|d[k*4+1])/10-100;LK[o+k]=d[k*4+2];}}cv.width=cv.height=1;
   progress&&progress(0.5);await new Promise(r=>setTimeout(r,0));
   let UF=null;try{UF=await loadShore();shoreBase(UF,H,LK);}catch(e){console.warn('Uferdaten:',e.message);}
   applyFlats(H,LK);
