@@ -137,11 +137,11 @@ const READY=[];export const onOrthoReady=f=>READY.push(f);
 export function orthoTree(x,z){const R=orthoAt(x,z);if(!R||!R.pix)return -1;const [E,N]=toEN(R,x,z);
   return crownAt(R.pix,R.pw,R.ph,Math.floor((E/1000-R.e0)*R.T),Math.floor((R.n1-N/1000)*R.T),true);}
 // Befestigte Fläche im Luftbild (Asphalt, Beton): grau, wenig Farbe, nicht grün. -1 = kein Luftbild
-export function orthoPaved(x,z){const R=orthoAt(x,z);if(!R||!R.pix)return -1;const [E,N]=toEN(R,x,z);
+export function orthoPaved(x,z,grau=24){const R=orthoAt(x,z);if(!R||!R.pix)return -1;const [E,N]=toEN(R,x,z);
   const px=Math.floor((E/1000-R.e0)*R.T),py=Math.floor((R.n1-N/1000)*R.T);let r=0,g=0,b=0,n=0;
   for(let dy=0;dy<=1;dy++)for(let dx=0;dx<=1;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=R.pw||Y>=R.ph)continue;const o=(Y*R.pw+X)*4;r+=R.pix[o];g+=R.pix[o+1];b+=R.pix[o+2];n++;}
   if(!n)return -1;r/=n;g/=n;b/=n;const l=(r+g+b)/3,sat=Math.max(r,g,b)-Math.min(r,g,b);
-  return(sat<24&&l>50&&l<225&&!(g>r+5&&g>b+3))?1:0;}
+  return(sat<grau&&l>50&&l<225&&!(g>r+5&&g>b+3))?1:0;}
 // Laden: Übersichtsbilder sofort (Atlas je Gebiet), scharfe Kacheln je nach Kameraposition
 export function initOrtho(renderer){
   const cache=new Map(),slots=[null,null,null,null],loader=new THREE.TextureLoader();let last=-1,slotDirty=true;

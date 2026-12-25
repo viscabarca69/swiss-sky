@@ -6,7 +6,7 @@ import {mulberry,clamp,sstep} from './noise.js';
 
 // ---------- gemeinsame Werte für alle beleuchteten Materialien ----------
 // uWelt: Mitte x,z der Schattenkarte, Massstab, Stärke Bergschatten; uSchat: Stärke Wolkenschatten, Höhe Wolkenbasis, Obergrenze, Weichheit Bergschatten
-export const GU={tWelt:{value:null},uWelt:{value:new THREE.Vector4(0,0,9000,0)},uSchat:{value:new THREE.Vector4(0,2000,3000,30)},uSoD:{value:new THREE.Vector3(0,1,0)},uSoG:{value:new THREE.Color(0,0,0)},uSoS:{value:new THREE.Color(0,0,0)}};
+export const GU={tWelt:{value:null},uWelt:{value:new THREE.Vector4(0,0,9000,0)},uSchat:{value:new THREE.Vector4(0,2000,3000,30)},uSoD:{value:new THREE.Vector3(0,1,0)},uSoG:{value:new THREE.Color(0,0,0)},uSoS:{value:new THREE.Color(0,0,0)},uTn:{value:new THREE.Vector4(450,0.018,0,0)},uAlp:{value:new THREE.Vector4(0,0,0,9000)}};// 16.28: uTn = Talnebel (Grundhöhe, 1/Dicke, Stärke), uAlp = Alpenglühen (Farbe, Höhe der Erdschattengrenze)
 // Berge und Wolken im Wasser spiegeln, ohne die Szene ein zweites Mal zu zeichnen: Strahl durch das Höhenraster, Farbe aus der Geländetextur
 export const SPU={tHoch:{value:null},uHalf:{value:1},tSat:{value:null},tKarte:{value:null},uW1:{value:new THREE.Vector4(0,0.3,2000,3000)},uOff:{value:new THREE.Vector3()},uSp:{value:0},uSpS:{value:new THREE.Color()},uSpA:{value:new THREE.Color()},uSpW:{value:new THREE.Color()},uSpZ:{value:new THREE.Color()},uSpH:{value:new THREE.Color()}};
 export function spiegelung(m){const o=m.onBeforeCompile,k=m.customProgramCacheKey();m.customProgramCacheKey=()=>k+'|spiegel';m.onBeforeCompile=(sh,r)=>{o.call(m,sh,r);Object.assign(sh.uniforms,SPU);
@@ -32,12 +32,12 @@ export const WKU={tWk:{value:null},tWz:{value:null},uWa:{value:new THREE.Vector3
 export function einbauen(){
   const C=THREE.ShaderChunk;if(C.__neu)return;C.__neu=true;
   C.lights_pars_begin=`#ifdef USE_FOG
-uniform sampler2D tWelt;uniform vec4 uWelt;uniform vec4 uSchat;
+uniform sampler2D tWelt;uniform vec4 uWelt;uniform vec4 uSchat;uniform vec4 uAlp;
 float sonneFrei(vec3 v){vec3 w=cameraPosition+v*mat3(viewMatrix);vec2 p=(w.xz-uWelt.xy)/uWelt.z,t=texture2D(tWelt,p/(1.0+length(p))*0.5+0.5).rg;
 return mix(1.0,smoothstep(-uSchat.w,uSchat.w,w.y-t.g),uWelt.w)*mix(1.0,mix(t.r,1.0,smoothstep(uSchat.y,uSchat.z,w.y)),uSchat.x);}
 #endif
 `+C.lights_pars_begin;
-  C.lights_fragment_begin=C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n#if defined( USE_FOG ) && ( UNROLLED_LOOP_INDEX == 0 )\ndirectLight.color*=sonneFrei(geometryPosition);\n#endif');
+  C.lights_fragment_begin=C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n#if defined( USE_FOG ) && ( UNROLLED_LOOP_INDEX == 0 )\n{float sF=sonneFrei(geometryPosition),yW=cameraPosition.y+(geometryPosition*mat3(viewMatrix)).y;directLight.color=(directLight.color+uAlp.rgb*smoothstep(uAlp.w-250.0,uAlp.w+650.0,yW))*sF;}\n#endif');
   // jedes Material bekommt die gemeinsamen Werte, auch solche mit eigenem onBeforeCompile
   const M=THREE.Material.prototype,std=function(sh){Object.assign(sh.uniforms,GU);};
   Object.defineProperty(M,'onBeforeCompile',{configurable:true,get(){return std;},set(f){const w=function(sh,r){f.call(this,sh,r);Object.assign(sh.uniforms,GU);};w.toString=()=>f.toString();Object.defineProperty(this,'onBeforeCompile',{value:w,writable:true,configurable:true,enumerable:true});}});
@@ -66,7 +66,7 @@ async function karte(n){const p=perlin(23),R=new Float32Array(n*n),D=new Uint8Ar
   const o=new Uint32Array(n*n).map((_,i)=>i).sort((a,b)=>R[a]-R[b]);for(let i=0;i<o.length;i++)D[o[i]*4]=255*i/(o.length-1);return D;}
 
 // Wetter: Bedeckung, Weichheit, Basis, Obergrenze, Dichte, Stärke des Schattens, waagrechte Grösse
-const WET={clear:[0.13,0.30,2300,3300,1,0.8,1],fair:[0.42,0.34,2100,4200,1,0.85,1],cloudy:[1.12,0.40,1700,3000,1,0.42,1.1],rain:[1.35,0.45,1300,3500,1.2,0.12,1.2],snow:[1.3,0.45,1250,3200,0.9,0.12,1.2],storm:[1.22,0.5,1200,7600,1.4,0.15,1.7],foehn:[0.22,0.22,4300,5000,0.6,0.5,2.6],fog:[1.5,0.3,740,1120,1.2,0,0.62]};
+const WET={clear:[0.15,0.20,2300,3200,1,0.8,1],fair:[0.42,0.34,2100,4200,1,0.85,1],cloudy:[1.12,0.40,1700,3000,1,0.42,1.1],rain:[1.35,0.45,1300,3500,1.2,0.12,1.2],snow:[1.3,0.45,1250,3200,0.9,0.12,1.2],storm:[1.22,0.5,1200,7600,1.4,0.15,1.7],foehn:[0.22,0.22,4300,5000,0.6,0.5,2.6],fog:[1.5,0.3,740,1120,1.2,0,0.62]};
 
 const VS='varying vec2 vU;void main(){vU=position.xy*0.5+0.5;gl_Position=vec4(position.xy,0.0,1.0);}';
 const HOCH=`uniform sampler2D tHoch;uniform float uHalf;float boden(vec2 p){return textureLod(tHoch,(p+uHalf)/(2.0*uHalf),0.0).r;}`;
@@ -74,7 +74,7 @@ const DICHTE=`precision highp sampler3D;
 uniform sampler2D tKarte;uniform sampler3D tForm,tDet;uniform vec4 uW1;uniform vec4 uW2;uniform vec3 uOff;
 // uW1: Bedeckung, Weichheit, Basis, Obergrenze; uW2: Dichte, Grösse, Schicht, Nahbereich ohne Wolken
 float dichte(vec3 p,bool fein){float h=(p.y-uW1.z)/(uW1.w-uW1.z);if(h<=0.0||h>=1.0)return 0.0;
- vec2 xz=(p.xz+uOff.xz)/uW2.y;vec4 w=textureLod(tKarte,xz/42000.0,0.0);float c=smoothstep(1.0-uW1.x,1.0-uW1.x+uW1.y,w.r);if(c<=0.0)return -1.0;float kl=smoothstep(0.0,0.30,c);
+ vec2 xz=(p.xz+uOff.xz)/uW2.y;vec4 w=textureLod(tKarte,xz/42000.0,0.0);float c=smoothstep(1.0-uW1.x,1.0-uW1.x+uW1.y,w.r);if(c<=0.0)return -1.0;if(uW1.x<0.2){c*=smoothstep(0.34,0.60,textureLod(tKarte,xz/19000.0+0.37,0.0).b);if(c<=0.0)return -1.0;}/* 16.28: bei klarem Wetter kleine Haufen statt einzelner glatter Eier */float kl=smoothstep(0.0,0.30,c);
  float top=mix(mix(0.30,1.0,w.g)*mix(0.30,1.0,c),0.72+0.28*w.b,uW2.z),pr=smoothstep(0.0,mix(0.05,0.12,uW2.z),h)*(1.0-smoothstep(top*0.5,top,h));if(pr<=0.0)return 0.0;
  vec3 q=vec3(xz.x,p.y/uW2.y+uOff.y,xz.y);float s=textureLod(tForm,q/vec3(3600.0,3000.0,3600.0),0.0).r,cp=c*pr;float d=(s-(1.0-cp)-0.05)/max(cp,1e-3);if(d<=0.0)return 0.0;
  if(fein){float e=textureLod(tDet,q/640.0,0.0).r;if(uW2.w>0.5)e=e*0.62+0.38*textureLod(tDet,q.zxy/173.0,0.0).r;e=mix(1.0-e,e,clamp(h*7.0,0.0,1.0))*0.62;d=(d-e*(1.0-d*0.7))/(1.0-e);d=min(1.0,d*1.7);}return max(d,0.0)*uW2.x*kl;}`;

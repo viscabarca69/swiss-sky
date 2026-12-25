@@ -34,6 +34,7 @@ import {createATC,CALLSIGN,setAtcLang,qnhFor} from './atc.js';
 import {createTraffic} from './traffic.js';
 import {createParkiert} from './parkiert.js';
 import {createVorfeld} from './vorfeld.js';
+import {createGras,schneewall} from './gras.js';
 import {createSpiegel} from './spiegel.js';
 import {tempo,bildNeu,bildZeichnen} from './tempo.js';
 import {createBild} from './bild.js';
@@ -136,7 +137,7 @@ function landLight(){const sp=G&&G.model&&G.model.userData.parts&&G.model.userDa
 const cam2=new THREE.PerspectiveCamera(60,1,0.05,3000);cam2.layers.set(1);let ckMod=null,ckOn=false,ckModel=null;
 // 16.26: schwache Spiegelung in der Frontscheibe: am Tag Himmel und Blendschutz, nachts das Instrumentenlicht
 const _ve=[0,0,0,0];function schleier(){const n=env.night,c=CK3.cur,L=c&&c.ok&&c.A.S&&c.A.S.licht?Math.min(1.2,c.A.S.licht()):0.4,s=Math.min(1,env.sun.intensity/3)*(1-n);_ve[0]=0.80*s+n;_ve[1]=0.88*s+0.78*n;_ve[2]=s+0.52*n;_ve[3]=0.035*(1-n)+0.05*s+0.055*n*L;return _ve;}
-let SPI=null,SPG=null;let ck3On=null;function ckSync(){const d3=G&&CK3.aktiv(G)?G.model:null,on=!!(G&&G.cam===1&&G.cockpit&&G.cockpit.visible&&G.model&&G.model.visible&&!window.__camHold&&!window.__dbgCam);
+let SPI=null,SPG=null;let GRAS=null,grasT=-9,grasAP=[],wallIC=null;const WALL=[],wallM=new THREE.MeshStandardMaterial({color:0xdfe5ec,roughness:0.95});let talT=-9,talY=450;let ck3On=null;function ckSync(){const d3=G&&CK3.aktiv(G)?G.model:null,on=!!(G&&G.cam===1&&G.cockpit&&G.cockpit.visible&&G.model&&G.model.visible&&!window.__camHold&&!window.__dbgCam);
   if(on&&(!ckOn||ckModel!==G.model)){if(ckModel&&ckModel!==G.model)ckModel.traverse(o=>o.layers.disable(1));
     scene.traverse(o=>{if(o.isLight)o.layers.enable(1);});G.model.traverse(o=>o.layers.enable(1));G.cockpit.traverse(o=>o.layers.set(1));ckModel=G.model;}
   else if(!on&&ckOn&&ckModel){ckModel.traverse(o=>o.layers.disable(1));if(G&&G.cockpit)G.cockpit.traverse(o=>o.layers.set(1));ckModel=null;}
@@ -1385,9 +1386,7 @@ const smokeTex=(()=>{const c=document.createElement('canvas');c.width=c.height=6
 function setupStage3(mission,P){
   G.therm=!!((mission&&mission.thermals)||(!mission&&P.glider));G.tank=0;G.scoopT=0;G.ff=null;G.spots=[];G.waterTouch=null;G.emOn=false;G.gearStuck=false;G.deadProp=null;hideEmerg();
   if(G.therm){THERM=[...THERMALS,...THERMALS_BO].map(([la,lo,r,w,top])=>{const p=toXZ(la,lo);return{x:p.x,z:p.z,r,w,top};});
-    const cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,emissive:0x8899aa,emissiveIntensity:0.12});const sg=new THREE.SphereGeometry(1,14,10);
-    for(const T of THERM){const g=new THREE.Group();for(let i=0;i<9;i++){const m=new THREE.Mesh(sg,cm);const a=i/9*Math.PI*2,rr=i?T.r*0.9:0;m.position.set(Math.cos(a)*rr,(i?0:T.r*0.25)+Math.random()*60,Math.sin(a)*rr);m.scale.set(T.r*(0.75+Math.random()*0.4),T.r*0.45,T.r*(0.75+Math.random()*0.4));g.add(m);}
-      g.position.set(T.x,T.top+120,T.z);scene.add(g);G.dyn.push(g);}}
+G.quell=env.quellwolken(THERM);scene.add(G.quell);G.dyn.push(G.quell);}
   objSpecial();
 }
 function mkFire(o){const g=new THREE.Group();g.position.set(o.x,o.y,o.z);const pos=[],col=[],sz=[];for(let i=0;i<70;i++){const a=Math.random()*7,r=Math.random()*o.r*0.85;pos.push(Math.cos(a)*r,3+Math.random()*16,Math.sin(a)*r);const k=Math.random();col.push(1,0.22+k*0.5,0.04);sz.push(22+Math.random()*34);}
@@ -1670,7 +1669,8 @@ function loop(now){
   if(traffic&&state!=='load')safe('Verkehr',()=>{traffic.clock=G&&state!=='menu'?simClock():null;traffic.claim=G&&state!=='menu'&&atc.on&&atc.clrLdg&&atc.ldgAP&&!G.F.onGround?atc.ldgAP.icao:null;traffic.update(state==='pause'?0:dt,G&&state!=='menu'?G.F:null,T,env.night,{s:glowU.uScale.value,f:glowU.uFogD.value},cam.position);});
   if(attr&&state!=='load')safe('Attraktionen',()=>attr.update(state==='pause'?0:dt,T,cam,env.night,glowU.uScale.value,wx.wind));
 
-  safe('Funk',()=>ctxUpdate(performance.now()/1000));safe('Anordnen',()=>ANO.tick(performance.now()/1000));world.lineT=T;FB.reset(raw);world.lineNight=env.night;safe('Gelände',()=>world.updateTrees(cam.position));{const agl=cam.position.y-S.groundAt(cam.position.x,cam.position.z);world.treeLod(agl,cam.position);tileVis(cam.position);tinyCull(scene,cam,world.terrain,G&&G.model,BILD.hoehe());if(orthoUp)safe('Luftbild',()=>orthoUp(cam.position,agl));if(streamUp)safe('Luftbild-Stream',()=>streamUp.update(cam.position,agl));}
+  safe('Funk',()=>ctxUpdate(performance.now()/1000));safe('Anordnen',()=>ANO.tick(performance.now()/1000));if(window.__dbgCam)cam.position.set(window.__dbgCam[0],window.__dbgCam[1],window.__dbgCam[2]);/* Testkamera auch für Nachladen und Detailstufen */if(G&&G.quell)G.quell.userData.sortiere(cam.position);world.lineT=T;FB.reset(raw);world.lineNight=env.night;safe('Gelände',()=>world.updateTrees(cam.position));{const agl=cam.position.y-S.groundAt(cam.position.x,cam.position.z);world.treeLod(agl,cam.position);if(world.dorfTick)safe('Dorf',()=>world.dorfTick(agl,cam.position));tileVis(cam.position);tinyCull(scene,cam,world.terrain,G&&G.model,BILD.hoehe());if(orthoUp)safe('Luftbild',()=>orthoUp(cam.position,agl));if(streamUp)safe('Luftbild-Stream',()=>streamUp.update(cam.position,agl));}
+  safe('Tallicht',()=>{const p=cam.position;if(T-talT>1||T<talT){talT=T;const q=[];for(let i=0;i<16;i++){const r=i%2?1400:3200,a=i*0.3927;q.push(S.groundAt(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r));}q.sort((a,b)=>a-b);talY=q[2];}env.licht32(G?G.hour:20,talY);});
   safe('Flugplätze',()=>{airports.update(G&&G.cam!==1?G.F.pos:cam.position,T,glowU.uScale.value,glowU.uFogD.value);});
   cityU.uI.value=env.night*2.1;for(const g of CITYG)g.visible=env.night>0.02;/* am Tag gar nicht erst zeichnen */if(helipads){helipads.setNight(env.night);if(G&&G.F)helipads.update(G.F.pos,1/30);}cityU.uScale.value=glowU.uScale.value;cityU.uFogD.value=glowU.uFogD.value;
   world.waterTex.offset.x=T*0.006;world.waterTex.offset.y=T*0.004;
@@ -1683,6 +1683,11 @@ function loop(now){
   safe('Abgestellt',()=>{PK.tick(cam);VF.tick(cam);});safe('Flugzeugbilder',()=>{FLUG.nacht(Math.min(1,env.night*1.4));FLUG.pflege();});safe('Mitflieger',()=>MP.tick(dt||0.016,T));safe('Scheinwerfer',landLight);safe('Cockpit 3D',()=>CK3.tick(state==='fly'?dt*(G?G.warp||1:1):0,T));safe('Cockpit-Ebene',ckSync);safe('Cockpit-Schatten',()=>CK3.vorBild(renderer));
   safe('Spiegel',()=>{if(!SPI)SPI=createSpiegel(renderer,scene,{breite:()=>innerWidth*renderer.getPixelRatio()});const F=G&&G.F,reg=G?wx.snow?0:wx.rain>0||G.liveWet?1:0:0,ap=F&&(reg||SPI.nass>0)?nearestAP(F.pos):null,nah=ap&&Math.hypot(cam.position.x-ap.x,cam.position.z-ap.z)<(ap.len||1500)/2+2600,neu=G!==SPG;SPG=G;
     SPI.tick(state==='pause'?0:dt||0.016,cam,nah?ap.elev+0.05:null,reg,Q.shadows&&!LOWMEM,env,!!wx.snow,F?WF.wind:null,neu);});
+  safe('Gras',()=>{const p=cam.position;if(!GRAS){GRAS=createGras(scene,S,{budget:()=>FB.left()>1.2,belegt:(x,z)=>{for(const A of grasAP){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.w/2+(A.small?1.5:5)&&Math.abs(l.along)<A.len/2+(A.small?6:42))return true;if(airports.osm.paved(A.icao,x,z,1.2))return true;}return S.isLake(x,z)||world.wetAt(x,z)||world.strasseBei&&world.strasseBei(x,z)||orthoPaved(x,z,12)===1||world.hitHaus(x,z,S.heightAt(x,z)+1,1.2);}});}
+    const agl=p.y-S.groundAt(p.x,p.z),W0=world.season==='winter'||wx.snow;if(agl<40&&(T-grasT>1.5||T<grasT)){grasT=T;grasAP=AIRPORTS.filter(A=>Math.hypot(A.x-p.x,A.z-p.z)<A.len/2+900);}
+    GRAS.tick(p,agl,wx.cfg.spd||0,T,!W0&&!LOWMEM&&!MOBILE&&(Q.treeCards||0)>0&&state!=='menu',Q.treeCards>=260?58:Q.treeCards>=200?48:34);
+    // Schneewälle an den geräumten Pisten (Winter)
+    const A=W0&&G&&G.F?nearestAP(G.F.pos):null,ic=A&&Math.hypot(A.x-p.x,A.z-p.z)<A.len/2+5000?A.icao:null;if(ic!==wallIC){wallIC=ic;for(const m of WALL){scene.remove(m);m.geometry.dispose();}WALL.length=0;if(ic)for(const B of AIRPORTS)if(B.icao===ic){const m=new THREE.Mesh(schneewall(B,fromLocal,(x,z)=>S.heightAt(x,z),(x,z)=>airports.osm.paved(ic,x,z,2)||AIRPORTS.some(C=>{if(C===B||C.icao!==ic)return false;const l=toLocal(C,x,z);return Math.abs(l.across)<C.w/2+8&&Math.abs(l.along)<C.len/2+60;})),wallM);m.receiveShadow=true;m.userData.noAO=1;scene.add(m);WALL.push(m);}}});
   bildZeichnen();gtBegin();if(env)safe('Himmel',()=>env.vorBild(cam,T));if(BILD.bloom)BILD.bloom.strength=0.22+0.5*env.night;if(BILD.ao){const p=cam.position;aoBox.min.set(p.x-700,p.y-700,p.z-700);aoBox.max.set(p.x+700,p.y+700,p.z+700);BILD.ao.setSceneClipBox(aoBox);}{const ci=ckOn&&G&&G.F&&(G.cam===1||G.cam===5),nass=ci&&wx.rain>0&&!wx.snow,kalt=ci&&env.tempC!=null&&env.tempC<-2;G&&(G.regS=(G.regS||0)+((nass?wx.rain:0)-(G.regS||0))*Math.min(1,dt*0.8));const R=ci&&(G.regS||0)>0.02?G.regS:0,V=ci?G.F.vel.length():0;BILD.scheibe&&BILD.scheibe(R,T,V,R>0.05&&V<130&&(G.P.cls==='jet'||G.P.cls==='regional')?1:0,ci&&(wx.snow&&wx.rain>0?0.8:world.season==='winter'?0.45:kalt?0.3:0)||0,ci?G.model.quaternion:cam.quaternion,ci&&G.cam===1?schleier():null);}
   if(state!=='map'||mapN++%4===0)pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));
   gtEnd();

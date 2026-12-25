@@ -14,6 +14,7 @@ import {einlauf,unterLippe,twTyp} from './triebwerk.js';
 import {CL415FG} from './cl415fg.js';
 import {PC12FG,PC6FG,JU52FG} from './pc12fg.js';
 import {F18DFG} from './f18dfg.js';
+import {baueHeli} from './helis.js';
 
 export const PLANES={
   alpina:{id:'alpina',name:'Alpina S-72',type:'Hochdecker · 4 Plätze',cls:'small',desc:'Der gutmütige Klassiker für Rundflüge. Reist mit rund 240 km/h.',
@@ -2392,108 +2393,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     parts.lights=navLights(body,[{p:[-8.98,YY(0.9),ZX(2.37)],c:[0,0,0],strobe:1,s:0.9},{p:[8.98,YY(0.9),ZX(2.37)],c:[0,0,0],strobe:1,s:0.9}]);
     parts.landing=V(0,0.3,-0.1);root.userData.cgShift=-ZX(2.15);body.position.z=-ZX(2.15);
   }
-  if(id==='rega'){
-    // Rega Airbus H145 D3: runde, hohe Nase mit grossen Frontscheiben und Kinnfenstern, hohe Kabine, Schiebetüren,
-    // Heck-Klapptüren unter dem hoch angesetzten Heckausleger, ummantelter Heckrotor (Fenestron) mit Finne darüber,
-    // Höhenleitwerk mit Endscheiben, zwei Arriel-Turbinen unter flacher Haube, Kufen, lagerloser Fünfblatt-Rotor
-    const L=10.4,Z=zn=>zn-4.5,st=(z,W,T,B)=>({t:z/L,r:W,y:(T+B)/2,sy:(T-B)/(2*W)});
-    const PRh=[st(0,0.03,-0.16,-0.24),st(0.04,0.22,0.0,-0.44),st(0.12,0.4,0.16,-0.57),st(0.3,0.56,0.38,-0.68),st(0.62,0.73,0.66,-0.78),st(1.05,0.84,0.9,-0.83),st(1.6,0.88,1.06,-0.85),st(2.3,0.89,1.12,-0.86),
-      st(4.65,0.89,1.12,-0.86),st(5.1,0.87,1.11,-0.74),st(5.55,0.78,1.07,-0.32),st(6.0,0.56,1.02,0.18),st(6.5,0.36,0.96,0.46),st(7.4,0.27,0.92,0.53),st(9.6,0.2,0.88,0.58),st(10.1,0.17,0.88,0.62),st(10.4,0.1,0.88,0.7)];
-    const red=LV.c1||'#e30613',wh=LV.base||'#f8f8f7',fz=L/2-4.5;
-    const tex=canvasTex(2048,512,(x,w,h)=>{const pa=w/L,pr=h/(2*Math.PI*0.86);x.fillStyle=red;x.fillRect(0,0,w,h);
-      // weisser Bauch unter Nase und Kabine, läuft hinter der Kabine aus
-      const bg=x.createLinearGradient(4.9*pa,0,5.5*pa,0);bg.addColorStop(0,wh);bg.addColorStop(1,red);x.fillStyle=bg;x.fillRect(0,h*0.37,5.5*pa,h*0.26);
-      for(const sd of [1,-1]){const Y=a=>sd>0?h*a:h*(1-a);
-        // weisses Feld auf den Heck-Klapptüren mit Kreuz und Schriftzug
-        x.fillStyle=wh;x.beginPath();x.moveTo(4.55*pa,Y(0.12));x.lineTo(5.25*pa,Y(0.12));x.lineTo(5.6*pa,Y(0.3));x.lineTo(4.55*pa,Y(0.3));x.closePath();x.fill();
-        x.save();x.translate(4.95*pa,Y(0.205));if(sd<0)x.rotate(Math.PI);x.scale(1,pr/pa);x.fillStyle=red;const c=0.3*pa,k=c*0.32;x.fillRect(c*0.1-k/2,-c/2,k,c);x.fillRect(c*0.1-c/2,-k/2,c,k);
-        x.font=`800 ${0.17*pa}px Arial`;x.textAlign='right';x.textBaseline='middle';x.fillText('rega',-c*0.12,0);x.restore();
-        // «Rega 1414» unter dem Seitenfenster, Kennzeichen am Heckausleger
-        x.save();x.translate(3.3*pa,Y(0.335));if(sd<0)x.rotate(Math.PI);x.scale(1,pr/pa);x.fillStyle=wh;x.font=`800 ${0.15*pa}px Arial`;x.textAlign='center';x.textBaseline='middle';x.fillText('Rega 1414',0,0);x.restore();
-        x.save();x.translate(8.1*pa,Y(0.21));if(sd<0)x.rotate(Math.PI);x.scale(1,pr/pa*2.6);x.fillStyle=wh;x.font=`800 ${0.19*pa}px Arial`;x.textAlign='center';x.textBaseline='middle';x.fillText('HB-ZRR',0,0);x.restore();
-        // Türfugen: Cockpittür, Schiebetür mit Laufschiene, Klapptüren
-        x.strokeStyle='rgba(0,0,0,0.32)';x.lineWidth=2;
-        const dr=(z0,z1,a0,a1)=>{x.strokeRect(z0*pa,Math.min(Y(a0),Y(a1)),(z1-z0)*pa,Math.abs(Y(a1)-Y(a0)));};
-        dr(1.42,2.46,0.07,0.36);dr(2.56,4.32,0.08,0.39);x.fillStyle='rgba(0,0,0,0.25)';x.fillRect(2.5*pa,Y(0.085)-2,2.4*pa,3);
-        x.beginPath();x.moveTo(4.5*pa,Y(0.07));x.lineTo(5.6*pa,Y(0.3));x.stroke();}
-      x.strokeStyle='rgba(0,0,0,0.08)';x.lineWidth=1;for(const zz of [1.38,4.45,6.2,7.9])x.strokeRect(zz*pa,0,1,h);});
-    const fus=new THREE.Mesh(fuselageGeo(L,PRh,56),paintMat({map:tex,roughness:0.28,metalness:0.08}));fus.position.z=fz;fus.castShadow=true;body.add(fus);parts.body=body;
-    const glassBody=new THREE.Group();glassBody.position.z=fz;body.add(glassBody);
-    // Frontscheiben bis aufs Dach (Mittelsteg), darunter Kinnfenster; Seitenfenster in Cockpit-, Schiebe- und Hecktür
-    {const F=0.04;glassBody.add(windshield(L,PRh,0.88,{ta:0.01/L,tb:1.9/L,maxPd:150,yl:-0.62,yh:1.1,fr:F,fn:(z,y,s,pd)=>{
-        // Frontscheiben: unten waagrecht, A-Pfosten leicht nach hinten geneigt, oben bis zur Dachkante, breiter Mittelsteg
-        const zA=1.34+(y+0.08)*0.3,yT=0.97-Math.max(0,z-1.15)*0.25;
-        if(y>-0.08&&y<yT&&z<zA&&pd<118){if(y<-0.08+F||yT-y<F||zA-z<F||s<0.05)return 1;return 2;}
-        if(y>-0.15&&y<=-0.08&&z<zA&&pd<128)return 1;
-        // Kinnfenster unten links und rechts, dazwischen lackierter Bug
-        const zc=1.05+(y+0.15)*0.35;if(y>-0.66&&y<=-0.15&&z<zc&&z>0.16&&s>0.2&&pd<150){if(y>-0.15-F||y<-0.66+F||zc-z<F||s<0.2+F||z<0.16+F)return 1;return 2;}
-        return 0;}},'wsH145'));
-     const pp={body:glassBody};
-     cabinGlass(L,PRh,{x0:1.96/L,x1:1.96/L,pitch:1,ww:0.86,wh:0.84,y:0.44,pw:5,dph:0.62,fr:1.08},'cwH145a',pp);
-     cabinGlass(L,PRh,{x0:3.3/L,x1:3.3/L,pitch:1,ww:1.12,wh:0.74,y:0.47,pw:5,dph:0.58,fr:1.08},'cwH145b',pp);
-     cabinGlass(L,PRh,{x0:4.62/L,x1:4.62/L,pitch:1,ww:0.42,wh:0.52,y:0.5,pw:4,dph:0.5,fr:1.12},'cwH145c',pp);
-     if(pp.cabin)parts.cabin=pp.cabin;}
-    const whm=new THREE.MeshStandardMaterial({color:new THREE.Color(wh),roughness:0.3,metalness:0.1}),rdm=paintMat({color:new THREE.Color(red),roughness:0.26,metalness:0.08}),dk=new THREE.MeshStandardMaterial({color:0x1d1f22,roughness:0.6});
-    // Triebwerks- und Getriebehaube: flach, breit, vorne gerundet, seitliche Lufteinlässe, zwei Abgasrohre nach hinten aussen
-    {const rr=(w,h,r)=>{const q=new THREE.Shape(),x0=-w/2,y0=0;q.moveTo(x0+r,y0);q.lineTo(-x0-r,y0);q.quadraticCurveTo(-x0,y0,-x0,y0+r);q.lineTo(-x0,h-r);q.quadraticCurveTo(-x0,h,-x0-r,h);q.lineTo(x0+r,h);q.quadraticCurveTo(x0,h,x0,h-r);q.lineTo(x0,y0+r);q.quadraticCurveTo(x0,y0,x0+r,y0);return q;};
-     const cg=new THREE.ExtrudeGeometry(rr(1.12,0.36,0.16),{depth:3.2,bevelEnabled:true,bevelThickness:0.34,bevelSize:0.12,bevelSegments:6,curveSegments:8});cg.translate(0,0,-1.6);cg.computeVertexNormals();
-     const cw=new THREE.Mesh(cg,rdm);cw.position.set(0,1.0,Z(3.95));cw.castShadow=true;body.add(cw);
-     for(const sd of [1,-1]){for(let k=0;k<5;k++){const sl=new THREE.Mesh(new THREE.BoxGeometry(0.025,0.035,0.5),dk);sl.position.set(sd*0.69,1.15+k*0.055,Z(2.95));body.add(sl);}
-       const ex=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.12,0.42,16,1,true),M.hot);ex.rotation.set(Math.PI/2+0.25,0,sd*0.55);ex.position.set(sd*0.42,1.42,Z(5.62));body.add(ex);
-       const ri=new THREE.Mesh(new THREE.TorusGeometry(0.14,0.02,6,16),M.metal);ri.rotation.set(0.25,sd*0.55,0);ri.position.set(sd*0.52,1.46,Z(5.8));body.add(ri);}}
-    // Fenestron: Ummantelung mit rundem Kanal, 10 Blätter, Finne darüber, Bauchsporn darunter
-    {const sh=new THREE.Shape(),P2=[[9.75,0.6],[10.15,0.3],[10.6,0.2],[11.05,0.32],[11.35,0.68],[11.42,1.05],[11.25,1.42],[10.95,1.62],[10.55,1.62],[10.15,1.2],[9.75,0.9]];
-     P2.forEach(([zz,yy],k)=>{if(k)sh.lineTo(Z(zz),yy);else sh.moveTo(Z(zz),yy);});sh.closePath();
-     const hole=new THREE.Path();hole.absarc(Z(10.82),0.94,0.5,0,Math.PI*2,true);sh.holes.push(hole);
-     const fg=new THREE.ExtrudeGeometry(sh,{depth:0.26,bevelEnabled:true,bevelThickness:0.06,bevelSize:0.06,bevelSegments:3,curveSegments:24});fg.translate(0,0,-0.13);fg.rotateY(-Math.PI/2);fg.computeVertexNormals();
-     const fe=new THREE.Mesh(fg,rdm);fe.castShadow=true;body.add(fe);
-     const duct=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,0.38,32,1,true).rotateZ(Math.PI/2),dk);duct.position.set(0,0.94,Z(10.82));body.add(duct);
-     const tr=new THREE.Group();tr.position.set(0,0.94,Z(10.82));tr.rotation.y=Math.PI/2;const tb=new THREE.MeshStandardMaterial({color:0x3a3e44,roughness:0.45,metalness:0.5,side:THREE.DoubleSide});
-     for(let i=0;i<10;i++){const bl=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.4,0.015).translate(0,0.27,0),tb);bl.rotation.z=i*Math.PI/5+(i%2?0.08:0);bl.rotation.y=0.35;tr.add(bl);}
-     tr.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.14,14).rotateX(Math.PI/2),M.metal));body.add(tr);parts.fans.push(tr);
-     for(const sd of [1,-1])for(const k of [0,1,2]){const st2=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.03,0.5),dk);const a=k*2.1+0.4;st2.position.set(sd*0.12,0.94+Math.sin(a)*0.27,Z(10.82)+Math.cos(a)*0.27);st2.rotation.x=-a;body.add(st2);}
-     const finG=loft([{x:0,y:0,z:Z(10.5),c:0.98,t:0.12},{x:1.18,y:0,z:Z(10.5)+0.78,c:0.52,t:0.1}]);finG.rotateZ(Math.PI/2);finG.translate(0,1.5,0);finUV(finG);
-     const fin=new THREE.Mesh(finG,finMats(['cross',red,red,'',wh]));fin.castShadow=true;body.add(fin);
-     const sk=new THREE.Mesh(new THREE.TorusGeometry(0.32,0.025,6,14,Math.PI*0.5),M.metal);sk.rotation.set(0,Math.PI/2,Math.PI*0.95);sk.position.set(0,0.42,Z(10.7));body.add(sk);}
-    // Höhenleitwerk mit schräg gestellten Endscheiben
-    {const hs=loft([{x:-1.22,y:0.82,z:Z(9.05),c:0.52,t:0.13},{x:1.22,y:0.82,z:Z(9.05),c:0.52,t:0.13}]);const m=new THREE.Mesh(hs,rdm);m.castShadow=true;body.add(m);
-     for(const sd of [1,-1]){const ep=loft([{x:0,y:0,z:Z(8.98),c:0.62,t:0.1},{x:0.46,y:0,z:Z(8.98)+0.16,c:0.42,t:0.1}]);ep.rotateZ(Math.PI/2);ep.rotateZ(-sd*0.3);ep.translate(sd*1.22,0.74,0);const e2=new THREE.Mesh(ep,rdm);e2.castShadow=true;body.add(e2);}}
-    // Kufenlandegestell: zwei gebogene Querrohre, Kufen mit hochgezogener Spitze
-    {const skm=new THREE.MeshStandardMaterial({color:0x8d939a,roughness:0.35,metalness:0.7}),yk=-1.272,xk=1.08;
-     for(const zz of [Z(1.75),Z(4.3)]){const c=new THREE.CatmullRomCurve3([[-xk,yk+0.02],[-xk+0.05,yk+0.25],[-0.82,-0.84],[0,-0.83],[0.82,-0.84],[xk-0.05,yk+0.25],[xk,yk+0.02]].map(([x,y])=>new THREE.Vector3(x,y,zz)));
-       const t=new THREE.Mesh(new THREE.TubeGeometry(c,40,0.045,8),skm);t.castShadow=true;body.add(t);}
-     for(const sd of [1,-1]){const c=new THREE.CatmullRomCurve3([[Z(5.0),yk],[Z(1.2),yk],[Z(0.7),yk+0.06],[Z(0.48),yk+0.24]].map(([z,y])=>new THREE.Vector3(sd*xk,y,z)));
-       const t=new THREE.Mesh(new THREE.TubeGeometry(c,40,0.045,8),skm);t.castShadow=true;body.add(t);
-       const step=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.035,0.5),M.metal);step.position.set(sd*0.97,-1.0,Z(3.3));body.add(step);}}
-    parts.gear.push({g:new THREE.Group(),fixed:true});
-    // Hauptrotor: lagerloser Fünfblatt-Rotor, Blätter mit gepfeilter Spitze, grosser Rotorkopf-Deckel
-    const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.24,0.34,16),M.metal);mast.position.set(0,1.70,Z(3.45));body.add(mast);
-    const rot=new THREE.Group();rot.position.set(0,1.9,Z(3.45));/* 16.21: Rotorkopf sitzt wie beim Vorbild knapp über der Verkleidung */
-    const rbG=loft([0.55,1.4,2.95,4.62,5.05,5.4].map((x,i)=>({x,y:0,z:-0.14+(i>=4?(x-4.62)*0.42:0),c:i===5?0.16:i===4?0.28:0.33,t:0.11})));rbG.rotateY(-Math.PI/2);
-    const rbM=new THREE.MeshStandardMaterial({map:canvasTex(128,8,(x,w,h)=>{x.fillStyle='#2a2d33';x.fillRect(0,0,w,h);x.fillStyle='#f2c200';x.fillRect(w*0.84,0,w*0.16,h);x.fillStyle='#d8dadc';x.fillRect(w*0.66,0,w*0.03,h);}),roughness:0.45,metalness:0.25,side:THREE.DoubleSide});
-    const blades=new THREE.Group();for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const b=new THREE.Mesh(rbG,rbM);b.rotation.y=a;b.rotation.z=0.02;blades.add(b);
-      // Steuermanschette über dem Biegebalken
-      const cf=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.09,0.62).translate(0,0,0.55),rdm);cf.rotation.y=a;blades.add(cf);}
-    const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.38,0.14,20),M.metal);const cap=new THREE.Mesh(new THREE.SphereGeometry(0.36,20,10,0,Math.PI*2,0,Math.PI/2),rdm);cap.scale.y=0.55;cap.position.y=0.07;rot.add(blades,hub,cap);
-    {const sw=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.06,18),M.dark);sw.position.set(0,1.62,Z(3.45));body.add(sw);}
-    const disc=new THREE.Mesh(new THREE.CircleGeometry(5.45,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x1a1c20,transparent:true,opacity:0.16,depthWrite:false,side:THREE.DoubleSide}));disc.visible=false;rot.add(disc);
-    body.add(rot);parts.rotor={g:rot,bl:blades,disc};
-    // Rettungswinde rechts über der Schiebetür, Suchscheinwerfer unter dem Bug, Antennen, Pitotrohre, Drahtschneider
-    {const hm=new THREE.MeshStandardMaterial({color:0x2a2c30,roughness:0.5,metalness:0.4});
-     const arm=new THREE.Mesh(new THREE.BoxGeometry(0.75,0.09,0.12),hm);arm.position.set(1.0,1.12,Z(2.9));arm.rotation.z=-0.12;body.add(arm);
-     const drum=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,0.42,14).rotateX(Math.PI/2),rdm);drum.position.set(1.37,1.04,Z(2.9));body.add(drum);
-     const cab=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.5,4),hm);cab.position.set(1.37,0.76,Z(2.9));body.add(cab);
-     const hook=new THREE.Mesh(new THREE.TorusGeometry(0.05,0.015,6,12),M.metal);hook.position.set(1.37,0.48,Z(2.9));body.add(hook);
-     const sl=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.1,0.2,14).rotateX(Math.PI/2-0.4),M.dark);sl.position.set(0.25,-0.92,Z(1.5));body.add(sl);
-     const sg=new THREE.Mesh(new THREE.CircleGeometry(0.11,14),new THREE.MeshStandardMaterial({color:0xfff6e0,emissive:0x887a60,emissiveIntensity:0.4,roughness:0.1}));sg.position.set(0.25,-0.96,Z(1.4));sg.rotation.x=Math.PI-0.4+Math.PI/2;body.add(sg);
-     for(const [x,y,z,r] of [[0,0.96,Z(7.6),0],[0,-0.92,Z(3.6),Math.PI],[0.25,-0.93,Z(2.9),Math.PI]]){const an=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.22,0.16),hm);an.position.set(x,y,z);an.rotation.z=r;an.rotation.x=0.25;body.add(an);}
-     for(const sd of [1,-1]){const pt=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.02,0.4,6).rotateX(Math.PI/2),M.metal);pt.position.set(sd*0.2,0.78,Z(0.95));body.add(pt);}
-     const wc=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.4,0.06),hm);wc.position.set(0,1.32,Z(1.45));wc.rotation.x=-0.5;body.add(wc);
-     const wc2=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.35,0.06),hm);wc2.position.set(0,-0.98,Z(0.9));wc2.rotation.x=0.5;body.add(wc2);}
-    parts.eye=new THREE.Vector3(-0.4,0.4,Z(1.72));
-    parts.lights=navLights(body,[{p:[-1.24,0.98,Z(9.05)],c:[1,0.05,0.05],s:0.6},{p:[1.24,0.98,Z(9.05)],c:[0.05,1,0.2],s:0.6},{p:[0,2.71,Z(11.3)],c:[1,1,1],s:0.6},{p:[0,1.6,Z(5.95)],c:[1,0.1,0.05],beacon:1,s:0.7},{p:[0,-0.92,Z(4.2)],c:[1,0.1,0.05],beacon:1,s:0.7},{p:[0,2.74,Z(11.25)],c:[0,0,0],strobe:1,s:1.1}]);
-    parts.landing=new THREE.Vector3(0,-0.98,Z(1.3));root.userData.cgShift=-Z(3.45);body.position.z=-Z(3.45);
-  }
+  if(P.heli)baueHeli(id,{body,parts,root,LV,P,paintMat,canvasTex,navLights,M});
   if(SMALLFG[id]&&!opts.noFG)fgSmall(SMALLFG[id],body,parts,PT,P);
   if(LV&&LV.tpl==='schwarz')nachtAll(body);
   delete parts.fgWinSpec;delete parts.fgCk;
@@ -2602,7 +2502,7 @@ export function animateModel(root,st,t,dt){
   if(p.fj)fjAnimate(p,st,gp,SM,fl,dt||0);
   if(p.fgNdoor)for(const o of p.fgNdoor)o.visible=gp<=0.02;for(const w of p.mwells||[]){if(w.face){/* 15.0.3: eingefahren ist der Bauch geschlossen – keine Radscheiben/Ringe mehr (Rückmeldung Luis) */w.face.visible=false;w.m.visible=gp>0.02;if(w.rim)w.rim.visible=gp>0.02;}else{w.m.visible=w.open||(gp>0.02&&dO>0.01);if(w.u){if(w.m.visible)w.u.set(...w.r);else w.u.set(1,0,1,0);}}}
   const rpm=st.rpm||0;
-  if(p.rotor){const r=st.rpm||0;p.rotor.g.rotation.y+=(r*38)*dt;const fast=r>0.45;p.rotor.bl.visible=!fast||Math.random()<0.15;p.rotor.disc.visible=fast;}
+  if(p.rotor){const r=st.rpm||0;p.rotor.g.rotation.y+=(r*38)*dt;const fast=r>0.45;if(p.rotor.wisch){p.rotor.bl.visible=!fast;p.rotor.disc.visible=fast;/* 16.29: verwischte Scheibe, scheint langsam zu drehen */if(fast)p.rotor.disc.rotation.y=-p.rotor.g.rotation.y+(p.rotor.w=(p.rotor.w||0)+dt*2.6);if(p.fenW){p.fenW.ws.visible=fast;for(const b of p.fenW.bl)b.visible=!fast;}}else{p.rotor.bl.visible=!fast||Math.random()<0.15;p.rotor.disc.visible=fast;}}
   for(const pr of p.props){pr.g.rotation.z+=(rpm*95+2)*dt*(rpm>0.01?1:0);const fast=rpm>0.18;pr.bl.visible=!fast;pr.disc.visible=fast;}
   for(const f of p.fans)f.rotation.z+=rpm*80*dt;
   if(p.fanBlur){const k=Math.min(1,Math.max(0,(rpm-0.16)/0.3));for(const q of p.fanBlur){q.w.visible=k>0.01;q.w.material.opacity=0.82*k;}}/* 16.28: drehende Schaufeln verwischen */

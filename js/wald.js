@@ -72,15 +72,18 @@ export function* freeMap(LD,HD,x0,z0,size){const R=4,N=Math.ceil(size/R)+1,M=new
   return(x,z)=>{const i=Math.round((x-x0)/R),j=Math.round((z-z0)/R);return i<0||j<0||i>=N||j>=N||!M[j*N+i];};}
 
 // ---------- Waldboden im gemalten Gelände (ohne Luftbild): Anteil je 120 m fürs ganze Land, 30 m im Fenster um die Kamera ----------
-const WN=768;
+const WN=1024;
 // 15.39 (Punkt 26): In der hindernisfreien Zone der Pisten stehen keine Bäume – dort auch keinen dunklen Waldboden malen (vorher leere dunkle Flecken neben der Piste)
 let clr=null;export const setForestClear=f=>{clr=f;};const isF=(x,z)=>fineForest(x,z)>0&&!(clr&&clr(x,z));
 export const WDU={foB:{value:null},foBB:{value:new THREE.Vector4(0,0,1,0)}};
-const r8=(a,n)=>{const t=new THREE.DataTexture(a,n,n,THREE.RedFormat,THREE.UnsignedByteType);t.unpackAlignment=1;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};
-WDU.foB.value=r8(new Uint8Array(1),1);
+// 16.28: im gleichen Bild (Geländeshader: höchstens 16 Texturen) steckt das Felsrelief – rgb kachelbar mit Mipmaps, a = Waldfenster
+const fD=new Uint8Array(WN*WN*4);for(let i=0;i<fD.length;i+=4){fD[i]=fD[i+1]=128;fD[i+2]=204;}
+{const t=new THREE.DataTexture(fD,WN,WN,THREE.RGBAFormat,THREE.UnsignedByteType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;WDU.foB.value=t;}
+export async function ladeFels(){try{const {FELS}=await import('./felsbild.js'),im=new Image();im.src=FELS;await im.decode();const c=document.createElement('canvas');c.width=c.height=WN;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,WN,WN).data;
+  for(let j=0;j<WN;j++)for(let i=0;i<WN;i++){const a=(j*WN+i)*4,b=((WN-1-j)*WN+i)*4;fD[b]=d[a];fD[b+1]=d[a+1];fD[b+2]=d[a+2];}WDU.foB.value.needsUpdate=true;}catch(e){}}
 // a = Anteil aus der 120-m-Karte; die steckt seit 15.29 in clsMap.g (Schweiz-Maske in lkMap.a) – der Geländeshader darf höchstens 16 Texturen haben
 export const WALD_GLSL=`uniform sampler2D foB;uniform vec4 foBB;
-float waldAt(vec2 p,float a){if(foBB.w>0.5){vec2 u=(p-foBB.xy)/foBB.z,e=min(u,1.0-u);float k=smoothstep(0.0,0.06,min(e.x,e.y));if(k>0.0)a=mix(a,texture2D(foB,u).r,k);}return a;}`;
+float waldAt(vec2 p,float a){if(foBB.w>0.5){vec2 u=(p-foBB.xy)/foBB.z,e=min(u,1.0-u);float k=smoothstep(0.0,0.06,min(e.x,e.y));if(k>0.0)a=mix(a,textureLod(foB,u,0.0).a,k);}return a;}`;
 export let far8=null;let win=null;
 export async function initWald(inCH,tick){const a=new Uint8Array(N1*N1);
   for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;if(!inCH(x,z))continue;let n=0;for(let q=-2;q<2;q++)for(let p=-2;p<2;p++)if(isF(x+(p+0.5)*CF,z+(q+0.5)*CF))n++;a[j*N1+i]=n*255/16;}
@@ -90,7 +93,7 @@ export function waldWindow(cam,inCH,go){if(!far8)return;const g=WN/8;const ci=Ma
   if(win&&!win.todo&&Math.max(Math.abs(win.ci-ci),Math.abs(win.cj-cj))<WN/6)return;
   if(!win||!win.todo)win={ci,cj,row:0,a:new Uint8Array(WN*WN),todo:true};
   const X=-HALF+(win.ci-WN/2)*CF,Z=-HALF+(win.cj-WN/2)*CF;for(let q=0;q<64&&win.row<WN&&(!go||q<2||go());q++,win.row++){const z=Z+win.row*CF;for(let i=0;i<WN;i++){const x=X+i*CF;if(isF(x,z)&&inCH(x,z))win.a[win.row*WN+i]=255;}}
-  if(win.row>=WN){win.todo=false;const o=WDU.foB.value;WDU.foB.value=r8(win.a,WN);WDU.foBB.value.set(X-CF/2,Z-CF/2,WN*CF,1);o.dispose();}}
+  if(win.row>=WN){win.todo=false;for(let i=0;i<WN*WN;i++)fD[i*4+3]=win.a[i];WDU.foB.value.needsUpdate=true;WDU.foBB.value.set(X-CF/2,Z-CF/2,WN*CF,1);}}
 // Wald in die Karte malen (das Geländebild selbst enthält in der Schweiz keinen Wald mehr)
 export function waldCanvas(){if(!far8)return null;const c=document.createElement('canvas');c.width=c.height=N1;const x=c.getContext('2d'),d=x.createImageData(N1,N1);
   for(let k=0;k<N1*N1;k++){const o=k*4;d.data[o]=34;d.data[o+1]=52;d.data[o+2]=29;d.data[o+3]=far8[k]>100?235:far8[k]*1.6;}x.putImageData(d,0,0);return c;}

@@ -10,7 +10,7 @@ THREE.ShaderChunk.fog_pars_vertex='#ifdef USE_FOG\nvarying float vFogDepth;varyi
 THREE.ShaderChunk.fog_vertex='#ifdef USE_FOG\nvFogDepth=-mvPosition.z;vFogW=mvPosition.xyz*mat3(viewMatrix);\n#endif';
 THREE.ShaderChunk.fog_pars_fragment=`#ifdef USE_FOG
 uniform vec3 fogColor;varying float vFogDepth;varying vec3 vFogW;
-uniform vec3 uSoD,uSoG,uSoS;// 16.1: Dunst zur Sonne hin (Werte aus himmel3d.js, sonst 0)
+uniform vec4 uTn;uniform vec3 uSoD,uSoG,uSoS;// 16.1: Dunst zur Sonne hin (Werte aus himmel3d.js, sonst 0)
 #ifdef FOG_EXP2
 uniform float fogDensity;
 #else
@@ -23,15 +23,17 @@ THREE.ShaderChunk.fog_fragment=`#ifdef USE_FOG
 float av=abs(dy)<0.02?exp(-ya):(exp(-ya)-exp(-yb))/dy;
 float hz=(1.0-smoothstep(5e-5,1.1e-4,fogDensity))*fq*av*0.78;
 vec3 fd=normalize(vFogW),fc=fogColor;
+// 16.28 (Punkt 32): Talnebel am Morgen – dünne Schicht über dem Talboden, entlang des Blickstrahls exakt aufsummiert, mit Schwaden
+float tn=0.0;if(uTn.z>0.0){float a2=max(cameraPosition.y-uTn.x,0.0)*uTn.y,b2=max(cameraPosition.y+vFogW.y-uTn.x,0.0)*uTn.y,d2=b2-a2;vec2 q=(cameraPosition.xz+vFogW.xz)*0.0009;float sw=0.62+0.38*sin(q.x+1.7*sin(q.y*1.3))*sin(q.y*0.8+1.3*sin(q.x*0.7));tn=uTn.z*vFogDepth*(abs(d2)<0.02?exp(-a2):(exp(-a2)-exp(-b2))/d2)*sw;}
 #ifdef TONE_MAPPING
 fc=mix(pow(fc*0.9478672986+0.0521327014,vec3(2.4)),fc*0.0773993808,vec3(lessThanEqual(fc,vec3(0.04045))));// three liefert die Nebelfarbe beim direkten Zeichnen schon als sRGB
 #endif
-fc+=uSoG*pow(clamp(0.5+0.5*dot(normalize(fd.xz+1e-5),normalize(uSoD.xz+1e-5)),0.0,1.0),5.0)*exp(-max(fd.y,0.0)*7.0)+uSoS*pow(max(dot(fd,uSoD),0.0),12.0);
+fc=mix(fc,vec3(dot(fc,vec3(0.3333)))*vec3(1.02,1.03,1.08)+0.04,min(1.0,tn*0.6)*0.6);fc+=uSoG*pow(clamp(0.5+0.5*dot(normalize(fd.xz+1e-5),normalize(uSoD.xz+1e-5)),0.0,1.0),5.0)*exp(-max(fd.y,0.0)*7.0)+uSoS*pow(max(dot(fd,uSoD),0.0),12.0);
 
 #ifdef TONE_MAPPING
 fc=linearToOutputTexel(vec4(toneMapping(max(fc,vec3(0.0))),1.0)).rgb;// 16.1: ohne Nachbearbeitung kommt der Dunst nach der Tonwertkurve – vorher heller als der Himmel am Horizont
 #endif
-gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,1.0-exp(-(fq*fq+hz)*mix(vec3(1.0),vec3(0.74,1.0,1.3),clamp((fogColor.b-fogColor.r)/max(fogColor.b,1e-4)*3.2-0.35,0.0,1.0))));}// bei grauem Himmel kein Blaustich
+gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,1.0-exp(-tn-(fq*fq+hz)*mix(vec3(1.0),vec3(0.74,1.0,1.3),clamp((fogColor.b-fogColor.r)/max(fogColor.b,1e-4)*3.2-0.35,0.0,1.0))));}// bei grauem Himmel kein Blaustich
 #else
 gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDepth));
 #endif
@@ -161,6 +163,11 @@ export function createEnv(renderer,scene,Q){
     o.sort((a,b)=>d[b]-d[a]);const A=CL.off.array,B=CL.scl.array,T=CL.tile.array,Lo=CL.lo.array;
     for(let k=0;k<n;k++){const c=L[o[k]];A[k*3]=c[0];A[k*3+1]=c[1];A[k*3+2]=c[2];B[k*2]=c[3];B[k*2+1]=c[4];T[k*2]=c[5];T[k*2+1]=c[6];Lo[k]=c[7];}
     for(const a of [CL.off,CL.scl,CL.tile,CL.lo])a.needsUpdate=true;CL.last.copy(cp);}
+  // 16.28: Quellwolken über der Thermik (Segelflug) – gleiche Haufen wie der übrige Himmel statt weisser Kugeln, ein Aufruf für alle
+  const q2={...CU,uVis:{value:1}},cmat2=cmat.clone();cmat2.onBeforeCompile=sh=>{cmat.onBeforeCompile(sh);sh.uniforms.uVis=q2.uVis;};cmat2.customProgramCacheKey=cmat.customProgramCacheKey;
+  E.quellwolken=L=>{const r=mulberry(41),P=[];for(const T of L){const n=9;for(let i=0;i<n;i++){const u=i<3,a=r()*6.283,d=Math.sqrt(r())*T.r*(u?1.3:1.0),sz=T.r*(u?1.5:1.35+r()*1.0);P.push([T.x+Math.cos(a)*d*1.3,T.top+90+(u?0:sz*.18+r()*T.r*.5),T.z+Math.sin(a)*d,sz*1.6,sz,Math.floor(r()*3),u?0:1,u?.55:0]);}}
+    const n=P.length,g=new THREE.InstancedBufferGeometry(),b=new THREE.PlaneGeometry(1,1);g.index=b.index;for(const k of ['position','uv','normal'])g.setAttribute(k,b.attributes[k]);const M=[['aOff',3],['aScl',2],['aTile',2],['aLo',1]].map(([k,z])=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(n*z),z);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a;});g.instanceCount=n;
+    const m=new THREE.Mesh(g,cmat2),lp=new THREE.Vector3(1e9,0,0);m.frustumCulled=false;m.renderOrder=2;m.userData.sortiere=cp=>{CU.uCam.value.copy(cp);if(lp.distanceToSquared(cp)<900)return;lp.copy(cp);const D=p=>(p[0]-cp.x)**2+(p[1]-cp.y)**2+(p[2]-cp.z)**2;P.sort((p,q)=>D(q)-D(p));P.forEach((c,i)=>{M[0].array.set(c.slice(0,3),i*3);M[1].array.set(c.slice(3,5),i*2);M[2].array.set(c.slice(5,7),i*2);M[3].array[i]=c[7];});for(const a of M)a.needsUpdate=true;};m.userData.sortiere(new THREE.Vector3());return m;};
   E.gy=430;const catDens=a=>{const h=a-(E.gy??430),k=h<=55?1:h>=190?0:1-(h-55)/135;return 0.0016+0.0042*k*k;};/* Bodensicht rund 300 m */
   E.setTime=(hour,weather,smooth)=>{const prevW=E.weather;E.cat3=weather==='cat3';if(E.cat3)weather='fog';/* 15.48: dichter Bodennebel, sonst wie Nebelmeer */
     const el=Math.sin(Math.PI*(hour-6)/14.5)*62,az=(90+180*(hour-6)/14.5)*Math.PI/180,er=el*Math.PI/180;
@@ -181,7 +188,7 @@ export function createEnv(renderer,scene,Q){
       const z=zN.clone().lerp(zU,tDusk).lerp(zD,sstep(1,14,el));const ov=st?0.95:wet||sn?0.85:fog?0.8:cl?0.55:0;E.klar=fog&&!E.cat3?{z:z.clone().lerp(fd.clone().multiplyScalar(0.92),0.12),z0:null,s:(0.25+0.75*sstep(-4,8,el))*(1-night),d:sstep(-1.5,1,el),i:3.4*sstep(-2,10,el),f:fn.clone().lerp(fs,tDusk).lerp(fd,tDay).multiplyScalar(1+0.75*tDay),c:0.5*(1-0.85*night)}:null;z.lerp(fc.clone().multiplyScalar(0.92),ov);if(E.klar){E.klar.z0=z.clone();E.klar.s0=E.klar.s*(1-0.8*ov);E.klar.d0=E.klar.d*(1-0.92*ov);E.klar.i0=sunI;}U.uZen.value.copy(z);
       const tw=Math.exp(-Math.pow((el-1)/6.5,2))*(1-0.85*ov);U.uGlow.value.setRGB(1.0,0.48,0.12).multiplyScalar(1.7*tw);U.uAnti.value.setRGB(0.3,0.22,0.36).multiplyScalar(0.35*tw);
       U.uSunC.value.copy(sun.color);U.uSunI.value=(0.25+0.75*sstep(-4,8,el))*(1-0.8*ov)*(1-night);U.uDisk.value=sstep(-1.5,1,el)*(1-0.92*ov);U.uBand.value=2.6+1.6*tDay;E.cir=(cl?0:weather==='foehn'?0.75:weather==='clear'?0.4:0.6)*(1-0.85*night);U.uCirC.value.copy(fc).lerp(sun.color,0.55).multiplyScalar(0.25+0.95*tDusk);U.uHor.value.copy(E.fogColor);}
-    hemi.color.copy(fc).lerp(new THREE.Color(0.75,0.85,1),0.3);{const h=hemi.color,l=h.r*0.3+h.g*0.59+h.b*0.11;h.lerp(new THREE.Color(l,l,l),0.4);}hemi.groundColor.setRGB(0.42,0.43,0.36).multiplyScalar(0.3+0.7*tDusk);/* 16.24: Boden wirft mehr Licht zurück – Unterseiten waren fast schwarz */
+    hemi.color.copy(fc).lerp(new THREE.Color(0.75,0.85,1),0.3);hemi.color.lerp(new THREE.Color(0.42,0.50,0.86),0.62*Math.exp(-Math.pow((el-0.5)/4.5,2))*(cl?0.3:1));/* 16.28: in der Dämmerung kommt das Umgebungslicht vom blauen Himmel, nicht vom Abendrot */{const h=hemi.color,l=h.r*0.3+h.g*0.59+h.b*0.11;h.lerp(new THREE.Color(l,l,l),0.4);}hemi.groundColor.setRGB(0.42,0.43,0.36).multiplyScalar(0.3+0.7*tDusk);/* 16.24: Boden wirft mehr Licht zurück – Unterseiten waren fast schwarz */
     hemi.intensity=(0.15+0.98*tDusk)*(st?1.12:sn||wet?1.22:1);/* weicheres Licht: Schattenhänge nicht mehr fast schwarz */E.hemiBase=hemi.intensity;
     renderer.toneMappingExposure=0.5+0.22*night+(el<10&&el>-2?0.08:0);
     glowU.uI.value=0.18+1.5*sstep(15,-3,el);
@@ -193,6 +200,10 @@ export function createEnv(renderer,scene,Q){
     envGround.material.color.setRGB(0.3,0.31,0.25).multiplyScalar((0.06+0.94*tDay)*(st?0.4:wet||fog?0.6:cl?0.75:1)).lerp(fc.clone().multiplyScalar(0.5),0.25);
     E.umgebung();if(E.h3)E.h3.setTime(weather,smooth);
   };
+  // 16.28 (Punkt 32): Alpenglühen – die Sonne ist im Tal schon weg, die Gipfel über dem Erdschatten leuchten orange bis rosa
+  E.licht32=(hour,gy)=>{const el=E.elev,w=E.weather,kl=w==='clear'||w==='foehn'?1:w==='fair'?0.8:w==='cloudy'?0.12:0;const k=el>-3.4&&el<9?Math.exp(-Math.pow((el-0.6)/2.6,2))*kl:0,h=Math.max(300,1850-460*el),p=sstep(4,-1.5,el);
+    GU.uAlp.value.set(2.9*k,(1.45-0.55*p)*k,(0.72+0.42*p)*k,h);
+    const m=hour<12&&(w==='clear'||w==='fair')?Math.exp(-Math.pow((el-4)/(el>4?10:6),2)):0;if(gy!=null)E.talY=E.talY==null||Math.abs(gy-E.talY)>900?gy:E.talY+(gy-E.talY)*0.03;GU.uTn.value.set((E.talY??450)-4,1/62,m/(w==='clear'?1050:1500),0);};
   E.umgebung=()=>{if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene,0,1,2000);scene.environment=envRT.texture;};/* Spiegelbild des Himmels für alle Oberflächen */
   // Blitz: kurzes Aufhellen des Himmelslichts
   // 16.1: räumliche Wolken und Schatten vor dem Zeichnen vorbereiten (h3 = createHimmel aus himmel3d.js)

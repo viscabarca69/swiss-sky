@@ -93,7 +93,9 @@ else if(abs(vNo.y)<0.5){
   else{c*=1.0-0.10*fst(u+s1,f.x,1.1,0.10)-0.12*fst(y,f.y,2.4,0.06);float rb=fcv(y,f.y,H-1.9,H-0.8)*fcv(u,f.x,0.8,Wd-0.8)*step(0.45,s2);float mu=fst(u,f.x,2.2,0.12);winMask=rb*(1.0-mu);winLit=winMask*step(1.0-uLit*0.5,wh(vec2(floor(u/6.6))+sd));c=mix(c,vec3(0.05,0.065,0.08),winMask*0.9);
    float P=7.0+s3*5.0,gx=u-(mod(Wd,P))*0.5-P*0.5+1.8;float g=fst(gx,f.x,P,3.6)*fcv(y,f.y,0.0,min(3.8,H*0.62))*step(0.4,s4)*step(0.0,gx)*step(gx,Wd-mod(Wd,P)-P+3.7)*step(8.0,Wd);vec3 gc=s3<0.4?vec3(0.24,0.26,0.28):s3<0.7?vec3(0.42,0.42,0.40):vec3(0.16,0.22,0.30);c=mix(c,gc*(0.85+0.15*fst(y,f.y,0.5,0.42)),g);}}
  else{// Wohnhaus: Fenster mit Rahmen und Sprosse, Läden, Haustür, Mehrfamilienhäuser mit Balkonen
-  float fl=max(1.0,floor(H/2.8+0.3)),fh=H/fl,flat_=step(8.5,H)*step(0.4,s2),ww=mix(0.95+0.35*s2,1.5+0.5*s3,flat_),n=max(1.0,floor(Wd/(ww+1.35+s1*0.9))),cw=Wd/n,hh_=min(1.35,fh*0.5),sl=fh*0.33,o=(cw-ww)*0.5;vec2 id=vec2(floor(u/cw),floor(y/fh));
+  bool cha=vFac>0.1;float fl=max(1.0,floor(H/2.8+0.3)),fh=H/fl,flat_=cha?0.0:step(8.5,H)*step(0.4,s2),ww=mix(0.95+0.35*s2,1.5+0.5*s3,flat_),n=max(1.0,floor(Wd/(ww+1.35+s1*0.9))),cw=Wd/n,hh_=min(1.35,fh*0.5),sl=fh*0.33,o=(cw-ww)*0.5;vec2 id=vec2(floor(u/cw),floor(y/fh));
+  if(cha){// Chalet: verputztes Erdgeschoss, darüber Bohlen mit Fugen, sonnengebräunt
+   float eg=fcv(y,f.y,-2.0,fh*0.98),bo=floor(y/0.21);vec3 ho=wall*(0.80+0.34*wh(vec2(bo,floor(u/3.7+wh(vec2(bo,s1))))+sd)*nr+0.17*(1.0-nr))*(1.0-0.42*fst(y,f.y,0.21,0.028));ho*=1.0-0.30*fst(y+0.12,f.y,fh,0.24)*step(fh*0.8,y);c=mix(ho,vec3(0.74,0.71,0.65)*(0.95+0.05*wh(floor(vec2(u,y)*3.0)+sd)*nr),eg);}
   float has=mix(0.88,step(0.12,wh(id*1.3+sd+vNo.xz)),nr);float dr=0.0;if(s4>0.5&&abs(id.x-floor(n*s3))<0.5){dr=fcv(mod(u,cw)-cw*0.5,f.x,-0.55,0.55)*fcv(y,f.y,0.0,2.15);if(id.y<0.5)has=0.0;}
   float wy=fst(y-sl,f.y,fh,hh_),w=fst(u-o,f.x,cw,ww)*wy*has;float ig=fst(u-o-0.08,f.x,cw,ww-0.16)*fst(y-sl-0.08,f.y,fh,hh_-0.16)*has;float sp=fst(u-cw*0.5+0.03,f.x,cw,0.06);ig*=1.0-sp*0.9;
   float lad=step(0.42,s1)*(1.0-flat_)*step(ww+1.15,cw)*(fst(u-o+0.52,f.x,cw,ww+1.04)*wy*has-w);vec3 lc=s3<0.3?vec3(0.06,0.14,0.09):s3<0.55?vec3(0.16,0.08,0.05):s3<0.8?vec3(0.20,0.22,0.23):vec3(0.10,0.15,0.24);
@@ -157,7 +159,9 @@ export function createHouses(scene,D,opt){
     const B=blocks.get(id);if(!B)return null;
     const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
     const n=B.n,nW=n+Math.ceil(n/3)+4,wm=new Float32Array(nW*16),wc=new Float32Array(nW*3),wr=new Float32Array(nW*3),wf=new Float32Array(nW),wsl=new Float32Array(nW*2),rsl=new Float32Array(n*2),rwl=new Float32Array(n*3),ch=[],rm=new Float32Array(n*16),rc=new Float32Array(n*3),rr=new Float32Array(n);
-    let nw=0,nr=0,zq=0,e=B.e;const HI=hitIndex();
+    let nw=0,nr=0,zq=0,e=B.e;const HI=hitIndex(),hd=[];
+    // 16.28: Alpental? (Berge ringsum deutlich höher) → Chalets; Südtessin → Steinhäuser bleiben verputzt
+    let ring=-1e9;for(let i=0;i<12;i++)for(const D of[1500,2800,4200])ring=Math.max(ring,S.heightAt(x0+BLK/2+Math.cos(i*.5236)*D,z0+BLK/2+Math.sin(i*.5236)*D));const sued=opt.sued?opt.sued(x0+BLK/2,z0+BLK/2):false;
     for(let k=0;k<n;k++){const j=B.s+k;if(k%40===39)yield;
       zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
       let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
@@ -180,9 +184,11 @@ export function createHouses(scene,D,opt){
       const h1=((j*2654435761)>>>0)/4294967296,h2=((j*40503+zq*131+xq*7)>>>0)%9973;
       const WP=WALLS[fac],RP=sh===0?FLAT:sh===3?SPIRE:ROOFS[fac];let wcol=WP[h2%WP.length],rcol=RP[(h2>>3)%RP.length];
       // Alpen: Dächer aus Stein/Blech, kleine Häuser oft aus Holz
-      if(y0>1050){if(sh&&sh!==3&&fac!==2)rcol=ALP[h2%3];if(fac===0&&he<9&&h2%3!==0)wcol=WOOD[h2%3];}
+      if(y0>1050){if(sh&&sh!==3&&fac!==2)rcol=ALP[h2%3];if(fac===0&&he<9&&h2%3!==0&&sued)wcol=WOOD[h2%3];}
+      const alp=!sued&&fac===0&&(y0>1050||y0>540&&ring-y0>850),stil=alp&&he<11&&w*d<360&&h2%7!==0?1:sued?2:0;/* grosse Hotels und Mehrfamilienhäuser bleiben verputzt */if(stil===1){wcol=WOOD[h2%5===4?1:h2%3];if(y0<=1050&&sh&&sh!==3)rcol=h2%2?ALP[h2%3]:rcol;}
+      if(fac===0&&w*d>38)hd.push(x,z,base,top,w,d,a,fac,sh,hr,stil,(j*7919+13)&0xffffff,rcol.r,rcol.g,rcol.b);
       col.copy(wcol).multiplyScalar(0.94+h1*0.1);col.toArray(wc,nw*3);
-      rcol.toArray(wr,nw*3);wf[nw]=fac;const sl=slopeOf(S,x,z);wsl.set(sl,nw*2);nw++;
+      rcol.toArray(wr,nw*3);wf[nw]=stil===1?.25:fac;const sl=slopeOf(S,x,z);wsl.set(sl,nw*2);nw++;
       if(sh){const ov=sh===3?1.04:(fac===0?1:0.5);
         m4.compose(p.set(x,top,z),q,sc.set(sh===3?w*1.04:w+ov*0.9,Math.max(0.5,hr),sh===3?d*1.04:d+ov*0.8));m4.toArray(rm,nr*16);
         col.copy(rcol).multiplyScalar(0.9+h1*0.2);col.toArray(rc,nr*3);
@@ -200,7 +206,7 @@ export function createHouses(scene,D,opt){
       g2.setAttribute('iSl',new THREE.InstancedBufferAttribute(rsl.subarray(0,nr*2),2));g2.setAttribute('iWal',new THREE.InstancedBufferAttribute(rwl.subarray(0,nr*3),3));const M2=new THREE.InstancedMesh(g2,roofMat,nr);M2.instanceMatrix=new THREE.InstancedBufferAttribute(rm.subarray(0,nr*16),16);M2.instanceColor=new THREE.InstancedBufferAttribute(rc.subarray(0,nr*3),3);
       M2.count=nr;M2.computeBoundingSphere();M2.matrixAutoUpdate=false;ms.push(M2);}
     for(const m of ms){scene.add(m);}
-    return {ms,n:nw,HI,x0,z0,ch:new Float32Array(ch)};
+    return {ms,n:nw,HI,x0,z0,ch:new Float32Array(ch),hd:new Float32Array(hd)};
   }
   function drop(id){const L=live.get(id);if(!L)return;for(const m of L.ms){scene.remove(m);m.geometry.dispose();m.dispose();}count-=L.n;live.delete(id);}
   // Ferne Häuser (R … RF): einfache Klötze in Dachfarbe, damit beim Näherkommen nichts aus dem Nichts auftaucht
@@ -259,6 +265,8 @@ export function createHouses(scene,D,opt){
         const x=x0+(P.x0l[j]|(P.x0h[j]<<8))*Q,z=z0+zq*Q;if(skip&&skip(x,z))continue;out.push(x+2,S.heightAt(x,z)+2.5,z+2);e0++;}}
     return e0;}
   function hit(x,z,y,r){for(const L of live.values()){if(!L.HI||!L.n)continue;if(x<L.x0-150||x>L.x0+BLK+150||z<L.z0-150||z>L.z0+BLK+150)continue;if(L.HI.hit(x,z,y,r))return true;}return false;}
+  // 16.28: Häuser im Umkreis r (für dorf.js): f([x,z,Fuss,Traufe,Breite,Tiefe,Winkel,Art,Dachform,Dachhöhe,Stil,Saat,r,g,b])
+  function nah(x,z,r,f){for(const L of live.values()){const H=L.hd;if(!H||x<L.x0-r||x>L.x0+BLK+r||z<L.z0-r||z>L.z0+BLK+r)continue;for(let i=0;i<H.length;i+=15)if(Math.abs(H[i]-x)<r&&Math.abs(H[i+1]-z)<r&&Math.hypot(H[i]-x,H[i+1]-z)<r)f(H.subarray(i,i+15));}}
   // Kamine nahe der Kamera (für den Rauch)
   function chimneys(cp,max=600,rad=2500){const out=[];for(const L of live.values()){if(!L.ch||!L.ch.length)continue;if(cp.x<L.x0-rad||cp.x>L.x0+BLK+rad||cp.z<L.z0-rad||cp.z>L.z0+BLK+rad)continue;
       for(let i=0;i<L.ch.length&&out.length<max*3;i+=3)if(Math.hypot(L.ch[i]-cp.x,L.ch[i+2]-cp.z)<rad)out.push(L.ch[i],L.ch[i+1],L.ch[i+2]);}return out;}
@@ -267,5 +275,5 @@ export function createHouses(scene,D,opt){
     for(let k=0;k<B.n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
       const x=x0+(P.x0l[j]|(P.x0h[j]<<8))*Q,z=z0+zq*Q;if(Math.hypot(x-px,z-pz)<r)out.push({x:+x.toFixed(1),z:+z.toFixed(1),w,d,he:P.he[j]<=200?P.he[j]*0.25:50+(P.he[j]-200)*2.5,k:P.k[j],g:+S.heightAt(x,z).toFixed(1),skip:opt.skip(x,z,Math.max(w,d)*0.5)});}
     return out;}
-  return {update,lights,hit,chimneys,debugAt,get count(){return count;},get blocks(){return live.size;},total:H.n};
+  return {update,nah,lights,hit,chimneys,debugAt,get count(){return count;},get blocks(){return live.size;},total:H.n};
 }

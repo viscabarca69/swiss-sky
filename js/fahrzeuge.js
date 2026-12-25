@@ -4,13 +4,14 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const F={weiss:[0xe6e8ea,.42,.05],creme:[0xd9d6cb,.5,.05],gelb:[0xeab11a,.45,.05],orange:[0xe06a12,.5,.05],rot:[0xb01d1a,.4,.05],dunkelrot:[0x741512,.5,.05],blau:[0x1d4a86,.42,.05],hellblau:[0x5f93bd,.5,.05],gruen:[0x2f6b3a,.55,0],grau:[0x8b9096,.55,.2],hgrau:[0xb7bbc0,.5,.15],dgrau:[0x43474c,.65,.2],schwarz:[0x1a1b1d,.8,.05],reifen:[0x141415,.93,0],felge:[0xaeb4ba,.38,.7],metall:[0x9aa1a8,.36,.8],chrom:[0xd5dade,.16,.95],glas:[0x4a5c6a,.07,.72],
-  licht:[0xfff2d2,.3,0,.9],rlicht:[0xd01a14,.35,0,.55],olicht:[0xff8c14,.35,0,1],plane:[0x35659c,.9,0],plane2:[0x6b7078,.9,0],koffer1:[0x23262b,.7,0],koffer2:[0x6d1f26,.6,0],koffer3:[0x2c4a6e,.6,0],koffer4:[0x8a8f94,.45,.2],gummi:[0x26282a,.9,0],haut:[0xc79a7a,.7,0],weste:[0xd6ec1a,.75,0,.12],hose:[0x1e2736,.85,0],stab:[0xff5a1e,.4,0,1.3],alu:[0xc6cbd0,.4,.6]};
+  licht:[0xfff2d2,.3,0,.9],rlicht:[0xd01a14,.35,0,.55],olicht:[0xff8c14,.35,0,1],plane:[0x35659c,.9,0],plane2:[0x6b7078,.9,0],koffer1:[0x23262b,.7,0],koffer2:[0x6d1f26,.6,0],koffer3:[0x2c4a6e,.6,0],koffer4:[0x8a8f94,.45,.2],gummi:[0x26282a,.9,0],haut:[0xc79a7a,.7,0],weste:[0xd6ec1a,.75,0,.12],hose:[0x1e2736,.85,0],stab:[0xff5a1e,.4,0,1.3],alu:[0xc6cbd0,.4,.6],
+  holz:[0x7a4f2c,.85,0],holz2:[0x8c6038,.85,0],holzd:[0x54361f,.88,0],laub:[0x2f4d1f,.95,0],laub2:[0x3d5f28,.95,0],blume:[0xc4162a,.8,0],blume2:[0xd95a86,.8,0],solar:[0x10182c,.18,.35],ziegel:[0xffffff,.85,0],schirm:[0xd8cfb4,.8,0]};
 const FN=Object.keys(F),FI=Object.fromEntries(FN.map((k,i)=>[k,i])),NF=64;
 let MAT=null;
 export function fzMat(){if(MAT)return MAT;const t=f=>{const d=new Uint8Array(NF*4);FN.forEach((k,i)=>{const v=f(F[k]);for(let e=0;e<3;e++)d[i*4+e]=v[e];d[i*4+3]=255;});const x=new THREE.DataTexture(d,NF,1);x.needsUpdate=true;return x;};
   const m=t(v=>[v[0]>>16,v[0]>>8&255,v[0]&255]);m.colorSpace=THREE.SRGBColorSpace;const rm=t(v=>[0,v[1]*255,v[2]*255]),em=t(v=>{const k=Math.min(1,(v[3]||0)/1.3);return[(v[0]>>16)*k,(v[0]>>8&255)*k,(v[0]&255)*k];});em.colorSpace=THREE.SRGBColorSpace;
   MAT=new THREE.MeshStandardMaterial({map:m,roughnessMap:rm,metalnessMap:rm,roughness:1,metalness:1,emissive:0xffffff,emissiveMap:em,emissiveIntensity:1.2});return MAT;}
-class Bau{constructor(fein){this.G=[];this.f=fein;}
+export class Bau{constructor(fein){this.G=[];this.f=fein;}
   add(g,c,m){if(g.index)g=g.toNonIndexed();for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);if(m)g.applyMatrix4(m);const n=g.attributes.position.count,u=new Float32Array(n*2);for(let i=0;i<n;i++){u[i*2]=(FI[c]+0.5)/NF;u[i*2+1]=0.5;}g.setAttribute('uv',new THREE.BufferAttribute(u,2));this.G.push(g);return this;}
   // Quader: Mitte x/z, Unterkante y; fase = gebrochene Kanten
   box(x,y,z,w,h,d,c,o={}){const b=this.f?(o.b??Math.min(0.05,w*0.12,h*0.12,d*0.12)):0;let g;
