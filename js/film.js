@@ -25,7 +25,7 @@ export function createFilm(X){let F=null;const A={},$=id=>document.getElementByI
   const szene=i=>{const q=F.Z[i];F.i=i;F.zt=0;X.rpGo(q[0]);X.rpCam(q[2]);X.RP.speed=q[3];X.RP.pause=false;};
   A.abbruch=()=>{if(!F)return;F.weg=true;try{F.rec.stop();}catch(e){F=null;}};
   // nach jedem gezeichneten Bild
-  A.bild=(q,dt)=>{if(!F||F.ende)return;const {x,c}=F,W=c.width,H=c.height;F.t+=dt;F.zt+=dt;const k=Math.max(W/q.width,H/q.height),w=q.width*k,h=q.height*k;x.drawImage(q,(W-w)/2,(H-h)/2,w,h);const Z=F.Z[F.i],d=Z[1]/Z[3];
+  A.bild=(q,dt)=>{if(!F||F.ende)return;const {x,c}=F,W=c.width,H=c.height;F.t+=dt;F.zt+=dt;if(!F.nach&&F.i===0&&F.zt>.08){F.nach=true;X.rpCam(F.Z[0][2]);}const k=Math.max(W/q.width,H/q.height),w=q.width*k,h=q.height*k;x.drawImage(q,(W-w)/2,(H-h)/2,w,h);const Z=F.Z[F.i],d=Z[1]/Z[3];
     x.fillStyle='#000';x.fillRect(0,0,W,58);x.fillRect(0,H-58,W,58);const G=X.G,sch=(t,y,s,g,f='#fff')=>{x.font=`${g} ${s}px Inter,Arial,sans-serif`;x.fillStyle=f;x.fillText(t,64,y);};
     if(Z[4]){const a=cl(Math.min(F.zt/.5,(d-F.zt)/.5),0,1);x.globalAlpha=a;x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=10;sch(Z[4],H-92,30,'800');x.shadowBlur=0;x.globalAlpha=1;}
     if(F.t<3.4){const a=cl(Math.min(F.t/.7,(3.4-F.t)/.7),0,1);x.globalAlpha=a*.55;x.fillStyle='#04070c';x.fillRect(0,0,W,H);x.globalAlpha=a;const von=G.startAP?G.startAP.name:'',nach=G.lastTouch&&G.lastTouch.ap?G.lastTouch.ap.name:'';sch(X.titel(G),H/2-6,64,'900');sch([von&&nach&&von!==nach?`${von} – ${nach}`:von,X.flugzeug(G)].filter(Boolean).join(' · '),H/2+40,27,'500','rgba(255,255,255,.86)');x.fillStyle='#ff4a3d';x.fillRect(64,H/2-88,74,5);x.globalAlpha=1;}

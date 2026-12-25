@@ -66,12 +66,14 @@ function apronMat(A){
 
 
 // Vorfeld eines Regionalflughafens: Betonplatten, gelbe Rolllinien und Standplätze
-function regApron(A){const t=canvasT(256,768,(x,W,H)=>{x.fillStyle='#8a8b88';x.fillRect(0,0,W,H);const r=mulberry(A.len|0);
+function regApron(A){const t=canvasT(768,2304,(x,W0,H0)=>{const W=256,H=768;x.scale(3,3);/* 16.30: dreifach so scharf, feine Linien mit dunklem Rand */x.fillStyle='#8a8b88';x.fillRect(0,0,W,H);const r=mulberry(A.len|0);
     for(let i=0;i<20;i++)for(let j=0;j<60;j++){const v=128+(r()-0.5)*8|0;x.fillStyle=`rgb(${v},${v},${v-2})`;x.fillRect(i*W/20+0.5,j*H/60+0.5,W/20-1,H/60-1);}
     for(let i=0;i<140;i++){x.fillStyle=`rgba(40,35,30,${r()*0.12})`;x.beginPath();x.arc(r()*W,r()*H,2+r()*10,0,7);x.fill();}
-    x.strokeStyle='#e6b800';x.lineWidth=3;x.beginPath();x.moveTo(W*0.25,0);x.lineTo(W*0.25,H);x.stroke();
-    for(let k=0;k<6;k++){const y=H*(0.1+k*0.15);x.beginPath();x.moveTo(W*0.25,y+30);x.quadraticCurveTo(W*0.25,y,W*0.4,y);x.lineTo(W*0.92,y);x.stroke();x.fillStyle='#e6b800';x.fillRect(W*0.9-3,y-8,6,16);
-      x.save();x.translate(W*0.7,y-14);x.fillStyle='#fff';x.font='bold 18px Arial';x.textAlign='center';x.fillText(String(k+1),0,0);x.restore();}});
+    {const r2=mulberry(77);for(let i=0;i<2600;i++){const v=110+r2()*60|0;x.fillStyle=`rgba(${v},${v},${v-2},.22)`;x.fillRect(r2()*W,r2()*H,.4+r2()*.7,.4+r2()*.7);}for(let i=0;i<26;i++){x.strokeStyle='rgba(50,50,48,.28)';x.lineWidth=.3;x.beginPath();let px=r2()*W,py=r2()*H;x.moveTo(px,py);for(let k=0;k<6;k++)x.lineTo(px+=(r2()-.5)*16,py+=(r2()-.5)*16);x.stroke();}}
+    for(const [col,lw] of[['#1d1f21',1.5],['#e3b21c',.75]]){x.strokeStyle=col;x.lineWidth=lw;x.beginPath();x.moveTo(W*0.25,0);x.lineTo(W*0.25,H);x.stroke();
+    for(let k=0;k<6;k++){const y=H*(0.1+k*0.15);x.beginPath();x.moveTo(W*0.25,y+30);x.quadraticCurveTo(W*0.25,y,W*0.4,y);x.lineTo(W*0.92,y);x.stroke();}}
+    for(let k=0;k<6;k++){const y=H*(0.1+k*0.15);x.fillStyle='#e3b21c';x.fillRect(W*0.9-.4,y-1.6,.8,3.2);
+      x.save();x.translate(W*0.7,y-14);x.fillStyle='#fff';x.font='bold 7px Arial';x.textAlign='center';x.fillText(String(k+1),0,0);x.restore();}});
   return pave(new THREE.MeshStandardMaterial({map:t,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),-4.5);}
 // 15.23 (18/23): Piste im Shader statt als grosse Textur – Markierungen mit Flächendeckung je Pixel (messerscharf, ohne Treppen, kein Flimmern),
 // Asphalt mit Körnung, Bahnen, Reifenabrieb in den Aufsetzzonen. Nur die Pistennummern bleiben eine kleine Textur. Spart je Piste bis 11 MB und viel Ladezeit.
@@ -296,7 +298,7 @@ export function buildAirports(scene,S,addParked,inReal){
         for(const o of [-1.4,0,1.4])L(fromLocal(A,al+20+o,s*600),A.elev+29.8,[1,0.92,0.75],6);}
       if(addParked){addParked('foehn',A,1630,s*720,parkRot(s));addParked('titlis',A,1690,s*735,parkRot(s));addParked('alpina',A,1790,s*580,0.3);addParked('saentis',A,1815,s*600,0.3);}
     }else if(A.mil){const n0=grpOf(A).children.length;
-      if(!osmD)flat(A,-A.len*0.2,s*(A.w/2+tx+90),160,520,asph2);
+      if(!osmD)flat(A,-A.len*0.2+60,s*(A.w/2+tx+78),150,440,regApron(A));
       if(!realB){
       for(let k=0;k<4;k++){const g=new THREE.Group();const R=14;const sc=new THREE.Mesh(new THREE.CylinderGeometry(R,R,30,16,1,false,-Math.PI/2,Math.PI),new THREE.MeshStandardMaterial({color:0x6f7465,roughness:0.9}));sc.rotation.x=Math.PI/2;g.add(sc);g.children.forEach(m=>m.castShadow=true);place(A,g,-A.len*0.2-180+k*110,s*(A.w/2+tx+150),A.elev,0);}
       hangar(A,-A.len*0.2+260,s*(A.w/2+tx+120),70,60,18);
@@ -402,6 +404,7 @@ export function buildAirports(scene,S,addParked,inReal){
   // Gebäude aus OSM jetzt auch auf dem Flugplatz (vorher war die ganze Flugplatzfläche leer und die Häuser nur als Luftbild flach am Boden)
   {const bx=new THREE.Box3(),F=[];for(const k in AG){AG[k].updateMatrixWorld(true);AG[k].traverse(o=>{if(!o.isMesh||o.userData.parts)return;bx.setFromObject(o);
      const w=bx.max.x-bx.min.x,d=bx.max.z-bx.min.z;if(bx.max.y-bx.min.y>2.5&&w<600&&d<600&&w*d>4)F.push(bx.min.x,bx.min.z,bx.max.x,bx.max.z);});}
+   for(const id in FLA){const A=AIRPORTS.find(a=>a.id===id);if(!A||inOrtho(A.x,A.z))continue;for(const [al,ac,w,l] of FLA[id]){const n=Math.max(1,Math.round(l/30)),m=Math.max(1,Math.round(w/30)),h=(Math.abs(A.sin)+Math.abs(A.cos))*Math.max(l/n,w/m)/2;for(let i=0;i<n;i++)for(let j=0;j<m;j++){const p=fromLocal(A,al-l/2+(i+.5)*l/n,ac-w/2+(j+.5)*w/m);F.push(p.x-h,p.z-h,p.x+h,p.z+h);}}}/* 16.30: keine Bäume und Häuser auf dem Vorfeld */
    out.foot=F;}
   {const rd=new Set(out.radars||[]),ws=new Set(out.windsocks);for(const k in AG)bakeStatic(AG[k],o=>!!(o.userData.parts||o.userData.baked||ws.has(o)||rd.has(o)));}
   out.update=(eye,t,glowScale,fogD)=>{

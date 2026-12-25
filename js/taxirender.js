@@ -29,7 +29,7 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
     for(let i=0;i<2;i++)for(let j=0;j<2;j++){const v=150+(r()-0.5)*18|0;x.fillStyle=`rgb(${v},${v},${v-4})`;x.fillRect(i*64+1,j*64+1,62,62);}
     for(let i=0;i<1500;i++){const v=120+r()*60|0;x.fillStyle=`rgba(${v},${v},${v},0.25)`;x.fillRect(r()*w,r()*h,1,1);}
     for(let i=0;i<8;i++){x.fillStyle=`rgba(40,35,30,${0.04+r()*0.07})`;x.beginPath();x.arc(r()*w,r()*h,3+r()*10,0,7);x.fill();}},true);
-  const mAsph=pave(new THREE.MeshStandardMaterial({map:asphT,color:0x8a8c8e,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-26}),-4);
+  const mAsph=pave(new THREE.MeshStandardMaterial({map:asphT,color:0xb2b0aa,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-26}),-4);
   const mApron=pave(new THREE.MeshStandardMaterial({map:concT,color:0xd8d6d0,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-22}),-4.5,false);
   const mYel=pave(new THREE.MeshStandardMaterial({color:0xe3b21c,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-34}),-2,false);
   const mRand=pave(new THREE.MeshStandardMaterial({color:0x202224,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-32}),-2.2,false),NUM=[];
@@ -47,11 +47,11 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
     if(!small){
       // --- Belag (nicht mit Luftbild: dort zeigt das Bild die echten Flächen und Linien)
       if(zO)out.drawn[ic]=true;
-      if(!zO){const B=Buf(),Ap=Buf();
+      if(!zO){const B=Buf(),Ap=Buf(),pip2=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;}return c;},aufVf=(x,z)=>net.aprons.some(P=>pip2(P,x,z));// 16.30: auf dem Vorfeld kein Asphaltband über den Beton legen, nur die Linie
         for(const e of edges){if(e.rwy)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,nx=-dz,nz=dx,h=wOf(e)/2,n=Math.max(1,Math.ceil(e.len/12));let pl=-1,pr=-1;
-          for(let k=0;k<=n;k++){const s=e.len*k/n,x=ax+dx*s,z=az+dz*s,l=B.v(x+nx*h,Y(x+nx*h,z+nz*h,0.12),z+nz*h),r=B.v(x-nx*h,Y(x-nx*h,z-nz*h,0.12),z-nz*h);const sm=e.len*(k-0.5)/n;if(k&&!onRwy(ax+dx*sm,az+dz*sm,1))B.quad(pl,l,r,pr);pl=l;pr=r;}}
+          for(let k=0;k<=n;k++){const s=e.len*k/n,x=ax+dx*s,z=az+dz*s,l=B.v(x+nx*h,Y(x+nx*h,z+nz*h,0.12),z+nz*h),r=B.v(x-nx*h,Y(x-nx*h,z-nz*h,0.12),z-nz*h);const sm=e.len*(k-0.5)/n;if(k&&!onRwy(ax+dx*sm,az+dz*sm,1)&&!aufVf(ax+dx*sm,az+dz*sm))B.quad(pl,l,r,pr);pl=l;pr=r;}}
         // runde Knoten (Kreuzungen, Kurven, Enden)
-        for(let i=0;i<net.N;i++){if(!adj[i].length||onRwy(X[i],Z[i],2))continue;let h=0;for(const k of adj[i])if(!edges[k].rwy)h=Math.max(h,wOf(edges[k])/2);if(!h)continue;
+        for(let i=0;i<net.N;i++){if(!adj[i].length||onRwy(X[i],Z[i],2)||aufVf(X[i],Z[i]))continue;let h=0;for(const k of adj[i])if(!edges[k].rwy)h=Math.max(h,wOf(edges[k])/2);if(!h)continue;
           const c=B.v(X[i],Y(X[i],Z[i],0.125),Z[i]),seg=14;let first=-1,prev=-1;for(let q=0;q<=seg;q++){const a=q/seg*Math.PI*2,x=X[i]+Math.cos(a)*h,z=Z[i]+Math.sin(a)*h;const v=q<seg?B.v(x,Y(x,z,0.125),z):first;if(q===0)first=v;else B.tri(c,v,prev);prev=v;}}
         // Vorfelder: Dreiecke, fein unterteilt, damit sie dem Gelände folgen
         for(const P0 of net.aprons){let P=P0.slice();if(P.length>3&&Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<0.5)P.pop();if(P.length<3)continue;
@@ -63,10 +63,14 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
         const m1=B.mesh(mAsph),m2=Ap.mesh(mApron);if(m1){m1.renderOrder=-4;g.add(m1);}if(m2){m2.renderOrder=-4.5;g.add(m2);}
       }
       {// gelbe Mittellinien (nicht auf der Piste). 16.30: auch über dem Luftbild – dort sind die echten Linien nur unscharfe Flecken – mit schwarzem Rand wie auf hellem Beton
-        const C=Buf(),D=Buf(),rand=BIG.has(ic)||zO;for(const e of edges){if(e.rwy)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,nx=-dz*0.18,nz=dx*0.18,n=Math.max(1,Math.ceil(e.len/8));
-          for(let k=0;k<n;k++){const s0=e.len*k/n,s1=e.len*(k+1)/n,x0=ax+dx*s0,z0=az+dz*s0,x1=ax+dx*s1,z1=az+dz*s1;if(onRwy((x0+x1)/2,(z0+z1)/2,3))continue;
-            if(rand){const q=1.9;D.quad(D.v(x0+nx*q,Y(x0,z0,0.16),z0+nz*q),D.v(x1+nx*q,Y(x1,z1,0.16),z1+nz*q),D.v(x1-nx*q,Y(x1,z1,0.16),z1-nz*q),D.v(x0-nx*q,Y(x0,z0,0.16),z0-nz*q));}
-            C.quad(C.v(x0+nx,Y(x0,z0,0.17),z0+nz),C.v(x1+nx,Y(x1,z1,0.17),z1+nz),C.v(x1-nx,Y(x1,z1,0.17),z1-nz),C.v(x0-nx,Y(x0,z0,0.17),z0-nz));}}
+        const C=Buf(),D=Buf(),rand=BIG.has(ic)||zO;
+        const band=(x0,z0,x1,z1,h0=.18)=>{const l=Math.hypot(x1-x0,z1-z0);if(l<.01)return;const nx=-(z1-z0)/l*h0,nz=(x1-x0)/l*h0;if(rand){const q=1.9;D.quad(D.v(x0+nx*q,Y(x0,z0,0.16),z0+nz*q),D.v(x1+nx*q,Y(x1,z1,0.16),z1+nz*q),D.v(x1-nx*q,Y(x1,z1,0.16),z1-nz*q),D.v(x0-nx*q,Y(x0,z0,0.16),z0-nz*q));}
+          C.quad(C.v(x0+nx,Y(x0,z0,0.17),z0+nz),C.v(x1+nx,Y(x1,z1,0.17),z1+nz),C.v(x1-nx,Y(x1,z1,0.17),z1-nz),C.v(x0-nx,Y(x0,z0,0.17),z0-nz));};
+        const zug=P=>{for(let i=1;i<P.length;i++){const [a,b]=P[i-1],[c,d]=P[i],n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/8));for(let k=0;k<n;k++){const x0=a+(c-a)*k/n,z0=b+(d-b)*k/n,x1=a+(c-a)*(k+1)/n,z1=b+(d-b)*(k+1)/n;if(!onRwy((x0+x1)/2,(z0+z1)/2,3))band(x0,z0,x1,z1);}}};
+        // Knicke ausrunden: an Knoten mit zwei Kanten bis 11 m zurückschneiden und eine Kurve ziehen
+        const cut=new Map(),key2=(k,n)=>k+'|'+n;for(let i=0;i<net.N;i++){const L=adj[i].filter(k=>!edges[k].rwy);if(L.length!==2)continue;const [p,q]=L.map(k=>{const e=edges[k],m=e.a===i?e.b:e.a;return{k,len:e.len,x:(X[m]-X[i])/e.len,z:(Z[m]-Z[i])/e.len};}),co=p.x*q.x+p.z*q.z;if(co<-.995||co>.7)continue;const c=Math.min(11,p.len*.45,q.len*.45);cut.set(key2(p.k,i),c);cut.set(key2(q.k,i),c);
+          const P=[];for(let u=0;u<=6;u++){const t=u/6,a=(1-t)*(1-t),b=2*t*(1-t),g2=t*t;P.push([(X[i]+p.x*c)*a+X[i]*b+(X[i]+q.x*c)*g2,(Z[i]+p.z*c)*a+Z[i]*b+(Z[i]+q.z*c)*g2]);}zug(P);}
+        edges.forEach((e,k)=>{if(e.rwy)return;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,c0=cut.get(key2(k,e.a))||0,c1=e.len-(cut.get(key2(k,e.b))||0);zug([[ax+dx*c0,az+dz*c0],[ax+dx*c1,az+dz*c1]]);});
         // Haltemarkierung: zwei durchgezogene und zwei gestrichelte Linien quer über den Rollweg, gestrichelt auf der Pistenseite
         for(const h of net.holds){const n=h.n;if(n<0||!adj[n].length)continue;const e=edges[adj[n][0]],m=e.a===n?e.b:e.a;let tx=X[m]-X[n],tz=Z[m]-Z[n];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
           // zeigt t zur Piste? (Abstand zur nächsten Pistenachse nimmt ab)

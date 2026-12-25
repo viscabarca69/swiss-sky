@@ -65,7 +65,7 @@ vec3 c;
 if(abs(nW.y)<0.4&&k>15.5){
   // Flughafengebäude: Glasfassaden, Metallpaneele, Fensterbänder
   float sub=floor((k-16.0)/48.0),hb=k-16.0-sub*48.0;float hA=vWP.y-(200.0+vInfo.x*2.0);
-  float u=abs(nW.x)>abs(nW.z)?vWP.z:vWP.x;float vr=hh(floor(vWP.xz/40.0));
+  float u=abs(nW.x)>abs(nW.z)?vWP.z:vWP.x;float vr=hh(vec2(floor(vInfo.x+0.5)*1.7+3.0,hb*2.3+floor(vInfo.x+0.5)));/* 16.30: je Gebäude statt je 40-m-Feld, vorher wechselte die Farbe mitten in der Wand */
   float top=step(hb-1.1,hA);cool=1.0;
   // 16.30: Blick in die Räume hinter dem Glas (Decke mit Lichtbändern, Boden, Rückwand), Brüstungen je Geschoss, Paneelfugen, Schmutz am Sockel, Schatten unter der Dachkante
   float nah=1.0-smoothstep(140.0,420.0,distance(vWP,cameraPosition));float innen=0.35;
@@ -161,6 +161,7 @@ diffuseColor.rgb*=pow(c,vec3(2.2));
 if(nW.y>0.4){vec4 o4=roofPhoto(vWP.xz);float w=o4.a*(nW.y>0.985?0.95:0.85);
  if(w>0.01)diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.82,w);
  if(w<0.6){vec4 g=orthoAt(vWP.xz);if(g.a>0.0)diffuseColor.rgb=mix(diffuseColor.rgb,g.rgb*0.82,g.a*0.3*(1.0-w));}
+ {float rn=1.0-smoothstep(0.2,0.9,fwidth(vWP.x*4.0)+fwidth(vWP.z*4.0)),rm=1.0-smoothstep(0.2,0.9,fwidth(vWP.x*0.6)+fwidth(vWP.z*0.6));diffuseColor.rgb*=1.0+rn*(0.20*hh(floor(vWP.xz*8.0))-0.10)+rm*(0.10*hh(floor(vWP.xz*1.1))-0.05);}/* 16.30: Kies und Korn auf dem Dach, wenn man nah ist */
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.80,0.83,0.87),orSea.x*(nW.y>0.985?0.55:0.8));}`)
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=mix(vec3(1.0,0.74,0.44),vec3(0.82,0.9,1.0),cool)*(winLit*1.5+farLit)*uNight+diffuseColor.rgb*vec3(1.0,0.86,0.62)*flood*uNight;')
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.15,winMask);roughnessFactor=mix(roughnessFactor,0.05,glassM);if(metA>0.0)roughnessFactor=min(roughnessFactor,0.5);')
