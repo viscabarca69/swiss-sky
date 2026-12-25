@@ -11,20 +11,25 @@
 | ![Tante Ju über dem Urnersee](bilder/tante-ju-urnersee.jpg) | ![F/L-18 am Matterhorn](bilder/fl18-matterhorn.jpg) |
 | ![L-350 über dem Nebelmeer](bilder/l350-nebelmeer.jpg) | ![L-747-8 über Zürich bei Nacht](bilder/l747-zuerich-nacht.jpg) |
 | ![Feuerwehr über dem Thunersee](bilder/feuerwehr-thunersee.jpg) | ![Anflug auf Zürich im Cockpit der L-320neo](bilder/cockpit-l320.jpg) |
+| ![Flugshow über Luzern](bilder/flugshow-luzern.jpg) | ![Matterhorn M-24 im Engadin](bilder/m24-engadin.jpg) |
 
 ## Was drinsteckt
 
 - **Eine Karte, 370 × 370 km:** von Genf bis ins Engadin, von Basel bis ins Tessin, mit echten Höhendaten, 27 Seen, rund 300 Orten und 21 Flugplätzen
-- **18 Luftfahrzeuge mit bedienbarem 3D-Cockpit:** Kaltstart nach Checkliste, Autopilot am echten Bedienfeld, Pannen zum Lösen
+- **20 Luftfahrzeuge mit bedienbarem 3D-Cockpit:** vom Segelflugzeug bis zur L-380, mit Kaltstart nach Checkliste und Autopilot am echten Bedienfeld
+- **Echter Klang** aus 130 Aufnahmen: Triebwerke, Fahrwerk, Wind und Echo in den Bergen
 - **Räumliche Wolken und echtes Licht:** Gewitter, Nebelmeer, Föhn und Winter – oder das Wetter von jetzt
 - **Zusammen fliegen:** bis zu 8 Leute, direkt von Browser zu Browser
 - **Über 3 Millionen Gebäude** an ihrem echten Platz, acht Städte in 3D
-- **Flugschule, Karriere, freier Flug:** 9 Lektionen, 47 Missionen, Aufträge, eigene Airline
+- **Flugschule, Karriere, freier Flug:** 9 Lektionen, 54 Missionen, Aufträge, eigene Airline und eine Geschichte in neun Kapiteln, vom Segelflieger zum Captain
+- **Lebendige Flughäfen:** Passagiere steigen ein, Koffer werden geladen, im Winter wird enteist
+- **Rega, Feuerwehr, Flugshow:** Lawinensuche mit Seilwinde, Waldbrände löschen, mit sechs F/L-18 und Rauch über Luzern
+- **Film und Album:** Das Spiel schneidet aus deinem Flug einen Clip und klebt Fotos von 48 Orten ins Album
 - **Funk und Verkehr** auf Deutsch oder Englisch, Anflugplaner, Autoland, Fotomodus und Wiederholung
 
 ## Flotte
 
-Alpina · Säntis SR22 · Segler · Porter P-6 · Tante Ju · Titlis T-12 NGX · Föhn RJ-100 · L-320neo · L-321neo · L-330neo · L-340 · L-340 Stretch · L-350 · L-747-8 · L-380 · F/L-18 · Rega · Feuerwehr FV-515
+Alpina · Säntis SR22 · Segler · Porter P-6 · Tante Ju · Titlis T-12 NGX · Föhn RJ-100 · L-320neo · L-321neo · L-330neo · L-340 · L-340 Stretch · L-350 · L-747-8 · L-380 · F/L-18 · Matterhorn M-24 · Rega H145 · Edelweiss E-160 · Feuerwehr FV-515
 
 ## Was du brauchst
 
@@ -57,6 +62,7 @@ Gebaut von Luis mit Claude.
 - Geschosse: Gebäude- und Wohnungsregister, Bundesamt für Statistik BFS · Wald: Waldmischungsgrad LFI, BAFU / WSL
 - Luftbild Frankreich: IGN – BD ORTHO (Licence Ouverte Etalab 2.0) · Live-Wetter: [Open-Meteo](https://open-meteo.com) (CC BY 4.0)
 - Flugzeugmodelle und Cockpits: umgewandelt aus [FlightGear](https://www.flightgear.org) und verwandten Projekten (GNU GPL v2) – Autorinnen und Autoren in [LICENSE-FLIGHTGEAR.txt](LICENSE-FLIGHTGEAR.txt)
+- Klänge: aus FlightGear-Flugzeugprojekten (GNU GPL), Einzelheiten in LICENSE-FLIGHTGEAR.txt
 - Funkstimmen: erzeugt mit Piper (Stimmen LibriTTS CC BY 4.0, Thorsten CC0)
 
 LUIS AIRLINES ist erfunden. Swiss Sky gehört zu keinem Flugzeughersteller und keiner Fluggesellschaft und ist nicht für die echte Navigation geeignet.

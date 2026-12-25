@@ -87,7 +87,7 @@ function setSlot(k,R){SLOT[k]=R;const P=k?['orB','orBE','orBN','orBBox']:['orA',
 // Abstand Kamera – Gebiet (m, 0 innerhalb)
 function regionDist(R,x,z){const [E,N]=toEN(R,x,z);return Math.hypot(Math.max(0,R.e0*1000-E,E-R.e1*1000),Math.max(0,R.n0*1000-N,N-R.n1*1000));}
 
-export const ORTHO_GLSL_HEAD=`uniform vec4 orSea;float orLb=1.0;// Laubanteil: setzt der Geländeshader aus lkMap.b
+export const ORTHO_GLSL_HEAD=`uniform vec4 orSea;float orLb=1.0;float orSl=0.0;// Laubanteil: setzt der Geländeshader aus lkMap.b
 // 16.23: weiches Rauschen statt harter 5-m-Kästchen; unter einem Bildpunkt blendet es aus. Die alte Formel mit sin() ergab auf Intel-Grafik im Winter ein Streifenmuster auf den Hängen
 float seaI(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float seaH(vec2 p){vec2 i=floor(p),f=fract(p),w=fwidth(p);f=f*f*(3.0-2.0*f);float k=1.0-smoothstep(0.35,0.9,max(w.x,w.y));if(k<=0.0)return 0.5;return mix(0.5,mix(mix(seaI(i),seaI(i+vec2(1.0,0.0)),f.x),mix(seaI(i+vec2(0.0,1.0)),seaI(i+vec2(1.0,1.0)),f.x),f.y),k);}
@@ -102,8 +102,10 @@ vec3 seasonPhoto(vec3 c,vec3 wp,vec4 sea){
  if(sea.z>0.0){c=mix(c,c*vec3(0.92,1.15,0.82),veg*sea.z*0.7);float fl=step(0.93,seaH(wp.xz/2.0))*(1.0-dark)*veg;c=mix(c,vec3(0.62,0.55,0.10),fl*sea.z*0.45);}
  if(sea.x>0.0){// 15.45 (Punkt 30): graue Flächen (Strassen, Rollwege, Vorfeld) sind geräumt, mit Schneeresten; alles andere liegt unter Schnee
   float mx=max(c.r,max(c.g,c.b)),ch=(mx-min(c.r,min(c.g,c.b)))/max(mx,0.01),pav=(1.0-smoothstep(0.13,0.24,ch))*smoothstep(0.045,0.085,l)*(0.84+0.14*seaH(wp.xz/7.0));
+  // 16.31: über der Waldgrenze gibt es keine geräumten Strassen – grauer Fels galt dort als Strasse und bekam Ränder wie Schimmel. Jetzt entscheidet die Steilheit: flach = Schnee, steil = Fels mit Schneeresten
+  float alp=smoothstep(1450.0,2050.0,wp.y),sA=1.0-smoothstep(0.27,0.47,orSl+(seaH(wp.xz/9.0+wp.y*0.05)-0.5)*0.09+(seaH(wp.xz/61.0)-0.5)*0.14);pav*=1.0-alp;
   float hs=0.86+0.14*smoothstep(380.0,800.0,wp.y);float s=sea.x*hs*((1.0-dark)*0.97+dark*0.36);
-  float ground=0.97;vec3 sn=vec3(0.78,0.81,0.86)*(0.88+0.25*seaH(wp.xz/5.0));c=mix(c,sn,clamp(s*ground*(1.0-pav),0.0,1.0));}
+  s=mix(s,sea.x*(sA*0.98+(1.0-sA)*(0.16+0.30*smoothstep(0.10,0.30,l))),alp);float ground=0.97;vec3 sn=vec3(0.78,0.81,0.86)*(0.88+0.25*seaH(wp.xz/5.0));sn*=mix(1.0,0.90+0.22*smoothstep(0.03,0.30,l),alp);c=mix(c,sn,clamp(s*ground*(1.0-pav),0.0,1.0));}
  return c;}
 uniform sampler2D orA,orB,orH0,orH1,orH2,orH3;uniform vec3 orAE,orAN,orBE,orBN;uniform vec4 orABox,orBBox;uniform vec2 orOn;uniform vec4 orHT[4];uniform float orGain;
 ${STREAM_GLSL}
@@ -123,12 +125,15 @@ vec4 orthoAt(vec2 wp){vec4 s=orthoStatic(wp);if(s.a>0.999)return s;vec4 t=stream
 // nach der Grundfarbe des Geländes: Luftbild darüberlegen
 export const ORTHO_GLSL_BODY=`
 oM=o4P.a;{vec4 o4=o4P;if(orSea.y+orSea.z>0.0)diffuseColor.rgb=seasonPhoto(diffuseColor.rgb,vWP,vec4(0.0,orSea.y,orSea.z,0.0));// erfundener Boden (Winter hat er schon)
- if(oM>0.0){vec3 ph=o4.rgb;
+ if(oM>0.0){vec3 ph=o4.rgb;orSl=1.0-vWN.y;
   // 15.36 (Punkt 18): Die Aufnahmen stammen aus verschiedenen Jahreszeiten – kahle, braune Wälder lagen neben sattgrünen. Wo laut Walddaten Wald steht, bekommt das Bild
   // einen gemeinsamen Sommerton; Struktur (Kronen, Wege, Schatten) bleibt. Im Winter nicht.
   if(orSea.x<0.5){float wf=smoothstep(0.3,0.65,waldAt(vWP.xz,wRaw))*step(0.5,lk.a);if(wf>0.0){float l=dot(ph,vec3(0.3,0.59,0.11)),br=smoothstep(-0.14,0.06,(ph.r-ph.g)/max(l,0.004));
    float lb=orLb>0.99?0.5:orLb,op=1.0-smoothstep(0.10,0.2,l);vec3 tgt=mix(vec3(0.62,1.12,0.55),vec3(0.80,1.18,0.42),lb);tgt*=mix(0.86,1.16,vn(vWP.xz*0.0019)*0.5+vn(vWP.xz*0.0075+3.0)*0.5);float l2=0.037*pow(max(l,0.0008)/0.030,0.72);
    ph=mix(ph,tgt*l2,wf*op*(0.35+0.6*br));}}
+  // 16.31 (Punkt 55): Uferland, das im Bild noch Wasser ist (Seegrenze und Bild liegen einige Meter auseinander) – sonst standen dunkelblaue Hügel am Ufer. Dort Uferböschung statt Wasserfarbe
+  {float lv=(lk.r*65280.0+lk.g*255.0)/16.0,dh=vWP.y-lv;if(lv>1.0&&dh>0.4&&dh<90.0){float l=dot(ph,vec3(0.3,0.59,0.11)),wl=smoothstep(0.02,0.35,(ph.b-ph.r)/max(l,0.003))*smoothstep(-0.12,0.10,(ph.b-ph.g*0.86)/max(l,0.003))*(1.0-smoothstep(0.05,0.11,l))*smoothstep(0.4,1.8,dh)*(1.0-smoothstep(50.0,90.0,dh));
+   ph=mix(ph,mix(vec3(0.040,0.062,0.022),vec3(0.075,0.095,0.040),vn(vWP.xz*0.05))*(0.7+0.6*vn(vWP.xz*0.4)),wl);}}
   diffuseColor.rgb=mix(diffuseColor.rgb,seasonPhoto(ph,vWP,orSea),oM);}}
 `;
 
