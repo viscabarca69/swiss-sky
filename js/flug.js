@@ -27,7 +27,7 @@ export function createFlug(renderer){
   // grosses Bild nur für Typen in der Nähe
   const E={T,get da(){return T.size>0;},laden,hat:id=>T.has(id),nacht:n=>{uN.value=n;},
     nah(id,d){const q=T.get(id);if(q&&d<q.d)q.d=d;},
-    pflege(){for(const q of T.values()){if(q.d<1100&&!q.gross&&!q.w){q.w=1;bild(q.J).then(b=>{q.gross=tex(b);q.m.map=q.gross;}).catch(()=>{}).finally(()=>{q.w=0;});}else if(q.d>3500&&q.gross){q.m.map=q.klein;q.gross.dispose();q.gross.image&&q.gross.image.close&&q.gross.image.close();q.gross=null;}}for(const q of T.values())q.d=1e9;}};
+    pflege(){for(const q of T.values()){if(q.d<(LOWMEM?420:1100)&&!q.gross&&!q.w){q.w=1;bild(q.J,LOWMEM?768:0).then(b=>{q.gross=tex(b);if(LOWMEM){const t=q.gross;t.onUpdate=()=>{t.onUpdate=null;b.close&&b.close();};}/* 16.35 */q.m.map=q.gross;}).catch(()=>{}).finally(()=>{q.w=0;});}else if(q.d>(LOWMEM?900:3500)&&q.gross){q.m.map=q.klein;q.gross.dispose();q.gross.image&&q.gross.image.close&&q.gross.image.close();q.gross=null;}}for(const q of T.values())q.d=1e9;}};
   // ---------- einzelnes Flugzeug für den Verkehr ----------
   let SCH=null;const scheibe=()=>SCH||(SCH=new THREE.MeshBasicMaterial({color:0x2a2d30,transparent:true,opacity:0.16,side:THREE.DoubleSide,depthWrite:false}));
   E.flieger=id=>{const q=T.get(id),m=new THREE.Group(),k=new THREE.Group();m.add(k);const ne=g=>{const o=new THREE.Mesh(g,q.m);o.castShadow=true;k.add(o);return o;},F={id,rumpf:ne(q.L[0].boden),rad:q.L[0].rad&&ne(q.L[0].rad),prop:q.L[0].prop&&ne(q.L[0].prop),l:-1,g:-1};

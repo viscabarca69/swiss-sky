@@ -1,6 +1,6 @@
 // 3D-Welt: Gelände (echte Höhendaten), Satellitenbild, Seen, Wälder, Orte
 import {nahBaeume} from './baeume.js';
-import {LOWMEM,FB,FERN} from './device.js';
+import {LOWMEM,STUFE,FB,FERN} from './device.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildExtras,windowShader} from './gfx.js';
@@ -38,25 +38,26 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   const rwNear=(x,z,d)=>RWS.some(r=>{const px=x-r.x,pz=z-r.z,t=Math.max(-r.h,Math.min(r.h,px*r.dx+pz*r.dz));return Math.hypot(px-t*r.dx,pz-t*r.dz)<d;});
   // ---------- Hilfsgitter ----------
   // 16.34 (Punkt 66): am Handy von Anfang an 16 Bit je Wert (qX = Umrechnung) – der Aufbau brauchte sonst 95 MB mehr
-  const F16=s=>{if(!LOWMEM)return new Float32Array(N1*N1);const A=new Int16Array(N1*N1);A.q=1/s;return A;};let SL=F16(6000),FO=F16(5000),TW=F16(20000),VA=F16(9000);
+  // und nur jeden zweiten Punkt (240 m, 16.35): 14 statt 57 MB
+  const QG=LOWMEM?2:1,GQ=G/QG,NG=GQ+1,CQ=CELL*QG;const F16=s=>{if(!LOWMEM)return new Float32Array(N1*N1);const A=new Int16Array(NG*NG);A.q=1/s;return A;};let SL=F16(6000),FO=F16(5000),TW=F16(20000),VA=F16(9000);
   const qS=LOWMEM?1/6000:1,qF=LOWMEM?1/5000:1,qT=LOWMEM?1/20000:1,qV=LOWMEM?1/9000:1,wS=1/qS,wF=1/qF,wT=1/qT,wV=1/qV;
   // 16.25: nach dem Aufbau genügen 16 Bit je Wert (spart rund 57 MB)
   const kompakt=()=>{VA=null;if(LOWMEM)return;const k=(A,s)=>{const B=new Int16Array(A.length);for(let i=0;i<A.length;i++)B[i]=Math.max(-32767,Math.min(32767,Math.round(A[i]*s)));B.q=1/s;return B;};SL=k(SL,6000);FO=k(FO,5000);TW=k(TW,20000);};
-  for(let j=0;j<N1;j++){const z=-HALF+j*CELL;
-    for(let i=0;i<N1;i++){const x=-HALF+i*CELL,k=j*N1+i;
+  for(let j=0;j<N1;j+=QG){const z=-HALF+j*CELL;
+    for(let i=0;i<N1;i+=QG){const x=-HALF+i*CELL,k=j/QG*NG+i/QG;
       const hx=H[j*N1+Math.min(G,i+1)]-H[j*N1+Math.max(0,i-1)],hz=H[Math.min(G,j+1)*N1+i]-H[Math.max(0,j-1)*N1+i];
       SL[k]=Math.min(5.4,Math.hypot(hx,hz)/(2*CELL))*wS;
       VA[k]=fbm(SV,x/6000,z/6000,3)*wV;
     }
     if(j%128===0){progress(0.02+0.08*j/N1,'Landschaft wird analysiert');await tick();}
   }
-  for(const T of TOWNS){const R=T.r*1.35,i0=Math.max(0,Math.floor((T.x-R+HALF)/CELL)),i1=Math.min(G,Math.ceil((T.x+R+HALF)/CELL)),j0=Math.max(0,Math.floor((T.z-R+HALF)/CELL)),j1=Math.min(G,Math.ceil((T.z+R+HALF)/CELL));
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=-HALF+i*CELL,z=-HALF+j*CELL,d=Math.hypot(x-T.x,z-T.z)/T.r;if(d<1.35){const k=j*N1+i;TW[k]=Math.max(TW[k],Math.min(1.6,1-d+0.3*SV(x/350,z/350))*wT);}}}
+  for(const T of TOWNS){const R=T.r*1.35,i0=Math.max(0,Math.floor((T.x-R+HALF)/CQ)),i1=Math.min(GQ,Math.ceil((T.x+R+HALF)/CQ)),j0=Math.max(0,Math.floor((T.z-R+HALF)/CQ)),j1=Math.min(GQ,Math.ceil((T.z+R+HALF)/CQ));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=-HALF+i*CQ,z=-HALF+j*CQ,d=Math.hypot(x-T.x,z-T.z)/T.r;if(d<1.35){const k=j*NG+i;TW[k]=Math.max(TW[k],Math.min(1.6,1-d+0.3*SV(x/350,z/350))*wT);}}}
   const isWater=k=>LK[k]&&H[k]<LAKES[LK[k]-1].level;
   const FLR=new Map(FLATS.map(A=>[A,Math.hypot(A.flatW,A.flatL)]));
   const airportNear=(x,z,m)=>{const F=flatCells(x,z,m);for(let i=0;i<F.length;i++){const A=F[i],r=FLR.get(A)+(m>0?m*1.5:0),dx=x-A.x,dz=z-A.z;if(dx*dx+dz*dz>r*r)continue;const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW+m&&Math.abs(l.along)<A.flatL+m)return A;}return null;};
-  function sample(arr,x,z){let gx=(x+HALF)/CELL,gz=(z+HALF)/CELL;gx=clamp(gx,0,G-1e-4);gz=clamp(gz,0,G-1e-4);const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*N1+i;
-    return(arr[k]*(1-fx)*(1-fz)+arr[k+1]*fx*(1-fz)+arr[k+N1]*(1-fx)*fz+arr[k+N1+1]*fx*fz)*(arr.BYTES_PER_ELEMENT===2?arr.q:1);}
+  function sample(arr,x,z){let gx=(x+HALF)/CQ,gz=(z+HALF)/CQ;gx=clamp(gx,0,GQ-1e-4);gz=clamp(gz,0,GQ-1e-4);const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*NG+i;
+    return(arr[k]*(1-fx)*(1-fz)+arr[k+1]*fx*(1-fz)+arr[k+NG]*(1-fx)*fz+arr[k+NG+1]*fx*fz)*(arr.BYTES_PER_ELEMENT===2?arr.q:1);}
   function forestThr(h,sl){return 0.3+(h<650?0.06:0)+(h>1750?(h-1750)/200:0)-Math.min(sl,0.7)*0.45;}
   // Schweiz-Maske aus der Landesgrenze (240 m): dort gelten die echten Walddaten (LFI), ausserhalb der erfundene Wald
   const CHM=(()=>{if(!BORDER.length||!FINE.W)return null;const N=1536,cv=document.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d',{willReadFrequently:true});
@@ -72,7 +73,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
       if(j%192===0)await tick();}
     laubAt=(x,z)=>u8[Math.max(0,Math.min(N-1,Math.round((z+HALF)/C2)))*N+Math.max(0,Math.min(N-1,Math.round((x+HALF)/C2)))];}
   // erfundener Wald nur dort rechnen, wo er gebraucht wird (ausserhalb der Schweiz; innen -5 = keiner)
-  for(let j=0;j<N1;j++){const z=-HALF+j*CELL;for(let i=0;i<N1;i++){const x=-HALF+i*CELL;FO[j*N1+i]=(CHM&&inCH(x,z)?-5:fbm(SF,x/2600,z/2600,4)+0.35*fbm(SF,x/750+9,z/750,2))*wF;}if(j%256===0)await tick();}
+  for(let j=0;j<NG;j++){const z=-HALF+j*CQ;for(let i=0;i<NG;i++){const x=-HALF+i*CQ;FO[j*NG+i]=(CHM&&inCH(x,z)?-5:fbm(SF,x/2600,z/2600,4)+0.35*fbm(SF,x/750+9,z/750,2))*wF;}if(j%256===0)await tick();}
   // Waldboden in der Schweiz: malt der Geländeshader aus den echten Daten (wald.js, 30 m um die Kamera); im Geländebild selbst steht dort keiner
   if(CHM){setForestClear((x,z)=>!!airportNear(x,z,30)||rwCells(x-6,z-6,x+6,z+6).length>0&&!!rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+30,true));
     await initWald(inCH,tick);setTimeout(ladeFels,3000);}
@@ -90,20 +91,21 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   const cv=document.createElement('canvas');cv.width=cv.height=T;const ctx=cv.getContext('2d');
   const img=ctx.createImageData(T,T),D=img.data;
   for(let j=0;j<T;j++){
-    const z=-HALF+(j+0.5)*px,gz=(z+HALF)/CELL,j0=Math.min(G-1,gz|0),fz=gz-j0;
+    const z=-HALF+(j+0.5)*px,gz=(z+HALF)/CELL,j0=Math.min(G-1,gz|0),fz=gz-j0,gzq=(z+HALF)/CQ,jq=Math.min(GQ-1,gzq|0),fzq=gzq-jq;
     for(let i=0;i<T;i++){
       const x=-HALF+(i+0.5)*px,gx=(x+HALF)/CELL,i0=Math.min(G-1,gx|0),fx=gx-i0,k=j0*N1+i0;
       const w00=(1-fx)*(1-fz),w10=fx*(1-fz),w01=(1-fx)*fz,w11=fx*fz;
+      const gxq=(x+HALF)/CQ,iq=Math.min(GQ-1,gxq|0),fxq=gxq-iq,q=jq*NG+iq,q00=(1-fxq)*(1-fzq),q10=fxq*(1-fzq),q01=(1-fxq)*fzq,q11=fxq*fzq;// Hilfsgitter (Handy: halb so fein)
       const h=H[k]*w00+H[k+1]*w10+H[k+N1]*w01+H[k+N1+1]*w11;
-      const sl=(SL[k]*w00+SL[k+1]*w10+SL[k+N1]*w01+SL[k+N1+1]*w11)*qS;
-      const va=(VA[k]*w00+VA[k+1]*w10+VA[k+N1]*w01+VA[k+N1+1]*w11)*qV;
+      const sl=(SL[q]*q00+SL[q+1]*q10+SL[q+NG]*q01+SL[q+NG+1]*q11)*qS;
+      const va=(VA[q]*q00+VA[q+1]*q10+VA[q+NG]*q01+VA[q+NG+1]*q11)*qV;
       const kk=(fx<0.5?0:1)+(fz<0.5?0:N1)+k,lid=LK[kk];
       const hn=hash2(i,j),hn2=hash2(i>>1,j>>1);
       let r,g,b;
       if(lid&&h<LAKES[lid-1].level){const t=clamp((LAKES[lid-1].level-h)/50,0,1);r=58-30*t;g=86-34*t;b=88-26*t;}
       else{
-        const fo=(FO[k]*w00+FO[k+1]*w10+FO[k+N1]*w01+FO[k+N1+1]*w11)*qF;
-        const tw=(TW[k]*w00+TW[k+1]*w10+TW[k+N1]*w01+TW[k+N1+1]*w11)*qT;
+        const fo=(FO[q]*q00+FO[q+1]*q10+FO[q+NG]*q01+FO[q+NG+1]*q11)*qF;
+        const tw=(TW[q]*q00+TW[q+1]*q10+TW[q+NG]*q01+TW[q+NG+1]*q11)*qT;
         const snow=2450+va*300+hn*50-(sl<0.5?150:0);
         if(h>snow&&sl<1.4){const s=0.88+0.12*hn;r=236*s;g=240*s;b=248*s;}
         else if(sl>1.0||h>2150+va*220||(sl>0.72&&h>1450)){const t=hn2*0.5+0.25+va*0.35;r=110+42*t;g=104+38*t;b=94+34*t;if(sl<0.7){r+=14;g+=12;b+=6;}if(h>snow-200&&hn>0.6){r=214;g=218;b=226;}}
@@ -138,9 +140,9 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   // Klassenkarte (Felder, Wald, Siedlung)
   // 16.1: mit neuem Licht teilen sich Klassen- und Seekarte eine Feldtextur (Ebenen 0 und 1) – der Geländeshader darf höchstens 16 Texturen haben
   const NL=!!THREE.ShaderChunk.__neu,QK=!NL&&LOWMEM?2:1,NK=G/QK+1/* Handy: beide Karten in halber Auflösung (240 m), spart 57 MB im Speicher und auf der Grafikkarte */,kb=new Uint8Array(NK*NK*(NL?8:4)),cls=NL?kb.subarray(0,N1*N1*4):kb;
-  for(let j=0;j<N1;j+=QK)for(let i=0;i<N1;i+=QK){const k=j*N1+i,x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)/QK*NK+i/QK)*4,h=H[k],sl=SL[k]*qS;
-    const wat=isWater(k),town=TW[k]*qT>0.05,fo=!wat&&!town&&FO[k]*qF-forestThr(h,sl)>0&&sl<=1.0&&h<2050;
-    cls[o]=(!wat&&!town&&!fo&&sl<0.16&&h<1150&&!airportNear(x,z,-40))?255:0;cls[o+1]=far8&&inCH(x,z)?far8[k]:fo?255:0;cls[o+2]=town?Math.min(255,40+TW[k]*qT*200):0;cls[o+3]=town&&(inReal(x,z)||inHouses(x,z))?0:255;}
+  for(let j=0;j<N1;j+=QK)for(let i=0;i<N1;i+=QK){const k=j*N1+i,x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)/QK*NK+i/QK)*4,h=H[k],q=(j/QG|0)*NG+(i/QG|0),sl=SL[q]*qS;
+    const wat=isWater(k),town=TW[q]*qT>0.05,fo=!wat&&!town&&FO[q]*qF-forestThr(h,sl)>0&&sl<=1.0&&h<2050;
+    cls[o]=(!wat&&!town&&!fo&&sl<0.16&&h<1150&&!airportNear(x,z,-40))?255:0;cls[o+1]=far8&&inCH(x,z)?far8[k]:fo?255:0;cls[o+2]=town?Math.min(255,40+TW[q]*qT*200):0;cls[o+3]=town&&(inReal(x,z)||inHouses(x,z))?0:255;}
   const clsTex=NL?new THREE.DataArrayTexture(kb,N1,N1,2):new THREE.DataTexture(cls,NK,NK,THREE.RGBAFormat);clsTex.magFilter=THREE.LinearFilter;clsTex.minFilter=THREE.LinearFilter;if(!NL)clsTex.needsUpdate=true;
   // Seespiegel je Gitterpunkt (auch 3 Punkte um den See herum) für den Uferstreifen: R/G = Höhe·16 (16 bit), 0 = kein See
   const lkd=NL?kb.subarray(N1*N1*4):new Uint8Array(NK*NK*4);{const R=3;for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const id=LK[j*N1+i];if(!id)continue;const lv=Math.round(LAKES[id-1].level*16);
@@ -149,7 +151,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
     for(let j=0;j<N1;j+=QK)for(let i=0;i<N1;i+=QK){const x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)/QK*NK+i/QK)*4;lkd[o+2]=laubAt?laubAt(x,z):255;lkd[o+3]=far8&&inCH(x,z)?255:0;}}
   const lkTex=NL?null:new THREE.DataTexture(lkd,NK,NK,THREE.RGBAFormat);if(NL)clsTex.needsUpdate=true;else{lkTex.magFilter=THREE.NearestFilter;lkTex.minFilter=THREE.NearestFilter;lkTex.needsUpdate=true;}
   // Kartenbild
-  const MW=T>=4096?4096:T>=2048?2048:1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';m.drawImage(cv,0,0,MW,MW);{const w=waldCanvas(LOWMEM?2:1);if(w){m.drawImage(w,0,0,MW,MW);w.width=w.height=0;}}
+  const MW=LOWMEM?1024:T>=4096?4096:T>=2048?2048:1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';m.drawImage(cv,0,0,MW,MW);{const w=waldCanvas(LOWMEM?2:1);if(w){m.drawImage(w,0,0,MW,MW);w.width=w.height=0;}}
     // Reliefschattierung (Licht aus Nordwesten) für eine plastische Karte
     {const q=LOWMEM?2:1,HN=Math.ceil(N1/q),hc=document.createElement('canvas');hc.width=hc.height=HN;const hx=hc.getContext('2d'),id=hx.createImageData(HN,HN),L=[-0.55,0.68,-0.48],ll=Math.hypot(...L),fl=L[1]/ll;
       for(let j=0;j<N1;j+=q)for(let i=0;i<N1;i+=q){const hl=H[j*N1+Math.max(0,i-1)],hr=H[j*N1+Math.min(N1-1,i+1)],hu=H[Math.max(0,j-1)*N1+i],hd=H[Math.min(N1-1,j+1)*N1+i];
@@ -491,7 +493,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
       obstacle:(x0,z0,x1,z1,top)=>!!rwObstacle(x0,z0,x1,z1,top,true)});
     osm.lights(L,LOWMEM?40:10,(x,z)=>inReal(x,z)||!!airportNear(x,z,0));W.osmHouses=osm;}catch(e){console.warn('Gebäude (OSM):',e);}};if(HD)mkOsm(HD,lightsPos);
   // nach dem Start: zuerst die Häuser der ganzen Schweiz (bauen sich um die Kamera selbst auf), dann die Stadtgebäude in kleinen Schritten. Rückgabe: Nachtlichter
-  W.late=!ST?null:async()=>{const L=[],fr=()=>new Promise(r=>{let d=false;const f=()=>{if(!d){d=true;r();}};requestAnimationFrame(f);setTimeout(f,120);});dataStart(true);
+  W.late=!ST?null:async()=>{const L=[],fr=()=>new Promise(r=>{let d=false;const f=()=>{if(!d){d=true;r();}};requestAnimationFrame(f);setTimeout(f,120);});if(STUFE>1){W.realCount=0;return L;}dataStart(true);
     try{const D=await loadHouses();await fr();HD=D;W.treesDirty();/* 15.45: Bäume weichen den Häusern aus – neu setzen, sobald die Häuser da sind */mkOsm(D,L);if(osm&&W.lastCam)osm.update(W.lastCam,false);}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}
     if(LOWMEM){W.realCount=0;return L;}
     try{const D=await loadRealCity(),api={};await fr();const g=realCityJob(scene,D,S,L,api);let r;for(;;){const t=performance.now();do r=g.next();while(!r.done&&performance.now()-t<5);if(api.update&&!real)real=api;if(r.done)break;await fr();}

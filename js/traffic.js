@@ -158,7 +158,7 @@ export function createTraffic(scene,S,buildModel0,animateModel0,PLANES,HP,FLUG){
     const a={kind:'cruise',id,key:'cruise:'+id,P,m:getModel(id,'cruise:'+id),x0:ox-dx*L/2,z0:oz-dz*L/2,dx,dz,s:0,L,y:rnd(9000,11300),v:rnd(225,250),t:0,cs:callsign('LUIS')};
     a.pos=new THREE.Vector3(a.x0,a.y,a.z0);T.list.push(a);}
   T._dbg={arrDist,depDist,circuitFor};
-  T.prewarm=async wait=>{for(const id of LOWMEM?['l32n','alpina']:[...new Set([...ZRH_TYPES,'alpina','saentis','titlis','foehn','rega','segler'])]){if(!PLANES[id])continue;const m=buildModel(id,{landingLight:true,ai:true});m.visible=false;(T.pool[id]=T.pool[id]||[]).push(m);if(wait)await wait();}};
+  T.prewarm=async wait=>{for(const id of [...new Set([...ZRH_TYPES,'alpina','saentis','titlis','foehn','rega','segler'])]){if(!PLANES[id]||LOWMEM&&!(FLUG&&FLUG.hat(id)))continue;/* Handy: nur die fertig gerechneten, leichten Modelle */const m=buildModel(id,{landingLight:true,ai:true});m.visible=false;(T.pool[id]=T.pool[id]||[]).push(m);if(wait)await wait();}};
   // Nachschub für den Vorrat nur im Stand (Menü oder Flugzeug steht), höchstens ein Modell alle 3 s – dort merkt man die 0,1 s nicht
   let spT=8;const SPARE=['l32n','foehn','titlis','l320','l32n','l330','l320','alpina','l350'];
   const spare=(dt,F,menu)=>{if(!SPARE.length||!(menu||F.onGround&&F.vel&&F.vel.lengthSq()<1))return;spT-=dt;if(spT>0)return;spT=3;const id=SPARE.shift();if(!PLANES[id])return;const m=buildModel(id,{landingLight:true,ai:true});m.visible=false;(T.pool[id]=T.pool[id]||[]).push(m);};

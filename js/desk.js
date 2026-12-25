@@ -80,6 +80,7 @@ if(HANDY){const I={quick:'<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>',tFree:'<path d
     <div class="hsz">${[['quick','Schnellstart'],['tFree','Freier Flug'],['tCareer','Karriere'],['tSchool','Flugschule']].map(([k,n])=>`<button data-go="${k}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">${I[k]}</svg><span>${n}</span></button>`).join('')}</div>
     <div class="hsl"><button data-o="mit">Mit Freunden</button><button data-o="gal">Bilder</button><button data-o="neu">Neuigkeiten</button><button data-o="steuer">Steuerung</button></div><p id="hsV"></p></div>`;desk.insertBefore(e,win);
   $('hsPlay').onclick=()=>play();Q('.hsz button',e).forEach(b=>b.onclick=()=>ziel(b.dataset.go));Q('.hsl button',e).forEach(b=>b.onclick=()=>({mit,gal:galAuf,neu:()=>openWin('neu'),steuer:()=>openWin('steuer')})[b.dataset.o]());}
+import('./device.js').then(D=>{if(!HANDY||!D.LETZT.s&&!D.STUFE)return;const p=document.createElement('p');p.id='hsAb';p.innerHTML=(D.LETZT.s?`Letztes Mal beendet: <b>${esc(D.LETZT.s)}</b>${D.LETZT.sek?` nach ${D.LETZT.sek} s`:''}. `:'')+(D.STUFE?`Sparstufe ${D.STUFE} von 3 ist an${['',': weniger Bäume und Häuser',': ohne Häuser und abgestellte Flugzeuge',': nur Gelände'][D.STUFE]}.`:'');const v=$('hsV');v.parentNode.insertBefore(p,v);});
 function hsZeig(){if(!HANDY)return;const imFlug=window.__af&&!/^(menu|load)$/.test(window.__af.state);$('hsPlay').querySelector('b').textContent=imFlug?'Weiterfliegen':'Spielen';document.querySelector('#hs .hsz').style.display=imFlug?'none':'';}
 // Lädt es gar nicht (keine 3D-Grafik, Datei fehlt), steht hier warum – vorher blieb der Balken wortlos stehen
 let fertig=false;const problem=t=>{if(fertig)return;$('wStat').textContent=t;$('wStat').classList.add('weh');$('wPlay').disabled=true;if(HANDY){$('hsStat').textContent=t;$('hsPlay').disabled=true;$('hs').classList.add('weh');}};
@@ -90,4 +91,4 @@ window.__desk={show,progress:(p,t)=>{if($('wPlay').disabled)return;if(p>=1)ferti
 try{if(matchMedia('(pointer:coarse)').matches)$('dhint').innerHTML='Tippe auf <b>Swiss Sky</b>, um zu starten';}catch(e){}
 addEventListener('resize',size);size();clock();pilot();setInterval(clock,10000);
 {const w=merk('wall'),i=BILD.findIndex(b=>b[0]===w);if(blau)blauAn();else if(i>=0)wand(i,true);else{const h=new Date().getHours();wand(h>=21||h<6?4:h<9?2:h>=17?0:1);}const hp=win.querySelector('.wpic');hp.style.backgroundImage=`url("${url('fl18-formation')}")`;}
-requestAnimationFrame(padPoll);
+if(HANDY)document.documentElement.style.setProperty('--hbild',`url("${window.__OFF?url('l340-wallis'):'../'+url('l340-wallis')}")`);requestAnimationFrame(padPoll);

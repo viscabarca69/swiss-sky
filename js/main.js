@@ -32,7 +32,7 @@ const HB_R=new THREE.Vector3();
 const MISSIONS=ALL_MISSIONS;
 import {createHUD} from './hud.js';
 import {createAudio} from './audio.js';
-import {tileBig,tileVis,lampCull,tinyCull,nightU,snapRivers,litU,litFrac} from './gfx.js';
+import {schlank,tileBig,tileVis,lampCull,tinyCull,nightU,snapRivers,litU,litFrac} from './gfx.js';
 import {createFx} from './fx.js';
 import {LESSONS,tutorTick} from './tutorial.js';
 import {createGamepad,createMenuNav,BTN} from './gamepad.js';
@@ -63,7 +63,7 @@ import {createLogbook,SPECIAL_LIV,logGet} from './logbook.js';
 import {createCamera} from './camera.js';
 import {createMenus} from './menus.js';
 import {setClockTime} from './realcity.js';
-import {LOWMEM,MOBILE,CRASHED,setLite,FB,FERN,appReady} from './device.js';
+import {LOWMEM,MOBILE,CRASHED,STUFE,LETZT,stelle,setLite,FB,FERN,appReady} from './device.js';
 import {taxiNet,holdFor,standsFor,planPushback,route} from './taxinet.js';
 import {UNITS,uTxt,VORS,brg as navBrg} from './units.js';
 import {initStream} from './stream.js';
@@ -138,6 +138,7 @@ const GPU=(()=>{try{const gl=renderer.getContext(),e=gl.getExtension('WEBGL_debu
 const IGPU=/Intel|Iris|UHD|HD Graphics|Radeon\(TM\) Graphics|Radeon Graphics|Vega \d+ Graphics|Mali|Adreno|PowerVR|SwiftShader|llvmpipe/i.test(GPU)&&!/NVIDIA|GeForce|Quadro|RTX|Radeon RX|Radeon Pro|Arc\(TM\) A|Arc A\d/i.test(GPU);
 const prFor=q=>{const b=(QUAL[q]||QUAL.high).pr;return IGPU?Math.min(b,MOBILE?q==='ultra'?1.25:1:q==='ultra'?1.5:q==='high'?1.25:1):b;};
 Q.pr=LOWMEM?QUAL.low.pr:prFor(save.settings.quality||'high');
+if(STUFE>0){Q.trees=2500;Q.treeRadius=1200;Q.houseR=2200;}if(STUFE>2)Q.tex=1024;/* 16.35: Sparstufen am Handy nach einem Abbruch (device.js) */const HANDY=document.documentElement.classList.contains('handy');
 // 16.22: Die Spiegelung zeichnet die ganze Welt ein zweites Mal (rund ein Drittel der Rechenzeit) – auf eingebauter Laptop-Grafik nie, dort spiegelt das Wasser den Himmel
 if(IGPU){Q.reflect=false;FERN.k=FERN.b=0.75;}
 // Laptop-Grafik: weniger Bäume (echte Wälder sind dichter als die erfundenen – sonst über 1 Mio. Dreiecke nur für Bäume)
@@ -196,7 +197,7 @@ let S,world,env,airports,WF,cityGlow,traffic,attr,groundT=null,helipads=null;con
 // 15.50 (Punkt 34): Farbe der Lichter je Quartier (900 m): warmes Natriumlicht, neutrales oder kühles LED, dazu einzelne Reklamen
 function cityCol(P,col,sz){for(let i=0;i<P.length;i+=3){const h=Math.abs(Math.sin(Math.floor(P[i]/900)*12.9898+Math.floor(P[i+2]/900)*78.233)*43758.5453)%1,r=Math.random(),q=h*0.7+r*0.3;
   if(r>0.985){const c=[[1,0.18,0.12],[0.25,0.55,1],[0.3,1,0.5]][i%9/3|0];col.push(...c);}else if(q<0.55)col.push(1,0.66+r*0.12,0.30+r*0.14);else if(q<0.82)col.push(1,0.84+r*0.08,0.62+r*0.14);else col.push(0.86,0.93,1);sz.push(9+r*9);}}
-const prog=(p,t)=>{$('lbar').style.width=(p*100).toFixed(1)+'%';if(t)$('lstep').textContent=t;if(window.__desk)window.__desk.progress(Math.min(1,p),t);};
+const prog=(p,t)=>{$('lbar').style.width=(p*100).toFixed(1)+'%';if(t)$('lstep').textContent=t;if(window.__desk)window.__desk.progress(Math.min(1,p),t);if(t)stelle('Laden – '+t);};
 let lateP=null;let deskOn=!!document.getElementById('desk');
 window.__deskPlay=()=>{deskOn=false;audio.init();last=performance.now();};
 // zurück auf den Desktop: Flug pausieren, Ton aus, Spiel ruht, bis man über die Taskleiste zurückkehrt
@@ -218,7 +219,7 @@ async function boot(){
   world=await buildWorld(scene,H,LK,S,Q,(p,t)=>prog(0.08+p*1.1,t));
   orthoUp=initOrtho(renderer);onOrthoReady(()=>{if(world)world.treesDirty();});
   // Luftbilder der ganzen Schweiz live von swisstopo (fällt still auf den generierten Boden zurück)
-  try{streamUp=initStream(renderer,{focus:inFocus,eco:()=>world.uEco.value>0.5,enabled:(save.settings.stream||'on')!=='off',onDead:()=>{if(streamWarned)return;streamWarned=true;
+  try{streamUp=initStream(renderer,{focus:inFocus,eco:()=>world.uEco.value>0.5,enabled:(save.settings.stream||'on')!=='off'&&STUFE<2,onDead:()=>{if(streamWarned)return;streamWarned=true;
     toast('Luftbilder von swisstopo nicht erreichbar (offline oder im Artefakt gesperrt) – es bleibt der generierte Boden. Auf GitHub Pages und in der Desktop-Datei gibt es sie.',7000);}});}catch(e){console.warn('Luftbild-Stream',e);}
   prog(0.85,'Himmel und Licht');await new Promise(r=>setTimeout(r,0));
   env=createEnv(renderer,scene,Q);env.hoehe=BILD.hoehe;env.mass=BILD.mass;env.onSun=d=>{world.uSun.value.copy(d);HSUN.value.copy(d);};
@@ -236,7 +237,7 @@ async function boot(){
     runwayAt:(x,z)=>{for(const A of AIRPORTS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.w/2+3&&Math.abs(l.along)<A.len/2+6)return A;}return null;},
     airportZone:(x,z)=>{for(const A of AIRPORTS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.flatW-8&&Math.abs(l.along)<A.flatL-8)return A;}return null;},
     isForest:(x,z)=>!!(world.isForest&&world.isForest(x,z,0)>0)};
-  try{world.water.userData.far=90000;tileBig(scene,24000,LOWMEM);lampCull(scene);}catch(e){console.warn('Kacheln',e);}
+  try{world.water.userData.far=90000;if(LOWMEM)schlank(scene);tileBig(scene,24000,LOWMEM);lampCull(scene);}catch(e){console.warn('Kacheln',e);}
   env.setTime(20.0,'fair');
   menuCam(0);world.updateTrees(cam.position,true);
   prog(0.97,'Shader werden vorbereitet');await new Promise(r=>setTimeout(r,0));
@@ -246,12 +247,12 @@ async function boot(){
   showMenu();if(window.__deskGo){const z=window.__deskGo;window.__deskGo=null;setTimeout(()=>deskZiel(z),60);}
   // 15.44: Häuser und Stadtgebäude im Hintergrund nachladen
   // zuerst abgestellte Flugzeuge und Verkehrsmodelle (je ~0,1 s Rechenzeit, mit Pausen), gleichzeitig laden die Hausdaten
-  dataStart(true);const pause=()=>new Promise(r=>setTimeout(r,state==='fly'?400:30));
-  lateP=(async()=>{await pause();try{await FLUG.laden(pause);}catch(e){console.warn('Flugzeugdaten:',e.message);}try{await PK.finalize(pause,LOWMEM?[]:['l346']);}catch(e){console.warn('Abgestellte Flugzeuge',e);}try{await traffic.prewarm(pause);}catch(e){console.warn('Verkehrsmodelle',e);}})();
-  if(world.late){lateP=lateP.then(()=>world.late()).then(async L=>{try{window.__park=await PK.entwirren(world,(...q)=>airports.osm.paved(...q),pause);window.__vf=await VF.aufstellen(PK.PARKED,S,world,pause,LOWMEM);}catch(e){console.warn('Standplätze',e);}const n=L.length/3,col=[],sz=[];cityCol(L,col,sz);if(n){const g=makeGlow(L,col,sz,cityU);CITYG.push(g);scene.add(g);lampCull(scene);}appReady(null);window.__lateDone=true;}).catch(e=>console.warn('Nachladen:',e));}else lateP.then(()=>{window.__lateDone=true;});
+  if(STUFE<2)dataStart(true);stelle('Menü – Flugzeuge werden nachgeladen');const pause=()=>new Promise(r=>setTimeout(r,state==='fly'?400:30));
+  lateP=(async()=>{await pause();if(STUFE>1)return;try{await FLUG.laden(pause);}catch(e){console.warn('Flugzeugdaten:',e.message);}try{await PK.finalize(pause,LOWMEM?[]:['l346']);}catch(e){console.warn('Abgestellte Flugzeuge',e);}try{await traffic.prewarm(pause);}catch(e){console.warn('Verkehrsmodelle',e);}})();
+  if(world.late){lateP=lateP.then(()=>{if(state==='menu')stelle('Menü – Häuser werden nachgeladen');return world.late();}).then(async L=>{if(STUFE<2)try{window.__park=await PK.entwirren(world,(...q)=>airports.osm.paved(...q),pause);window.__vf=await VF.aufstellen(PK.PARKED,S,world,pause,LOWMEM);}catch(e){console.warn('Standplätze',e);}const n=L.length/3,col=[],sz=[];cityCol(L,col,sz);if(n){const g=makeGlow(L,col,sz,cityU);CITYG.push(g);scene.add(g);lampCull(scene);}appReady(null);window.__lateDone=true;if(state==='menu')stelle('Menü – alles geladen');}).catch(e=>console.warn('Nachladen:',e));}else lateP.then(()=>{window.__lateDone=true;});
   if(OHNE_GPU(GPU)&&!/Headless/.test(navigator.userAgent))setTimeout(()=>toast('Dein Browser zeichnet ohne Grafikkarte – so läuft kein 3D-Spiel flüssig. Browser-Einstellungen → System → «Hardwarebeschleunigung verwenden» einschalten und den Browser neu starten.',15000),1500);
   zweitesFenster(()=>toast('Swiss Sky ist noch in einem anderen Fenster offen. Beide teilen sich die Grafikkarte – schliess eines davon, dann läuft es flüssiger.',9000));
-  if(CRASHED&&LOWMEM)setTimeout(()=>toast('Swiss Sky wurde beim letzten Mal unerwartet beendet – der Sparmodus ist jetzt eingeschaltet (Einstellungen → Grafik).',7000),1500);
+  if(CRASHED&&LOWMEM&&!HANDY)setTimeout(()=>toast('Swiss Sky wurde beim letzten Mal unerwartet beendet – der Sparmodus ist jetzt eingeschaltet (Einstellungen → Grafik).',7000),1500);
 }
 // Abgestellte Flugzeuge: js/parkiert.js
 const FLUG=createFlug(renderer);
@@ -350,6 +351,7 @@ function holdStart(A,s,P){const net=taxiNet(A.icao),h=net&&holdFor(net,A,s);if(!
   const ux=net.X[best.m]-net.X[h.n],uz=net.Z[best.m]-net.Z[h.n],ul=Math.hypot(ux,uz)||1,back=Math.min(best.len,P.prop?12:30);
   return{x:net.X[h.n]+ux/ul*back,z:net.Z[h.n]+uz/ul*back,yaw:Math.atan2(ux/ul,uz/ul)};}
 function startFlight(cfg){
+  stelle('Flug wird vorbereitet – '+(PLANES[cfg.plane]?PLANES[cfg.plane].name:cfg.mission||'Mission'));
   VB.flug();RU.neu(`${cfg.plane||cfg.mission||'Mission'}${cfg.ap?' ab '+cfg.ap:''}`);
   LEI.pause(2.5);cfg=MP.cfg(cfg);queueMicrotask(()=>MP.flug());cleanup();audio.init();
   const mission=cfg.dyn||(cfg.mission?MISSIONS.find(m=>m.id===cfg.mission):null);
@@ -1724,6 +1726,8 @@ function loop(now){
   requestAnimationFrame(loop);bildNeu();GT2.t0=performance.now();{const I=renderer.info.render;GT2.calls=I.calls;GT2.tri=I.triangles;}renderer.info.reset();let raw=(now-last)/1000,dt=Math.min(0.05,raw);last=now;T+=dt;
   if(!env)return;
   if(deskOn){LEI.pause(2);return;}
+  // 16.35 (Punkt 71): am Handy liegt hinter dem Menü ein Bild – die 3D-Welt wird erst im Flug gezeichnet (spart Speicher, Akku und Wartezeit beim Tippen)
+  if(HANDY&&state==='menu'){LEI.pause(2);padTick(dt);audio.update({silent:true});return;}
   // 16.22: Menü und Pause brauchen keine 60 Bilder – Laptop-Grafik und Akku schonen (warme Laptops drosseln sonst genau im Flug); ist ein Bild sehr teuer, nur zwei je Sekunde, damit die Knöpfe sofort reagieren
   if(RUHIG[state]&&!FPSM.rec&&!window.__noPerf){ruhT+=raw;const teuer=Math.max(GT2.cl,GT2.ms),soll=teuer>150?0.5:teuer>60?0.12:state==='menu'?(IGPU?1/30:0):IGPU?1/15:1/30;if(ruhT<soll-0.004){padTick(dt);return;}raw=ruhT;ruhT=0;dt=Math.min(0.1,raw);LEI.bild(teuer/1000,GT2.neu,GT2.cl);}
   else LEI.bild(raw,GT2.neu,GT2.cl);RU.bild(raw,state==='fly'&&!FPSM.rec,GT2.ms,!window.__lateDone,G?G.t:0);GT2.neu=0;fpsTick(raw);padTick(dt);thumbTick();if((T*4|0)!==TOUCH.tk){TOUCH.tk=T*4|0;touchSync();}if(TOUCH.on&&G&&G.F){const f=$('tThrFill');if(f)f.style.height=(G.F.thr*100)+'%';}if(groundT&&state!=='pause'&&state!=='photo')groundT.update(dt,cam.position,env.night>0.35);
@@ -1765,7 +1769,7 @@ function loop(now){
   FX.update(now/1000,dt,G&&G.F?WF.wind:null,BILD.hoehe());
   if((fxChimT-=dt)<0){fxChimT=2.5;FX.chimneys(world&&world.season==='winter'&&world.osmHouses?world.osmHouses.chimneys(cam.position,LOWMEM?80:220,1600):[]);}
   world.windS=wx.cfg.spd||0;setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);if(!FLU&&S&&VF.fertig)FLU=createFlutlicht({scene,S,AIRPORTS,mehr:PK.PARKED.filter(q=>AIRLINER[q.id]&&!q.weg).map(q=>({ic:q.A.icao,x:q.m.position.x,z:q.m.position.z}))});env.vorfeld=FLU?FLU.tick(env.night,cam.position):0;world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){X.windSpd=wx.cfg.spd;if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T,cam.position,wx.cfg.spd);}
-  hochkant();drehTick();
+  hochkant();drehTick();if(MOBILE&&state==='fly'&&G&&(T-(G.stT||-9)>5)){G.stT=T;const A=nearestAP(G.F.pos);stelle(`Flug ${Math.round(G.t)} s – ${G.P.name}${A?' bei '+A.name:''}, Kamera ${G.cam}${window.__lateDone?'':', Häuser laden noch'}`);}
   if(window.__camHold){const h=window.__camHold;cam.position.set(h[0],h[1],h[2]);cam.up.set(0,1,0);cam.lookAt(h[3],h[4],h[5]);cam.fov=h[6]||50;cam.near=1;cam.updateProjectionMatrix();}
   if(window.__dbgCam){const d=window.__dbgCam;cam.position.set(d[0],d[1],d[2]);cam.up.set(0,1,0);cam.lookAt(d[3],d[4],d[5]);cam.fov=d[6]||50;cam.near=0.5;cam.updateProjectionMatrix();}// Testkamera (nur für Bild-Tests)
   safe('Abgestellt',()=>{PK.tick(cam);VF.tick(cam);});safe('Flugzeugbilder',()=>{FLUG.nacht(Math.min(1,env.night*1.4));FLUG.pflege();});safe('Mitflieger',()=>MP.tick(dt||0.016,T));safe('Scheinwerfer',landLight);safe('Cockpit 3D',()=>CK3.tick(state==='fly'?dt*(G?G.warp||1:1):0,T));safe('Cockpit-Ebene',ckSync);safe('Cockpit-Schatten',()=>CK3.vorBild(renderer));

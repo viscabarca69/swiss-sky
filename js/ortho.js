@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {GEO,AIRPORTS} from './worldgen.js';
 import {taxiNet} from './taxinet.js';
 import {crownAt} from './wald.js';
-import {LOWMEM} from './device.js';
+import {LOWMEM,STUFE} from './device.js';
 import {STU,STREAM_GLSL} from './stream.js';
 
 // Gebiete in Schweizer Landeskoordinaten (LV95), Kacheln 1 km × 1 km, benannt nach der Südwest-Ecke in km
@@ -157,8 +157,8 @@ export function initOrtho(renderer){
   const loadImg=src=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src;});
   // 16.34 (Punkt 66): Handy – nur Gebiete in der Nähe laden (eines nach dem anderen) und ferne wieder freigeben; alle zehn auf einmal brauchten rund 270 MB (Zeichenfläche, Bildpunkte, Grafikspeicher). Die Zeichenfläche wird überall freigegeben, sobald das Bild auf der Grafikkarte liegt
   let holt=false;const holen=async(R,ri)=>{holt=true;const nx=R.e1-R.e0,ny=R.n1-R.n0,T=R.T,cv=document.createElement('canvas');cv.width=nx*T;cv.height=ny*T;const c=cv.getContext('2d',{willReadFrequently:LOWMEM});
-    const jobs=[];for(let e=R.e0;e<R.e1;e++)for(let n=R.n0;n<R.n1;n++)if(!(R.skip&&R.skip.includes(e+'_'+n)))jobs.push(loadImg(url(e,n,'l')).then(im=>{if(im&&c)c.drawImage(im,(e-R.e0)*T,(R.n1-1-n)*T,T,T);}));
-    await Promise.all(jobs);try{R.pix=c.getImageData(0,0,cv.width,cv.height).data;R.pw=cv.width;R.ph=cv.height;}catch(e){}
+    const jobs=[];for(let e=R.e0;e<R.e1;e++)for(let n=R.n0;n<R.n1;n++)if(!(R.skip&&R.skip.includes(e+'_'+n)))jobs.push(()=>loadImg(url(e,n,'l')).then(im=>{if(im&&c)c.drawImage(im,(e-R.e0)*T,(R.n1-1-n)*T,T,T);if(im&&LOWMEM)im.src='';}));
+    if(LOWMEM)while(jobs.length)await Promise.all(jobs.splice(0,4).map(f=>f()));/* 16.35: am Handy vier aufs Mal statt alle 64 */else await Promise.all(jobs.map(f=>f()));try{R.pix=c.getImageData(0,0,cv.width,cv.height).data;R.pw=cv.width;R.ph=cv.height;}catch(e){}
     const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=aniso;tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping;tx.onUpdate=()=>{tx.onUpdate=null;cv.width=cv.height=1;};
     if(LOWMEM)renderer.initTexture(tx);R.tex=tx;last=-1;slotDirty=true;holt=false;
     for(const f of READY)f(R);};
@@ -170,13 +170,13 @@ export function initOrtho(renderer){
   const PEND=[],bitmapOK=typeof createImageBitmap==='function';
   const done=(o,t)=>{t.needsUpdate=true;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;PEND.push({o,t});};
   const get=(ri,e,n)=>{const key=ri+'_'+e+'_'+n;let o=cache.get(key);if(!o){o={key,ri,e,n,tex:null,used:0};cache.set(key,o);const u=url(e,n,'h');
-      if(bitmapOK)fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();}).then(b=>createImageBitmap(b,{imageOrientation:'flipY'}))
-        .then(bm=>{const t=new THREE.Texture(bm);t.flipY=false;done(o,t);}).catch(()=>loader.load(u,t=>done(o,t)));
+      if(bitmapOK)fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();}).then(b=>createImageBitmap(b,LOWMEM?{imageOrientation:'flipY',resizeWidth:1024,resizeHeight:1024}:{imageOrientation:'flipY'}))
+        .then(bm=>{const t=new THREE.Texture(bm);t.flipY=false;if(LOWMEM)t.onUpdate=()=>{t.onUpdate=null;bm.close();};done(o,t);}).catch(()=>loader.load(u,t=>done(o,t)));
       else loader.load(u,t=>done(o,t));}
     o.used=performance.now();return o;};
   return function update(cp,agl){
     if(PEND.length){const {o,t}=PEND.shift();if(cache.get(o.key)===o){renderer.initTexture(t);o.tex=t;last=-1;}else{t.dispose();if(t.image&&t.image.close)t.image.close();}}
-    const now=performance.now();if(now-last<400)return;last=now;if(LOWMEM)sparsam(cp);
+    const now=performance.now();if(now-last<400)return;last=now;if(STUFE>2)return;if(LOWMEM)sparsam(cp);
     // die zwei nächsten geladenen Gebiete in die Shader-Plätze (ein Gebiet behält seinen Platz)
     const near=ORTHO_REGIONS.filter(R=>R.tex).map(R=>({R,d:regionDist(R,cp.x,cp.z)})).sort((a,b)=>a.d-b.d).slice(0,2).map(o=>o.R);
     if(slotDirty||near.some(R=>!SLOT.includes(R))||SLOT.some(R=>R&&!near.includes(R))){slotDirty=false;

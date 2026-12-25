@@ -7,19 +7,25 @@ const touchMac=/Macintosh/.test(ua)&&typeof navigator!=='undefined'&&navigator.m
 export const MOBILE=/iPhone|iPad|iPod|Android|Mobi/.test(ua)||touchMac;
 const LS=(()=>{try{return typeof localStorage!=='undefined'?localStorage:null;}catch(e){return null;}})();
 let st={};try{st=(LS&&JSON.parse(LS.getItem('alpenflug-ch1')||'{}')||{}).settings||{};}catch(e){}
+// 16.35 (Punkt 71): am Handy merkt sich das Spiel die letzte Stelle. Beendet iOS die Seite (Speicher), steht sie beim nächsten Start auf dem Startbildschirm, und eine sparsamere Stufe geht an (höchstens 3, je Version neu)
+let stelleT='',stelleH=null;export const LETZT={s:'',sek:0};
 let crashed=false;const PCGROSS=!MOBILE&&(typeof navigator!=='undefined'&&navigator.deviceMemory||8)>=8;
 // 16.22: Der Merker lebt (alle 5 s neue Zeit) und zählt. Vorher galt schon ein zweites offenes Fenster oder ein hart beendeter Browser als Absturz –
 // danach lief das Spiel auf Dauer im Sparmodus mit halb so scharfen Texturen. Am Computer jetzt erst nach zwei Abstürzen kurz nacheinander.
-try{if(LS){let m=null;try{m=JSON.parse(LS.getItem('swissSky-leben')||'null');}catch(e){/* alt */}const jetzt=Date.now(),anderes=m&&jetzt-m.t<9000,n=m&&!anderes&&jetzt-m.t<864e5?(m.n||0)+1:0;crashed=n>=(PCGROSS?2:1);
-  let k=n;const h=()=>{try{LS.setItem('swissSky-leben',JSON.stringify({t:Date.now(),n:k}));}catch(e){/* voll */}};h();const u=setInterval(h,5000);setTimeout(()=>{k=0;},180000);
-  addEventListener('pagehide',()=>{clearInterval(u);try{LS.removeItem('swissSky-leben');}catch(e){}});LS.removeItem('swissSky-alive');LS.removeItem('swissSky-lite');
+try{if(LS){let m=null;try{m=JSON.parse(LS.getItem('swissSky-leben')||'null');}catch(e){/* alt */}const jetzt=Date.now(),anderes=m&&jetzt-m.t<9000,n=m&&!anderes&&jetzt-m.t<864e5?(m.n||0)+1:0;crashed=n>=(PCGROSS?2:1);if(n&&m.s){LETZT.s=m.s;LETZT.sek=Math.round((m.t-(m.a||m.t))/1000);}
+  let k=n;const a0=Date.now(),h=()=>{try{LS.setItem('swissSky-leben',JSON.stringify({t:Date.now(),n:k,s:stelleT,a:a0}));}catch(e){/* voll */}};h();let u=setInterval(h,5000);setTimeout(()=>{k=0;},180000);stelleH=h;
+  const weg=()=>{clearInterval(u);u=0;try{LS.removeItem('swissSky-leben');}catch(e){}};addEventListener('pagehide',weg);
+  /* App in den Hintergrund: dort beendet iOS sie jederzeit – das ist kein Absturz */if(MOBILE)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')weg();else if(!u){h();u=setInterval(h,5000);}});LS.removeItem('swissSky-alive');LS.removeItem('swissSky-lite');
   // 16.33 (Luis: «kannst du ausstecken, dass die Grafik immer schlecht wird»): am Computer schaltet sich der Sparmodus nie mehr von selbst ein – ein einziger Abbruch der Grafik (z. B. Standby) liess ihn bisher für immer an
   if(!MOBILE)LS.removeItem('swissSky-spar');else if(crashed&&(st.lite||'auto')==='auto')LS.setItem('swissSky-spar','1');}}catch(e){}
+export function stelle(s){if(s===stelleT)return;stelleT=s;if(stelleH&&document.visibilityState!=='hidden')stelleH();}
 const q=(()=>{try{return new URLSearchParams(location.search);}catch(e){return new URLSearchParams('');}})();
 export const LITE_MODE=q.has('lite')?'on':q.has('full')?'off':(st.lite||'auto');
 let sticky=false;try{sticky=!!(LS&&LS.getItem('swissSky-spar'));}catch(e){}
 const weak=(typeof navigator!=='undefined'&&navigator.deviceMemory||8)<=4;
 export const CRASHED=crashed;
+// Sparstufe am Handy: 0 normal, 1 weniger rundherum, 2 ohne Häuser und abgestellte Flugzeuge, 3 nur Gelände
+export const STUFE=(()=>{if(!MOBILE||!LS)return 0;const w=+(q.get('stufe')??NaN);if(w>=0&&w<=3)return w;const V=((document.querySelector('.ver')||{}).textContent||'').match(/Version ([\d.]+)/),v=V?V[1]:'';let o={};try{o=JSON.parse(LS.getItem('swissSky-stufe')||'{}')||{};}catch(e){}if(o.v!==v)o={v,s:0};else if(crashed)o.s=Math.min(3,(o.s||0)+1);try{LS.setItem('swissSky-stufe',JSON.stringify(o));}catch(e){}return o.s||0;})();
 export const LOWMEM=LITE_MODE==='on'||(LITE_MODE==='auto'&&(MOBILE||weak||sticky));
 // Grund für die Anzeige in den Einstellungen
 export const LOWMEM_WHY=!LOWMEM?'':LITE_MODE==='on'?'eingeschaltet':MOBILE?'Telefon/Tablet erkannt':weak?'wenig Arbeitsspeicher':'nach einem Absturz';

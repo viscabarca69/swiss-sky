@@ -1074,6 +1074,13 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Gemessen (Chrome-Heap mit aufgeräumtem Speicher, Handy-Modus): Menü 750 → 423 MB, Flug 770 → 398 MB; WebKit nach Vollaufräumen im Flug 1200 → 640 MB. JSC_logGC=1 zeigt es in WebKit.
 - #dreh/drehTick() in main.js: Hochformat hält den Flug mit state='pause' an; DREH.ok = trotzdem hochkant. #touch und #hud halten die Ränder (safe-area) selbst ein, Kinder nicht nochmals einrücken.
 
+## Version 16.35 (25.12.2026) – Handy: Absturz behoben
+- Absturz auf Luis' iPhone (kam bis ins Menü): cockpit3d.js lud das 3D-Cockpit 2,5 s nach dem Start auch in der Aussensicht (c172.bin: 41 Texturen, 133 MB ausgepackt, alle gleichzeitig), flug.js holte im Menü und im Flug für jeden Flugzeugtyp im Umkreis von 1,1 km ein Bild mit 2048 × 2500 Punkten (Bitmap 20 MB + Grafikkarte 27 MB je Typ). Am Handy jetzt: Cockpit nur bei Kamera 1, eine Textur nach der anderen, 512 Punkte, nach 20 s Aussensicht wieder weg; Flugzeugbilder 768 Punkte erst ab 420 m; ImageBitmaps werden nach dem Hochladen geschlossen.
+- Hilfsgitter SL/FO/TW/VA am Handy nur jeder zweite Punkt (QG, NG, CQ in world3d.js; q = Index im Hilfsgitter, k = Index im Höhengitter). schlank() in gfx.js: Normalen als Int8. Scharfe Luftbildkacheln am Handy 1024 statt 2048.
+- HANDY && state==='menu': loop() zeichnet nichts, #menu hat ein Bild (--hbild).
+- device.js: stelle(text) merkt die Stelle in swissSky-leben, LETZT = Stelle des letzten Abbruchs, STUFE 0–3 (?stufe=2 zum Testen), gilt je Version. In den Hintergrund gelegt zählt nicht als Absturz.
+- Gemessen (Chrome, Handy-Modus, aufgeräumter Speicher): Flug mit allem geladen 415 → 341 MB Heap, Grafikkarte 270 → 186 MB, dazu kommen die geschlossenen Bitmaps (Alpina-Cockpit rund 70 MB, je Flugzeugtyp 20 MB).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

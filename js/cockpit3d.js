@@ -67,7 +67,8 @@ export function createCockpit3D(ctx){const $=ctx.$;
   const richte=(e,t,f,k)=>{const dx=t[0]-e[0],dy=t[1]-e[1],dz=t[2]-e[2];Object.assign(Z,{x:e[0],y:e[1],z:e[2],yaw:Math.atan2(-dx,-dz),pit:Math.atan2(dy,Math.hypot(dx,dz)),fov:f});V.n=k;ctx.G.look.set(0,0);V.zoom=1;if(bar)bar.querySelectorAll('button').forEach(q=>q.classList.toggle('on',q.dataset.k===k));};
   function leit(){const c=cur;if(c.zeigT&&c.t<c.zeigT&&c.zeigI&&c.zeigI.length){c.A.zeig=c.zeigI[Math.floor(c.t*0.9)%c.zeigI.length];}else c.A.zeig=-1;}
   // ---------- je Bild ----------
-  function tick(dt,T){const G=ctx.G;if(!G||!G.F)return;if(cur&&cur.G!==G)weg();if(!cur&&!lad&&hat(G.P)&&!ctx.noCk3&&!fehler[VON[G.P.id]]&&(G.cam===1||G.t>2.5||G.F.cold&&G.t>0.3))start(G);if(!aktiv(G))return;const c=cur,A=c.A;c.t+=dt;
+  function tick(dt,T){const G=ctx.G;if(!G||!G.F)return;if(cur&&cur.G!==G)weg();if(!cur&&!lad&&hat(G.P)&&!ctx.noCk3&&!fehler[VON[G.P.id]]&&(G.cam===1||!ctx.low&&(G.t>2.5||G.F.cold&&G.t>0.3)))start(G);/* 16.35: am Handy erst beim Blick ins Cockpit (vorher 2,5 s nach dem Start: rund 300 MB) und 20 s nach dem Hinausschauen wieder weg */
+    if(ctx.low&&cur&&cur.ok&&!lad){cur.aus=G.cam===1?0:(cur.aus||0)+dt;if(cur.aus>20){leeren();return;}}if(!aktiv(G))return;const c=cur,A=c.A;c.t+=dt;
     if(dt>0){c.acc=Math.min(c.acc+dt,0.34);let n=0;const S=A.schritt||1/15;while(c.acc>=S&&n<3){c.acc-=S;n++;A.step(G.F,G,S);}if(n){c.sN=(c.sN||0)+n;if(c.auf&&c.auf.length){const L=c.auf;c.auf=[];for(const i of L)c.C.act.up(i);}}}
     leit();if(dt>0||c.pz!==dt){c.pz=dt;if(dt>0)toene(c,G.cam===1);else still(c);}
     const on=G.cam===1&&!G.F.crashed;if(G.ck3H!==on){G.ck3H=on;$('hud').classList.toggle('ck3',on);}{const k=!!(G.F.cold&&!G.F.cold.ok);if(G.ckK!==k){G.ckK=k;$('hud').classList.toggle('kalt',k);}}if(bar)bar.classList.toggle('hidden',!on||ctx.state!=='fly');if(!on){if(tip)tip.classList.add('hidden');return;}c.fr++;if(A.S&&A.S.set)A.S.set('sim/blick',V.n);if(A.bild)A.bild(G.F,G,dt);c.C.update();schirm();if(c.fr<16)for(let i=0;i<3;i++)schirm(1);licht(ctx.env,T);if(down&&down.w&&T>down.w){down.w=T+0.09;c.C.act.down(down.id);}
@@ -105,5 +106,6 @@ export function createCockpit3D(ctx){const $=ctx.$;
     const au=new V3().setFromMatrixPosition(ctx.cam.matrixWorld).applyMatrix4(inv),as=ctx.cam.aspect||1.6,f=40,tt=Math.tan(f*D/2);let z=h.p.clone(),d=0.24;if(h.e){h.e.getCenter(z);const g=h.e.getSize(new V3()),b=Math.hypot(g.x,g.y,g.z);d=clamp(Math.max(b*0.62/as,b*0.36)/tt*1.02,0.10,0.6);if(h.e.max.x-h.e.min.x>0.45){z.copy(h.p);d=0.26;}}
     const w=au.sub(z);d=Math.min(d,w.length()*0.8);w.normalize().multiplyScalar(0.45).addScaledVector(h.n,0.55).normalize();const e=z.clone().addScaledVector(w,d);vor={Z:{...Z},n:V.n,zoom:V.zoom||1,look:ctx.G.look.clone()};richte([e.x,e.y,e.z],[z.x,z.y,z.z],f,'lupe');const B=bar&&bar.querySelector('[data-k=lupe]');if(B)B.classList.add('on');return true;}
   function naechster(d){if(!an())return false;const L=cur.A.blicke,i=L.findIndex(b=>b.k===V.n);blick(L[(i+d+L.length)%L.length].k);return true;}
-  return{leeren(){weg();for(const o of Object.values(KC))entsorgen(o.K);KC={};},hat,aktiv,zeig,tick,vorBild,kamera,blick,lupe,naechster,pDown,pMove,pUp,rad,weg,start,strahl,get cur(){return cur;},get lad(){return lad;},V,Z,DEF};
+  function leeren(){weg();for(const o of Object.values(KC))entsorgen(o.K);KC={};}
+  return{leeren,hat,aktiv,zeig,tick,vorBild,kamera,blick,lupe,naechster,pDown,pMove,pUp,rad,weg,start,strahl,get cur(){return cur;},get lad(){return lad;},V,Z,DEF};
 }
