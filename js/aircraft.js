@@ -1658,7 +1658,8 @@ LAYOUT.l340=LAYOUT.l330;
 // Fenster dort weglassen, wo Türen sitzen (Typ A/I: ganze Tür + Rahmen; Typ III hat ein eigenes Fenster)
 function winSkip(doors,L){return doors.map(([z,t])=>{const w=DOORT[t][0]/2+(t==='III'?0.2:0.32);return[(z-w)/L,(z+w)/L];});}
 for(const [id,Lo] of Object.entries(LAYOUT)){const C=AIRLINER[id];if(!C)continue;const L=C.L;
-  C.lay=Lo;C.doors=Lo.doors.filter(d=>d[1]!=='III').map(d=>d[0]/L);C.winX=[Lo.win.z0/L,Lo.win.z1/L];C.skip=winSkip(Lo.doors,L);}
+  C.lay=Lo;C.doors=Lo.doors.filter(d=>d[1]!=='III').map(d=>d[0]/L);C.winX=[Lo.win.z0/L,Lo.win.z1/L];C.skip=winSkip(Lo.doors,L);
+  {const wa=C.winA||(C.deck2?0.253:0.205),a=!C.deck2&&!C.hump&&C.R>2.5?wa+0.003:C.deck2?0.248:0.235;C.tuerY=C.R*(C.sy||1)*Math.cos(2*Math.PI*a)-DOORT[Lo.doors[0][1]][1]/2;}/* 16.39: Schwelle der vorderen Türe über der Rumpfmitte – für Treppe, Brücke, Catering (vorher bei den Grossraumjets 0,8 m zu tief) */}
 // Bauchverkleidung: Rumpf unten im Flügelbereich weich ausbauchen statt einer aufgesetzten Kugel
 function keelBulge(g,PRF,L,R,sy,zA,zB){
   const p=g.attributes.position,rA=R*2.2,rB=R*4.5,cl=(a,b,x)=>Math.min(1,Math.max(0,(x-a)/(b-a))),sm=x=>x*x*(3-2*x);

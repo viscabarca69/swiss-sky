@@ -1098,6 +1098,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - js/startlauf.js: #lauf statt #objbox, solange F.thr > 0,55 am Boden; Schwelle P.Vr (m/s). Nicht bei Helikopter, Segler, Pushback und in den Flugstunden.
 - Prüfen: tw/ck3.mjs (alle Kameras je Flugzeug), tw/lauf.mjs (Startlauf).
 
+## Version 16.39 (25.12.2026) – Einsteigen durch die richtige Türe
+- Ursache der falschen Türe: body.position.z = C.cg – der Bezugspunkt von Modell und F.pos ist der Schwerpunkt, die Rumpfmitte liegt cg Meter dahinter. abfertigung.js, vorfeld.js mannschaft() und jetBridges() rechneten ab dem Bezugspunkt.
+- AIRLINER[id].tuerY = Unterkante der vorderen Türe über der Rumpfmitte (aus lay.doors und dem Winkel der Bemalung).
+- js/fussweg.js: kürzester Weg auf einem 0,5-m-Raster um Rechtecke herum, danach Ecken abkürzen. abfertigung.js wege() baut ihn, sobald die Mannschaft steht (B.crew), je Bustür einen.
+- Prüfen: tw/abfpr.py <flugzeuge> <platz> (Leute gegen Fahrzeuge, Fahrzeuge gegeneinander), tw/abfb.sh (Bild).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

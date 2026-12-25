@@ -163,11 +163,11 @@ export function buildAirports(scene,S,addParked,inReal){
   // Brücken eines Standplatzes. Zürich: aus dem Fassadenabstand F (Rotunde 9 m vor der Fassade, seitlich versetzt).
   // Genf/Basel: piv = gemessene Drehpunkte (Rotunden) je Tür, fix = Ansatz der Festbrücke an der Fassade (oder 0: Rotunde direkt am Gebäude);
   // ll: Punkte in WGS84 statt LV95
-  function jetBridges(g,id,p,h,F,piv,fix,ll){const fr=frame(id,p,h),{C,gy,at}=fr,R=C.R,floorY=gy+PLANES[id].gearH-R*(C.sy||1)*0.42,ryF=Math.max(floorY+0.6,gy+3.2);
+  function jetBridges(g,id,p,h,F,piv,fix,ll){const fr=frame(id,p,h),{C,gy,at}=fr,R=C.R,floorY=gy+PLANES[id].gearH+C.tuerY,ryF=Math.max(floorY+0.6,gy+3.2);
     if(piv){const P=q=>{const v=ll?toXZ(q[0],q[1]):lv95ToXZ(q[0],q[1]);return new THREE.Vector3(v.x,ryF,v.z);};
-      piv.forEach((q,i)=>oneBridge(g,fr,R,floorY,ryF,P(q),fix&&fix[i]?P(fix[i]):null,C.L/2-C.doors[i]*C.L));return;}
+      piv.forEach((q,i)=>oneBridge(g,fr,R,floorY,ryF,P(q),fix&&fix[i]?P(fix[i]):null,C.L/2-C.cg-C.doors[i]*C.L));return;}
     const nd=C.L>50?2:1;let lPrev=0;
-    for(let i=0;i<nd;i++){const df=C.L/2-C.doors[i]*C.L,rf=F-9;let lr=R+4+0.55*(rf-df);if(i)lr=Math.max(lr+4,lPrev+9);lPrev=lr;
+    for(let i=0;i<nd;i++){const df=C.L/2-C.cg-C.doors[i]*C.L/* 16.39: Rumpfmitte liegt cg hinter dem Bezugspunkt */,rf=F-9;let lr=R+4+0.55*(rf-df);if(i)lr=Math.max(lr+4,lPrev+9);lPrev=lr;
       oneBridge(g,fr,R,floorY,ryF,at(rf,lr,ryF),at(F+1,lr,ryF),df);}}
   // ---- Terminal aus einem OSM-Grundriss: Glasfassade (Module 8 × 4,2 m), Flachdach; Grundrisse je Flugplatz für clearOf
   const hallF=facadeMat(1,1).mat,hallR=new THREE.MeshStandardMaterial({color:0xaeb2b5,roughness:0.85});nightMats.push(hallF);const HALLP={};
@@ -280,7 +280,7 @@ export function buildAirports(scene,S,addParked,inReal){
       const stands=[[960,'l380'],[1090,'l350'],[1210,'l346'],[1330,'l330'],[1440,'l320'],[1520,'l320']];
       for(const [al,id] of stands){let nf=null;
         if(addParked){const inf=addParked(id,A,al,0,parkRot(s),s*NOSE);nf=inf&&inf.nf;}
-        const C=AIRLINER[id],R=C.R*(C.sy||1);const doorAc=NOSE-C.doors[0]*C.L-(nf?0:0);const dy=A.elev+PLANES[id].gearH-R*0.15;
+        const C=AIRLINER[id],R=C.R*(C.sy||1);const doorAc=NOSE-C.doors[0]*C.L-(nf?0:0);const dy=A.elev+PLANES[id].gearH+C.tuerY+1.05;
         const ends=[[al+s*(R+1.3),doorAc,dy]];if(C.deck2)ends.push([al+s*(R*0.85+1.3),NOSE-C.doors[0]*C.L-2,dy+3.4]);
         ends.forEach(([ea,ec,ey],bi)=>{const sa=ea+s*(10+bi*6),sc=FACE,sy=A.elev+5.5+bi*3;
           const p0=fromLocal(A,sa,s*sc),p1=fromLocal(A,ea,s*(ec+1.5));const dx=p1.x-p0.x,dz=p1.z-p0.z,dyy=ey-sy,L=Math.hypot(dx,dz);
