@@ -547,3 +547,4 @@ body.chud #tr{top:calc(76px + env(safe-area-inset-top))}
 #abf{position:absolute;left:16px;top:14px;width:236px;padding:11px 14px 12px;border-radius:12px;background:rgba(10,20,34,.78);border:1px solid rgba(255,255,255,.14);color:#fff;opacity:0;transform:translateX(-14px);transition:.3s;pointer-events:none;z-index:4;font-size:12.5px}
 #abf:empty{display:none}#abf.on{opacity:1;transform:none}#abf b{display:block;font-size:14px;margin-bottom:6px}#abf div{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:8px;padding:3px 0;color:rgba(255,255,255,.85)}#abf i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}#abf u{display:block;height:100%;border-radius:3px;background:#5bb8ff;transition:width .4s linear}#abf .ok u{background:#3ddc84}#abf p{margin:7px 0 0;color:rgba(255,255,255,.7);line-height:1.35}
 #lage b i{float:right;font-style:normal;font-weight:600;opacity:.7;font-size:12px}
+#film{z-index:42}

@@ -1,7 +1,7 @@
 // 16.30 (Punkt 40): Flugshow – du führst eine Formation von sechs Jets. Fünf Kollegen fliegen deine Bahn mit kurzer Verzögerung nach (auch im Looping und in der Rolle), alle ziehen Rauch.
 // Sieben Figuren über dem Publikum, drei Jurymitglieder geben nach jeder Figur Noten.
 import * as THREE from 'three';
-const cl=(v,a,b)=>v<a?a:v>b?b:v,D=57.2958,N=2600;
+const cl=(v,a,b)=>v<a?a:v>b?b:v,D=57.2958,N=9000;
 const PLATZ=[[-14,-1.2,10,.03],[14,-1.2,10,.03],[-28,-2.4,20,.06],[28,-2.4,20,.06],[0,-3.4,22,.06]];
 const JURY=[['Oberst Frei','Technik'],['Heidi vom Kiosk','Nähe'],['Nina, 9 Jahre','Wow']];
 const FIG=[
@@ -15,8 +15,8 @@ const FIG=[
 const wi=a=>{while(a>180)a-=360;while(a<-180)a+=360;return a;};
 export function createShow(X){// X:{scene,buildModel,animateModel,S,toast,audio,pad}
   let H=null;const e=new THREE.Euler(0,0,0,'YXZ'),v=new THREE.Vector3(),A={};
-  const rauchMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT:{value:0},uS:{value:1},uL:{value:1}},vertexShader:'attribute float aT;attribute vec3 aC;uniform float uT,uS;varying float vA;varying vec3 vC;void main(){float a=uT-aT;vC=aC;vA=aT<0.0?0.0:smoothstep(0.0,0.25,a)*(1.0-smoothstep(9.0,26.0,a));vec3 p=position;p.y-=a*0.22;vec4 m=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*m;gl_PointSize=vA>0.0?clamp((2.6+a*0.95)*uS/max(1.0,-m.z),1.0,220.0):0.0;}',
-    fragmentShader:'uniform float uL;varying float vA;varying vec3 vC;void main(){float r=length(gl_PointCoord-0.5)*2.0;float a=(1.0-smoothstep(0.15,1.0,r))*vA*0.55;if(a<0.01)discard;gl_FragColor=vec4(vC*uL*(1.08-0.25*gl_PointCoord.y),a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+  const rauchMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT:{value:0},uS:{value:1},uL:{value:1}},vertexShader:'attribute float aT;attribute vec3 aC;uniform float uT,uS;varying float vA;varying vec3 vC;void main(){float a=uT-aT;vC=aC;vA=aT<0.0?0.0:smoothstep(0.0,0.05,a)*(1.0-smoothstep(7.0,21.0,a));vec3 p=position;p.y-=a*0.22;vec4 m=modelViewMatrix*vec4(p,1.0);vA*=smoothstep(5.0,26.0,-m.z);gl_Position=projectionMatrix*m;gl_PointSize=vA>0.0?clamp((3.4+a*0.95)*uS/max(1.0,-m.z),1.0,220.0):0.0;}',
+    fragmentShader:'uniform float uL;varying float vA;varying vec3 vC;void main(){float r=length(gl_PointCoord-0.5)*2.0;float a=(1.0-smoothstep(0.15,1.0,r))*vA*0.42;if(a<0.01)discard;gl_FragColor=vec4(vC*uL*(1.08-0.25*gl_PointCoord.y),a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
   function start(G,o){const g=new THREE.BufferGeometry(),P=new Float32Array(N*3),T=new Float32Array(N).fill(-1),C=new Float32Array(N*3);g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('aT',new THREE.BufferAttribute(T,1));g.setAttribute('aC',new THREE.BufferAttribute(C,3));for(const k in g.attributes)g.attributes[k].setUsage(THREE.DynamicDrawUsage);
     const m=rauchMat(),pt=new THREE.Points(g,m);pt.frustumCulled=false;pt.renderOrder=6;X.scene.add(pt);G.dyn.push(pt);const M=PLATZ.map(()=>{const q=X.buildModel('fl18',{landingLight:false});X.scene.add(q);G.dyn.push(q);return q;});
     // Publikum am Ufer: Zelte und Leute
@@ -30,7 +30,10 @@ export function createShow(X){// X:{scene,buildModel,animateModel,S,toast,audio,
     H.h.push([T,F.pos.x,F.pos.y,F.pos.z,F.q.x,F.q.y,F.q.z,F.q.w]);while(H.h.length>2&&H.h[1][0]<T-.8)H.h.shift();
     const wo=(lag,off,P,Q)=>{const t=T-lag,L=H.h;let i=L.length-1;while(i>0&&L[i][0]>t)i--;const a=L[i],b=L[Math.min(L.length-1,i+1)],k=b[0]>a[0]?cl((t-a[0])/(b[0]-a[0]),0,1):0;Q.set(a[4]+(b[4]-a[4])*k,a[5]+(b[5]-a[5])*k,a[6]+(b[6]-a[6])*k,a[7]+(b[7]-a[7])*k).normalize();P.set(a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,a[3]+(b[3]-a[3])*k).add(v.set(off[0],off[1],off[2]).applyQuaternion(Q));};
     H.M.forEach((m,i)=>{const p=PLATZ[i],w=[p[0]+Math.sin(T*.9+i*2)*.5,p[1]+Math.sin(T*1.1+i)*.35,p[2]+Math.sin(T*.7+i*3)*.7];wo(p[3],w,m.position,m.quaternion);const g=X.S.groundAt(m.position.x,m.position.z)+3;if(m.position.y<g)m.position.y=g;X.animateModel(m,{flapPos:0,gearPos:0,rpm:.6+.4*F.eng,groundSpeed:0,landingLight:false},dt);});
-    H.et+=dt;if(H.rauch&&H.et>.045){H.et=0;const P=H.g.attributes.position,Z=H.g.attributes.aT,C=H.g.attributes.aC;const k0=H.i;for(let i=0;i<6;i++){const k=(k0+i)%N;if(i===0)v.set(0,-.2,7.5).applyQuaternion(F.q).add(F.pos);else v.set(0,-.2,7.5).applyQuaternion(H.M[i-1].quaternion).add(H.M[i-1].position);P.setXYZ(k,v.x,v.y,v.z);Z.setX(k,T);const rot=i===1||i===2||i===5;C.setXYZ(k,rot?.86:.93,rot?.05:.94,rot?.05:.95);}H.i=(k0+6)%N;P.needsUpdate=Z.needsUpdate=C.needsUpdate=true;}
+    H.et+=dt;if(H.rauch&&H.et>.03){H.et=0;const P=H.g.attributes.position,Z=H.g.attributes.aT,C=H.g.attributes.aC,LP=H.lp||(H.lp=[]);
+      for(let i=0;i<6;i++){const o=i?H.M[i-1]:null;v.set(0,-.2,7.5).applyQuaternion(o?o.quaternion:F.q).add(o?o.position:F.pos);const l=LP[i],d=l&&T-l[3]<.4?Math.hypot(v.x-l[0],v.y-l[1],v.z-l[2]):0,n=d?Math.min(5,Math.max(1,Math.round(d/3.2))):1,rot=i===1||i===2||i===5;
+        for(let j=1;j<=n;j++){const u=j/n,k=H.i;H.i=(H.i+1)%N;if(d)P.setXYZ(k,l[0]+(v.x-l[0])*u,l[1]+(v.y-l[1])*u,l[2]+(v.z-l[2])*u);else P.setXYZ(k,v.x,v.y,v.z);Z.setX(k,d?l[3]+(T-l[3])*u:T);C.setXYZ(k,rot?.86:.93,rot?.05:.94,rot?.05:.95);}LP[i]=[v.x,v.y,v.z,T];}
+      P.needsUpdate=Z.needsUpdate=C.needsUpdate=true;}
     // Figuren
     if(H.pause>0){H.pause-=dt;return null;}const f=FIG[H.f],q=H.q;e.setFromQuaternion(F.q,'YXZ');q.z+=dt;q.nase=Math.asin(cl(v.set(0,0,-1).applyQuaternion(F.q).y,-1,1))*D;q.bank=Math.abs(F.bank||0)*D;q.kurs=Math.atan2(F.vel.x,-F.vel.z)*D;q.d=Math.hypot(F.pos.x-o.px,F.pos.z-o.pz);q.h=F.pos.y-X.S.groundAt(F.pos.x,F.pos.z);q.V=F.vel.length();
     const fertig=f.m(q,F,dt),zeit=q.z>f.s;if(!fertig&&!zeit)return null;
