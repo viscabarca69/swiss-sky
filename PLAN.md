@@ -39,7 +39,7 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 
 ## E. Welt und Licht
 27. [x] (16.28: Jahreszeiten angesehen, Blätter ohne schwarze Ränder, kahle Bäume mit Schnee) (16.26: nahe Bäume mit Zweigen und Blättern (js/baeume.js); Jahreszeiten noch ansehen) Bäume neu: echte Baumbilder statt eckiger Körper, Laub und Nadel, vier Jahreszeiten (früher 68)
-28. [~] (16.28: Fassaden, Vorfeld belebt; Fluggastbrücken und die einzelnen Plätze unter Punkt 55) Flughäfen echt: Terminals, Hallen, Tower, Fluggastbrücken, passende Fassaden (früher 68, 73)
+28. [x] (16.30: Fassaden, Türme, Brücken, Markierungen, Hallen) (16.28: Fassaden, Vorfeld belebt; Fluggastbrücken und die einzelnen Plätze unter Punkt 55) Flughäfen echt: Terminals, Hallen, Tower, Fluggastbrücken, passende Fassaden (früher 68, 73)
 29. [x] (16.28: js/fahrzeuge.js, js/vorfeld.js) Bodenfahrzeuge richtig modelliert: Tankwagen, Schlepper, Gepäckwagen, Bus (früher 68)
 30. [x] (16.28: js/belag.js, js/gras.js) Piste und Boden aus der Nähe: Asphalt mit Rissen und Gummispuren, Gras mit Halmen, Lichter statt Flecken im Luftbild (neu)
 31. [x] (16.28: js/spiegel.js, Pfützen, Schneetreiben, Schneewälle) Nasse Piste mit Spiegelung, Pfützen, Gischt; Schneetreiben und geräumte Ränder (neu)
@@ -48,14 +48,14 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 34. [x] (16.28: js/dorf.js) Dörfer: verschiedene Dächer, Balkone, Gärten, Autos auf den Strassen (neu)
 
 ## F. Neuer Inhalt (Ideen Claude)
-35. [ ] Karriere mit Geschichte: vom Segelflieger zum L-380-Captain, in Kapiteln mit Prüfungsflügen (neu)
-36. [ ] Lebendiger Flughafen: Einsteigen, Betanken, Beladen, Einwinker, Enteisen im Winter (neu)
-37. [ ] Passagiere: Zufriedenheit aus Pünktlichkeit, Turbulenzen und Landung, Kommentare nach dem Flug (neu)
-38. [ ] Unerwartete Lagen: Vogelschlag, kranker Passagier, Durchstarten, Ausweichflughafen – mit echter Checkliste (neu)
-39. [ ] Rega-Einsätze mit Seilwinde, Lawinensuche bei Nacht (neu)
-40. [ ] Flugshow mit Formation: Patrouille Suisse mit Rauch, Noten von der Jury (neu)
-41. [ ] Filmmodus: das Spiel schneidet aus dem Flug automatisch einen kurzen Clip zum Teilen (neu)
-42. [ ] Entdecker-Album: Gipfel, Schlösser, Stauseen und Pässe sammeln, mit kurzem Text dazu (neu)
+35. [x] (16.30: js/geschichte.js, neun Kapitel) Karriere mit Geschichte: vom Segelflieger zum L-380-Captain, in Kapiteln mit Prüfungsflügen (neu)
+36. [x] (16.30: js/abfertigung.js) Lebendiger Flughafen: Einsteigen, Betanken, Beladen, Einwinker, Enteisen im Winter (neu)
+37. [x] (16.30: js/passagiere.js) Passagiere: Zufriedenheit aus Pünktlichkeit, Turbulenzen und Landung, Kommentare nach dem Flug (neu)
+38. [x] (16.30: js/lagen.js, sieben Lagen) Unerwartete Lagen: Vogelschlag, kranker Passagier, Durchstarten, Ausweichflughafen – mit echter Checkliste (neu)
+39. [x] (16.30: Lawine am Titlis, Kletterer in der Wand) Rega-Einsätze mit Seilwinde, Lawinensuche bei Nacht (neu)
+40. [x] (16.30: js/show.js) Flugshow mit Formation: Patrouille Suisse mit Rauch, Noten von der Jury (neu)
+41. [x] (16.30: js/film.js) Filmmodus: das Spiel schneidet aus dem Flug automatisch einen kurzen Clip zum Teilen (neu)
+42. [x] (16.30: js/album.js, 48 Orte) Entdecker-Album: Gipfel, Schlösser, Stauseen und Pässe sammeln, mit kurzem Text dazu (neu)
 46. [x] (16.28 Aussenmodell, 16.29 Klang und Flugverhalten) (16.28: Aussenmodell js/helis.js; Cockpit, Klang und Flugverhalten folgen) (Luis 25.12.: «generelle Überarbeitung des Helikopters, der ist scheisse») Rega-Helikopter H145 von Grund auf: Aussenmodell nach Fotos (ref/h145), Rotor, Kufen, Türen, Lackierung, Kabine, Klang und Flugverhalten (Schweben, Autorotation)
 49. [x] (16.29) (Luis 25.12.: «dieselben Details wie bei allen anderen Flugzeugen, auch beim Helikopter») gilt für 46, 47 und 48: Cockpit, Fahrwerk, Lichter, Vorschaubild, Lackierungen, Checkliste, Klang
 50. [ ] (Luis 25.12.) Neue Screenshots über den Browser: echte Satellitenbilder und Grafik «Ultra»
@@ -65,7 +65,7 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 52. [x] (16.29: eigener Regler, Autoland geprüft in Emmen, Sion, Payerne) (Luis 25.12.: «der Autopilot beim FL18 ist scheisse») Autopilot der F/L-18 überarbeiten: Steigen, Kurven, Tempo, Anflug und Landung
 53. [x] (16.28: js/leistung.js) (Luis 25.12.: «die Grafik stellt sich automatisch immer auf schlecht») Automatische Anpassung sanfter und abschaltbar
 54. [x] (16.29: Lage halten beim Loslassen, neue Klappenwerte) (Luis 25.12.: «Handling auch nicht super») Flugverhalten der F/L-18: Rollen, Ziehen, Trimmen, Tempo, Langsamflug und Landung
-55. [ ] (Luis 25.12.) Alle Flughäfen einzeln anschauen und perfektionieren: Pisten, Rollwege, Gebäude, Gates, Lichter, abgestellte Flugzeuge, Umgebung, Ufer
+55. [~] (16.30: Brücken, Fassaden, Türme, Rollleitlinien, Standnummern überall; alle 19 Plätze angeschaut (Bilder), Luftbild fehlt noch in Buochs, Alpnach, Interlaken, Meiringen, Samedan, Payerne, Birrfeld) (Luis 25.12.) Alle Flughäfen einzeln anschauen und perfektionieren: Pisten, Rollwege, Gebäude, Gates, Lichter, abgestellte Flugzeuge, Umgebung, Ufer
 56. [x] (16.28) (Luis 25.12., Screenshot) F/L-18: Klappenanzeige «undefined»
 57. [x] (16.29: js/heli.js neu, js/heliap.js) (Luis 25.12.: «und auch Helikopter Handling») Flugverhalten der Helikopter: Schweben, Übergang, Kurven, Landen, Autorotation, Steuerung per Tastatur und Maus
 43. [ ] Vollbild fürs Handy (erst auf «jetzt machen») (früher 63)
