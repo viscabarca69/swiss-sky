@@ -62,7 +62,7 @@ function parkFern(parts,rMin=0.5){const keep=new Set(),mix=[];for(const o of par
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeBoundingSphere();
   const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.5,metalness:0.2,side:THREE.DoubleSide}));mesh.castShadow=true;mesh.updateMatrixWorld(true);return{keep,mesh};}
 // 15.44: Abstand Drehpunkt–Nase je Typ (m), damit die Standplätze ohne fertiges Modell stimmen; die Modelle selbst entstehen nach dem Start (parkLate prüft die Werte)
-const NOSE={l380:27.36,l350:27.97,l340:26.88,l747:35.91,l330:26.88,l320:17.48,l32n:15.16,titlis:5.6,foehn:13.2,alpina:2.48,saentis:2.8};
+const NOSE={l380:27.36,l350:27.97,l340:26.88,l747:35.91,l330:26.88,l320:17.48,l32n:15.16,titlis:5.6,m24:8.05,foehn:13.2,alpina:2.48,saentis:2.8};
 function addParked(id,A,along,across,rot,nose,abs){const m=new THREE.Object3D();m.userData.parkId=id;let info=null;
   // echte Standplätze (Weltkoordinaten + Kurs in Grad)
   if(abs){m.position.set(abs.x,ctx.S.heightAt(abs.x,abs.z)+PLANES[id].gearH,abs.z);m.rotation.y=-abs.h*DEG;scene.add(m);PARKED.push({id,m,A,along:2000,rot:0,abs:true,h:0,fest:!abs.frei});return{m};}if(nose){const nf=NOSE[id]??-parkTemplate(id).box.min.z;across=Math.sign(nose)*(Math.abs(nose)-nf);info={nf,across};}const p=fromLocal(A,along,across);m.position.set(p.x,A.elev+PLANES[id].gearH,p.z);m.rotation.y=-A.a+rot;

@@ -1,4 +1,7 @@
-// Synthetischer Motor-, Wind- und Effektsound (WebAudio)
+// Klang (WebAudio): seit 16.29 echte Aufnahmen über ton.js; was hier synthetisch ist, dient als Ersatz, solange data/ton.bin noch lädt, und für kurze Töne
+import {tonwerk,ansage} from './ton.js';
+// data/ton.bin laden (offline aus dem Textblock)
+function ladeTon(){const O=typeof window!=='undefined'&&window.__OFF;if(O){const t=O.ton;return Promise.resolve(t?Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer:null);}return fetch('data/ton.bin?v=1').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();});}
 export function createAudio(){
   const A={on:false,vol:0.7,muted:false};let ctx=null,master,eng={},wind,windF,stallO,stallG,noiseBuf;
   function noise(){const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=(l+0.02*w)/1.02;d[i]=w*0.6+l*3;}return b;}
@@ -13,13 +16,17 @@ export function createAudio(){
     const wg=ctx.createGain();wg.gain.value=0;wind.connect(windF);windF.connect(wg);wg.connect(master);wind.start();A.wg=wg;
     // Überziehwarnung
     stallO=ctx.createOscillator();stallO.type='square';stallO.frequency.value=780;stallG=ctx.createGain();stallG.gain.value=0;stallO.connect(stallG);stallG.connect(master);stallO.start();
-    A.on=true;
+    A.on=true;try{A.T=tonwerk(ctx,master,ladeTon);}catch(e){console.warn('Klänge:',e);}
   };
+  const E=(n,v,q,o)=>!!(A.T&&A.T.da&&A.T.ein(n,v,q,o)),zuf=(a,b)=>a+(b-a)*Math.random();
+  A.stimme=x=>A.on&&!!A.T&&ansage(A.T,x);A.ein=(n,v,q,o)=>E(n,v,q,o);
   A.ctx=()=>ctx;A.bus=()=>master;
   A.setVolume=v=>{A.vol=v;if(master)master.gain.value=A.muted?0:v;};
   A.toggleMute=()=>{A.muted=!A.muted;if(master)master.gain.value=A.muted?0:A.vol;return A.muted;};
   A.update=s=>{
     if(!A.on)return;const t=ctx.currentTime,k=0.08;
+    if(A.T&&A.T.da&&A.T.update(s)){if(eng.v){eng.v.stop(t);eng.v=null;eng.id=null;eng.out.gain.setTargetAtTime(0,t,0.05);A.wg.gain.setTargetAtTime(0,t,k);if(A.rol)A.rol.gain.setTargetAtTime(0,t,k);if(A.hyd){A.hyd.gain.setTargetAtTime(0,t,k);A.rum.gain.setTargetAtTime(0,t,k);}}
+      if(s.gearMove&&!A.gmv&&!s.silent)E(s.heavy?'fw':'fwR',s.inside?0.55:0.35,1);A.gmv=!!s.gearMove;stallG.gain.setTargetAtTime(!s.silent&&s.stall&&(t%0.5<0.3)?0.05:0,t,0.01);return;}
     if(s.silent){if(A.hyd){A.hyd.gain.setTargetAtTime(0,t,k);A.rum.gain.setTargetAtTime(0,t,k);}eng.out.gain.setTargetAtTime(0,t,k);if(A.rol)A.rol.gain.setTargetAtTime(0,t,k);A.wg.gain.setTargetAtTime(0,t,k);stallG.gain.setTargetAtTime(0,t,0.02);return;}
     const r=s.rpm;if(eng.id!==s.id||!eng.v){if(eng.v)eng.v.stop(t);eng.id=s.id;eng.v=voice(s.id,s.kind);}
     const on=s.kind==='none'?0:1;if(eng.v)eng.v.set(r,t,s);const D=s.dist||0,q=1/(1+Math.max(0,D-60)/110);eng.out.gain.setTargetAtTime(on*(s.inside?0.6:1)*q,t,0.1);eng.lp.frequency.setTargetAtTime(s.inside?850+r*500:Math.max(500,16000/(1+Math.max(0,D-80)/160)),t,0.15);
@@ -38,7 +45,7 @@ export function createAudio(){
   function thud(v){const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(48,t+0.07);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.09);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.1);}
   // ---------- 15.47 (Punkt 7): Triebwerksstimmen. Frequenzen aus echten Drehzahlen: Bläserton = Umdrehungen/s × Schaufeln, Propeller = U/s × Blätter, Kolbenmotor = Zündungen/s ----------
   // Jets: n = Umdrehungen/s des Bläsers bei Volllast, b = Schaufeln, roar = Strahlrauschen, w = Pfeifen, buzz = Kreissägen-Ton bei Startleistung, c = Kernton (Hz), e = Triebwerke
-  const JET={l320:{n:49,b:20,roar:0.75,w:0.8,buzz:0.55,c:3300,e:2},l32n:{n:51,b:18,roar:0.75,w:0.7,buzz:0.75,c:3600,e:2},l330:{n:45,b:20,roar:1.0,w:0.75,buzz:0.8,c:2700,e:2},l340:{n:80,b:36,roar:0.95,w:1.15,buzz:0.35,c:3900,e:4},
+  const JET={m24:{n:205,b:18,roar:0.62,w:1.05,buzz:0.18,c:4300,e:2},l320:{n:49,b:20,roar:0.75,w:0.8,buzz:0.55,c:3300,e:2},l32n:{n:51,b:18,roar:0.75,w:0.7,buzz:0.75,c:3600,e:2},l330:{n:45,b:20,roar:1.0,w:0.75,buzz:0.8,c:2700,e:2},l340:{n:80,b:36,roar:0.95,w:1.15,buzz:0.35,c:3900,e:4},
     l346:{n:65,b:26,roar:1.1,w:0.95,buzz:0.7,c:3000,e:4},l350:{n:45,b:22,roar:0.85,w:0.6,buzz:0.75,c:2500,e:2},l747:{n:43,b:18,roar:1.15,w:0.75,buzz:0.85,c:2600,e:4},l380:{n:48,b:24,roar:1.1,w:0.65,buzz:0.7,c:2400,e:4},
     foehn:{n:98,b:40,roar:0.6,w:1.3,buzz:0.15,c:4300,e:4,heul:1},fl18:{n:210,b:28,roar:1.5,w:0.7,buzz:0.2,c:5200,e:2,rau:1}};
   // Propeller: f = Blattfrequenz bei Reisedrehzahl (Hz), e = Motoren, t = Turbinenton (Hz, 0 = Kolbenmotor), z = Zündungen/s
@@ -82,23 +89,24 @@ export function createAudio(){
     t+=0.1;const n=ctx.createBufferSource(),ng=ctx.createGain();n.buffer=noiseBuf;n.loop=true;ng.gain.setValueAtTime(0,t0);ng.gain.setValueAtTime(0.10,t0+0.005);ng.gain.setTargetAtTime(0.022,t0+0.02,0.02);ng.gain.setValueAtTime(0.022,t);ng.gain.linearRampToValueAtTime(0.13,t+0.02);ng.gain.linearRampToValueAtTime(0,t+0.11);n.connect(ng);ng.connect(g);n.start(t0);n.stop(t+0.13);keep(n);FS.end=t+0.12;return true;};
   A.radio=()=>{if(!A.on)return;const s2=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),t=ctx.currentTime;s2.buffer=noiseBuf;f.type='bandpass';f.frequency.value=2200;f.Q.value=1.2;
     g.gain.setValueAtTime(0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);s2.connect(f);f.connect(g);g.connect(master);s2.start(t);s2.stop(t+0.2);blip(1450,1450,0.06,'sine',0.05);};
-  let rainG=null;A.setRain=v=>{if(!A.on)return;if(!rainG){const r=ctx.createBufferSource();r.buffer=noiseBuf;r.loop=true;const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=1800;rainG=ctx.createGain();rainG.gain.value=0;r.connect(f);f.connect(rainG);rainG.connect(master);r.start();}
+  let rainG=null;A.setRain=v=>{A.regen=v;if(!A.on)return;if(A.T)A.T.nass=v;if(A.T&&A.T.da){if(rainG)rainG.gain.setTargetAtTime(0,ctx.currentTime,0.5);return;}if(!rainG){const r=ctx.createBufferSource();r.buffer=noiseBuf;r.loop=true;const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=1800;rainG=ctx.createGain();rainG.gain.value=0;r.connect(f);f.connect(rainG);rainG.connect(master);r.start();}
     rainG.gain.setTargetAtTime(v*0.06,ctx.currentTime,0.5);};
-  A.chime=()=>{blip(880,880,0.25,'sine',0.12);setTimeout(()=>blip(1320,1320,0.4,'sine',0.1),120);};
+  A.chime=()=>{if(E('gong',0.55,1.35))return;blip(880,880,0.25,'sine',0.12);setTimeout(()=>blip(1320,1320,0.4,'sine',0.1),120);};
   // Aufsetzen: kurzes Reifenquietschen (Räder werden schlagartig auf Tempo gebracht) und dumpfer Federbein-Schlag, je nach Sinkrate
-  A.touch=v=>{burst(0.25,1800,Math.min(0.5,0.04+v*0.14));blip(1250,650,0.13,'sawtooth',Math.min(0.05,0.012+v*0.012));blip(85,48,0.24,'sine',Math.min(0.5,0.12+v*0.12));};
-  A.nose=v=>{blip(110,60,0.18,'sine',0.16+Math.min(0.25,(v||0)*2.5));burst(0.07,500,0.07);};/* Bugrad setzt auf */
+  A.touch=v=>{const k=Math.min(1,0.25+v*0.22);if(E('auf',k*1.25,zuf(0.92,1.05))){E('quietsch',Math.min(0.5,0.14+v*0.10),zuf(0.95,1.1),{d:0.55+v*0.1});if(v>1.6)E('ruettel',Math.min(0.9,v*0.2),1,{t:0.06});return;}burst(0.25,1800,Math.min(0.5,0.04+v*0.14));blip(1250,650,0.13,'sawtooth',Math.min(0.05,0.012+v*0.012));blip(85,48,0.24,'sine',Math.min(0.5,0.12+v*0.12));};
+  A.nose=v=>{if(E('auf',0.35+Math.min(0.5,(v||0)*4),1.35)){E('quV',0.10,1.1);return;}blip(110,60,0.18,'sine',0.16+Math.min(0.25,(v||0)*2.5));burst(0.07,500,0.07);};/* Bugrad setzt auf */
   A.crash=()=>{burst(2.2,500,0.9);burst(1.2,3000,0.4);};
-  A.click=()=>blip(1200,900,0.05,'square',0.05);
-  A.alarm=()=>{for(let i=0;i<3;i++)setTimeout(()=>blip(1000,1000,0.16,'square',0.07),i*260);setTimeout(()=>blip(700,700,0.3,'square',0.06),820);};
+  A.click=()=>E(['schalter','druck','knopf'][Math.floor(Math.random()*3)],0.5,zuf(0.94,1.08))||blip(1200,900,0.05,'square',0.05);
+  A.alarm=()=>{if(E('crc',0.55,1)){for(let i=1;i<3;i++)E('crc',0.55,1,{t:i*0.98});return;}for(let i=0;i<3;i++)setTimeout(()=>blip(1000,1000,0.16,'square',0.07),i*260);setTimeout(()=>blip(700,700,0.3,'square',0.06),820);};
+  A.warn=()=>{E('chime',0.8,1)||blip(1000,1000,0.25,'square',0.05);};A.apAus=()=>{E('apAus',0.6,1);};A.dreiKlick=()=>{E('dreiKlick',0.7,1);};A.raste=()=>{E('raste',0.6,zuf(0.95,1.05));};
   A.vario=vs=>{if(vs>0.3)blip(500+vs*130,520+vs*140,Math.max(0.05,0.14-vs*0.012),'sine',0.05);else if(vs<-2.5)blip(220,200,0.25,'sine',0.02);};
-  A.thunder=d=>{const k=Math.max(0.15,1-d/9000);setTimeout(()=>{burst(2.6,180+300*k,0.5*k);burst(0.6,900,0.25*k);},Math.min(8000,d/343*1000));};
-  A.dingdong=()=>{blip(784,784,0.9,'sine',0.11);setTimeout(()=>blip(622,622,1.2,'sine',0.1),420);};
+  A.thunder=d=>{const k=Math.max(0.15,1-d/9000);if(E(d<3500?'don1':'don2',1.7*k,zuf(0.85,1.05),{t:Math.min(8,d/343),lp:350+6500*k*k,pan:zuf(-0.6,0.6)}))return;setTimeout(()=>{burst(2.6,180+300*k,0.5*k);burst(0.6,900,0.25*k);},Math.min(8000,d/343*1000));};
+  A.dingdong=()=>{if(E('gong',0.8,1))return;blip(784,784,0.9,'sine',0.11);setTimeout(()=>blip(622,622,1.2,'sine',0.1),420);};
   A.splash=v=>{burst(0.9,1100,Math.min(0.45,0.12+v*0.05));};
-  A.gear=()=>{burst(0.35,300,0.1);};
-  A.squeal=()=>{blip(1650,1500,0.22,'sawtooth',0.025);burst(0.2,2600,0.06);};/* rutschende Reifen auf der Bremse */
-  A.boom=()=>{burst(0.45,320,0.85);blip(60,30,0.5,'sine',0.5);setTimeout(()=>{burst(0.6,240,0.7);blip(55,28,0.5,'sine',0.4);},140);};/* Überschallknall (doppelt: Bug- und Heckstoss) */
+  A.gear=()=>{if(E('raste',0.7,0.8))return;burst(0.35,300,0.1);};
+  A.squeal=()=>{if(E('quH',0.22,zuf(0.9,1.15)))return;blip(1650,1500,0.22,'sawtooth',0.025);burst(0.2,2600,0.06);};/* rutschende Reifen auf der Bremse */
+  A.boom=()=>{if(E('fKnall',1.8,1,{raum:0.5}))return;burst(0.45,320,0.85);blip(60,30,0.5,'sine',0.5);setTimeout(()=>{burst(0.6,240,0.7);blip(55,28,0.5,'sine',0.4);},140);};/* Überschallknall (doppelt: Bug- und Heckstoss) */
   A.fuge=(v,V)=>{burst(0.05+0.05*Math.min(1,20/Math.max(8,V)),150,0.16*v);blip(62,44,0.07,'sine',0.13*v);};/* 16.27: Fuge oder Mittellinienlicht unter den Rädern */
-  A.clunk=v=>{burst(0.22,240,0.45*(v||1));blip(95,55,0.22,'sine',0.3*(v||1));setTimeout(()=>burst(0.08,1200,0.12),60);};
+  A.clunk=v=>{if(E('auf',0.5*(v||1),0.62)){E('raste',0.5,0.6,{t:0.05});return;}burst(0.22,240,0.45*(v||1));blip(95,55,0.22,'sine',0.3*(v||1));setTimeout(()=>burst(0.08,1200,0.12),60);};
   return A;
 }

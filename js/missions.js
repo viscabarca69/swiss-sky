@@ -79,7 +79,7 @@ function dubinsPts(q0,q1,r,step){const b=dubins(q0,q1,r);if(!b)return null;const
       else{const cx=X+r*Math.sin(t),cy=Y-r*Math.cos(t);tt=t-u/r;x=cx-r*Math.sin(tt);y=cy+r*Math.cos(tt);}
       out.push({X:x,Y:y});if(i===n){X=x;Y=y;t=tt;}}}
   return {pts:out,L:b.L*r};}
-export function turnRadius(P){if(!P||P.heli)return 0;const V=(P.prop?1.45:1.5)*P.Vref,bk=P.prop?38:P.fighter?70:28;return V*V/(9.81*Math.tan(bk*Math.PI/180));}
+export function turnRadius(P){if(!P||P.heli)return 0;const V=(P.prop?1.45:1.5)*P.Vref,bk=P.prop?38:P.fighter?48:28;return V*V/(9.81*Math.tan(bk*Math.PI/180));}
 export function objPath(objs,st){
   const pts=[],R=st&&st.r||600,STEP=Math.max(25,Math.min(60,R/12));
   const th=(dx,dz)=>Math.atan2(-dz,dx);

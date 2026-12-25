@@ -33,6 +33,8 @@ export class Rumpf{
     {const q=Math.floor(nz/2)*w+Math.floor(na*.3),V=k=>new THREE.Vector3(pos[k*3],pos[k*3+1],pos[k*3+2]),n=V(q+1).sub(V(q)).cross(V(q+w).sub(V(q)));if(n.dot(new THREE.Vector3(nor[q*3],nor[q*3+1],nor[q*3+2]))<0)for(let k=0;k<ix.length;k+=3){const t=ix[k+1];ix[k+1]=ix[k+2];ix[k+2]=t;}g.setIndex(ix);}
     return g;}
   // Bodenplatte auf Höhe y zwischen zA und zB, folgt der Rumpfbreite (Rand r innen)
+  // Querwand bei z, dem Querschnitt nach zugeschnitten (off = Abstand zur Haut nach innen)
+  wand(z,off=.07,yMin=-1e9){const pp=[0,(this.oben(z)+Math.max(yMin,this.unten(z)))/2,z],ii=[];for(let i=0;i<=48;i++){const p=this.punkt(z,-1+i/24,-off);pp.push(p.x,Math.max(yMin,p.y),z);if(i)ii.push(0,i,i+1);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));g.setIndex(ii);g.computeVertexNormals();return g;}
   platte(y,zA,zB,r=.05,n=24){const sh=new THREE.Shape(),L=[];for(let i=0;i<=n;i++){const z=zA+(zB-zA)*i/n;L.push([z,this.unten(z)<y-.01?Math.max(.02,this.xVon(z,y)-r):.02]);}L.forEach(([z,x],i)=>i?sh.lineTo(x,z):sh.moveTo(x,z));for(let i=L.length-1;i>=0;i--)sh.lineTo(-L[i][1],L[i][0]);const g=new THREE.ShapeGeometry(sh);g.rotateX(Math.PI/2);g.translate(0,y,0);return g;}
   maler(x,W,H){return new Maler(this,x,W,H);}}
 // Malen auf dem Rumpfbild in Metern
