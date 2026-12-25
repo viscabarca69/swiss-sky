@@ -1106,6 +1106,7 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 
 ## Version 16.40 (25.12.2026) – Echte Cockpits auf dem Handy
 - Rundbild (Punkt 76): tools/rundbild/backen.py lässt das volle 3D-Cockpit in der Prüfumgebung (tw/repl.mjs, Ordner mit fertigem Stand) in sechs Würfelseiten zeichnen und setzt sie zu einer Zylinderkarte zusammen (300° × 125°, linear/S als sRGB). PFD und ND sind Löcher, ihre Ecken stehen in js/rb_daten.js. fertig.py verkleinert auf 2560 × 1067, zieht die Farbe an den Scheibenrändern hinaus und schreibt data/ck/rb_<id>.bin (WebP). Danach node tools/mkdata.mjs .
+- 16.40b: die 18 Bilder liegen gebündelt in data/ck/rb_1–4.bin (Artifact: höchstens 512 Dateien), Lage in js/rb_daten.js (d).
 - js/rundbild.js: hängt an G.cockpit (Ebene 1), Flächen für die Bildschirme zuerst (renderOrder 900), dann die Kugel darüber. Zeichnet mit hud.pfdCanvas und #mini. Gilt überall, wo ck3Aus() wahr ist.
 - Neues Cockpit gebaut oder geändert: Rundbild neu backen.
 - Alpina: tools/cockpit/c172fenster.py entartet die Dreiecke, die cksimp.mjs über die Seitenfenster gespannt hatte (data/ck/c172.bin).
