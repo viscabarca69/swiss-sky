@@ -60,11 +60,11 @@ vec4 roofPhoto(vec2 wp){vec4 s=orthoStatic(wp);if(s.a>0.999)return s;vec4 a=stLv
  float A=s.a+a.a*(1.0-s.a);return vec4((s.rgb*s.a+a.rgb*a.a*(1.0-s.a))/max(A,1e-4),A);}`)
       .replace('#include <map_fragment>',`#include <map_fragment>
 vec3 nW=normalize((vec4(cross(dFdx(vViewPosition),dFdy(vViewPosition)),0.0)*viewMatrix).xyz);/* 16.26: aus der Blickposition (kleine Zahlen), sonst rauscht die Wandrichtung */if(dot(nW,cameraPosition-vWP)<0.0)nW=-nW;
-float t=vInfo.x/255.0;float k=vInfo.y;winLit=0.0;winMask=0.0;farLit=0.0;glassM=0.0;metA=0.0;cool=0.0;flood=0.0;
+float t=floor(vInfo.x+0.5)/255.0;float k=floor(vInfo.y+0.5);/* 16.30: gerundet, sonst rauschen die Zufallswerte je Bildpunkt */winLit=0.0;winMask=0.0;farLit=0.0;glassM=0.0;metA=0.0;cool=0.0;flood=0.0;
 vec3 c;
 if(abs(nW.y)<0.4&&k>15.5){
   // Flughafengebäude: Glasfassaden, Metallpaneele, Fensterbänder
-  float sub=floor((k-16.0)/48.0),hb=k-16.0-sub*48.0;float hA=vWP.y-(200.0+vInfo.x*2.0);
+  float sub=floor((k-16.0)/48.0),hb=k-16.0-sub*48.0;float hA=vWP.y-(200.0+floor(vInfo.x+0.5)*2.0);
   float u=abs(nW.x)>abs(nW.z)?vWP.z:vWP.x;float vr=hh(vec2(floor(vInfo.x+0.5)*1.7+3.0,floor(hb+0.5)*2.3+floor(vInfo.x+0.5)));/* 16.30: je Gebäude statt je 40-m-Feld, vorher wechselte die Farbe mitten in der Wand */
   float top=step(hb-1.1,hA);cool=1.0;
   // 16.30: Blick in die Räume hinter dem Glas (Decke mit Lichtbändern, Boden, Rückwand), Brüstungen je Geschoss, Paneelfugen, Schmutz am Sockel, Schatten unter der Dachkante
