@@ -96,6 +96,9 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 
 78. [ ] (Luis 25.12.: «bei den Türen stimmen sie zum Teil nicht mit den Linien auf den Flugzeugen, ersetze die Linien einfach durch Türen») Echte Türen genau auf der gemalten Türfuge, alle 11 Flugzeuge
 
+102. [ ] (Luis 25.12., Bilder ref/luis-bugs/2026-12-25-seeufer-*.jpg: «die Seen auch, schau dir das mal an») Seeufer gezackt: dunkle Dreiecke ragen ins Wasser (Bielersee, Lugano)
+103. [ ] (Luis 25.12.: «und auch die Windschutzscheibe des RJ100») Föhn: Frontscheiben wie beim Vorbild
+
 ## H. Version 17 – echter, schöner, flüssiger (Luis 25.12.: «3, 5 und Qualität der Grafik und des Erlebnisses einfach realer und schöner und flüssiger ohne Qualitätsverlust auf eine Liste»; bauen erst auf sein Signal)
 **Flüssiger ohne Qualitätsverlust**
 79. [ ] Zuerst messen: Bildrate und Ruckler auf Luis' Laptop (mit 10/62), danach Ziel 60 Bilder pro Sekunde bei «Hoch»
@@ -121,6 +124,7 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 98. [ ] Aussenhaut aus der Nähe: Blechstösse, Nieten, kleine Beschriftungen, Antennen und Sonden, feine Abnutzung, Rundungen ohne sichtbare Ecken, Lack mit Tiefe
 99. [ ] Fahrwerk, Triebwerke und Klappen wie auf dem Foto: Leitungen, Bremsen, Reifenprofil, Schaufeln, Klappenschienen, Mechanik beim Ausfahren
 100. [ ] Fenster mit Tiefe: Kabine mit Sitzen, Licht und Leuten sichtbar, Fensterblenden, nachts warmes Licht nach draussen
+101. [ ] (Luis 25.12.: «und F/L-18 detaillierter und Helikopter und Privat genau so detailliert wie alle andern») F/L-18, H145, E-160 und M-24 aussen auf denselben Stand wie die Linienjets: Bleche und Fugen, Klappen und Schächte, Fahrwerk, Sonden, Lichter, Beschriftungen, Glas mit Innenraum
 **Erlebnis**
 95. [ ] Man spürt das Flugzeug: Kopf bewegt sich mit Kräften, Rütteln bei Klappen, Fahrwerk und Turbulenz, Aufsetzen mit Nachwippen
 96. [ ] Kamera wie im Film: weiche Aussenkameras, Vorbeiflug vom Zaun aus, Fensterplatz über dem Flügel
