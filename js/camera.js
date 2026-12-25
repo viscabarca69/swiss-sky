@@ -36,7 +36,7 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
       const gh=S.groundAt(G.flyby.x,G.flyby.z)+3;if(G.flyby.y<gh)G.flyby.y=gh;
       if(!rpClear(G.flyby,F.pos)){G.flyby.addScaledVector(side,-2*(P.wingTip*3+15));G.flyby.y=Math.max(G.flyby.y,S.groundAt(G.flyby.x,G.flyby.z)+3);if(!rpClear(G.flyby,F.pos))G.flyby.y+=25;}G.camSnap=false;}
     cam.position.copy(G.flyby);cam.up.set(0,1,0);cam.lookAt(F.pos);const d=cam.position.distanceTo(F.pos);cam.fov=clamp(2*Math.atan(P.wingTip*3.2/d)/DEG,8,60);nearFit(d);cam.updateProjectionMatrix();return;}
-  const far=G.cam===3;const dist=P.camDist*(far?2.6:1)*G.zoom;
+  const far=G.cam===3;const dist=P.camDist*(far?2.6:1)*G.zoom*(G.formK||1);/* formK: Flugshow, damit die ganze Staffel im Bild ist */
   // weich nachgeführte Kamera: Gier- und Nickwinkel mit leichter Verzögerung
   const k=1-Math.exp(-dt*(F.onGround?6:3.2));if(G.camSnap||G.cYaw===undefined){G.cYaw=e.y;G.cPit=e.x;}
   let dy=e.y-G.cYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));G.cYaw+=dy*k;G.cPit+=(e.x-G.cPit)*k;

@@ -393,6 +393,7 @@ function startFlight(cfg){
   if(standS){G.standStart=standS;if(standPB){G.pushPlan=standPB.pb;G.taxiRoute=standPB.pb.taxi;G.taxiHold=standPB.h;G.atGate=true;}
     const msg=G.atGate?`Am Standplatz${standS.ref?' '+standS.ref:''} – Enter/J: Pushback, danach T: Rollfreigabe.`:`Am Standplatz${standS.ref?' '+standS.ref:''} – T: Rollfreigabe anfordern, dann den grünen Punkten folgen.`;setTimeout(()=>{if(!G.push&&G.F&&G.F.onGround)toast(msg,6000);},600);}
   objMeshes(pos,yaw,air,P);ABF.weg();if((gateP||standS)&&!P.heli&&!lesson&&!G.F.P.fighter)try{ABF.start(G,G.F,weather==='snow'||seasonF==='winter');}catch(e){console.warn('Abfertigung',e);}
+  if(mission&&mission.show){const F=G.F;F.flaps=0;F.flapPos=0;F.vel.setLength(195);F.thr=.82;F.eng=.82;}// Flugshow: sauber und schnell in der Luft beginnen
   state='fly';
   ['menu','brief','result','pause','mapov'].forEach(id=>$(id).classList.add('hidden'));$('hud').classList.remove('hidden');
   world.updateTrees(pos,true);
@@ -404,7 +405,7 @@ function startFlight(cfg){
   G.ltT=4+Math.random()*6;
   G.hour=hour;G.season=seasonF;G.wxName=weather;if(!mission&&!lesson&&cfg.liveCH&&LIVE){G.live=true;try{applyLive(true);}catch(e){}}
   const dest=G.obj.find(o=>o.type==='land')?.ap||null;
-  atc.start({enabled:!lesson&&!(mission&&mission.race)&&!P.heli&&!P.glider&&save.settings.atc!==false,onGround:!air,startAP,dest,callsign:CALLSIGN[planeId]||'HB-XYZ'});
+  atc.start({enabled:!lesson&&!(mission&&(mission.race||mission.show))&&!P.heli&&!P.glider&&save.settings.atc!==false,onGround:!air,startAP,dest,callsign:CALLSIGN[planeId]||'HB-XYZ'});
   if(traffic){traffic.on=save.settings.traffic!==false;traffic.quiet=new Set(mission?G.obj.filter(o=>(o.type==='land'||o.type==='spot')&&o.ap).map(o=>o.ap.icao):[]);traffic.reset();}
   if(mission&&mission.race)G.race=true;if(mission&&mission.ski&&G.model.userData.parts.ski)G.model.userData.parts.ski.visible=true;
   if(lesson){toast('Flugschule: '+lesson.name,3500);return;}

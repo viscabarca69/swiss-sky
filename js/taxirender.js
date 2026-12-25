@@ -75,7 +75,8 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
           [[0,1],[0.6,1],[1.2,0],[1.8,0]].forEach(([o,solid])=>{const cx=X[n]+tx*o,cz=Z[n]+tz*o;const st=solid?[[-hw,hw]]:Array.from({length:Math.floor(hw)},(_,i)=>[-hw+i*2,-hw+i*2+1]);
             for(const [a,b] of st){const p=(s,q)=>C.v(cx+nx*s+tx*q,Y(cx+nx*s,cz+nz*s,0.18),cz+nz*s+tz*q);C.quad(p(a,-0.15),p(b,-0.15),p(b,0.15),p(a,0.15));}});}
         // Standplätze: Haltebalken und gemalte Nummer
-        for(const s of standsFor(ic,true)){if(onRwy(s.x,s.z,20))continue;const rx=-s.fz,rz=s.fx,v=(f,r,o,B)=>{const x=s.x+s.fx*f+rx*r,z=s.z+s.fz*f+rz*r;return B.v(x,Y(x,z,o),z);};C.quad(v(-.2,-1.6,.17,C),v(-.2,1.6,.17,C),v(.2,1.6,.17,C),v(.2,-1.6,.17,C));if(rand)D.quad(v(-.4,-1.8,.16,D),v(-.4,1.8,.16,D),v(.4,1.8,.16,D),v(.4,-1.8,.16,D));if(s.ref)NUM.push({g,s,Y});}
+        for(const s of standsFor(ic,true)){if(onRwy(s.x,s.z,20))continue;const rx=-s.fz,rz=s.fx,v=(f,r,o,B)=>{const x=s.x+s.fx*f+rx*r,z=s.z+s.fz*f+rz*r;return B.v(x,Y(x,z,o),z);};C.quad(v(-.2,-1.6,.17,C),v(-.2,1.6,.17,C),v(.2,1.6,.17,C),v(.2,-1.6,.17,C));if(rand)D.quad(v(-.4,-1.8,.16,D),v(-.4,1.8,.16,D),v(.4,1.8,.16,D),v(.4,-1.8,.16,D));if(s.ref)NUM.push({g,s,Y});
+          if(s.ex!=null){/* Einrolllinie ab dem Rollweg */const l=Math.hypot(s.x-s.ex,s.z-s.ez),n=Math.max(1,Math.ceil(l/8));for(let k=0;k<n;k++){const a0=-l+l*k/n,a1=-l+l*(k+1)/n;C.quad(v(a0,-.18,.17,C),v(a0,.18,.17,C),v(a1,.18,.17,C),v(a1,-.18,.17,C));if(rand)D.quad(v(a0,-.34,.16,D),v(a0,.34,.16,D),v(a1,.34,.16,D),v(a1,-.34,.16,D));}}}
         const m3=C.mesh(mYel);if(m3){m3.renderOrder=-2;g.add(m3);}const m4=D.mesh(mRand);if(m4){m4.renderOrder=-2.2;g.add(m4);}out.drawn[ic]=true;}
       // --- Befeuerung
       const green=ic==='LSZH'||ic==='LSGG',blue=!green;let lit=0;const cap=LOWMEM?1500:6000;

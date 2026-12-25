@@ -310,7 +310,7 @@ export const MISSIONS=[
    brief:'Zwei Kletterer sitzen in einer Felswand über dem Lauterbrunnental fest, einer hat sich den Arm gebrochen. Landen geht dort nicht. Schwebe neben der Wand, hol beide mit der Winde und bring sie nach Interlaken ins Spital.',
    tip:'Die Rotorblätter reichen 5,4 m weit. Taste dich langsam von der Talseite heran, nie von oben.',
    obj:({HO,HL})=>[{...HO(46.5720,7.9180,'Kletterer in der Wand',16,'Neben der Wand schweben – tiefer als 26 m, ruhig halten'),land:true,h:26,r:26,wand:true},HL(46.6830,7.8650,'Spital Interlaken',5,'pad')]},
-  {id:'n1d',name:'Flugshow über Luzern',plane:'fl18',air:{lat:47.115,lon:8.375,alt:900,hdg:205},hour:14.6,weather:'clear',wind:'calm',
+  {id:'n1d',name:'Flugshow über Luzern',plane:'fl18',show:true,air:{lat:47.115,lon:8.375,alt:900,hdg:205},hour:14.6,weather:'clear',wind:'calm',
    brief:'20’000 Leute stehen am Quai von Luzern, und du bist Nummer 1 der Staffel. Fünf Jets folgen dir in enger Formation, alle ziehen Rauch. Zeig sieben Figuren über dem Seebecken. Eine dreiköpfige Jury gibt nach jeder Figur Noten.',
    tip:'Vor dem Looping auf mindestens 750 km/h beschleunigen. Nach dem Ziehen loslassen, die Nase bleibt stehen. Rauch mit der Leertaste.',
    obj:({SH})=>[SH(47.0415,8.3260,47.0508,8.3145)]},

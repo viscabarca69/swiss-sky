@@ -2,7 +2,7 @@
 // Sieben Figuren über dem Publikum, drei Jurymitglieder geben nach jeder Figur Noten.
 import * as THREE from 'three';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,D=57.2958,N=2600;
-const PLATZ=[[-15,-1.5,17,.10],[15,-1.5,17,.10],[-30,-3,34,.20],[30,-3,34,.20],[0,-4.5,33,.24]];
+const PLATZ=[[-14,-1.2,10,.03],[14,-1.2,10,.03],[-28,-2.4,20,.06],[28,-2.4,20,.06],[0,-3.4,22,.06]];
 const JURY=[['Oberst Frei','Technik'],['Heidi vom Kiosk','Nähe'],['Nina, 9 Jahre','Wow']];
 const FIG=[
  {n:'Delta-Überflug',t:'Tief und gerade über das Publikum: unter 300 m, Flügel waagrecht',s:60,m:(q,F,dt)=>{if(q.d<700&&q.h<330){q.bk=Math.max(q.bk||0,q.bank);q.nd=Math.min(q.nd??1e9,q.d);q.hh=Math.min(q.hh??1e9,q.h);q.dr=1;}return q.dr&&q.d>900;},w:q=>[10-q.bk*.16,10-q.nd/70,10-Math.abs(q.hh-120)/45]},
@@ -21,7 +21,7 @@ export function createShow(X){// X:{scene,buildModel,animateModel,S,toast,audio,
     const m=rauchMat(),pt=new THREE.Points(g,m);pt.frustumCulled=false;pt.renderOrder=6;X.scene.add(pt);G.dyn.push(pt);const M=PLATZ.map(()=>{const q=X.buildModel('fl18',{landingLight:false});X.scene.add(q);G.dyn.push(q);return q;});
     // Publikum am Ufer: Zelte und Leute
     const L=[],pg=new THREE.CapsuleGeometry(.24,1,3,6),im=new THREE.InstancedMesh(pg,new THREE.MeshLambertMaterial(),520),mm=new THREE.Matrix4(),co=new THREE.Color();let n=0;for(let i=0;i<4000&&n<520;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*150,x=o.px+Math.sin(a)*r,z=o.pz+Math.cos(a)*r;if(X.S.isLake(x,z)||X.S.slopeAt(x,z)>.3)continue;im.setMatrixAt(n,mm.makeTranslation(x,X.S.groundAt(x,z)+.75,z));im.setColorAt(n,co.setHSL(Math.random(),.55,.5));n++;}im.count=n;im.frustumCulled=false;X.scene.add(im);G.dyn.push(im);
-    H={o,G,g,m,pt,M,h:[],i:0,et:0,rauch:true,f:0,q:{z:0},P:[],sum:0,pause:4};X.toast('Du bist Nummer 1. Deine fünf Kollegen folgen dir. Rauch an und aus: Leertaste',5200);}
+    G.formK=2.1;H={o,G,g,m,pt,M,h:[],i:0,et:0,rauch:true,f:0,q:{z:0},P:[],sum:0,pause:4};X.toast('Du bist Nummer 1. Deine fünf Kollegen folgen dir. Rauch an und aus: Leertaste',5200);}
   A.rauch=()=>{if(!H)return false;H.rauch=!H.rauch;X.toast(H.rauch?'Rauch an':'Rauch aus',1000);X.audio.click();return true;};
   A.weg=()=>{H=null;};A.an=()=>!!H;
   A.text=()=>{if(!H)return null;const f=FIG[H.f];return f?{titel:`FIGUR ${H.f+1} VON ${FIG.length} · ${f.n.toUpperCase()}`,txt:f.t+(H.q.z>f.s-20?` · noch ${Math.max(0,Math.round(f.s-H.q.z))} s`:'')}:null;};

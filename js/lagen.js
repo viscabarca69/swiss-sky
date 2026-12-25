@@ -34,7 +34,7 @@ export function createLagen(X){// X: {S,toast,say,audio,pad,save,geld,award,AIRP
   A.neu=(G,frei)=>{A.weg();const m=X.save.settings.lagen||'selten';plan=null;if(!frei||m==='aus')return;const p={selten:.22,oft:.75,immer:1}[m]??.22;if(Math.random()<p)plan={ab:25+Math.random()*200,art:null};};
   A.wuensche=art=>{plan={ab:0,art};};
   A.weg=()=>{if(el())el().className='';L=null;};A.an=()=>!!L;
-  const zeig=()=>{const e=el();if(!e||!L)return;const f=L.S.findIndex(s=>!s.fertig);e.innerHTML=`<b>${L.titel}</b><p>${L.txt}</p><ol>${L.S.map((s,i)=>`<li class="${s.fertig?'ok':i===f?'jetzt':''}">${s.t}</li>`).join('')}</ol><div id="lagez"></div>`;e.className='on';};
+  const zeig=()=>{const e=el();if(!e||!L)return;const f=L.S.findIndex(s=>!s.fertig);e.innerHTML=`<b>${L.titel}<i>${f<0?L.S.length:f+1}/${L.S.length}</i></b><p>${L.txt}</p><ol>${L.S.map((s,i)=>i<f-1||i>(f<0?99:f+2)?'':`<li class="${s.fertig?'ok':i===f?'jetzt':''}">${s.t}</li>`).join('')}</ol><div id="lagez"></div>`;e.className='on';};
   function beginn(k,F,G){const T=ART[k];L={k,titel:T.titel,t0:G.t,txt:'',S:[]};T.start(F,G);L.S=T.schritte(F,G).map(s=>({...s}));X.audio.alarm();if(X.pax&&k!=='piste'&&k!=='druck')X.pax.merke('lage');zeig();plan=null;}
   const ende=(gut,txt)=>{const G0=L;const geld=gut?1200+G0.S.length*300:-1500;X.geld(geld);X.toast(gut?`${G0.titel} gemeistert – ruhig und richtig gehandelt. +${geld} Fr.`:txt+` ${geld} Fr.`,6500);if(gut){X.audio.chime();const s=X.stat();s[G0.k]=(s[G0.k]||0)+1;if(Object.values(s).reduce((a,b)=>a+b,0)>=5)X.award('lage');}const e=el();if(e){e.classList.add(gut?'gut':'schlecht');setTimeout(()=>{if(!L)e.className='';},3500);}L=null;};
   A.tick=(F,G,dt)=>{if(F.crashed||G.done){if(L)A.weg();return;}
