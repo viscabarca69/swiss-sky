@@ -14,9 +14,10 @@ const FARBE=`#include <color_fragment>
  // helle Steine im Belag
  diffuseColor.rgb+=nah*0.045*smoothstep(0.90,1.0,b1.b);
 #ifdef BELAG_RISS
- {// geteerte Risse: Höhenlinien eines weichen Rauschens, Breite in Metern
-  float v=bw(w+(b2.rg-0.5)*2.2,7.0).b+0.35*(bw(w,2.3).r-0.5),gr=max(length(vec2(dFdx(v),dFdy(v)))/max(fw,1e-4),0.02),d=abs(v-0.5)/gr,ma=smoothstep(0.55,0.68,g2.r)*mit;
-  float br=0.035+0.03*g1.r;diffuseColor.rgb*=1.0-0.55*ma*(1.0-smoothstep(br,br+max(fw,0.012),d))*clamp(br/max(fw,0.01),0.0,1.0);
+ {// 16.29: geteerte Risse – einzelne, fast gerade Linien mit leichtem Zittern (vorher Höhenlinien eines Rauschens: sah aus wie eine Landkarte)
+  vec2 cz=vec2(21.0,15.0),cc=floor(w/cz),qq=(fract(w/cz)-0.5)*cz;vec4 zz=textureLod(uBn,(cc+vec2(41.5,87.5))/256.0,0.0);if(zz.r>0.60){float an=(zz.g-0.5)*0.7+(zz.b>0.45?0.0:1.5708),ca=cos(an),sa=sin(an);vec2 e=vec2(ca*qq.x+sa*qq.y,ca*qq.y-sa*qq.x);
+  float zi=(bw(w,3.3).r-0.5)*0.75+(bw(w+9.0,0.9).g-0.5)*0.16,d=abs(e.y+zi),le=2.5+3.6*zz.a,br=(0.022+0.022*g1.r)*(1.0-smoothstep(le*0.55,le,abs(e.x)));
+  diffuseColor.rgb*=1.0-0.42*mit*step(0.002,br)*(1.0-smoothstep(br,br+max(fw,0.012),d))*clamp(br/max(fw,0.01),0.0,1.0);}
   // Flickstellen: dunklere, glattere Rechtecke
   vec2 c=floor(w/vec2(23.0,17.0)),q=fract(w/vec2(23.0,17.0));vec4 z=textureLod(uBn,(c+0.5)/256.0,0.0);float fl=step(0.86,z.r)*step(0.18,q.x)*step(q.x,0.35+0.4*z.g)*step(0.25,q.y)*step(q.y,0.45+0.35*z.b);diffuseColor.rgb*=1.0-0.20*fl*mit;}
 #endif
@@ -37,4 +38,4 @@ export function belag(m,riss){if(!BU.uBn.value)BU.uBn.value=rauschen();const alt
   m.onBeforeCompile=(sh,r)=>{if(alt)alt(sh,r);Object.assign(sh.uniforms,BU);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBw;uniform vec3 uBo;').replace('#include <begin_vertex>','#include <begin_vertex>\n{mat4 mb=modelMatrix;mb[3].xyz-=uBo;vBw=(mb*vec4(position,1.0)).xyz;}');
     sh.fragmentShader=(riss?'#define BELAG_RISS\n':'')+sh.fragmentShader.replace('#include <common>',KOPF).replace('#include <color_fragment>',FARBE).replace('#include <opaque_fragment>',GLANZ);};
-  m.customProgramCacheKey=()=>'belag1'+(riss?'r':'')+k;return m;}
+  m.customProgramCacheKey=()=>'belag2'+(riss?'r':'')+k;return m;}

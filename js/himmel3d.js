@@ -138,7 +138,7 @@ void main(){vec4 c=texture(tA,vU),z=texture(tB,vU),m=c,m2=c*c,zz=z;vec4 mi=c,ma=
     vertexShader:'uniform float uAn;varying vec2 vU;void main(){vU=position.xy*0.5+0.5;gl_Position=uAn>0.5?vec4(position.xy,0.0,1.0):vec4(3.0,3.0,3.0,1.0);}',
     fragmentShader:`uniform sampler2D tC,tZ;uniform vec4 uZ;uniform vec3 uF,uCam;uniform mat4 uIV,uPH;uniform float uDeck,uTk;varying vec2 vU;
 void main(){vec4 f=uIV*vec4(vU*2.0-1.0,1.0,1.0);vec3 di=normalize(f.xyz/f.w-uCam);vec2 u=vU;if(uTk>0.5){vec4 y=texture2D(tZ,vU);vec4 q=uPH*vec4(uCam+di*(y.g>0.01?y.r/y.g:20000.0),1.0);u=clamp(q.xy/q.w*0.5+0.5,0.0,1.0);}// Zwischenbild: letztes Wolkenbild an die neue Blickrichtung angepasst
- vec4 c=texture2D(tC,u);if(c.a<0.006)discard;vec4 z=texture2D(tZ,u);float t=z.r/max(z.g,1e-3),vz=max(t*dot(di,uF),uZ.z);
+ vec4 c=texture2D(tC,u);if(c.a<0.006)discard;vec4 z=texture2D(tZ,u);if(z.g<0.0025)discard;/* 16.28b: ohne Entfernung keine Wolke – sonst lag ihr Rand vor dem Hang (weisse Striche im Wald) */float t=z.r/z.g,vz=max(t*dot(di,uF),uZ.z);
  gl_FragDepth=clamp((uZ.x*-vz+uZ.y)/vz*0.5+0.5,0.0,0.9999999);gl_FragColor=vec4(c.rgb/c.a,c.a*uDeck);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
