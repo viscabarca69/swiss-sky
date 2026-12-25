@@ -1026,6 +1026,13 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Blatt- und Grasbilder als DataTexture: putImageData verliert Farben unter durchsichtigen Punkten.
 - leistung.js: Stufen mit `not` (sichtbar) erst unter 20 bzw. 13 Bildern/s, Schwelle 26 statt 31, settings.autog='aus' schaltet ab.
 
+## Version 16.29 (25.12.2026) – Echter Klang, zwei neue Flugzeuge, F/L-18 und Helikopter neu zu fliegen
+- Klang: data/ton.bin (tools/ton.py <ordner mit Repos>) + js/ton.js (tonwerk). Schichten AUS/INN/FEN mit Kurven über N1/N2 aus dem A320-Projekt; Pegel der Originalaufnahmen stehen im Kopf der Datei (PEG). Klang läuft nur, wenn man ihn hört (Quellen starten und enden selbst). Prüfen ohne Lautsprecher: tools/tontest.mjs rendert Szenen als WAV (OfflineAudioContext) und druckt die Pegel. Neue Aufnahme: in T eintragen, ton.py laufen lassen, `?v=` in audio.js ladeTon() hochzählen.
+- Flugverhalten ohne Browser messen: tw/hf.mjs (Tastatur nachgebildet), apj.mjs (Autopilot-Quelltext aus main.js), abfang.mjs (Landungen), ht.mjs/h2.mjs (Helikopter). Im Spiel: aptest.sh, helitest.sh.
+- F/L-18: F.nH = Lage halten nach dem Loslassen (Drehrate null, Bahn zieht nach). Autopilot: Zweig J in apStep.
+- Klappen: P.asF verschiebt den Überziehwinkel mit den Klappen; so steht die Nase im Anflug hoch, ohne dass sich die Geschwindigkeiten ändern.
+- Himmel: Wolkenpunkte ohne Entfernung (z.g < 0,0025) verwerfen – sonst lag der Wolkenrand vor dem Hang.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
