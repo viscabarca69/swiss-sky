@@ -23,3 +23,10 @@ let imBild=false;
 export const bildNeu=()=>{imBild=false;frisch=false;};export const bildZeichnen=()=>{imBild=true;frisch=false;};
 // Zweiter Durchgang nur für Cockpit und eigenes Flugzeug: nicht nochmals die ganze Welt durchsuchen
 export function nur(scene,model,fn){const A=scene.children;if(!model)return fn();scene.children=A.filter(o=>o.isLight||o===model);try{return fn();}finally{scene.children=A;}}
+
+// 16.28: Instanzierte Netze (Baumkacheln, Häuserteile, Fahrzeuge) teilen sich Geometrien. three.js merkt sich die Zuordnung der Eckdaten je Geometrie und
+// baut sie darum bei jedem Wechsel neu auf (über 200 Aufrufe je Bild). Hier bekommt jedes Netz seine eigene Hülle um die gemeinsame Geometrie.
+export function huellen(renderer){const alt=renderer.renderBufferDirect,FREI=new Map();
+  const hol=g=>{const F=FREI.get(g.id);if(F&&F.length)return F.pop();const h=Object.create(g);Object.defineProperty(h,'id',{value:new THREE.BufferGeometry().id});return h;};
+  const los=e=>{const o=e.target,h=o.__hu;if(!h)return;o.__hu=null;const k=o.__hg.id;let F=FREI.get(k);if(!F)FREI.set(k,F=[]);if(F.length<400)F.push(h);};
+  renderer.renderBufferDirect=(cam,sc,g,m,o,gr)=>{if(o.isInstancedMesh&&!g.isInstancedBufferGeometry){if(o.__hg!==g||!o.__hu){if(!o.__hl){o.__hl=true;o.addEventListener('dispose',los);}else if(o.__hu)los({target:o});o.__hg=g;o.__hu=hol(g);}g=o.__hu;}alt(cam,sc,g,m,o,gr);};}

@@ -15,8 +15,9 @@ function bild(){const n=1024,h=512,cv=document.createElement('canvas');cv.width=
   // Rinde
   feld(h,h,()=>{x.fillStyle=ton(0.55,1);x.fillRect(0,0,h,h);for(let i=0;i<900;i++){const px=R()*h,py=R()*h,l=18+R()*70;x.strokeStyle=ton(0.32+R()*0.5,1);x.lineWidth=2+R()*4;x.beginPath();x.moveTo(px,py);x.lineTo(px+(R()-0.5)*10,py+l);x.stroke();}});
   // Farbe unter durchsichtige Stellen legen, damit Kanten nicht hell oder schwarz umrandet sind
-  const d=x.getImageData(0,0,n,n),D=d.data;for(let i=0;i<D.length;i+=4)if(D[i+3]<250){const a=D[i+3]/255,m=[116,122,100];for(let k=0;k<3;k++)D[i+k]=D[i+k]*a+m[k]*(1-a);}x.putImageData(d,0,0);
-  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.premultiplyAlpha=false;return t;}
+  const d=x.getImageData(0,0,n,n),D=d.data;for(let i=0;i<D.length;i+=4)if(D[i+3]<250){const a=D[i+3]/255,m=[116,122,100];for(let k=0;k<3;k++)D[i+k]=D[i+k]*a+m[k]*(1-a);}
+  // 16.28: als Datenbild hochladen – eine Zeichenfläche verliert die Farbe unter durchsichtigen Punkten (schwarze Blattränder)
+  const F=new Uint8Array(D.length),z=n*4;for(let j=0;j<n;j++)F.set(D.subarray(j*z,j*z+z),(n-1-j)*z);const t=new THREE.DataTexture(F,n,n,THREE.RGBAFormat);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;return t;}
 // Netz aus Karten: P, N (frei gewählt: Kugel statt Fläche), UV, Farbe, Windgewicht
 class Netz{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.w=[];this.i=[];}
   karte(E,N,U,C,W){const b=this.p.length/3;for(let k=0;k<4;k++){this.p.push(...E[k]);this.n.push(...N[k]);this.u.push(...U[k]);this.c.push(C[k],C[k],C[k]);this.w.push(W[k]);}this.i.push(b,b+1,b+2,b,b+2,b+3);}

@@ -36,7 +36,7 @@ import {createParkiert} from './parkiert.js';
 import {createVorfeld} from './vorfeld.js';
 import {createGras,schneewall} from './gras.js';
 import {createSpiegel} from './spiegel.js';
-import {tempo,bildNeu,bildZeichnen} from './tempo.js';
+import {tempo,huellen,bildNeu,bildZeichnen} from './tempo.js';
 import {createBild} from './bild.js';
 import {createAnordnen} from './anordnen.js';
 import {createFlug} from './flug.js';
@@ -125,7 +125,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE
 renderer.shadowMap.enabled=Q.shadows;renderer.shadowMap.type=IGPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;if(IGPU)Q.shadowMap=2048;
 // 16.1: neues Licht (Berg- und Wolkenschatten) muss vor dem ersten Material eingebaut sein; auf Handys nur, wenn eingeschaltet
 const NEU_LICHT=save.settings.licht3!=='off'&&(!(MOBILE||LOWMEM)||save.settings.licht3==='on'||save.settings.wolk3==='on');if(NEU_LICHT)einbauen();
-const scene=new THREE.Scene();tempo(scene);
+const scene=new THREE.Scene();tempo(scene);huellen(renderer);
 const FX=createFx(scene);let fxChimT=0;
 // genau EIN Scheinwerferlicht in der ganzen Szene, immer vorhanden (Lichterzahl bleibt konstant → keine Shader-Neuübersetzung)
 const LAND=new THREE.SpotLight(0xfff1dc,0,1400,0.32,0.6,1.3);scene.add(LAND,LAND.target);
@@ -278,7 +278,7 @@ function keyAction(code){
     case'KeyZ':{if(G.lesson||(G.mission&&!G.mission.contract)){toast('Zeitraffer gibt es im Freiflug und bei Aufträgen');break;}const agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(F.onGround||agl<300){toast('Zeitraffer nur in der Luft, ab 300 m über Grund');break;}const w=(G.warp||1)>=4?1:(G.warp||1)*2;audio.click();setWarp(w,w>1?`Zeitraffer ${w}× – Z schaltet weiter`:'Zeitraffer aus');break;}
     case'KeyG':if(G.gearStuck){G.pump=(G.pump||0)+1;audio.click();pad.rumble(0.15,0.3,90);if(G.pump>=6){G.gearStuck=false;F.gear=true;audio.gear();toast('Fahrwerk ausgefahren und verriegelt ✓',2600);hideEmerg();}else toast(`Handpumpe: ${G.pump} / 6`,900);break;}
       if(F.P.fixedGear)toast('Festes Fahrwerk – immer ausgefahren');else if(F.onGround)toast('Am Boden bleibt das Fahrwerk unten');else{F.gear=!F.gear;audio.gear();toast(F.gear?'Fahrwerk wird ausgefahren':'Fahrwerk wird eingefahren');}break;
-    case'KeyF':if(F.flaps<3){F.flaps++;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
+    case'KeyF':if(F.flaps<(F.P.flapCL||[0,0,0,0]).length-1){F.flaps++;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
     case'KeyV':if(F.flaps>0){F.flaps--;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
     case'KeyC':G.cam=(G.cam+1)%6;if(G.cam===4&&!G.model.userData.parts.gcam)G.cam=5;if(G.cam===5&&!AIRLINER[G.P.id])G.cam=0;G.camSnap=true;G.look.set(0,0);toast(['Verfolgerkamera','Cockpit','Vorbeiflug-Kamera','Weitwinkel-Kamera','Fahrwerkskamera (Bauch, Blick aufs Bugrad)','Fensterplatz – Ziehen: umschauen, X: Seite wechseln'][G.cam]);break;
     case'KeyM':toggleMap();break;
@@ -633,7 +633,7 @@ function updateHUD(dt){
     const cs=$('cSpd');cs.className=spdW&&spdW.k!=='zone'?'bad':(V>5&&!F.onGround&&V<stallSpeed(F)*1.1)?'warn':'';$('cVs').className=!F.onGround&&agl<300&&vs<-5?'bad':'';}}
   setTxt('thrVal',P.id==='alpina'?Math.round(700+eng*1950)+' U/min':Math.round(P.prop?eng*100:22+eng*76)+' %');
   setSty('thrBar','width',(F.thr*100)+'%');setSty('thrBar2','width',(eng*100)+'%');
-  setTxt('flapVal',P.flapNames[F.flaps]);setSty('flapBar','width',(F.flapPos*100)+'%');
+  setTxt('flapVal',P.flapNames[Math.min(F.flaps,P.flapNames.length-1)]);setSty('flapBar','width',(F.flapPos*100)+'%');
   const gl=$('gearLights');const gp=F.gearPos;gl.className='gear '+(P.fixedGear?'fixed':gp>0.98?'down':gp<0.02?'up':'transit');
   setTxt('gearTxt',P.fixedGear?'FEST':gp>0.98?'AUSGEFAHREN':gp<0.02?'EINGEFAHREN':'IN BEWEGUNG');
   if(!G.apAsk&&!$('apAsk').classList.contains('hidden'))$('apAsk').classList.add('hidden');
@@ -1572,7 +1572,7 @@ function gpuName(){try{const gl=renderer.getContext(),d=gl.getExtension('WEBGL_d
 // Zeit der Grafikkarte und des Prozessors je Bild (nur wenn die Anzeige oder der Messflug läuft): zeigt, wer bremst
 const GT2={ext:null,q:[],ms:0,cpu:0,t0:0,neu:0,cl:0,i:0};
 function gtBegin(){if(!FPSM.on&&!FPSM.rec&&GT2.i++%3)return;const gl=renderer.getContext();if(GT2.ext===null)GT2.ext=gl.getExtension('EXT_disjoint_timer_query_webgl2')||false;if(!GT2.ext)return;
-  while(GT2.q.length&&gl.getQueryParameter(GT2.q[0],gl.QUERY_RESULT_AVAILABLE)){const q=GT2.q.shift();if(!gl.getParameter(GT2.ext.GPU_DISJOINT_EXT)){const v=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;GT2.ms=GT2.ms?GT2.ms*0.8+v*0.2:v;GT2.neu=v;}gl.deleteQuery(q);}
+  while(GT2.q.length&&gl.getQueryParameter(GT2.q[0],gl.QUERY_RESULT_AVAILABLE)){const q=GT2.q.shift();/* 16.28: ohne GPU_DISJOINT – diese Abfrage wartet jedes Mal, bis die Grafikkarte alles abgearbeitet hat (kostete den Prozessor viele ms je Bild); Ausreisser fallen über den Median weg */const v=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;if(v>0&&v<(GT2.ms?Math.max(60,GT2.ms*6):400)){GT2.ms=GT2.ms?GT2.ms*0.8+v*0.2:v;GT2.neu=v;}gl.deleteQuery(q);}
   if(GT2.q.length<4){GT2.cur=gl.createQuery();gl.beginQuery(GT2.ext.TIME_ELAPSED_EXT,GT2.cur);}}
 function gtEnd(){if(GT2.cur){const gl=renderer.getContext();gl.endQuery(GT2.ext.TIME_ELAPSED_EXT);GT2.q.push(GT2.cur);GT2.cur=null;}const c=GT2.cl=performance.now()-GT2.t0;GT2.cpu=GT2.cpu?GT2.cpu*0.9+c*0.1:c;}
 const gtTxt=()=>`${GT2.ms?`Grafikkarte ${GT2.ms.toFixed(0)} ms · `:''}Prozessor ${GT2.cpu.toFixed(0)} ms`;
@@ -1659,7 +1659,7 @@ function loop(now){
     G.obj.forEach((x,i)=>{if(x.type==='ring'&&x.mesh&&i===G.oi)x.mesh.rotation.z+=dt*0.5;});ringFx(state==='fly'?dt:0);
     updateCam(dt);wx.updateRain(dt,cam);
     if(F.stalled&&!F.onGround&&state==='fly'&&(T%0.6)<dt)pad.rumble(0.15,0.35,120);
-    if(state!=='result')pf('HUD',()=>updateHUD(dt));{const n=Math.round(env.night*10)/10;if(G.hudN!==n){G.hudN=n;$('hud').style.filter=n>0.05?`brightness(${(1-0.22*n).toFixed(2)})`:'';}}
+    if(state!=='result')pf('HUD',()=>updateHUD(dt));{const n=Math.round(env.night*10)/10;if(G.hudN!==n){G.hudN=n;const h=$('hud');h.style.setProperty('--hn',(1-0.22*n).toFixed(2));h.classList.toggle('nachtd',n>0.05);/* 16.28: Filter nur auf den Anzeigen, nicht auf der ganzen Bildfläche */}}
     env.eco=world.uEco.value>0.5;
     // 15.42: das eigene Flugzeug zuerst zeichnen – der Boden dahinter wird dann nicht berechnet
     if(!G.model.userData.vorne){G.model.userData.vorne=true;G.model.traverse(o=>{const m=o.material;if(o.isMesh&&m&&!Array.isArray(m)&&!m.transparent&&m.depthWrite&&!o.renderOrder)o.renderOrder=-30;});}

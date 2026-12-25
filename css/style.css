@@ -522,3 +522,5 @@ body.chud #tr{top:calc(76px + env(safe-area-inset-top))}
 .deskbtn.qsbtn{display:inline-flex;margin-right:8px}.deskbtn.qsbtn.mitbtn{margin-left:0;background:rgba(255,255,255,.1);color:#fff;border-color:var(--line)}
 .mpl{position:absolute;left:0;top:0;pointer-events:none;font-size:13px;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.7);white-space:nowrap}.mpl b{display:block;transform:translate(-50%,-34px);font-weight:700}.mpl i{display:block;transform:translate(-50%,-34px);font-style:normal;font-size:11px;color:#fff;opacity:.85}
 #mpList{position:absolute;right:100%;top:34px;margin-right:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;white-space:nowrap}#mpList div{display:flex;align-items:center;gap:7px;background:rgba(5,14,24,.72);border-radius:999px;padding:4px 11px;font-size:12px;color:#fff}#mpList b{color:var(--c)}#mpList s{text-decoration:none;display:inline-block;font-weight:800;line-height:1}#mpList i{font-style:normal;opacity:.85;font-variant-numeric:tabular-nums}
+
+#hud.nachtd canvas,#hud.nachtd .glass,#hud.nachtd .side{filter:brightness(var(--hn,1))}

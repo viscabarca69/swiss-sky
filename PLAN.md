@@ -64,6 +64,10 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 51. [ ] (Luis 25.12.: «der Sound des Spiels soll auch noch einmal deutlich besser werden») Klang nochmals deutlich besser: alle Flugzeuge, Cockpit innen/aussen, Rollen, Aufsetzen, Wetter, Umgebung
 52. [ ] (Luis 25.12.: «der Autopilot beim FL18 ist scheisse») Autopilot der F/L-18 überarbeiten: Steigen, Kurven, Tempo, Anflug und Landung
 53. [ ] (Luis 25.12.: «die Grafik stellt sich automatisch immer auf schlecht») Automatische Anpassung sanfter und abschaltbar
+54. [ ] (Luis 25.12.: «Handling auch nicht super») Flugverhalten der F/L-18: Rollen, Ziehen, Trimmen, Tempo, Langsamflug und Landung
+55. [ ] (Luis 25.12.) Alle Flughäfen einzeln anschauen und perfektionieren: Pisten, Rollwege, Gebäude, Gates, Lichter, abgestellte Flugzeuge, Umgebung, Ufer
+56. [ ] (Luis 25.12., Screenshot) F/L-18: Klappenanzeige «undefined»
+57. [ ] (Luis 25.12.: «und auch Helikopter Handling») Flugverhalten der Helikopter: Schweben, Übergang, Kurven, Landen, Autorotation, Steuerung per Tastatur und Maus
 43. [ ] Vollbild fürs Handy (erst auf «jetzt machen») (früher 63)
 
 ---

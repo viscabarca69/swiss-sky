@@ -44,6 +44,7 @@ export function stepFlight(F,ctl,dt,W){
     let zi=F.thr,g=1;if(!P.prop&&F.thr>F.eng){const q=clamp((F.eng-0.08)/0.3,0,1);g=P.fighter?0.7+0.5*q:0.42+0.8*q*q*(3-2*q);
       if(!P.fighter&&F.onGround&&F.thr>0.55&&F.vel.lengthSq()<144){if(F.stab==null)F.stab=1;if(F.stab>0){zi=Math.min(zi,0.44);if(F.eng>0.4)F.stab-=dt;}}else if(F.vel.lengthSq()>144)F.stab=0;}else if(F.thr<0.5)F.stab=null;
     F.eng+=(zi-F.eng)*Math.min(1,dt*P.spool*SP*(F.thr<F.eng?1.4:g));}
+  if(F.flaps>P.flapCL.length-1)F.flaps=P.flapCL.length-1;/* 16.28: F/L-18 hat nur drei Stellungen («undefined») */
   F.flapPos+=clamp(F.flaps/(P.flapCL.length-1)-F.flapPos,-dt*0.2,dt*0.2);
   if(P.fixedGear){F.gear=true;F.gearPos=1;}else F.gearPos+=clamp((F.gear?1:0)-F.gearPos,-dt/10,dt/10)/* 15.24: 10 s wie beim Vorbild (vorher 7 s) */;
   const fwd=_f.set(0,0,-1).applyQuaternion(F.q),up=_u.set(0,1,0).applyQuaternion(F.q),right=_r.set(1,0,0).applyQuaternion(F.q);
