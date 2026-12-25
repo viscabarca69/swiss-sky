@@ -24,7 +24,7 @@ export function createFlight(P,pos,heading,opt={}){
   else if(P.tail)F.q.setFromEuler(new THREE.Euler(P.tail*DEG,heading,0,'YXZ'));/* 15.52: Spornrad – steht mit der Nase nach oben */
   return F;
 }
-export function stallSpeed(F){if(F.P.heli)return 0;const P=F.P,rho=1.225*Math.exp(-F.pos.y/8500);const CLmax=P.CL0+interp(P.flapCL,F.flapPos)+P.CLa*(P.alphaStall-2*F.flapPos)*DEG;return Math.sqrt(2*F.m*G/(rho*P.S*CLmax));}
+export function stallSpeed(F){if(F.P.heli)return 0;const P=F.P,rho=1.225*Math.exp(-F.pos.y/8500);const CLmax=P.CL0+interp(P.flapCL,F.flapPos)+P.CLa*(P.alphaStall+(P.asF??-2)*F.flapPos)*DEG;return Math.sqrt(2*F.m*G/(rho*P.S*CLmax));}
 
 function crash(F,reason){F.crashed=true;F.events.push({type:'crash',reason});}
 
@@ -54,7 +54,7 @@ export function stepFlight(F,ctl,dt,W){
   const alpha=Vs>2?Math.atan2(-wv,Math.max(Math.abs(u),0.5)):0,beta=Vs>3?Math.atan2(sv,Math.max(Math.abs(u),2)):0;
   F.alpha=alpha;F.beta=beta;
   const rho=1.225*Math.exp(-F.pos.y/8500),qbar=0.5*rho*Vs*Vs;F.qbar=qbar;
-  const flapCL=interp(P.flapCL,F.flapPos),as=(P.alphaStall-2*F.flapPos)*DEG;
+  const flapCL=interp(P.flapCL,F.flapPos),as=(P.alphaStall+(P.asF??-2)*F.flapPos)*DEG;/* 16.29: asF – mit Klappen steht die Nase im Anflug wie beim Vorbild 3–4° hoch (vorher flogen L-350 und L-380 mit der Nase nach unten an) */
   let CL;
   if(alpha>as){const CLs=P.CL0+flapCL+P.CLa*as;CL=CLs*Math.max(0.55,1-(alpha-as)*2.4);F.stalled=!F.onGround;}
   else if(alpha<-as*0.8){const CLs=P.CL0+flapCL-P.CLa*as*0.8;CL=CLs*Math.max(0.55,1-(-as*0.8-alpha)*2.4);F.stalled=!F.onGround;}
@@ -155,6 +155,11 @@ export function stepFlight(F,ctl,dt,W){
     // 16.29 (Punkt 54): Hornet – beim Loslassen bleibt die Nase stehen, und die Flugbahn zieht nach (Drehrate null wie beim Vorbild). Vorher fiel die Nase um den ganzen Anstellwinkel zurück, mit −0,4 g
     else if(fj&&F.nH){const q=(nz-cB*Math.cos(gamma))*G/Math.max(Vs,40);aCmd=alpha+(q*P.dampP-(F.w.x-q)*2.5)/(P.kAlpha*ceF);F.gammaT=gamma;if(Math.abs(alpha-aRq)<0.7*DEG&&Math.abs(F.w.x-q)<3*DEG||Vs<(F.vst||0)*1.12)F.nH=false;}
     else aCmd=aRq+clamp((F.gammaT-gamma)*2.6*gs,-6*DEG,6*DEG)-F.w.x*0.15;
+    // 16.29 (Punkt 26): Abfanghilfe wie das Flare-Gesetz im Airbus. Kurz über dem Boden sinkt er höchstens noch so schnell, wie die Höhe erlaubt; wer ziehen will, zieht feiner.
+    // Und nach dem Abfangen steigt er im Leerlauf nicht wieder weg, sondern setzt sich weich (vorher schwebte er 12 s und fiel dann durch)
+    if(!P.heli&&!F.water&&F.airTime>12&&F.gearPos>0.9&&F.thr<0.62){const hr=F.pos.y-gearDepth(F)-W.heightAt(F.pos.x,F.pos.z),hF=P.mass>12000&&!P.fighter?15:P.mass>3500?9:6;if(hr<hF*1.7&&hr>-1&&Vs<Math.max(P.Vref*1.45,F.m>0?40:0)){
+      const Vh=Math.max(20,F.vel.length()),mi=P.mass>12000?1.5:1.0;if(hr<hF&&F.elev<0.05){const lim=-(mi+hr*(3.4/hF))/Vh;if(F.gammaT<lim)F.gammaT+=(lim-F.gammaT)*Math.min(1,dt*3.2);}
+      if(F.thr<0.32&&Math.abs(F.elev)<=0.06&&F.flapPos>0.3){const ob=-(0.45+0.09*Math.max(0,hr))/Vh;if(F.gammaT>ob)F.gammaT+=clamp(ob-F.gammaT,-1.5*DEG*dt,0);}}}
     const Vst=Math.sqrt(2*F.m*G/(rho*P.S*(P.CL0+flapCL+P.CLa*as)));F.vst=Vst;
     if(Vs<Vst*1.08&&F.elev<0.5){const agl=F.pos.y-W.heightAt(F.pos.x,F.pos.z);const floor=agl<250?0:-12*DEG;if(F.gammaT>floor){if(!F.prot)F.gPre=F.gammaT;F.gammaT=Math.max(floor,F.gammaT-(Vst*1.12-Vs)/Vst*0.8*dt);F.prot=true;}}
     else if(F.prot&&Vs>Vst*1.3){const gt=Math.min(0,F.gPre??0);F.gammaT=Math.min(gt,F.gammaT+0.6*DEG*dt);if(F.gammaT>=gt-0.001||Math.abs(F.elev)>0.06)F.prot=false;}
