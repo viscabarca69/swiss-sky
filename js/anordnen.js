@@ -26,7 +26,7 @@ export function createAnordnen($){
     // Vorschlagsknopf über dem Funkfeld
     if(ctx&&!ck3&&!ctx.classList.contains('hidden')){const c=ctx.getBoundingClientRect();let b=0;for(const r of [rr,pfd,sys])if(r&&r.left<c.right+8&&r.right>c.left-8&&r.top>H*0.35)b=Math.max(b,H-r.top+10);ctx.style.setProperty('--ctxb',(b||118)+'px');}
     // Warnungen und Hinweise unter dem Auftragsfeld
-    const yo=ob?ob.bottom+10:18;if(em)setz(em,'top',Math.max(yo,ck3?60:100)+'px');if(tst){const e=em&&em.classList.contains('on')?em.getBoundingClientRect():null;setz(tst,'top',Math.max(e?e.bottom+10:yo,ck3?70:120)+'px');}
+    const yo=ob?ob.bottom+10:18;if(em)setz(em,'top',Math.max(yo,ck3?60:100)+'px');if(tst){let e=em&&em.classList.contains('on')?em.getBoundingClientRect():null;const td=$('tdb');if(td&&td.classList.contains('on')){const r=td.getBoundingClientRect();if(!e||r.bottom>e.bottom)e=r;}/* 16.42: nicht über der Landenote */setz(tst,'top',Math.max(e?e.bottom+10:yo,ck3?70:H<500?56:120)+'px');}
     A.R=[ob,tr,sys,pfd,rr,bar,da($('lage')),da($('abf')),ck3?null:da(ckl&&!ckl.classList.contains('hidden')?ckl:null)].filter(Boolean);};
   // Zielmarke (rund 100 × 50 px um x,y) aus den Feldern herausschieben
   A.frei=(x,y)=>{for(const r of A.R){const l=r.left-56,ri=r.right+56,o=r.top-44,u=r.bottom+26;if(x>l&&x<ri&&y>o&&y<u){const W=innerWidth,H=innerHeight;const k=[[y-o,x,o],[u-y,x,u],[x-l,l,y],[ri-x,ri,y]].filter(q=>q[1]>30&&q[1]<W-30&&q[2]>30&&q[2]<H-40).sort((a,b)=>a[0]-b[0])[0];if(k){x=k[1];y=k[2];}}}return[x,y];};

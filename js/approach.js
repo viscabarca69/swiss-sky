@@ -268,7 +268,7 @@ export function approachGuide(pl,F,P){
   else if(phase!=='final'&&pl.iTOD>bi){const d=pts[pl.iTOD].s-p.s;lines.push(d>400?`Reiseflughöhe ${Math.round(pl.cr)} m halten · Sinkflug in ${(d/1000).toFixed(d>20000?0:1)} km`:'Jetzt Sinkflug beginnen');}
   else if(phase==='route'&&qa.y<p.y-5)lines.push(`Sinken ca. ${vsRec.toFixed(1)} m/s${ga>0.062?' – steiler als 3°, Luftbremse (B)':''} · Ziel ${Math.round(pl.yIF)} m am Eindrehpunkt`);
   if(phase==='route'&&pl.vex>80&&bi<pl.iIF)lines.push(`Bahn kommt ${Math.round(pl.vex)} m zu hoch an – Kreis fliegen oder Anflug neu wählen`);
-  if(phase==='final')lines.push(Math.abs(dy)<25?'Auf dem Gleitpfad':dy>0?`${Math.round(dy)} m zu hoch – etwas mehr sinken`:`${Math.round(-dy)} m zu tief – flacher sinken`);
+  if(phase==='final')lines.push(Math.abs(dy)<Math.min(25,7+toGo*.006)?'Auf dem Gleitpfad':dy>0?`${Math.round(dy)} m zu hoch – etwas mehr sinken`:`${Math.round(-dy)} m zu tief – flacher sinken`);
   else if(Math.abs(dy)>80)lines.push(dy>0?`${Math.round(dy)} m über der Bahn`:`${Math.round(-dy)} m unter der Bahn`);
   if(!p.orb){let k=bi;while(k<Math.min(n-1,pl.loop?pl.iFAF:pl.iIF)&&!pts[k].orb)k++;if(pts[k].orb&&pts[k].s-p.s<6000)lines.push(`${pl.climbOrb?'Steigkreise':'Abbaukreise'} in ${((pts[k].s-p.s)/1000).toFixed(1)} km (${pl.orbits||''} Vollkreise, um Höhe ${pl.climbOrb?'zu gewinnen':'abzubauen'})`);}
   if(p.orb){let k=bi;while(k<n-1&&pts[k+1].orb)k++;const left=(pts[k].s-p.s)/(2*Math.PI*(pl.orbR||pl.R));lines.push(pl.climbOrb?`Steigkreise: noch ${left<1?'knapp 1':'ca. '+Math.ceil(left)} – Höhe gewinnen, dann weiter`:`Abbaukreise: noch ${left<1?'knapp 1':'ca. '+Math.ceil(left)} – dann weiter zum Eindrehpunkt`);}

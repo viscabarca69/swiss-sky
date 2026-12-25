@@ -1119,6 +1119,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Achtung Artifact: höchstens 512 Dateien, .bin darf nicht mit einer Bildkennung beginnen (rb_*.bin haben darum «SSRB» davor).
 - tools/mkstart.mjs: START hängt nicht mehr an data/ck/ – sonst fielen die Startdaten bei jeder Cockpit-Änderung weg (144 MB mehr am Handy).
 
+## Version 16.42 (25.12.2026) – Türen auf den Linien, glatte Seeufer, besser am Handy
+- js/tuer.js FUGE: je Flugzeug [z vorn, z hinten, y oben vorn/hinten, y unten vorn/hinten, Eckradius], gemessen mit tw/tuerlinie.py (Seitenansicht aus 400 m, ohne Licht). umriss() nimmt vier Ecken. AIRLINER.tuerY kommt jetzt daraus. Der Türflügel behält die Punkte im Rumpfrahmen und wird über die Matrix verschoben – die Hautshader (vFgP) malen Fuge, Fenster und Griff nach der Lage des Punkts.
+- Seeufer: W.seeNetz(zellen) baut das Wasser neu. Ursache der Zacken: aD (Tiefe) nur alle 120 m, dazwischen wurde die Fläche durchsichtig. Uferzellen jetzt 30 m mit derselben Diagonale wie das Gelände, tiefe Blöcke 480 m. worldgen.js uferGlatt(): Knoten am Ufer bekommen Höhen nach dem Anteil Land im Umkreis (±7 m), darum läuft die Schnittlinie glatt; ohne Feindaten uferGrob() im 120-m-Raster.
+- Föhn: kit-Zeilen haben neu Feld 7 = sxC (Breite über der Mitte). Bug bei den Scheiben auf 71–80 % verengt, Fenster 29 je Seite, Türen bei 18,3 % und 80 % der Rumpflänge.
+- Handy: touchSteuer() (main.js) – Querlage nach Knüppelstellung (38/42/50°), Bahn halten, Bugrad mit dem Knüppel, Mittellinie auf der Piste. #tZone = Fläche für den schwimmenden Knüppel. leistung.js handy(): Bildschärfe 1,3 → 1,7 oder zurück auf 1,0 nach Bildrate.
+- Bilder: tools/bilder_packen.py bündelt bilder/mehr/*.jpg zu bilder/mehr.bin und schreibt Lage und Dateiliste in js/bilder.js. bilder/mehr/ gehört ins Repo, nicht ins Artifact.
+- Prüfen am Handy: tw/hand.mjs (Steuerung mit Zahlen), tw/hand2.mjs (Räder und Boden), tw/hand3.mjs (Anflug, Cockpit, Heli, Standplatz).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

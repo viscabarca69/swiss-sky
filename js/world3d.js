@@ -7,7 +7,7 @@ import {buildExtras,windowShader} from './gfx.js';
 import {loadRealCity,coverTest,buildRealCity,realCityJob} from './realcity.js';
 import {dataStart,startData} from './dataload.js';
 import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
-import {toXZ,WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineForest,rwObstacle,rwCells,flatCells,shoreFix,shoreFrom,shoreNodes,makeWet} from './worldgen.js';
+import {toXZ,WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineD,fineForest,rwObstacle,rwCells,flatCells,shoreFix,shoreFrom,shoreNodes,makeWet} from './worldgen.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
 import {spiegelung} from './himmel3d.js';
 import {inOsmHall} from './airports3d.js';
@@ -403,21 +403,29 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   const wnt=new THREE.CanvasTexture(wn);wnt.wrapS=wnt.wrapT=THREE.RepeatWrapping;
   // 15.37 (Punkt 21): Wasser in der Tiefe minim nach vorne ziehen (so viel, wie der Tiefenpuffer dort ungenau ist: 10 km ~ 18 m, 1 km ~ 0,2 m) – sonst kämpfen Seefläche und flacher Seegrund in der Ferne um jedes Pixel
   W.LAKEZ='{vec4 zq=projectionMatrix*vec4(mvPosition.xyz*(1.0-min(0.006,-mvPosition.z*1.8e-7)),1.0);gl_Position.z=zq.z/zq.w*gl_Position.w;}';
-  const wp=[],wuv=[],wi=[],wd=[];
-  for(let j=0;j<G;j++)for(let i=0;i<G;i++){const k=j*N1+i;const id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)continue;
-    const lv=LAKES[id-1].level+0.05,x0=-HALF+i*CELL,z0=-HALF+j*CELL,n=wp.length/3;
-    wp.push(x0,lv,z0,x0+CELL,lv,z0,x0,lv,z0+CELL,x0+CELL,lv,z0+CELL);for(const [a,b] of [[x0,z0],[x0+CELL,z0],[x0,z0+CELL],[x0+CELL,z0+CELL]])wuv.push(a/65,b/65);
-    for(const kk of [k,k+1,k+N1,k+N1+1])wd.push(lv-S.heightAt(-HALF+(kk%N1)*CELL,-HALF+Math.floor(kk/N1)*CELL));
-    wi.push(n,n+2,n+1,n+1,n+2,n+3);}
-  const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));wg.setAttribute('uv',new THREE.Float32BufferAttribute(wuv,2));wg.setIndex(wi);wg.computeVertexNormals();
-  wg.setAttribute('aD',new THREE.Float32BufferAttribute(wd,1));
+  // 16.42 (Punkt 102): Seenetz mit genauem Ufer. Vorher kannte die Fläche die Wassertiefe nur alle 120 m und wurde am Ufer viel zu früh durchsichtig – man sah den Seegrund als dunkle Zacken.
+  // Uferzellen sind jetzt so fein wie das Gelände (30 m), Teile ganz an Land fallen weg; tiefe Zellen werden zu Blöcken von 480 m zusammengefasst (weniger Punkte als früher).
+  const LV=new Uint8Array(N1*N1);
+  W.seeNetz=liste=>{const P=[],I=[],D=[],Y=[],BL=new Set(),F=!!FINE.T,nh=S.nodeH,quad=(x,z,c,id,d)=>{const n=P.length/2;P.push(x,z,x+c,z,x,z+c,x+c,z+c);D.push(...d);Y.push(id,id,id,id);I.push(n,n+2,n+1,n+1,n+2,n+3);},ix=new Int32Array(25),zelle=(i,j)=>{const k=j*N1+i,id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)return;const lv=LAKES[id-1].level,x=-HALF+i*CELL,z=-HALF+j*CELL,d=[];for(const q of[k,k+1,k+N1,k+N1+1])d.push(lv-(F?nh((q%N1)*FF,Math.floor(q/N1)*FF):H[q]));
+      let fein=false;if(F){fein=!(LK[k]&&LK[k+1]&&LK[k+N1]&&LK[k+N1+1]);for(let b=0;b<=FF&&!fein;b++)for(let a=0;a<=FF;a++)if(fineD(i*FF+a,j*FF+b)>.5){fein=true;break;}}
+      if(!fein){if(Math.min(...d)>14){LV[k]=id;BL.add((j>>2)*G+(i>>2));}else quad(x,z,CELL,id,d);return;}
+      const T=[];for(let b=0;b<=FF;b++)for(let a=0;a<=FF;a++)T.push(lv-nh(i*FF+a,j*FF+b));ix.fill(-1);const v=(a,b)=>{const q=b*(FF+1)+a;if(ix[q]<0){ix[q]=P.length/2;P.push(x+a*CF,z+b*CF);D.push(T[q]);Y.push(id);}return ix[q];};
+      for(let b=0;b<FF;b++)for(let a=0;a<FF;a++){const q=b*(FF+1)+a;if(Math.max(T[q],T[q+1],T[q+FF+1],T[q+FF+2])<-.4)continue;const n0=v(a,b),n1=v(a+1,b),n2=v(a,b+1),n3=v(a+1,b+1);I.push(n0,n2,n1,n1,n2,n3);}};
+    if(liste)for(let o=0;o<liste.length;o+=2)zelle(liste[o],liste[o+1]);else for(let j=0;j<G;j++)for(let i=0;i<G;i++)zelle(i,j);
+    const t=[20,20,20,20];for(const q of BL){const i=q%G*4,j=Math.floor(q/G)*4,id=LV[j*N1+i];let g=id>0&&i+4<=G&&j+4<=G;for(let b=0;b<4&&g;b++)for(let a=0;a<4;a++)if(LV[(j+b)*N1+i+a]!==id){g=false;break;}
+      if(g)quad(-HALF+i*CELL,-HALF+j*CELL,CELL*4,id,t);for(let b=0;b<4;b++)for(let a=0;a<4;a++){const w=(j+b)*N1+i+a,e=LV[w];if(e&&!g)quad(-HALF+(i+a)*CELL,-HALF+(j+b)*CELL,CELL,e,t);LV[w]=0;}}
+    return{P,I,D,Y};};
+  // fertige Geometrie: y = Höhe je See (oder 0)
+  W.seeGeo=(liste,y0)=>{const N=W.seeNetz(liste),n=N.D.length,p=new Float32Array(n*3),u=new Float32Array(n*2),nn=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=N.P[i*2];p[i*3+1]=y0?LAKES[N.Y[i]-1].level+.05:0;p[i*3+2]=N.P[i*2+1];u[i*2]=p[i*3]/65;u[i*2+1]=p[i*3+2]/65;nn[i*3+1]=1;}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(nn,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setAttribute('aD',new THREE.BufferAttribute(Float32Array.from(N.D),1));g.setIndex(new THREE.BufferAttribute(Uint32Array.from(N.I),1));return g;};
+  const wg=W.seeGeo(null,1);
   // Seefarbe nach Tiefe: türkis im Flachwasser, dunkel in der Tiefe, weicher Uferrand
   const wmat=new THREE.MeshStandardMaterial({color:0x174450,roughness:0.06,metalness:0.05,normalMap:wnt,normalScale:new THREE.Vector2(0.28,0.28),envMapIntensity:1.15,transparent:true,opacity:0.94});
   W.uWd={value:0};W.uWt={value:0};/* 15.46: Wind (0…1) und Zeit für Schaumkronen */
   wmat.onBeforeCompile=sh=>{sh.uniforms.uWd=W.uWd;sh.uniforms.uWt=W.uWt;sh.uniforms.uWn={value:wnt};sh.vertexShader='attribute float aD;varying float vD;varying vec2 vWx;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvD=aD;vWx=position.xz;').replace('#include <project_vertex>','#include <project_vertex>\n'+W.LAKEZ);
     sh.fragmentShader='varying float vD;varying vec2 vWx;uniform float uWd,uWt;uniform sampler2D uWn;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  {float sh=1.0-smoothstep(0.0,14.0,vD);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.07,0.2,0.19),sh*0.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.22,0.32,0.27),(1.0-smoothstep(0.0,3.0,vD))*0.6);
-  diffuseColor.a*=smoothstep(-1.0,1.6,vD);}`);};
+  /* 16.42: weicher Rand nur aus der Nähe – in der Ferne ist das Gelände gröber als die Tiefe im Netz */diffuseColor.a*=mix(smoothstep(-0.35,0.9,vD),1.0,smoothstep(1300.0,2600.0,length(vViewPosition)));}`);};
   // Schaumkronen ab etwa 6 m/s: wo mehrere Wellenzüge zusammentreffen
   const FOAM=`{float dw=length(vViewPosition);if(uWd>0.35&&dw<5000.0){vec2 p=vWx;vec2 w=texture2D(uWn,p/47.0+vec2(uWt*0.013,uWt*0.009)).xy+texture2D(uWn,mat2(0.6,-0.8,0.8,0.6)*p/113.0+vec2(uWt*0.008,-uWt*0.004)).yx-1.0;
  float br=texture2D(uWn,p/vec2(9.0,5.0)+uWt*0.02).x,cr=w.x*0.62+w.y*0.38+(br-0.5)*0.5,th=mix(0.80,0.17,uWd),fo=smoothstep(th,th+0.16,cr)*smoothstep(0.42,0.62,br)*(1.0-smoothstep(1500.0,5000.0,dw))*0.8;

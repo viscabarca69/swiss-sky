@@ -148,10 +148,9 @@ export function buildExtras(scene,S,Q,W,airportNear){
     {const per={};const LK=W.LK;
       for(let j=0;j<G;j++)for(let i=0;i<G;i++){const k=j*N1+i;const id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)continue;
         (per[id]=per[id]||[]).push(i,j);}
-      for(const id in per){const a=per[id],P=[],I=[],AD=[],lv=LAKES[id-1].level;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
-        for(let o=0;o<a.length;o+=2){const x=-HALF+a[o]*CELL,z=-HALF+a[o+1]*CELL,n=P.length/3;P.push(x,0,z,x+CELL,0,z,x,0,z+CELL,x+CELL,0,z+CELL);I.push(n,n+2,n+1,n+1,n+2,n+3);for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]])AD.push(lv-S.heightAt(x+u*CELL,z+v*CELL));
-          x0=Math.min(x0,x);x1=Math.max(x1,x+CELL);z0=Math.min(z0,z);z1=Math.max(z1,z+CELL);}
-        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aD',new THREE.Float32BufferAttribute(AD,1));g.setIndex(I);g.rotateX(Math.PI/2);lakeGeo[id]=g;bb[id]=[x0,x1,z0,z1,(x1-x0)*(z1-z0)];}}
+      for(const id in per){const a=per[id];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+        for(let o=0;o<a.length;o+=2){const x=-HALF+a[o]*CELL,z=-HALF+a[o+1]*CELL;x0=Math.min(x0,x);x1=Math.max(x1,x+CELL);z0=Math.min(z0,z);z1=Math.max(z1,z+CELL);}
+        const g=W.seeGeo(a,0);g.rotateX(Math.PI/2);lakeGeo[id]=g;bb[id]=[x0,x1,z0,z1,(x1-x0)*(z1-z0)];}}
     const shader={uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{color:{value:new THREE.Color(0x0a2328)},tDiffuse:{value:null},textureMatrix:{value:null},tNormal:{value:W.waterTex},uTime:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color(0.5,0.6,0.7)},uK:{value:0},uWd:{value:0}}]),
       vertexShader:`uniform mat4 textureMatrix;attribute float aD;varying float vD;varying vec4 vUv;varying vec3 vWP;
 #include <fog_pars_vertex>
@@ -182,7 +181,7 @@ void main(){vec2 p=vWP.xz;vec3 n1=texture2D(tNormal,p/65.0+vec2(uTime*0.006,uTim
     {const ob=ref.onBeforeRender;let nr=0;/* 16.22: jedes zweite Bild, ohne Instanzen (Häuser, Bäume, Abgestelltes) und Lampen – im gekräuselten Wasser nicht zu sehen */ref.onBeforeRender=(r,sc,c,...a)=>{if(nr++&1&&ref.userData.da)return;ref.userData.da=1;const A=sc.children,H=new Set(W.heavy||[]);sc.children=A.filter(o=>o.visible&&!H.has(o)&&!o.isInstancedMesh&&!o.isLineSegments);try{ob.call(ref,r,sc,c,...a);}finally{sc.children=A;}};}ref.rotation.x=-Math.PI/2;ref.renderOrder=-0.5;/* vor den Wolken – mit gleicher Reihenfolge verschwanden sie über dem See */scene.add(ref);X.reflector=ref;
     // pro See eigenes Standard-Mesh, damit der aktuelle See ersetzt werden kann
     W.water.visible=false;W.water.material.depthWrite=false;/* die Spiegelung liegt genau auf der normalen Fläche: ohne eigene Tiefe kämpfen die beiden nicht */const stdM={};
-    for(const id in lakeGeo){const g=lakeGeo[id].clone();g.rotateX(-Math.PI/2);const uv=[];const p=g.attributes.position;for(let i=0;i<p.count;i++)uv.push(p.getX(i)/65,p.getZ(i)/65);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+    for(const id in lakeGeo){const g=lakeGeo[id].clone();g.rotateX(-Math.PI/2);
       const m=new THREE.Mesh(g,W.water.material);m.position.y=LAKES[id-1].level+0.05;m.renderOrder=-1;scene.add(m);stdM[id]=m;}
     let cur=null,k=0,tL=0;
     X.disableReflect=()=>{ref.visible=false;scene.remove(ref);X.updateWater=null;};

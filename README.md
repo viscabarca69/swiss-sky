@@ -10,8 +10,8 @@
 |---|---|
 | ![Tante Ju über dem Urnersee](bilder/tante-ju-urnersee.jpg) | ![F/L-18 am Matterhorn](bilder/fl18-matterhorn.jpg) |
 | ![L-350 über dem Nebelmeer](bilder/l350-nebelmeer.jpg) | ![L-747-8 über Zürich bei Nacht](bilder/l747-zuerich-nacht.jpg) |
-| ![Feuerwehr über dem Thunersee](bilder/feuerwehr-thunersee.jpg) | ![Anflug auf Zürich im Cockpit der L-320neo](bilder/cockpit-l320.jpg) |
-| ![Flugshow über Luzern](bilder/flugshow-luzern.jpg) | ![Matterhorn M-24 im Engadin](bilder/m24-engadin.jpg) |
+| ![Feuerwehr über dem Thunersee](bilder/feuerwehr-thunersee.jpg) | ![Anflug auf Zürich im Cockpit der L-320neo](bilder/mehr/cockpit-l320.jpg) |
+| ![Flugshow über Luzern](bilder/mehr/flugshow-luzern.jpg) | ![Matterhorn M-24 im Engadin](bilder/m24-engadin.jpg) |
 
 ## Was drinsteckt
 

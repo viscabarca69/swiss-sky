@@ -132,7 +132,7 @@ const _ce=new THREE.Euler(),S0=e=>renderer.shadowMap.enabled&&e.sun&&e.sun.castS
 function contactShadowTick(F,P){const m=G.cshadow;if(!m)return;const gy=S.groundAt(F.pos.x,F.pos.z),agl=F.pos.y-gy-P.gearH*(F.onGround?1:0);
   const span=m.userData.span,k=clamp(1-agl/(span*1.4+20),0,1),day=1-env.night;
   m.visible=k>0.01&&!F.crashed&&G.model.visible;if(!m.visible)return;
-  _ce.setFromQuaternion(F.q,'YXZ');m.position.set(F.pos.x,gy+0.22,F.pos.z);m.rotation.set(0,_ce.y,0);
+  _ce.setFromQuaternion(F.q,'YXZ');m.position.set(F.pos.x,gy+0.09/* 16.42: vorher 22 cm – der Schatten lag über den Rädern */,F.pos.z);m.rotation.set(0,_ce.y,0);
   // 16.24: Wirft die Sonne einen echten Schatten, bleibt hier nur die weiche Abdunklung unter dem Flugzeug (sonst sah man zwei Umrisse)
   const so=S0(env)?1:0;m.material.uniforms.uA.value=Math.pow(k,1.3)*(0.42+0.18*env.night-0.12*so)*(P.heli?0.9:1);m.material.uniforms.uB.value=clamp(Math.max(agl/span*7,2.6*so),0,6);}
 return {

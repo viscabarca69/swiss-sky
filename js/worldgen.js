@@ -65,9 +65,10 @@ export async function buildGrid(progress){
   for(let j=0;j<N1;j+=256){const n=Math.min(256,N1-j),d=ctx.getImageData(0,j,N1,n).data;for(let k=0,o=j*N1;k<N1*n;k++){H[o+k]=((d[k*4]<<8)|d[k*4+1])/10-100;LK[o+k]=d[k*4+2];}}cv.width=cv.height=1;
   progress&&progress(0.5);await new Promise(r=>setTimeout(r,0));
   let UF=null;try{UF=await loadShore();shoreBase(UF,H,LK);}catch(e){console.warn('Uferdaten:',e.message);}
+  const grob=LOWMEM||typeof location!=='undefined'&&/[?&]coarse/.test(location.search);if(grob)uferGrob(H,LK);
   applyFlats(H,LK);
   // feines Höhenmodell (30 m) – nicht im Sparmodus; fehlt es, bleibt das 120-m-Raster
-  if(!LOWMEM&&!(typeof location!=='undefined'&&/[?&]coarse/.test(location.search))){try{FINE.T=await loadFine('terrain');prepFine(FINE.T);if(UF)shoreFine(UF,H,LK);}catch(e){console.warn('Feines Höhenmodell nicht geladen:',e.message);FINE.T=null;}}
+  if(!grob){try{FINE.T=await loadFine('terrain');prepFine(FINE.T);if(UF)shoreFine(UF,H,LK);}catch(e){console.warn('Feines Höhenmodell nicht geladen:',e.message);FINE.T=null;}}
   try{FINE.W=await loadFine('forest');}catch(e){FINE.W=null;}
   progress&&progress(1);
   return{H,LK};
@@ -97,9 +98,18 @@ async function loadShore(){const u=await bytesOf(SHORE,1),b=await gunzip(u),dv=n
 const uferH=(v,lv)=>v===0?lv-1.2:v===1?lv-3:lv+(v-1)*0.5;
 function shoreBase(U,H,LK){for(let i=0;i<U.mk.length;i++){const k=U.mk[i],v=U.mv[i];LK[k]=v;if(v)H[k]=Math.min(H[k],LAKES[v-1].level-3);}
   const W1=NF+1;for(let i=0;i<U.K.length;i++){const q=U.K[i],a=q%W1,c=(q-a)/W1;if(a%FF||c%FF)continue;const k=(c/FF)*N1+a/FF;if(!LK[k]&&U.V[i]>1)H[k]=uferH(U.V[i],LAKES[U.I[i]-1].level);}}
-function shoreFine(U,H,LK){const T=FINE.T,W1=NF+1,S=makeSampler(H,LK),lut=T.lut;for(let i=0;i<U.K.length;i++){const q=U.K[i],a=q%W1,c=(q-a)/W1,x=-HALF+a*CF,z=-HALF+c*CF;let flach=false;
+// 16.42 (Punkt 102): glatte Uferlinie. Der Rand Wasser/Land springt von Knoten zu Knoten; steht daneben eine hohe Böschung, wird die Schnittlinie mit dem Wasser gezackt. Darum bekommen die Knoten am
+// Ufer Höhen nach ihrer Umgebung (Anteil Land im Umkreis, gewichtet 1-2-1): die Schnittlinie läuft dann mitten zwischen Wasser und Land durch. m = Anteil Land 0…1, K = Höhe je halbem Anteil
+const uferM=(land,w)=>{let a=0,n=0;for(let i=0;i<9;i++){const g=w[i];n+=g;a+=land[i]*g;}return a/n;},UW=[1,2,1,2,4,2,1,2,1],glatt=(m,l,K)=>l?Math.max(.4,(m-.5)*2*K):-Math.max(.4,(.5-m)*2*K);
+function uferGlatt(U){const n=U.K.length,K=U.K,V=U.V,W1=NF+1,M=new Float32Array(n),l=new Uint8Array(9);let a=0,b=0;for(let i=0;i<n;i++){const q=K[i],s=V[i]>1?1:0;l.fill(s);
+    while(a<n&&K[a]<q-W1-1)a++;while(b<n&&K[b]<q+W1-1)b++;for(let k=a;k<n&&K[k]<=q-W1+1;k++)l[K[k]-q+W1+1]=V[k]>1?1:0;for(let k=b;k<n&&K[k]<=q+W1+1;k++)l[K[k]-q-W1+7]=V[k]>1?1:0;
+    if(i&&K[i-1]===q-1)l[3]=V[i-1]>1?1:0;if(i+1<n&&K[i+1]===q+1)l[5]=V[i+1]>1?1:0;M[i]=uferM(l,UW);}return M;}
+// ohne Feindaten (Handy): dasselbe im 120-m-Raster
+function uferGrob(H,LK){const l=new Uint8Array(9),D=[-N1-1,-N1,-N1+1,-1,0,1,N1-1,N1,N1+1];for(let j=1;j<N1-1;j++)for(let i=1;i<N1-1;i++){const k=j*N1+i,s=LK[k]?0:1;let id=LK[k],misch=false;for(let q=0;q<9;q++){const e=LK[k+D[q]];l[q]=e?0:1;if(e&&!id)id=e;if(l[q]!==s)misch=true;}if(!misch)continue;
+    const lv=LAKES[id-1].level,h=lv+glatt(uferM(l,UW),s,14);H[k]=s?Math.min(H[k],h):Math.min(h,lv-.4);}}
+function shoreFine(U,H,LK){const T=FINE.T,W1=NF+1,S=makeSampler(H,LK),lut=T.lut,MU=uferGlatt(U);for(let i=0;i<U.K.length;i++){const q=U.K[i],a=q%W1,c=(q-a)/W1,x=-HALF+a*CF,z=-HALF+c*CF;let flach=false;
     for(const A of flatCells(x,z,0)){const dx=x-A.x,dz=z-A.z,ex=Math.max(0,Math.abs(dx*A.cos+dz*A.sin)-A.flatW),ez=Math.max(0,Math.abs(dx*A.sin-dz*A.cos)-A.flatL);if(ex*ex+ez*ez<A.blend*A.blend){flach=true;break;}}if(flach)continue;
-    const lv=LAKES[U.I[i]-1].level,v=U.V[i],b=S.baseAt(x,z);let e=T.enc(uferH(v,lv)-b);if(v<2)while(e>1&&b+lut[e]>lv-0.3)e--;else while(e<254&&b+lut[e]<lv+0.25)e++;
+    const lv=LAKES[U.I[i]-1].level,v=U.V[i],b=S.baseAt(x,z);const m=MU[i],h=v<2?lv+glatt(m,0,7):m<.995?Math.min(uferH(v,lv),lv+glatt(m,1,7)):uferH(v,lv);let e=T.enc(h-b);if(v<2)while(e>1&&b+lut[e]>lv-0.3)e--;else while(e<254&&b+lut[e]<lv+0.25)e++;
     const ti=(c>>8)*T.NT+(a>>8);let t=T.tiles[ti];if(!t){if(e===T.zero||!e&&!T.zero)continue;t=T.tiles[ti]=new Uint8Array(65536);if(T.zero)t.fill(T.zero);}t[((c&255)<<8)|(a&255)]=e;}}
 export function applyFlats(H,LK){
   for(const A of FLATS){

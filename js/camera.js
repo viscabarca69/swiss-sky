@@ -12,7 +12,7 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
   const F=G.F,P=G.P,e=new THREE.Euler().setFromQuaternion(F.q,'YXZ');
   // 16.41: Während eingestiegen wird, schaut die Verfolgerkamera von vorne links auf Türe und Treppe; wer Gas gibt oder den Pushback ruft, sieht wieder von hinten
   const abf=G.cam===0&&ctx.abfBlick?ctx.abfBlick():0;if(abf&&!G.abfB){G.abfB=1;G.look.x=abf;G.camSnap=true;}
-  if(performance.now()-lastDrag>2500&&!drag&&G.cam!==1){G.look.x=abf+(G.look.x-abf)*Math.exp(-dt*1.2);G.look.y*=Math.exp(-dt*1.2);}
+  if(performance.now()-lastDrag>(ctx.HANDY?1400:2500)&&!drag&&G.cam!==1){G.look.x=abf+(G.look.x-abf)*Math.exp(-dt*1.2);G.look.y*=Math.exp(-dt*1.2);}
   G.cockpit.visible=G.cam===1&&!F.crashed;{const ck=G.cam===1&&!F.crashed;if(ck!==G.ckHud){G.ckHud=ck;$('hud').classList.toggle('ck',ck);}}
   if(G.cam===1&&!F.crashed&&ctx.CK3&&ctx.CK3.aktiv(G)){ctx.CK3.kamera(dt,cam,seat);applyShake(dt);return;}// 16.0: echtes Cockpit
   if(G.cam===1&&!F.crashed&&ctx.RBD&&ctx.RBD.aktiv(G)){ctx.RBD.kamera(dt,cam,seat);applyShake(dt);return;}// 16.40: Rundbild am Handy
@@ -39,7 +39,7 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
       const gh=S.groundAt(G.flyby.x,G.flyby.z)+3;if(G.flyby.y<gh)G.flyby.y=gh;
       if(!rpClear(G.flyby,F.pos)){G.flyby.addScaledVector(side,-2*(P.wingTip*3+15));G.flyby.y=Math.max(G.flyby.y,S.groundAt(G.flyby.x,G.flyby.z)+3);if(!rpClear(G.flyby,F.pos))G.flyby.y+=25;}G.camSnap=false;}
     cam.position.copy(G.flyby);cam.up.set(0,1,0);cam.lookAt(F.pos);const d=cam.position.distanceTo(F.pos);cam.fov=clamp(2*Math.atan(P.wingTip*3.2/d)/DEG,8,60);nearFit(d);cam.updateProjectionMatrix();return;}
-  const far=G.cam===3;const dist=P.camDist*(far?2.6:1)*G.zoom*(G.formK||1);/* formK: Flugshow, damit die ganze Staffel im Bild ist */
+  const far=G.cam===3,nahK=ctx.HANDY&&innerWidth>innerHeight?(far?.8:.66):1/* 16.42 (Punkt 105): am kleinen Bildschirm näher heran */;const dist=P.camDist*(far?2.6:1)*nahK*G.zoom*(G.formK||1);/* formK: Flugshow, damit die ganze Staffel im Bild ist */
   // weich nachgeführte Kamera: Gier- und Nickwinkel mit leichter Verzögerung
   const k=1-Math.exp(-dt*(F.onGround?6:3.2));if(G.camSnap||G.cYaw===undefined){G.cYaw=e.y;G.cPit=e.x;}
   let dy=e.y-G.cYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));G.cYaw+=dy*k;G.cPit+=(e.x-G.cPit)*k;

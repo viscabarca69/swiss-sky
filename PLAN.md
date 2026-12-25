@@ -81,7 +81,7 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 63. [x] (16.34: js/vorfeld.js, Abstand nach Spannweite) (aus demselben Bild) Der Servicewagen steckt im Flügel des M-24; bei allen Flugzeugen nachsehen
 64. [x] (16.34: Beläge aus dem Luftbild im Geländeshader (orWeich)) (aus demselben Bild) Vorfeld in Genf verschmiert: dunkle Schlieren und Felsmuster statt Beton
 65. [x] (16.34: Verkleidung zweiteilig, Himmelsspiegelung im Abendlicht gedämpft; ausgefahrene Klappen aller Flugzeuge angeschaut) (Luis 25.12., Bild ref/luis-bugs/2026-12-25-m24-klappen.jpg: «auch die Klappen») M-24: Landeklappen leuchten blauviolett, schwarze Dreiecke an den Schienen, Kante ausgefranst; ausgefahrene Klappen aller Flugzeuge nachsehen
-66. [~] (16.34: Safari/Ecosia beendeten die Seite bei 100 % wegen Speichermangel; Arbeitsspeicher im Flug von rund 770 auf 400 MB, eigener Startbildschirm, Querformat mit Dreh-Hinweis. Geprüft mit nachgestelltem iPhone in Chrome und in WebKit – Luis testet auf dem echten iPhone) (Luis 25.12.: «Das Spiel startet auf dem Handy nicht richtig») Start auf dem Handy nachstellen (Android, iPhone) und beheben
+66. [x] (Luis flog am 25.12. rund zehn Minuten auf dem iPhone, zwei Bilder) (16.34: Safari/Ecosia beendeten die Seite bei 100 % wegen Speichermangel; Arbeitsspeicher im Flug von rund 770 auf 400 MB, eigener Startbildschirm, Querformat mit Dreh-Hinweis. Geprüft mit nachgestelltem iPhone in Chrome und in WebKit – Luis testet auf dem echten iPhone) (Luis 25.12.: «Das Spiel startet auf dem Handy nicht richtig») Start auf dem Handy nachstellen (Android, iPhone) und beheben
 67. [x] (16.34: Ecosia erkannt, passende Anleitung mit Knöpfen; Vollbild selbst erlaubt iOS Webseiten nicht) (Luis 25.12.: «Ich spiele in Ecosia und da geht der Fullscreen nicht») Vollbild in Ecosia: Browser erkennen, passende Anleitung, Android-Weg prüfen, auch ohne Vollbild mehr Platz fürs Spiel
 69. [x] (16.34: Pistenshader und js/spuren.js) (Luis 25.12.: «Um die Pisten realistischer wirken zu lassen, könnte man doch auch noch Reifenspuren machen etc.») Gummiabrieb in den Aufsetzzonen (nach Verkehr), Bremsspuren, Flicken, Ölflecken; eigene Spuren beim Aufsetzen bleiben liegen
 70. [x] (16.34: #dreh in js/main.js, Anzeigen im Querformat neu angeordnet) (Luis 25.12.: «man soll doch auf Querformat spielen auf dem Handy») Am Handy wird quer gespielt: im Hochformat wartet der Flug mit «Handy quer halten»
@@ -94,10 +94,15 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 77. [x] (16.41: js/tuer.js, js/leute.js, js/fahrten.js; Ablauf in js/abfertigung.js (B.ph 0–6)) (Luis 25.12.: «ich hätte gerne echte Türen, die auf und zu gehen, und Treppen, die wegrollen etc., nicht nur Attrappen») Lebendige Abfertigung: Türe aus dem Rumpf geschnitten, öffnet und schliesst, Blick in die Kabine; Treppe, Bus, Tankwagen, Catering, Band fahren heran und weg; eingebaute Treppen klappen; Pushback wartet darauf; Leute mit Gang, Armen, Haaren, Rollkoffern
 68. [ ] (Luis 25.12.: «Wenn ALLES gemacht ist, mache neue Screenshots mit den BESTEN Bildern») ganz am Schluss: neue Werbebilder in bilder/ mit echten Satellitenbildern und Ultra-Grafik
 
-78. [ ] (Luis 25.12.: «bei den Türen stimmen sie zum Teil nicht mit den Linien auf den Flugzeugen, ersetze die Linien einfach durch Türen») Echte Türen genau auf der gemalten Türfuge, alle 11 Flugzeuge
+78. [x] (16.42: Masse der Fugen in js/tuer.js FUGE, alle elf angeschaut) (Luis 25.12.: «bei den Türen stimmen sie zum Teil nicht mit den Linien auf den Flugzeugen, ersetze die Linien einfach durch Türen») Echte Türen genau auf der gemalten Türfuge, alle 11 Flugzeuge
 
-102. [ ] (Luis 25.12., Bilder ref/luis-bugs/2026-12-25-seeufer-*.jpg: «die Seen auch, schau dir das mal an») Seeufer gezackt: dunkle Dreiecke ragen ins Wasser (Bielersee, Lugano)
-103. [ ] (Luis 25.12.: «und auch die Windschutzscheibe des RJ100») Föhn: Frontscheiben wie beim Vorbild
+102. [x] (16.42: W.seeNetz in js/world3d.js, uferGlatt in js/worldgen.js) (Luis 25.12., Bilder ref/luis-bugs/2026-12-25-seeufer-*.jpg: «die Seen auch, schau dir das mal an») Seeufer gezackt: dunkle Dreiecke ragen ins Wasser (Bielersee, Lugano)
+103. [x] (16.42: Scheiben, Bug, Türen und Fenster nach vier Fotos) (Luis 25.12.: «und auch die Windschutzscheibe des RJ100») Föhn: Frontscheiben wie beim Vorbild
+
+104. [x] (16.42: css/style.css, Block «Handy quer») (Luis 25.12., Bilder ref/luis-bugs/2026-12-25-handy-*.jpg: «man sieht so wenig beim Handy») Handy: mehr Sicht, Anzeigen kleiner
+105. [x] (16.42: js/camera.js, Faktor 0,66) (Luis 25.12.: «und das Flugzeug ist zu weit weg») Handy: Kamera näher am Flugzeug
+106. [x] (16.42: Belag und Markierung liegen 3–6 cm über dem Boden, der Bodenschatten lag 22 cm hoch über den Rädern) (Luis 25.12.: «Räder in der Piste») Räder stehen in der Piste
+107. [x] (16.42: touchSteuer in js/main.js) (Luis 25.12.: «und Controller mit Joystick schwierig») Handy: Knüppel einfacher und genauer
 
 ## H. Version 17 – echter, schöner, flüssiger (Luis 25.12.: «3, 5 und Qualität der Grafik und des Erlebnisses einfach realer und schöner und flüssiger ohne Qualitätsverlust auf eine Liste»; bauen erst auf sein Signal)
 **Flüssiger ohne Qualitätsverlust**

@@ -72,7 +72,7 @@ import {initStream} from './stream.js';
 
 const _el={},$=id=>_el[id]&&_el[id].isConnected?_el[id]:(_el[id]=document.getElementById(id)),DEG=Math.PI/180;
 // gemeinsamer Zustand für die ausgelagerten Module (Getter liefern immer den aktuellen Wert, z. B. den laufenden Flug G)
-const CTX={brueckeWeg:F=>ABF.brueckeWeg(G,F),abfBlick:()=>ABF.blick(G),get GESCH(){return GESCH;},album:()=>inhalt(),get G(){return G;},get S(){return S;},get AP(){return AP;},get atc(){return atc;},get audio(){return audio;},get scene(){return scene;},get hud(){return hud;},get career(){return career;},get save(){return save;},get attr(){return attr;},get renderer(){return renderer;},get MISSIONS(){return MISSIONS;},buildComposer:(...a)=>buildComposer(...a),wolkenWahl:()=>wolkenWahl(),checkBadges:(...a)=>checkBadges(...a),ewIds:(...a)=>ewIds(...a),fmtH:(...a)=>fmtH(...a),hourName:(...a)=>hourName(...a),liveWeather:(...a)=>liveWeather(...a),myLivery:(...a)=>myLivery(...a),renderLog:(...a)=>renderLog(...a),showBrief:(...a)=>showBrief(...a),starsHtml:(...a)=>starsHtml(...a),totalStars:(...a)=>totalStars(...a),get cam(){return cam;},get drag(){return drag;},get lastDrag(){return lastDrag;},get SHOW(){return SHOW;},get wx(){return wx;},get clamp(){return clamp;},get state(){return state;},get env(){return env;},get pad(){return pad;},get K(){return K;},get T(){return T;},ZS,applyShake:(...a)=>applyShake(...a),rpClear:(...a)=>rpClear(...a),showroomOn:(...a)=>showroomOn(...a),get world(){return world;},$,DEG,esc:(...a)=>esc(...a),
+const CTX={get HANDY(){return HANDY;},brueckeWeg:F=>ABF.brueckeWeg(G,F),abfBlick:()=>ABF.blick(G),get GESCH(){return GESCH;},album:()=>inhalt(),get G(){return G;},get S(){return S;},get AP(){return AP;},get atc(){return atc;},get audio(){return audio;},get scene(){return scene;},get hud(){return hud;},get career(){return career;},get save(){return save;},get attr(){return attr;},get renderer(){return renderer;},get MISSIONS(){return MISSIONS;},buildComposer:(...a)=>buildComposer(...a),wolkenWahl:()=>wolkenWahl(),checkBadges:(...a)=>checkBadges(...a),ewIds:(...a)=>ewIds(...a),fmtH:(...a)=>fmtH(...a),hourName:(...a)=>hourName(...a),liveWeather:(...a)=>liveWeather(...a),myLivery:(...a)=>myLivery(...a),renderLog:(...a)=>renderLog(...a),showBrief:(...a)=>showBrief(...a),starsHtml:(...a)=>starsHtml(...a),totalStars:(...a)=>totalStars(...a),get cam(){return cam;},get drag(){return drag;},get lastDrag(){return lastDrag;},get SHOW(){return SHOW;},get wx(){return wx;},get clamp(){return clamp;},get state(){return state;},get env(){return env;},get pad(){return pad;},get K(){return K;},get T(){return T;},ZS,applyShake:(...a)=>applyShake(...a),rpClear:(...a)=>rpClear(...a),showroomOn:(...a)=>showroomOn(...a),get world(){return world;},$,DEG,esc:(...a)=>esc(...a),
   award:(...a)=>award(...a),fmtT:(...a)=>fmtT(...a),nearestAP:(...a)=>nearestAP(...a),persist:(...a)=>persist(...a),toast:(...a)=>toast(...a),setTxt:(...a)=>setTxt(...a)};
 const {setupGate,noseDist,placeTug,startPushback,pushTick,planTaxi,buildTaxiDots,routeToRunway}=createGroundOps(CTX);
 const {buildCockpit,updateCockpit}=createCockpit(CTX);
@@ -143,6 +143,8 @@ const IGPU=/Intel|Iris|UHD|HD Graphics|Radeon\(TM\) Graphics|Radeon Graphics|Veg
 const prFor=q=>{const b=(QUAL[q]||QUAL.high).pr;return IGPU?Math.min(b,MOBILE?q==='ultra'?1.25:1:q==='ultra'?1.5:q==='high'?1.25:1):b;};
 Q.pr=LOWMEM?QUAL.low.pr:prFor(save.settings.quality||'high');
 if(STUFE>0){Q.trees=2500;Q.treeRadius=1200;Q.houseR=2200;}if(STUFE>2)Q.tex=1024;/* 16.35: Sparstufen am Handy nach einem Abbruch (device.js) */const HANDY=document.documentElement.classList.contains('handy');
+// 16.42: Am Handy war das Bild nur 844 × 390 Punkte gross und darum pixelig. Jetzt beginnt es bei 1,3 und geht bis 1,7, solange es flüssig bleibt (leistung.js handy())
+if(HANDY&&LOWMEM&&!STUFE)Q.pr=1.7;
 // 16.22: Die Spiegelung zeichnet die ganze Welt ein zweites Mal (rund ein Drittel der Rechenzeit) – auf eingebauter Laptop-Grafik nie, dort spiegelt das Wasser den Himmel
 if(IGPU){Q.reflect=false;FERN.k=FERN.b=0.75;}
 // Laptop-Grafik: weniger Bäume (echte Wälder sind dichter als die erfundenen – sonst über 1 Mio. Dreiecke nur für Bäume)
@@ -178,7 +180,7 @@ let SPI=null,SPG=null;let GRAS=null,grasT=-9,grasAP=[],grasO=[1e9,1e9],wallIC=nu
 function aoWanted(){const v=save.settings.ao||'auto',q=LOWMEM?'low':save.settings.quality||'high';if(MOBILE||LOWMEM||v==='off')return 0;return v==='on'||q==='ultra'||q==='high'&&!IGPU?1:0;}
 // Bildschirmfläche: am Computer in voller Schärfe (Laptop-Grafik höchstens 1,6-fach); die Welt darin nach Qualität und gemessener Leistung
 const kSchirm=()=>Math.min(window.devicePixelRatio||1,IGPU?1.6:2);
-function buildComposer(){const an=!(MOBILE||LOWMEM);BILD.bau({an,bloom:!!Q.bloom,ao:an?aoWanted():0,pr:Math.min(window.devicePixelRatio||1,Q.pr),k:kSchirm()});}
+function buildComposer(){const an=!(MOBILE||LOWMEM);BILD.bau({an,bloom:!!Q.bloom,ao:an?aoWanted():0,pr:Math.min(window.devicePixelRatio||1,HANDY&&LOWMEM?Math.min(Q.pr,1.3):Q.pr),k:kSchirm()});}
 const cam=new THREE.PerspectiveCamera(60,1,1,160000);
 const BILD=createBild({renderer,scene,cam,cam2,IGPU});
 const ANL=createAnlauf({renderer,scene,BILD,stelle});
@@ -525,6 +527,21 @@ function groundCue(F,P,agl,dt){const el=$('gnd');if(!el)return;if(G.tdbUntil!=nu
 // ---------- Simulation ----------
 // Zeitraffer (Z): 1× → 2× → 4× → 1×, nur in der Luft ab 300 m über Grund (Physik in kleinen Schritten, also gleich genau)
 function setWarp(w,msg){if(!G)return;G.warp=w;const e=$('warp');if(e){e.textContent=w>1?`Zeitraffer ${w}×`:'';e.classList.toggle('hidden',w<=1);}if(msg)toast(msg,1800);}
+// 16.42 (Punkt 107): Steuern mit dem Daumen. Links/rechts gibt die Querlage vor, nicht die Drehrate: Knüppel halb nach rechts = halbe Schräglage, loslassen = waagrecht.
+// Auf/ab ändert die Flugbahn, loslassen hält sie; fast waagrecht rastet sie ein. Am Boden lenkt der Knüppel das Bugrad, und auf der Piste hält das Flugzeug von selbst die Mitte.
+function touchSteuer(F,ctl,dt,inv){const m=Math.hypot(TOUCH.x,TOUCH.y),q=m<0.07?0:Math.pow((m-0.07)/0.93,1.55)/m,k=1-Math.exp(-dt*(m<0.07?16:11));TOUCH.sx=(TOUCH.sx||0)+(TOUCH.x*q-(TOUCH.sx||0))*k;TOUCH.sy=(TOUCH.sy||0)+(TOUCH.y*q-(TOUCH.sy||0))*k;
+  const x=Math.abs(TOUCH.sx)<0.004?0:TOUCH.sx,y=Math.abs(TOUCH.sy)<0.004?0:TOUCH.sy,P=F.P,frei=!ctl.roll&&!ctl.pitch&&!ctl.yaw;if(TOUCH.yaw)ctl.yaw=TOUCH.yaw;
+  if(Math.abs(y)>Math.abs(ctl.pitch))ctl.pitch=y*inv;
+  if(P.heli||!F.assist||G.ap||!HANDY){if(Math.abs(x)>Math.abs(ctl.roll))ctl.roll=-x;return;}
+  if(F.onGround){if(Math.abs(x)>Math.abs(ctl.roll))ctl.roll=-x*0.5;const V=F.vel.length();
+    if(x){if(!TOUCH.yaw)ctl.yaw=-x;TOUCH.gera=0;}
+    else if(frei&&!TOUCH.yaw&&V>9){const A=WF.runwayAt(F.pos.x,F.pos.z);if(A){const l=toLocal(A,F.pos.x,F.pos.z),e=new THREE.Euler().setFromQuaternion(F.q,'YXZ').y,sd=Math.cos(wrapA(-e-A.a))>=0?1:-1,soll=A.a+(sd<0?Math.PI:0)-clamp(l.across*sd/Math.max(60,V*3.2),-0.10,0.10),er=wrapA(soll+e);
+      if(Math.abs(er)<0.35){TOUCH.gera=Math.min(1,(TOUCH.gera||0)+dt*1.5);ctl.yaw=clamp(-er*5,-0.6,0.6)*TOUCH.gera;}}}
+    return;}
+  // in der Luft: Querlage nach Knüppelstellung (nur wenn nichts anderes steuert)
+  if(ctl.roll)return;const mb=(P.fighter?75:P.cls==='jet'?38:P.cls==='regional'?42:50)*DEG,bk=F.bank||0,want=-x*mb,br=TOUCH.pb==null?0:(bk-TOUCH.pb)/Math.max(dt,1e-3);TOUCH.pb=bk;
+  if(!x&&Math.abs(bk)<1.1*DEG&&Math.abs(br)<2.5*DEG){ctl.roll=0;}else ctl.roll=clamp((want-bk)/((P.fighter?22:13)*DEG)-br*0.35,-1,1);
+  if(!y&&F.gammaT!=null&&Math.abs(F.gammaT)<1.1*DEG&&F.airTime>12&&!F.steigA){const agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(agl>150)F.gammaT*=Math.exp(-dt*1.5);}}
 function step(dt){
   const F=G.F;G.t+=dt;
   if(G.t>=G.ghN&&!F.crashed&&G.gh.length<28000){G.ghN+=0.25;const q=F.q;G.gh.push(Math.round(F.pos.x*10)/10,Math.round(F.pos.y*10)/10,Math.round(F.pos.z*10)/10,Math.round(q.x*1e3)/1e3,Math.round(q.y*1e3)/1e3,Math.round(q.z*1e3)/1e3,Math.round(q.w*1e3)/1e3);}
@@ -541,7 +558,7 @@ function step(dt){
     gpYawL=pad.down.has(BTN.L1);gpYawR=pad.down.has(BTN.R1);if(gpYawL||gpYawR)ctl.yaw=(gpYawL?1:0)-(gpYawR?1:0);if(pad.ax&&pad.ax.yaw!=null&&Math.abs(pad.ax.yaw)>0.02)ctl.yaw=clamp(-pad.ax.yaw,-1,1);
     thrUp=Math.max(thrUp,pad.r2>0.06?pad.r2:0);thrDn=Math.max(thrDn,pad.l2>0.06?pad.l2:0);
     if(G.cam!==2&&(Math.abs(pad.rx)>0||Math.abs(pad.ry)>0)){G.look.x-=pad.rx*dt*2.2;G.look.y=clamp(G.look.y+pad.ry*dt*1.6,-1.2,1.3);lastDrag=performance.now();}}
-  if(TOUCH.on){if(Math.abs(TOUCH.y)>Math.abs(ctl.pitch))ctl.pitch=TOUCH.y*inv;if(Math.abs(TOUCH.x)>Math.abs(ctl.roll))ctl.roll=-TOUCH.x;if(TOUCH.yaw)ctl.yaw=TOUCH.yaw;}
+  if(TOUCH.on)touchSteuer(F,ctl,dt,inv);
   if(G.ap){
     if(Math.abs(ctl.pitch)>0.15||Math.abs(ctl.roll)>0.15){apOff('Autopilot AUS (Steuereingabe)');}
     else apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR);
@@ -549,7 +566,7 @@ function step(dt){
   if(!G.ap&&thrUp){F.thr=Math.min(1,F.thr+dt*0.6*thrUp);
     // 16.27: voller Startschub (TOGA), wenn man den Schubknopf am Anschlag weiter hält
     if(F.thr>=1&&F.flex>0&&F.flex<0.995&&!F.toga&&(G.togaT=(G.togaT||0)+dt)>0.8){F.toga=true;toast('TOGA – voller Startschub',1800);}}else G.togaT=0;if(F.thr<0.5)F.toga=false;
-  if(F.onGround&&F.flex>0&&F.flex<0.93&&!G.flexT&&F.vel.length()>4){G.flexT=1;toast(`Startschub reduziert auf ${Math.round(F.flex*100)} % – reicht für Piste und Gewicht. Voller Schub: Schubtaste am Anschlag weiter halten.`,4200);}
+  if(F.onGround&&F.flex>0&&F.flex<0.93&&!G.flexT&&F.vel.length()>4){G.flexT=1;if(!HANDY)toast(`Startschub reduziert auf ${Math.round(F.flex*100)} % – reicht für Piste und Gewicht. Voller Schub: Schubtaste am Anschlag weiter halten.`,4200);}
   if(!G.ap&&gp&&pad.ax&&pad.ax.thr!=null&&!F.P.heli){const v=pad.ax.thr<0.03?0:pad.ax.thr>0.97?1:pad.ax.thr;if(G.axT==null)G.axT=v;else if(Math.abs(v-G.axT)>0.012){G.axT=v;F.thr=v;}}
   if(!G.ap&&thrDn)F.thr=Math.max(0,F.thr-dt*0.6*thrDn);
   F.brake=K.has('KeyB')||(gp&&pad.down.has(BTN.X))||!!(G.ap&&G.ap.abrk)||!!(G.pbrk&&F.onGround);F.sbL=F.onGround?0:G.sbrk||0;
@@ -706,7 +723,7 @@ function updateHUD(dt){
     else{title=`LANDUNG IN ${o.ap.name.toUpperCase()}`;txt='Aufsetzen und bis zum Stillstand bremsen (B).';}
     dist=fmtD(Math.hypot(F.pos.x-o.x,F.pos.z-o.z));}
   // Gleitpfad
-  let glide='';const glc=G.P.amphib&&!G.appr&&!F.gear?null:computeGlide(F);/* Feuervogel mit eingefahrenem Fahrwerk: kein Landehinweis beim Schöpfen */if(glc)glide=glc.html;
+  let glide='';const glc=G.P.amphib&&!G.appr&&!F.gear?null:computeGlide(F);/* Feuervogel mit eingefahrenem Fahrwerk: kein Landehinweis beim Schöpfen */if(glc&&!(HANDY&&G.appr&&G.apprG&&G.apprG.phase==='final'))glide=glc.html;/* am Handy nur eine Aussage zum Gleitpfad */
   if(G.lesson){const L=G.lesson,S=L.steps[G.tut.k];if(S){title=`LEKTION ${LESSONS.indexOf(L)+1} · ${L.name.toUpperCase()}`;txt=S.t;dist=`Schritt ${G.tut.k+1}/${L.steps.length}`;
     if(!(S.land&&glc)&&S.info){let inf='';try{if(G.tut.c)inf=S.info(G.tut.c);}catch(e){}glide=inf?`<b class="ok">▸ ${inf}</b>`:'';}}}
   if(G.mission&&G.mission.comfort)txt+=` · Komfort ${Math.round(G.comfort)} %`;
@@ -716,7 +733,7 @@ function updateHUD(dt){
   if(G.P.amphib&&G.mission&&!(o&&(o.type==='scoop'||o.type==='fire')))txt+=` · Tank ${G.tank?'voll':'leer'}`;
   {const w=wx.cur;if(w&&w.spd>0.8){const um=save.settings.units==='metric';setSty('windInd','display','');const rel=Math.round((w.dir-hdg)/3)*3*DEG;
     setHTML('windInd',`<i style="transform:rotate(${rel+Math.PI}rad)">➤</i><b>${String(Math.round(w.dir/10)*10||360).padStart(3,'0')}° · ${um?Math.round(w.spd*3.6)+' km/h':Math.round(w.spd*1.944)+' kt'}</b>${wx.mtn&&wx.mtn.txt?' · <span style="color:#ffd23f">'+wx.mtn.txt+'</span>':''}`);}else setSty('windInd','display','none');}
-  UNITS.mode=save.settings.units||'metric';setTxt('objtitle',uTxt(title));setTxt('objtext',uTxt(TOUCH.on?txt.replace(/ \((?:Taste )?[A-Z]\)/g,''):txt));/* am Handy gibt es keine Tasten */document.body.classList.toggle('objzu',TOUCH.on&&!G.mission&&!G.lesson&&!G.race&&title==='FREIER FLUG'&&G.t>12);setTxt('objdist',uTxt(dist));setHTML('glide',uTxt(glide));setSty('glide','display',glide?'':'none');
+  UNITS.mode=save.settings.units||'metric';setTxt('objtitle',uTxt(title));setTxt('objtext',uTxt(TOUCH.on?txt.replace(/ \((?:Taste )?[A-Z]\)/g,''):txt));/* am Handy gibt es keine Tasten */document.body.classList.toggle('objzu',TOUCH.on&&!G.mission&&!G.lesson&&!G.race&&title==='FREIER FLUG'&&G.t>(HANDY?7:12));setTxt('objdist',uTxt(dist));setHTML('glide',uTxt(glide));setSty('glide','display',glide?'':'none');
   // Warnungen
   let w='';const vs=stallSpeed(F);
   if(!F.onGround&&(F.stalled||(V<vs*1.04&&V>5)))w='ÜBERZOGEN – NASE RUNTER, SCHUB!';
@@ -1252,10 +1269,13 @@ const DREH={el:null,ok:false,t:0};function drehTick(){const hoch=innerWidth<inne
   d.innerHTML='<svg viewBox="0 0 64 64" width="104" height="104" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><g><rect x="20" y="8" width="24" height="48" rx="5"/><path d="M29 13h6"/></g></svg><h2>Handy quer halten</h2><p>Swiss Sky fliegst du im Querformat. Der Flug wartet, bis du gedreht hast.</p><p class="kl">Es dreht sich nichts? Schalte im Kontrollzentrum die Drehsperre aus.</p><button>Im Hochformat weiterfliegen</button>';
   d.querySelector('button').onclick=()=>{DREH.ok=true;};document.body.append(d);}
 function touchSync(){const on=touchActive()&&state==='fly';TOUCH.on=on;$('touch').classList.toggle('hidden',!on);if(document.body.classList.contains('touchui')!==touchActive()){document.body.classList.toggle('touchui',touchActive());VB.zeigen();}}
-{const st=$('tStick'),kn=$('tKnob');let id=null;const mv=e=>{const r=st.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2;let dx=(e.clientX-cx)/R,dy=(e.clientY-cy)/R;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
-    TOUCH.x=dx;TOUCH.y=dy;kn.style.transform=`translate(${dx*R*0.6}px,${dy*R*0.6}px)`;};
-  st.addEventListener('pointerdown',e=>{id=e.pointerId;st.setPointerCapture(id);mv(e);});st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
-  const up=e=>{if(e.pointerId!==id)return;id=null;TOUCH.x=TOUCH.y=0;kn.style.transform='';};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+{// 16.42 (Punkt 107): schwimmender Knüppel – die Mitte liegt dort, wo der Daumen aufsetzt (ganze Ecke unten links), mit kleiner Totzone und feiner Kurve
+  const st=$('tStick'),kn=$('tKnob'),zo=HANDY?document.createElement('div'):st;if(HANDY){zo.id='tZone';st.before(zo);}let id=null,cx=0,cy=0,R=60;
+  const mv=e=>{let dx=(e.clientX-cx)/R,dy=(e.clientY-cy)/R;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}TOUCH.x=dx;TOUCH.y=dy;kn.style.transform=`translate(${(dx*R*0.8).toFixed(1)}px,${(dy*R*0.8).toFixed(1)}px)`;};
+  zo.addEventListener('pointerdown',e=>{if(id!=null)return;e.preventDefault();id=e.pointerId;zo.setPointerCapture(id);st.style.transform='';const r=st.getBoundingClientRect();R=HANDY?Math.min(62,r.width*0.46):r.width/2;cx=r.left+r.width/2;cy=r.top+r.height/2;
+    if(HANDY){const x=clamp(e.clientX,r.width*0.42,innerWidth*0.45),y=clamp(e.clientY,innerHeight*0.30,innerHeight-r.height*0.30);st.style.transform=`translate(${x-cx}px,${y-cy}px)`;cx=x;cy=y;st.classList.add('an');}mv(e);});
+  zo.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
+  const up=e=>{if(e.pointerId!==id)return;id=null;TOUCH.x=TOUCH.y=0;kn.style.transform='';st.style.transform='';st.classList.remove('an');};zo.addEventListener('pointerup',up);zo.addEventListener('pointercancel',up);
   const th=$('tThr');let tid=null;const tv=e=>{const r=th.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);if(G&&G.F){G.F.thr=v;}$('tThrFill').style.height=(v*100)+'%';};
   th.addEventListener('pointerdown',e=>{tid=e.pointerId;th.setPointerCapture(tid);tv(e);});th.addEventListener('pointermove',e=>{if(e.pointerId===tid)tv(e);});th.addEventListener('pointerup',()=>tid=null);
   document.querySelectorAll('#tBtns button').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();audio.init();const c=b.dataset.k;if(b.dataset.hold)K.add(c);else keyAction(c);});
@@ -1693,7 +1713,7 @@ window.__messflug=messflug;
 {const a=$('sFps'),b=$('sMess');if(a){a.onclick=()=>fpsToggle();a.classList.toggle('sel',!!save.settings.fps);}{const c=$('sBer');if(c)c.onclick=()=>{const t=RU.letzter();if(t)bericht('Bericht vom letzten Flug',t);else toast('Noch kein Flug aufgezeichnet – zuerst eine Minute fliegen',3000);};}if(b)b.onclick=()=>{document.querySelectorAll('.overlay.show,.panel.show').forEach(e=>e.classList.remove('show'));messflug();};
  if(save.settings.fps||/[?&]fps\b/.test(location.search))setTimeout(()=>fpsToggle(true),500);}
 const prBase=()=>Math.min(window.devicePixelRatio||1,Q.pr);
-const LEI=createLeistung({BILD,FERN,renderer,LOWMEM,gpu:GPU,prBase,Q,world:()=>world,env:()=>env,save:()=>save,state:()=>state,toast:(...a)=>toast(...a),laedt:()=>!window.__lateDone});
+const LEI=createLeistung({BILD,FERN,renderer,LOWMEM,HANDY,gpu:GPU,prBase,Q,world:()=>world,env:()=>env,save:()=>save,state:()=>state,toast:(...a)=>toast(...a),laedt:()=>!window.__lateDone});
 // ---------- Controller ----------
 setTimeout(()=>{pad.maps=save.settings.joy||(save.settings.joy={});pad.onMap=persist;},0);const PADFLY={[BTN.O]:'KeyG',[BTN.SQ]:'KeyF',[BTN.TRI]:'KeyV',[BTN.UP]:'KeyM',[BTN.DOWN]:'Space',[BTN.LEFT]:'KeyU',[BTN.RIGHT]:'KeyH',[BTN.R3]:'KeyC',[BTN.L3]:'KeyT',[BTN.CREATE]:'KeyL',[BTN.PAD]:'KeyM',[BTN.OPTIONS]:'KeyP'};
 function padTick(dt){pad.poll(dt);if(!pad.connected)return;if(state==='photo'){PH.yaw-=pad.rx*dt*1.6+pad.lx*dt*1.6;PH.pit=clamp(PH.pit+(pad.ry+pad.ly)*dt*1.2,-0.35,1.45);PH.dist=clamp(PH.dist*(1+(pad.l2-pad.r2)*dt*1.5),4,600);}
@@ -1744,7 +1764,7 @@ function loop(now){
     const F=G.F;
     if(state==='fly'||state==='map'){if(G.warp>1){const F=G.F,agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(F.onGround||F.crashed||agl<300||F.stalled||G.lesson){setWarp(1,agl<300&&!F.crashed?'Zeitraffer aus – unter 300 m über Grund':'Zeitraffer aus');}}
       pf('Physik',()=>step(dt*(G.warp||1)));if(env.weather==='storm')lightning(dt);}
-    G.model.position.copy(F.pos);G.model.quaternion.copy(F.q);
+    G.model.position.copy(F.pos);G.model.quaternion.copy(F.q);if(!F.P.heli){const h=F.pos.y-F.P.gearH-S.groundAt(F.pos.x,F.pos.z);if(h<1.5)G.model.position.y+=0.055*(1-Math.max(0,h)/1.5);}/* 16.42 (Punkt 106): Pistenbelag und Markierung liegen 3–6 cm über dem Boden – die Räder standen darin */
     const Vg=F.onGround?F.vel.length():0;const GT=gearTick(F,state==='fly'||state==='map'?dt:0,Vg);
     animateModel(G.model,{onGround:!!F.onGround,nws:F.onGround?Math.max(-1,Math.min(1,(F.rud||0)+(F.ail||0)*0.4))/(1+Vg/12):0,susp:F.susp?F.susp.y:0,h:F.ct&&!F.water&&!F.crashed&&F.gearPos>0.98?F.pos.y-S.heightAt(F.pos.x,F.pos.z):null,q:G.model.quaternion,pitch:F.gearPos>0.98?Math.max(0,Math.min(0.25,Math.asin(Math.max(-1,Math.min(1,new THREE.Vector3(0,0,-1).applyQuaternion(F.q).y))))):0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:GT.spin,brakeGlow:GT.glow,taxiLight:(env.night>0.2||!!F.onGround)&&F.gearPos>0.9,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night,spoiler:!!F.spoiler,airbrake:!!F.airbrake&&!F.onGround,rev:!!F.reversing,thr:F.crashed?0:F.eng,mach:F.mach||0},T,state==='fly'||state==='map'?dt:0);
     if(G.deadProp!=null){const pr=G.model.userData.parts.props[G.deadProp];if(pr){pr.bl.visible=true;pr.disc.visible=false;pr.g.rotation.z+=(state==='fly'?dt:0)*(F.onGround?0:1.2);}}

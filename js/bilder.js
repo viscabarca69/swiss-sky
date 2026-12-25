@@ -1,0 +1,7 @@
+// 16.42 (Punkt 68): Bilder für Desktop, Galerie und Handy-Menü. Ein Teil liegt gebündelt in bilder/mehr.bin (das Artifact darf höchstens 512 Dateien haben), die Lage steht unten (tools/bilder_packen.py schreibt sie). FEST = einzelne Dateien in bilder/
+const MEHR={"v":"4b03f505","L":{"cockpit-l320":[4,189544],"flugshow-luzern":[189548,255243],"l321-zuerich":[444791,122287],"l330-gewitter":[567078,99525],"porter-jungfraujoch":[666603,128068],"segler-saentis":[794671,157261]}},FEST=["e160-buergenstock","feuerwehr-thunersee","fl18-formation","fl18-matterhorn","genf-einsteigen","l340-wallis","l350-nebelmeer","l380-abend","l747-zuerich-nacht","m24-engadin","rega-grindelwald","tante-ju-urnersee","titlis-grindelwald"];/*DATEN*/
+export const daBild=n=>n in MEHR.L||FEST.includes(n);
+const U={};let P=null;const off=n=>{const o=typeof window!=='undefined'&&window.__OFF;return o&&o.bild?o.bild(n):null;};
+const mehr=()=>P||(P=(async()=>{const r=await fetch('bilder/mehr.bin?v='+MEHR.v);if(!r.ok)throw new Error('mehr.bin '+r.status);const b=await r.arrayBuffer();for(const n in MEHR.L){const[o,l]=MEHR.L[n];U[n]=URL.createObjectURL(new Blob([new Uint8Array(b,o,l)],{type:'image/jpeg'}));}})().catch(e=>{P=null;throw e;}));
+// f(Adresse) sofort oder sobald das Bündel da ist
+export function mitBild(n,f){const o=off(n);if(o)return f('data:image/jpeg;base64,'+o);if(!(n in MEHR.L))return f('bilder/'+n+'.jpg');if(U[n])return f(U[n]);mehr().then(()=>f(U[n])).catch(e=>console.warn('Bild',n,e.message));}
