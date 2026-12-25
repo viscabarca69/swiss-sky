@@ -35,7 +35,7 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 23. [x] (16.26: gearfx.js rollen()) Rollgefühl: Fugen und Rillen der Piste hör- und spürbar, Rumpeln wird mit dem Tempo stärker und hört beim Abheben auf (neu)
 24. [x] (16.26: js/biegung.js, samt Positionslichtern) Flügel biegen sich beim Abheben nach oben und wippen in Böen (neu)
 25. [x] (16.26: thrust set, 100 knots, V1, rotate, positive rate, gear up, climb thrust, flaps up) Ansagen und Ablauf: «V1», «Rotate», Fahrwerk ein, Schub zurück, Klappen ein (neu)
-26. [~] (16.26: Gischt, Bremsen, Aufsetzen gebaut; Abfangen noch nachmessen) Landung gleich gründlich: Abfangen, Aufsetzen, Bremsen, Schubumkehr mit Gischt auf nasser Piste (neu)
+26. [x] (16.29: gemessen mit 7 Flugzeugen, Abfanghilfe, Sinkrate beim Aufsetzen 0,8–2,7 m/s) (16.26: Gischt, Bremsen, Aufsetzen gebaut; Abfangen noch nachmessen) Landung gleich gründlich: Abfangen, Aufsetzen, Bremsen, Schubumkehr mit Gischt auf nasser Piste (neu)
 
 ## E. Welt und Licht
 27. [x] (16.28: Jahreszeiten angesehen, Blätter ohne schwarze Ränder, kahle Bäume mit Schnee) (16.26: nahe Bäume mit Zweigen und Blättern (js/baeume.js); Jahreszeiten noch ansehen) Bäume neu: echte Baumbilder statt eckiger Körper, Laub und Nadel, vier Jahreszeiten (früher 68)
@@ -56,18 +56,18 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 40. [ ] Flugshow mit Formation: Patrouille Suisse mit Rauch, Noten von der Jury (neu)
 41. [ ] Filmmodus: das Spiel schneidet aus dem Flug automatisch einen kurzen Clip zum Teilen (neu)
 42. [ ] Entdecker-Album: Gipfel, Schlösser, Stauseen und Pässe sammeln, mit kurzem Text dazu (neu)
-46. [~] (16.28: Aussenmodell js/helis.js; Cockpit, Klang und Flugverhalten folgen) (Luis 25.12.: «generelle Überarbeitung des Helikopters, der ist scheisse») Rega-Helikopter H145 von Grund auf: Aussenmodell nach Fotos (ref/h145), Rotor, Kufen, Türen, Lackierung, Kabine, Klang und Flugverhalten (Schweben, Autorotation)
-49. [ ] (Luis 25.12.: «dieselben Details wie bei allen anderen Flugzeugen, auch beim Helikopter») gilt für 46, 47 und 48: Cockpit, Fahrwerk, Lichter, Vorschaubild, Lackierungen, Checkliste, Klang
+46. [x] (16.28 Aussenmodell, 16.29 Klang und Flugverhalten) (16.28: Aussenmodell js/helis.js; Cockpit, Klang und Flugverhalten folgen) (Luis 25.12.: «generelle Überarbeitung des Helikopters, der ist scheisse») Rega-Helikopter H145 von Grund auf: Aussenmodell nach Fotos (ref/h145), Rotor, Kufen, Türen, Lackierung, Kabine, Klang und Flugverhalten (Schweben, Autorotation)
+49. [x] (16.29) (Luis 25.12.: «dieselben Details wie bei allen anderen Flugzeugen, auch beim Helikopter») gilt für 46, 47 und 48: Cockpit, Fahrwerk, Lichter, Vorschaubild, Lackierungen, Checkliste, Klang
 50. [ ] (Luis 25.12.) Neue Screenshots über den Browser: echte Satellitenbilder und Grafik «Ultra»
-47. [ ] (Luis 25.12.: «noch einen richtig edlen Helikopter») Neuer VIP-Helikopter; Vorschlag Claude: nach Vorbild Airbus ACH160 (Biplan-Leitwerk, geschwungene Blue-Edge-Rotorblätter, Fenestron), dunkle Lackierung, Lederkabine
-48. [ ] (Luis 25.12.: «einen geilen Privatjet») Neuer Privatjet; Vorschlag Claude: nach Vorbild Pilatus PC-24 (Schweizer Jet, landet auch auf kurzen Pisten und Gras), eigenes Cockpit, Lederkabine. Luis 25.12.: «48 ja, aber die geilste und edelste Version, die du davon findest» → PC-24 in der edelsten Lackierung und Ausstattung
-51. [ ] (Luis 25.12.: «der Sound des Spiels soll auch noch einmal deutlich besser werden») Klang nochmals deutlich besser: alle Flugzeuge, Cockpit innen/aussen, Rollen, Aufsetzen, Wetter, Umgebung
-52. [ ] (Luis 25.12.: «der Autopilot beim FL18 ist scheisse») Autopilot der F/L-18 überarbeiten: Steigen, Kurven, Tempo, Anflug und Landung
+47. [x] (16.29: E-160 (js/helis.js)) (Luis 25.12.: «noch einen richtig edlen Helikopter») Neuer VIP-Helikopter; Vorschlag Claude: nach Vorbild Airbus ACH160 (Biplan-Leitwerk, geschwungene Blue-Edge-Rotorblätter, Fenestron), dunkle Lackierung, Lederkabine
+48. [x] (16.29: M-24 (js/m24.js)) (Luis 25.12.: «einen geilen Privatjet») Neuer Privatjet; Vorschlag Claude: nach Vorbild Pilatus PC-24 (Schweizer Jet, landet auch auf kurzen Pisten und Gras), eigenes Cockpit, Lederkabine. Luis 25.12.: «48 ja, aber die geilste und edelste Version, die du davon findest» → PC-24 in der edelsten Lackierung und Ausstattung
+51. [x] (16.29: js/ton.js, tools/ton.py, 130 Aufnahmen) (Luis 25.12.: «der Sound des Spiels soll auch noch einmal deutlich besser werden») Klang nochmals deutlich besser: alle Flugzeuge, Cockpit innen/aussen, Rollen, Aufsetzen, Wetter, Umgebung
+52. [x] (16.29: eigener Regler, Autoland geprüft in Emmen, Sion, Payerne) (Luis 25.12.: «der Autopilot beim FL18 ist scheisse») Autopilot der F/L-18 überarbeiten: Steigen, Kurven, Tempo, Anflug und Landung
 53. [x] (16.28: js/leistung.js) (Luis 25.12.: «die Grafik stellt sich automatisch immer auf schlecht») Automatische Anpassung sanfter und abschaltbar
-54. [ ] (Luis 25.12.: «Handling auch nicht super») Flugverhalten der F/L-18: Rollen, Ziehen, Trimmen, Tempo, Langsamflug und Landung
+54. [x] (16.29: Lage halten beim Loslassen, neue Klappenwerte) (Luis 25.12.: «Handling auch nicht super») Flugverhalten der F/L-18: Rollen, Ziehen, Trimmen, Tempo, Langsamflug und Landung
 55. [ ] (Luis 25.12.) Alle Flughäfen einzeln anschauen und perfektionieren: Pisten, Rollwege, Gebäude, Gates, Lichter, abgestellte Flugzeuge, Umgebung, Ufer
 56. [x] (16.28) (Luis 25.12., Screenshot) F/L-18: Klappenanzeige «undefined»
-57. [ ] (Luis 25.12.: «und auch Helikopter Handling») Flugverhalten der Helikopter: Schweben, Übergang, Kurven, Landen, Autorotation, Steuerung per Tastatur und Maus
+57. [x] (16.29: js/heli.js neu, js/heliap.js) (Luis 25.12.: «und auch Helikopter Handling») Flugverhalten der Helikopter: Schweben, Übergang, Kurven, Landen, Autorotation, Steuerung per Tastatur und Maus
 43. [ ] Vollbild fürs Handy (erst auf «jetzt machen») (früher 63)
 
 ## G. Neu von Luis
