@@ -29,7 +29,7 @@ const DIG=['null','eins','zwo','drei','vier','fünf','sechs','sieben','acht','ne
 const DIGE=['zero','one','two','tree','four','fife','six','seven','eight','niner'];
 const dg=c=>(LANG==='en'?DIGE:DIG)[+c];
 const spell=s=>String(s).split('').map(c=>/[0-9]/.test(c)?dg(c):c==='-'?'':({A:'Alpha',B:'Bravo',C:'Charlie',D:'Delta',E:'Echo',F:'Foxtrot',G:'Golf',H:'Hotel',I:'India',J:'Juliett',K:'Kilo',L:'Lima',M:'Mike',N:'November',O:'Oscar',P:'Papa',Q:'Quebec',R:'Romeo',S:'Sierra',T:'Tango',U:'Uniform',V:'Victor',W:'Whiskey',X:'X-Ray',Y:'Yankee',Z:'Zulu'}[c]||c)).join(' ');
-export const CALLSIGN={alpina:'HB-KAL',saentis:'HB-SAE',titlis:'HB-FTI',porter:'HB-FPX',ju52:'HB-JUX',foehn:'LUIS 100',l320:'LUIS 320',l330:'LUIS 330',l340:'LUIS 340',l346:'LUIS 346',l350:'LUIS 350',l380:'LUIS 380',l32n:'LUIS 324',l747:'LUIS 747',fl18:'J-5232'};
+export const CALLSIGN={alpina:'HB-KAL',saentis:'HB-SAE',titlis:'HB-FTI',porter:'HB-FPX',ju52:'HB-JUX',foehn:'LUIS 100',m24:'HB-VLU',e160:'HB-ZLU',l320:'LUIS 320',l330:'LUIS 330',l340:'LUIS 340',l346:'LUIS 346',l350:'LUIS 350',l380:'LUIS 380',l32n:'LUIS 324',l747:'LUIS 747',fl18:'J-5232'};
 // Frequenzen: aus dem Platzkürzel abgeleitet (Turm 118–119, Rollkontrolle 121, Abflug/Anflug 119–127), fest pro Platz
 const hsh=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;};
 export const qnhFor=icao=>1007+hsh(icao+new Date().toDateString())%17;

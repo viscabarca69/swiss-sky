@@ -14,6 +14,7 @@ import {buildAirports} from './airports3d.js';
 import {PLANES,AIRLINER,buildModel,bakeModel,optimizeModel,animateModel,LIV_TPL,LIV_COL,LIV_BASE,livSpec} from './aircraft.js';
 import {createGround} from './ground.js';
 import {createHeli,stepHeli} from './heli.js';
+import {heliAP} from './heliap.js';
 import {createCareer,PRICE,ORDER,fmtCHF,jobMission,dailyJob,freeJobs,BADGES,encodeShare,decodeShare,todayKey} from './career.js';
 import {createFlight,stepFlight,stallSpeed} from './flight.js';
 import {biegeAn,biege,stoss} from './biegung.js';
@@ -288,7 +289,7 @@ function keyAction(code){
     case'KeyH':F.assist=!F.assist;F.gammaT=Math.asin(clamp(F.vel.y/Math.max(F.vel.length(),1),-1,1));toast(F.assist?'Flughilfe EIN (hält die Flugbahn)':'Flughilfe AUS (manuell)');break;
     case'KeyL':if(G.jobIcao)jobsOpen();else if(!G.mission&&!G.lesson)toast('Aufträge gibt es, wenn du an einem Flughafen stehst');break;
     case'KeyN':toast(audio.toggleMute()?'Ton aus':'Ton an');break;
-    case'KeyU':if(F.P.heli){toast('Der Helikopter hält mit der Flughilfe die Höhe von selbst');break;}if(G.ap){apOff('Autopilot AUS');}else if(F.onGround)toast('Autopilot erst in der Luft');else apAskOpen();break;
+    case'KeyU':if(F.P.heli){heliApTaste(F);break;}if(G.ap){apOff('Autopilot AUS');}else if(F.onGround)toast('Autopilot erst in der Luft');else apAskOpen();break;
     case'KeyO':if(F.P.heli||F.P.cls==='small'){toast('Autobrake gibt es nur bei Jets und Turboprops');break;}F.autobrake=((F.autobrake|0)+1)%4;audio.click();toast('Autobrake '+['AUS','LO','MED','MAX'][F.autobrake]+(F.autobrake?' – bremst nach dem Aufsetzen von selbst':''));break;
     case'KeyI':save.settings.units=save.settings.units==='metric'?'aviation':'metric';persist();audio.click();toast(save.settings.units==='metric'?'Einheiten: km/h und Meter':'Einheiten: Knoten und Fuss (wie im Cockpit)');break;
     case'KeyT':{// am Boden abseits der Piste: Rollweg über das echte Netz planen, dann nennt der Funk die Rollwege
@@ -536,7 +537,7 @@ function step(dt){
   F.vmo=F.P.heli||F.P.fighter?0:vmoAt(F.P,F.pos.y).tas;
   if(F.onGround&&!G.standTip&&F.brake&&F.thr>0.25&&F.vel.length()<1){G.standTip=1;toast('Start aus dem Stand: Bremse (B) halten, Schub hochfahren – Airliner etwa 40–55 %, dann B loslassen und Vollschub.',5500);}
   if(F.skid&&!G.skidTip){G.skidTip=1;toast('Die Räder rutschen – zu viel Schub auf der Bremse. Schub zurück oder Bremse lösen.',4500);}/* 15.17: Widerstandsanstieg an der Höchstgeschwindigkeit (flight.js) */
-  if(G.push)pushTick(F,dt);else if(F.P.heli){ctl.coll=gp&&pad.ax&&pad.ax.thr!=null?clamp((pad.ax.thr-0.5)*2.2,-1,1):thrUp-thrDn;const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)stepHeli(F,ctl,dt/n,WF);}else{if(G.ap&&F.steigA)F.steigA=false;const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)stepFlight(F,ctl,dt/n,WF);}
+  if(G.push)pushTick(F,dt);else if(F.P.heli){ctl.coll=gp&&pad.ax&&pad.ax.thr!=null?clamp((pad.ax.thr-0.5)*2.2,-1,1):thrUp-thrDn;const as=F.assist;if(G.hap)heliApTick(F,ctl,dt,thrUp-thrDn);const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)stepHeli(F,ctl,dt/n,WF);F.assist=as;if(F.ruettel>0.05)G.shake=Math.max(G.shake||0,F.ruettel*0.05);}else{if(G.ap&&F.steigA)F.steigA=false;const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++)stepFlight(F,ctl,dt/n,WF);}
   // Kisten
   for(const b of G.boxes){if(b.landed){b.t+=dt;if(b.t>12)b.g.visible=false;continue;}b.t+=dt;crateStep(b.g.position,b.v,b.t,dt);const chute=b.t>0.9;b.ch.visible=b.lines.visible=chute;
     const gh=S.groundAt(b.g.position.x,b.g.position.z);if(b.g.position.y<=gh+0.7){b.landed=true;b.t=0;b.g.position.y=gh+0.7;b.ch.visible=b.lines.visible=false;
@@ -545,7 +546,8 @@ function step(dt){
   if(o&&o.type==='drop'&&G.crates===0&&G.boxes.every(b=>b.landed)&&!G.done)return finish(false,'Keine Kisten mehr an Bord.');
   // Ereignisse
   for(const ev of F.events){
-    if(ev.type==='liftoff'&&!G.liftMsg){G.liftMsg=true;toast(F.P.fixedGear?'Abgehoben! Klappen einfahren mit V':'Abgehoben! Fahrwerk einfahren mit G');}
+    if(ev.type==='wirbelring')toast('Wirbelring! Der Helikopter sackt im eigenen Abwind durch – Nase vor und Fahrt aufnehmen.',4200);
+    if(ev.type==='liftoff'&&!G.liftMsg){G.liftMsg=true;toast(F.P.heli?(F.P.fixedGear?'Abgehoben! Nase vor zum Losfliegen, alles loslassen = schweben':'Abgehoben! Nase vor zum Losfliegen, Fahrwerk einfahren mit G')+' · Autopilot U':F.P.fixedGear?'Abgehoben! Klappen einfahren mit V':'Abgehoben! Fahrwerk einfahren mit G');}
     if(ev.type==='liftoff')atc.event('liftoff');
     if(ev.type==='nosedown'&&!F.water){audio.nose&&audio.nose(ev.rate);G.shake=Math.max(G.shake||0,0.04+Math.min(0.25,ev.rate*3));pad.rumble(0.25,0.2,120);}
     if(ev.type==='touchdown'&&ev.rw&&!ev.water&&F.airTime>20&&!G.mission){G.arrAP=ev.rw;G.arrDone=false;G.arrTry=0;G.parked=false;}
@@ -847,7 +849,7 @@ function apprTick(F){configWarn(F,G.P);if(!G.appr)return;G.apprG=approachGuide(G
   if(g.phase!=='final'&&Math.hypot(g.p.x-F.pos.x,g.p.z-F.pos.z)>1800&&G.t-G.apprT>12){const nw=planApproach(F,G.P,G.apprOpt,S,true);G.apprT=G.t;if(nw&&!nw.refused){G.appr=nw;buildApprRibbon();toast('Anflug neu berechnet',2000);G.apprG=approachGuide(G.appr,F,G.P);}}
   if(F.onGround&&g.phase==='final'){clearAppr();toast('Gelandet – Anflug beendet',2200);}}
 // Geschwindigkeitsgrenzen: Höchstgeschwindigkeit, Klappen, Tempolimit im Flugplatz-Nahbereich – mit Erklärung beim ersten Überschreiten
-const VMO={alpina:94,saentis:136,segler:69,porter:78,ju52:80,titlis:158,foehn:212,feuer:125,rega:89,fl18:1e4};/* Kampfjet: keine Höchstgeschwindigkeit (Luis: «fliegen ohne Grenzen») */
+const VMO={alpina:94,saentis:136,segler:69,porter:78,ju52:80,titlis:158,foehn:212,m24:226,feuer:125,rega:75,e160:88,fl18:1e4};/* Kampfjet: keine Höchstgeschwindigkeit (Luis: «fliegen ohne Grenzen») */
 // Verkehrsjets: echte VMO (angezeigte Fahrt, kt) und MMO nach Herstellerangaben – vorher stand hier die wahre Fahrt (L-321neo 480 kt statt 350 kt)
 const VMO_JET={l320:[350,0.82],l32n:[350,0.82],l330:[330,0.86],l340:[330,0.86],l346:[330,0.86],l350:[340,0.89],l380:[340,0.89],l747:[365,0.9]};
 function vmoAt(P,h){const j=VMO_JET[P.id];if(!j)return{tas:VMO[P.id]||P.Vr*3};const sig=Math.pow(Math.max(0.2,1-2.2558e-5*h),4.2559),a=340.3*Math.sqrt(Math.max(216.65,288.15-0.0065*h)/288.15);
@@ -860,7 +862,7 @@ function vmoAt(P,h){const j=VMO_JET[P.id];if(!j)return{tas:VMO[P.id]||P.Vr*3};co
 // ---------- Autoland (15.18, Arbeitsliste 26): Airliner und Regionaljets landen mit dem Autopiloten bis zum Stillstand ----------
 // unter 110 m: Pistenachse statt Bahn, Abfangen ab einer Höhe passend zur Sinkrate (Sinkrate exponentiell abbauen), Schub auf Leerlauf («Retard»),
 // nach dem Aufsetzen Bugrad absenken, Spoiler, Autobrake und Umkehrschub, auf der Mittellinie bleiben, bei Rollgeschwindigkeit AUS
-const AUTOLAND=P=>P.cls==='jet'||P.cls==='regional';
+const AUTOLAND=P=>P.cls==='jet'||P.cls==='regional'||!!P.fighter;/* 16.29: auch F/L-18 */
 function autoland(F,ctl,dt,R,agl){const A=G.ap,P=F.P;if(!R){apOff('Autopilot AUS – jetzt von Hand landen');return;}
   const v=Math.max(1,F.vel.length()),vh=Math.max(1,Math.hypot(F.vel.x,F.vel.z)),trk=Math.atan2(F.vel.x,-F.vel.z);agl-=P.gearH||2;/* Radhöhe */
   if(!A.al){const s=Math.sign(F.vel.x*R.sin-F.vel.z*R.cos)||1;A.al={R,s,ph:'land'};toast('Autoland: Landung mit Autopilot – Steuereingabe übernimmt',2600);}
@@ -907,18 +909,19 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
   if(G.ap.al){const L=G.ap.al;autoland(F,ctl,dt,L.R,F.pos.y-S.groundAt(F.pos.x,F.pos.z));return;}
   const A=G.ap,P=F.P,v=Math.max(1,F.vel.length()),vh=Math.max(1,Math.hypot(F.vel.x,F.vel.z)),e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),hdg=((-e.y/DEG)%360+360)%360;
   const trk=Math.atan2(F.vel.x,-F.vel.z),agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);
-  if(thrUp){A.spd+=dt*6*thrUp;A.max=false;}if(thrDn){A.spd=Math.max(stallSpeed(F)*1.3,A.spd-dt*6*thrDn);A.max=false;}
+  const J=!!P.fighter;/* 16.29 (Punkt 52): eigener Regler für den Kampfjet – vorher flog er wie ein Airliner (30° Querlage, 3,5° Steigen) auf Bahnen, die mit 70° geplant waren */
+  if(thrUp){A.spd+=dt*(J?28:6)*thrUp;A.max=false;}if(thrDn){A.spd=Math.max(stallSpeed(F)*1.3,A.spd-dt*(J?28:6)*thrDn);A.max=false;}
   if(K.has('KeyQ')||gpYawL){A.hdg=(A.hdg-dt*15+360)%360;A.nav=false;}if(K.has('KeyE')||gpYawR){A.hdg=(A.hdg+dt*15)%360;A.nav=false;}
   if(A.max)A.spd=apMaxSpd(F,P);
   let yT=A.alt,ff=0,cap=Infinity,mode='HDG',want=null,landing=false;
-  const mbCmd=Math.min(30,P.maxBank||30)*DEG,mbPlan=Math.tan(Math.min(24,(P.maxBank||30)-4)*DEG)*9.81;
+  const mbCmd=J?64*DEG:Math.min(30,P.maxBank||30)*DEG,mbPlan=Math.tan((J?50:Math.min(24,(P.maxBank||30)-4))*DEG)*9.81;
   // Bahn folgen: Kurs der Bahn + Krümmung (Vorsteuerung) + Ablage-Korrektur; Höhe und Neigung der Bahn; Tempo vorausplanen
   const follow=(pts,bi,last)=>{const kk=pathCurv(pts),p0=pts[bi],j1=Math.min(last,bi+3),p1=pts[j1];
     const psiP=j1>bi?Math.atan2(p1.x-p0.x,-(p1.z-p0.z)):trk,ex=(F.pos.x-p0.x)*Math.cos(psiP)+(F.pos.z-p0.z)*Math.sin(psiP);
     // Krümmung etwas voraus (Querlage braucht Zeit zum Aufbauen)
-    let j=bi,acc=0;while(j<last&&acc<vh*3&&!pts[j+1].brk){acc+=Math.hypot(pts[j+1].x-pts[j].x,pts[j+1].z-pts[j].z);j++;}
-    const ks=kk[j],Lx=clamp(vh*4.5,250,1600),psiD=psiP-Math.atan(clamp(ex/Lx,-1.2,1.2));
-    const rate=vh*ks+clamp(wrapA(psiD-trk)*0.2,-0.1,0.1);want=-Math.atan(vh*rate/9.81);A.hdg=((psiD/DEG)+360)%360;
+    let j=bi,acc=0;while(j<last&&acc<vh*(J?1.1:3)&&!pts[j+1].brk){acc+=Math.hypot(pts[j+1].x-pts[j].x,pts[j+1].z-pts[j].z);j++;}
+    const ks=kk[j],Lx=clamp(vh*(J?3.4:4.5),250,1600),psiD=psiP-Math.atan(clamp(ex/Lx,-1.2,1.2));
+    const rate=vh*ks+(J?clamp(wrapA(psiD-trk)*0.42,-0.2,0.2):clamp(wrapA(psiD-trk)*0.2,-0.1,0.1));want=-Math.atan(vh*rate/9.81);A.hdg=((psiD/DEG)+360)%360;
     const k2=Math.min(last,bi+6),p2=pts[k2];yT=p0.y;const ds=Math.hypot(p2.x-p0.x,p2.z-p0.z);ff=ds>1?Math.atan2(p2.y-p0.y,ds):0;
     if(G.t-(A.capT||-9)>0.25){A.capT=G.t;let c=Infinity,cA=Infinity,d=0;const lo=G.obj&&G.obj.find(q=>q.type==='land'),DST=(G.appr&&G.appr.A)||(lo&&lo.ap)||null;
       // schon jetzt im Nahbereich eines Flughafens (auch beim Abflug): Tempolimit einhalten
@@ -949,27 +952,27 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
       if(o.type==='ring'&&A.pi>=hi-1){const d=Math.hypot(F.pos.x-o.x,F.pos.y-o.y,F.pos.z-o.z);if(d>o.r*1.2+12&&d>(A.lastD||0)&&d<2500){G.oi++;refreshRings();toast('Ring knapp verpasst – der Autopilot fliegt weiter',2200);}A.lastD=d;}else A.lastD=0;
       if(o.type==='land'&&agl<90&&A.ex<120){if(AUTOLAND(P)){autoland(F,ctl,dt,o.ap,agl);return;}apOff('Autopilot AUS – jetzt von Hand landen');return;}}}
   if(want==null&&A.nav!==false&&G.wp){mode='ZIEL';const b=Math.atan2(G.wp.x-F.pos.x,-(G.wp.z-F.pos.z)),dd=Math.max(300,Math.hypot(G.wp.x-F.pos.x,G.wp.z-F.pos.z)),al=wrapA(b-trk);
-    want=Math.abs(al)>Math.PI/2?-Math.sign(al)*mbCmd:-Math.atan(2*vh*vh*Math.sin(al)/(Math.min(dd,v*8)*9.81));A.hdg=((b/DEG)+360)%360;}
-  if(want==null){const err=((A.hdg-hdg+540)%360)-180;want=-err*DEG*1.4;}
+    want=J?-Math.atan(vh*0.42*al/9.81):Math.abs(al)>Math.PI/2?-Math.sign(al)*mbCmd:-Math.atan(2*vh*vh*Math.sin(al)/(Math.min(dd,v*8)*9.81));A.hdg=((b/DEG)+360)%360;}
+  if(want==null){const err=(((A.hdg-(J?trk/DEG:hdg)+540)%360+360)%360-180)*DEG;want=-Math.atan(vh*(J?0.42:0.125)*err/9.81);if(Math.abs(err)>2.6)want=-Math.sign(A.dreh||(A.dreh=err||1))*mbCmd;else A.dreh=0;}
   // Geländeschutz: Bahn 25 s vorausrechnen, notfalls steigen (nicht im Endanflug)
   // Geländeschutz (wie ein Bodenannäherungs-Warnsystem): geradeaus und entlang der Kurve vorausrechnen,
   // notfalls steigen, langsamer werden und zur Seite mit dem tiefsten Gelände ausweichen
   if(A.vs!=null&&(mode==='HDG'||mode==='ZIEL')){const d=A.alt-F.pos.y;if(Math.abs(d)<Math.max(20,Math.abs(A.vs)*9)&&d*A.vs>=0)A.vs=null;}
-  let pull=false;if(mode==='HDG'||mode==='ZIEL'||(A.ex||0)>300){const mg=P.prop?70:90,bk0=F.bank||0,om=-9.81*Math.tan(clamp(bk0,-0.6,0.6))/vh,H=clamp(v*0.13,17,32);
+  let pull=false;if(mode==='HDG'||mode==='ZIEL'||(A.ex||0)>300){const mg=J?130:P.prop?70:90,bk0=F.bank||0,om=-9.81*Math.tan(clamp(bk0,-0.6,0.6))/vh,H=J?13:clamp(v*0.13,17,32);
     for(const turn of [0,1]){let px=F.pos.x,pz=F.pos.z,py=F.pos.y,ps=trk;for(let t=2.5;t<=H&&!pull;t+=2.5){ps+=om*turn*2.5;px+=Math.sin(ps)*vh*2.5;pz-=Math.cos(ps)*vh*2.5;py+=Math.min(0,F.vel.y)*2.5;if(py-S.groundAt(px,pz)<mg)pull=true;}}}
-  if(pull){if(!A.pullT||G.t-A.pullT>8)toast('Gelände voraus – Autopilot steigt und weicht aus',2200);A.pullT=G.t;A.alt=Math.max(A.alt,F.pos.y+60);cap=Math.min(cap,P.Vref*1.8);
+  if(pull){if(!A.pullT||G.t-A.pullT>8)toast('Gelände voraus – Autopilot steigt und weicht aus',2200);A.pullT=G.t;A.alt=Math.max(A.alt,F.pos.y+60);if(!J)cap=Math.min(cap,P.Vref*1.8);
     const hiAt=a=>{let m=0;for(const r of [1500,3000,4500,6000])m=Math.max(m,S.groundAt(F.pos.x+Math.sin(a)*r,F.pos.z-Math.cos(a)*r));return m;};
-    if(hiAt(trk)>F.pos.y-150){let best=0,bh=Infinity;for(const o of [-100,-60,-30,30,60,100]){const h=hiAt(trk+o*DEG)+Math.abs(o)*2;if(h<bh){bh=h;best=o;}}
+    if(hiAt(trk)>F.pos.y+(J?900:-150)){let best=0,bh=Infinity;for(const o of [-100,-60,-30,30,60,100]){const h=hiAt(trk+o*DEG)+Math.abs(o)*2;if(h<bh){bh=h;best=o;}}
       want=(best<0?1:-1)*28*DEG;if(mode==='HDG')A.hdg=((trk/DEG)+best+360)%360;}
     else want=clamp(want,-12*DEG,12*DEG);}
   want=clamp(want,-mbCmd,mbCmd);const bk=F.bank||0,br=A.pb==null?0:(bk-A.pb)/Math.max(dt,1e-3);A.pb=bk;
-  ctl.roll=clamp((want-bk)/(6*DEG)*0.85-br*0.32,-1,1);ctl.yaw=0;
+  ctl.roll=J?clamp((want-bk)*1.05-br*0.12,-0.42,0.42):clamp((want-bk)/(6*DEG)*0.85-br*0.32,-1,1);ctl.yaw=0;
   // Höhe
   if(mode!=='HDG'&&mode!=='ZIEL')A.alt=yT;
-  const gMax=(P.prop?7:8)*DEG;let gT=clamp(ff,-gMax,gMax)+clamp((A.alt-F.pos.y)*0.0012,-3.5*DEG,3.5*DEG);
+  const gMax=(J?22:P.prop?7:8)*DEG,dH=A.alt-F.pos.y;let gT=clamp(ff,-gMax,gMax)+(J?Math.sign(dH)*Math.min(Math.abs(dH)*0.0035,Math.sqrt(7*Math.abs(dH))/v,(mode==='HDG'||mode==='ZIEL'?(v<A.spd*0.8&&dH>0?5:16):9)*DEG):clamp(dH*0.0012,-3.5*DEG,3.5*DEG));
   if(A.vs!=null&&(mode==='HDG'||mode==='ZIEL'))gT=clamp(Math.asin(clamp(A.vs/v,-0.3,0.3)),-gMax,gMax);/* 16.0: V/S-Knopf am Autopilot-Bedienfeld */
   gT+=Math.min(0.03,(1/Math.cos(Math.min(Math.abs(bk),0.6))-1)*0.12);// in der Kurve etwas mehr ziehen
-  if(pull)gT=Math.max(gT,(P.prop?9:10)*DEG);F.gammaT=clamp(gT,-gMax-2*DEG,pull?12*DEG:gMax+2*DEG);
+  if(pull)gT=Math.max(gT,(J?28:P.prop?9:10)*DEG);gT=clamp(gT,-gMax-2*DEG,pull?(J?30:12)*DEG:gMax+2*DEG);if(J){const w0=A.gw??Math.asin(clamp(F.vel.y/v,-1,1)),m=9.81*1.4/v*dt*(pull?2:1);A.gw=w0+clamp(gT-w0,-m*0.6,m);F.gammaT=A.gw;F.nH=false;}else F.gammaT=gT;/* Kampfjet: höchstens rund +1,4 / −0,8 g */
   // Tempo
   const n=(P.flapNames||[]).length,fk=F.flaps|0,vfe=fk>0&&n>1?P.Vref*(1.75-0.45*fk/(n-1))*0.95:Infinity;
   // Klappen und Fahrwerk wie ein Copilot: nach dem Start einfahren, vor dem Anflug schrittweise ausfahren
@@ -1002,8 +1005,8 @@ function apAskOpen(){const F=G.F,u=save.settings.units==='metric',f=v=>u?`${Math
   $('apAsk').classList.remove('hidden');$('apAsk').querySelectorAll('button').forEach(b=>b.onclick=()=>apEngage(b.dataset.m==='1'));audio.click();}
 function apAskClose(){G.apAsk=false;$('apAsk').classList.add('hidden');}
 // 15.17 (Arbeitsliste 28, Variante B): der Autopilot fliegt bis knapp unter die echte Grenze (98 %), im Nahbereich unter das Tempolimit
-function apMaxSpd(F,P){const vmo=vmoAt(P,F.pos.y).tas,z=atc.zone;let v=vmo*0.98;if(z&&z.limit)v=Math.min(v,z.limit*0.98);return Math.max(v,P.Vref*1.4);}
-function apMaxWhy(F,P){const VM=vmoAt(P,F.pos.y),z=atc.zone;if(z&&z.limit&&z.limit*0.98<VM.tas*0.98)return'Tempolimit Nahbereich';return VM.kt?(VM.mmo*340.3*Math.sqrt(Math.max(216.65,288.15-0.0065*F.pos.y)/288.15)<VM.kt/1.944/Math.sqrt(Math.pow(Math.max(0.2,1-2.2558e-5*F.pos.y),4.2559))?'Mach '+VM.mmo.toFixed(2).replace('.',','):VM.kt+' kt angezeigt'):'Höchstgeschwindigkeit';}
+function apMaxSpd(F,P){const vmo=P.fighter?340.3*Math.sqrt(Math.max(216.65,288.15-0.0065*F.pos.y)/288.15)*(F.pos.y>10000?1.38:0.94):vmoAt(P,F.pos.y).tas,z=atc.zone;let v=vmo*0.98;if(z&&z.limit)v=Math.min(v,z.limit*0.98);return Math.max(v,P.Vref*1.4);}
+function apMaxWhy(F,P){const VM=vmoAt(P,F.pos.y),z=atc.zone;if(z&&z.limit&&z.limit*0.98<VM.tas*0.98)return'Tempolimit Nahbereich';if(P.fighter)return F.pos.y>10000?'Mach 1,35':'Mach 0,92 – Überschall erst über 10 000 m';return VM.kt?(VM.mmo*340.3*Math.sqrt(Math.max(216.65,288.15-0.0065*F.pos.y)/288.15)<VM.kt/1.944/Math.sqrt(Math.pow(Math.max(0.2,1-2.2558e-5*F.pos.y),4.2559))?'Mach '+VM.mmo.toFixed(2).replace('.',','):VM.kt+' kt angezeigt'):'Höchstgeschwindigkeit';}
 function apEngage(max){apAskClose();const F=G.F;if(G.ap||F.onGround)return;const e=new THREE.Euler().setFromQuaternion(F.q,'YXZ');
   G.ap={hdg:((-e.y/DEG)%360+360)%360,alt:Math.max(F.pos.y,S.groundAt(F.pos.x,F.pos.z)+150),spd:max?apMaxSpd(F,G.P):F.vel.length(),max,nav:true};if(G.wp)G.ap.alt=Math.max(G.ap.alt,routeSafeAlt(F.pos,G.wp));F.assist=true;
   const sp=max?' · beschleunigt auf Höchstgeschwindigkeit':' · hält das Tempo';
@@ -1309,6 +1312,13 @@ async function liveWeather(){const f=save.free;toast('Echtwetter der ganzen Schw
     {const mo=tt.getMonth()+1;f.season=(lw.cls==='snow'||(lw.T<3&&[11,12,1,2,3].includes(mo)))?'winter':mo>=3&&mo<=5?'spring':mo>=9||mo<=2?'autumn':'summer';/* milder Winter: Regen auf kahlem Boden statt auf Schnee */}
     f.live=`${fmtH(hour)} · ${liveText(lw)} · unterwegs gilt das Wetter der jeweiligen Gegend`;persist();renderFree();toast('Echtwetter Schweiz aktiv · '+liveText(lw),4000);}
   catch(e){toast('Wetterdienst nicht erreichbar. Im claude.ai-Fenster sperrt der Browser Internet-Abfragen – Echtwetter funktioniert in der Desktop-Datei «Swiss Sky.html» und auf viscabarca69.github.io/swiss-sky.',7000);}}
+// ---------- Helikopter-Autopilot (16.29) ----------
+function heliZiel(){const o=G.obj&&G.obj[G.oi];if(o&&o.x!=null&&o.type!=='ring')return{x:o.x,z:o.z,n:'zum Einsatzort'};if(o&&o.type==='ring')return{x:o.x,z:o.z,y:o.y,n:'zum nächsten Ring'};if(o&&o.ap)return{x:o.ap.x,z:o.ap.z,n:'nach '+(o.ap.name||'zum Flugplatz')};if(G.wp)return{x:G.wp.x,z:G.wp.z,n:'nach '+(G.wp.name||'zum Kartenpunkt')};return null;}
+function heliApTaste(F){if(G.hap){G.hap=null;F.vHold=null;F.hpR=0;F.hp=null;toast('Autopilot AUS',1600);audio.click();return;}if(F.onGround||F.engAus){toast('Autopilot erst in der Luft');return;}
+  _heE.setFromQuaternion(F.q,'YXZ');const z=heliZiel(),v=Math.hypot(F.vel.x,F.vel.z);G.hap={yaw:_heE.y,v,h:F.pos.y,dh:0};audio.chime();toast(z?`Autopilot EIN – fliegt ${z.n}, bleibt über dem Gelände und schwebt dort. Landen von Hand.`:'Autopilot EIN – hält Kurs, Tempo und Höhe und steigt vor Bergen. Ziel setzen: Karte (M)',4200);}
+const _heE=new THREE.Euler(0,0,0,'YXZ');
+function heliApTick(F,ctl,dt,co){if(Math.abs(ctl.pitch)>0.15||Math.abs(ctl.roll)>0.15||F.onGround||F.engAus){G.hap=null;F.vHold=null;F.hpR=0;F.hp=null;toast('Autopilot AUS (Steuereingabe)',1800);return;}
+  if(co){G.hap.dh=clamp(G.hap.dh+co*dt*12,-60,600);if(G.hap.h!=null)G.hap.h+=co*dt*12;}F.assist=true;_heE.setFromQuaternion(F.q,'YXZ');if(heliAP(G.hap,F,ctl,dt,S,_heE.y,heliZiel())==='da')toast('Über dem Ziel – der Autopilot hält die Position. Zum Landen Leistung zurücknehmen und Autopilot aus (U).',4200);}
 // ---------- Rega ----------
 function heliGrade(ev){const sk=ev.sink,hs=ev.hs||0,v=sk+hs*0.35,letter=v<0.6?'S':v<1.0?'A':v<1.6?'B':v<2.4?'C':'D';
   return{letter,ap:ev.rw||WF.airportZone(ev.x,ev.z),parts:[['Sinkrate',clamp(25-sk*8,2,25),`${sk.toFixed(1)} m/s`],['Drift',clamp(25-hs*5,2,25),`${hs.toFixed(1)} m/s über Grund`],['Hang',clamp(25-(ev.slope||0)*80,2,25),`${Math.round(Math.atan(ev.slope||0)/DEG)}° Neigung`]]};}

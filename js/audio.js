@@ -38,7 +38,7 @@ export function createAudio(){
   function thud(v){const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(48,t+0.07);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.09);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.1);}
   // ---------- 15.47 (Punkt 7): Triebwerksstimmen. Frequenzen aus echten Drehzahlen: Bläserton = Umdrehungen/s × Schaufeln, Propeller = U/s × Blätter, Kolbenmotor = Zündungen/s ----------
   // Jets: n = Umdrehungen/s des Bläsers bei Volllast, b = Schaufeln, roar = Strahlrauschen, w = Pfeifen, buzz = Kreissägen-Ton bei Startleistung, c = Kernton (Hz), e = Triebwerke
-  const JET={l320:{n:49,b:20,roar:0.75,w:0.8,buzz:0.55,c:3300,e:2},l32n:{n:51,b:18,roar:0.75,w:0.7,buzz:0.75,c:3600,e:2},l330:{n:45,b:20,roar:1.0,w:0.75,buzz:0.8,c:2700,e:2},l340:{n:80,b:36,roar:0.95,w:1.15,buzz:0.35,c:3900,e:4},
+  const JET={m24:{n:205,b:18,roar:0.62,w:1.05,buzz:0.18,c:4300,e:2},l320:{n:49,b:20,roar:0.75,w:0.8,buzz:0.55,c:3300,e:2},l32n:{n:51,b:18,roar:0.75,w:0.7,buzz:0.75,c:3600,e:2},l330:{n:45,b:20,roar:1.0,w:0.75,buzz:0.8,c:2700,e:2},l340:{n:80,b:36,roar:0.95,w:1.15,buzz:0.35,c:3900,e:4},
     l346:{n:65,b:26,roar:1.1,w:0.95,buzz:0.7,c:3000,e:4},l350:{n:45,b:22,roar:0.85,w:0.6,buzz:0.75,c:2500,e:2},l747:{n:43,b:18,roar:1.15,w:0.75,buzz:0.85,c:2600,e:4},l380:{n:48,b:24,roar:1.1,w:0.65,buzz:0.7,c:2400,e:4},
     foehn:{n:98,b:40,roar:0.6,w:1.3,buzz:0.15,c:4300,e:4,heul:1},fl18:{n:210,b:28,roar:1.5,w:0.7,buzz:0.2,c:5200,e:2,rau:1}};
   // Propeller: f = Blattfrequenz bei Reisedrehzahl (Hz), e = Motoren, t = Turbinenton (Hz, 0 = Kolbenmotor), z = Zündungen/s

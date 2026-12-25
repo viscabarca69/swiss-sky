@@ -15,6 +15,7 @@ import {CL415FG} from './cl415fg.js';
 import {PC12FG,PC6FG,JU52FG} from './pc12fg.js';
 import {F18DFG} from './f18dfg.js';
 import {baueHeli} from './helis.js';
+import {baueM24} from './m24.js';
 
 export const PLANES={
   alpina:{id:'alpina',name:'Alpina S-72',type:'Hochdecker · 4 Plätze',cls:'small',desc:'Der gutmütige Klassiker für Rundflüge. Reist mit rund 240 km/h.',
@@ -54,6 +55,14 @@ export const PLANES={
     mass:3700,S:20,CL0:0,CLa:5,alphaStall:15,flapCL:[0,0,0,0],flapCD:0,flapNames:['–','–','–','–'],CD0:0.05,K:0.05,gearCD:0,fixedGear:true,rotorR:5.5,Vmax:79,
     Tmax:0,prop:true,Vprop:100,spool:2,Vr:0,Vref:22,gearH:1.32,bellyH:1.2,steer:0,rotRate:0,tailStrike:20,rollRate:1,yawAuth:1,kAlpha:5,dampP:4,qRef:1000,
     brakeMu:1,reverse:0,maxBank:35,wingStrike:20,camDist:20,camH:5,shadow:22,ldgSink:3,engines:2,crates:0,wingTip:6},
+  e160:{id:'e160',name:'Edelweiss E-160',type:'VIP-Helikopter · 2 Turbinen · 5 geschwungene Blätter',cls:'heli',heli:true,desc:'Der edelste Weg über die Alpen: Lederkabine für sechs Gäste, einziehbares Fahrwerk, geneigter Heckrotor und leise, geschwungene Rotorblätter. 300 km/h schnell.',
+    mass:5700,S:20,CL0:0,CLa:5,alphaStall:15,flapCL:[0,0,0,0],flapCD:0,flapNames:['–','–','–','–'],CD0:0.05,K:0.05,gearCD:0,rotorR:6.7,Vmax:88,drag:1.75,
+    Tmax:0,prop:true,Vprop:100,spool:2,Vr:0,Vref:22,gearH:1.5,bellyH:1.1,steer:0,rotRate:0,tailStrike:20,rollRate:1,yawAuth:1,kAlpha:5,dampP:4,qRef:1000,
+    brakeMu:1,reverse:0,maxBank:38,wingStrike:20,camDist:23,camH:5.6,shadow:25,ldgSink:3,engines:2,crates:0,wingTip:6.9},
+  m24:{id:'m24',name:'Matterhorn M-24',type:'Privatjet · 2 Triebwerke · 8 Ledersitze',cls:'regional',desc:'Der Privatjet aus der Zentralschweiz: 815 km/h schnell, steigt auf 45 000 ft und landet trotzdem auf kurzen Pisten, Gras und Schotter. Platin, Mitternachtsblau und Gold, innen Leder und Holz.',
+    mass:7000,S:30.9,CL0:0.3,CLa:5.4,alphaStall:15,flapCL:[0,0.4,0.72,1.12],flapCD:0.058,flapNames:['0°','8°','15°','33°'],CD0:0.0215,K:0.043,gearCD:0.018,
+    Tmax:30400,prop:false,spool:0.75,Vr:47,Vref:49,gearH:1.85,bellyH:1.42,steer:0.5,rotRate:0.075,tailStrike:14,rollRate:0.62,yawAuth:0.7,kAlpha:6,dampP:3.6,qRef:4200,
+    brakeMu:0.66,reverse:0,maxBank:42,wingStrike:13,camDist:27,camH:5.6,shadow:32,ldgSink:3.2,engines:2,crates:0,wingTip:8.5},
   l320:{id:'l320',name:'LUIS L-321neo',type:'Mittelstrecke lang · 220 Plätze',cls:'jet',desc:'Die lange Version mit neuen Triebwerken: 44,5 m, vier Türpaare, Sharklets. Mehr Plätze, braucht etwas mehr Piste.',
     mass:76000,S:122.6,CL0:0.2,CLa:5.6,alphaStall:15,flapCL:[0,0.62,0.84,1.17],flapCD:0.066,flapNames:['0','1','2','FULL'],CD0:0.0205,K:0.04,gearCD:0.02,
     Tmax:292000,prop:false,spool:0.45,Vr:74,Vref:72,gearH:3.8,bellyH:1.9,steer:0.28,rotRate:0.045,tailStrike:9.7,rollRate:0.34,yawAuth:0.47,kAlpha:4.3,dampP:2.7,qRef:9100,
@@ -88,8 +97,8 @@ export const PLANES={
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:8,camDist:120,camH:24,shadow:150,ldgSink:2.6,engines:4,crates:0,wingTip:39.9},
   // 15.14: Kampfjet nach F/A-18D Hornet (Doppelsitzer der Schweizer Luftwaffe). Schub 2 × 49 kN trocken, mit Nachbrenner 2 × 79 kN; über Mach 1 Wellenwiderstand (flight.js)
   fl18:{id:'fl18',name:'F/L-18D',type:'Kampfjet · 2 Triebwerke · 2 Plätze',cls:'fighter',desc:'Zweisitziger Kampfjet wie die Hornets der Luftwaffe: Nachbrenner (Vollschub), Überschall bis etwa Mach 1,8, sehr enge Kurven, Rollen und Loopings – fliegen ohne Grenzen. Keine Waffen.',
-    mass:16500,S:37.2,CL0:0.08,CLa:4.3,alphaStall:30,flapCL:[0,0.45,0.65],flapCD:0.05,flapNames:['AUTO','HALF','FULL'],CD0:0.019,K:0.11,gearCD:0.035,
-    Tmax:80000,prop:false,spool:1.2,Vr:68,Vref:68,gearH:1.78,bellyH:0.85,steer:0.4,rotRate:0.18,tailStrike:13,rollRate:3.4,yawAuth:0.6,kAlpha:11,dampP:5.2,qRef:12000,
+    mass:16500,S:37.2,CL0:0.08,CLa:4.3,alphaStall:30,flapCL:[0,0.55,0.82],flapCD:0.05,flapNames:['AUTO','HALF','FULL'],CD0:0.019,K:0.11,gearCD:0.035,
+    Tmax:80000,prop:false,spool:1.2,Vr:68,Vref:68,gearH:1.78,bellyH:0.85,steer:0.4,rotRate:0.18,tailStrike:13,rollRate:3.4,yawAuth:0.6,kAlpha:18,dampP:7.4,qRef:12000,
     brakeMu:0.62,reverse:0,maxBank:400,wingStrike:10,camDist:24,camH:4.6,shadow:22,ldgSink:4,engines:2,crates:0,wingTip:6.2,fighter:true,ab:1.62,wave:0.045,Vjet:1e9}
 };
 function lerpProf(prof,t,key){const g=q=>key==='syT'?(q.syT??q.sy??1):key==='sxT'?(q.sxT??1):key==='seB'?(q.seB??q.se??1):(q[key]??(key==='r'?0:1));for(let i=0;i<prof.length-1;i++){const a=prof[i],b=prof[i+1];if(t<=b.t){const u=(t-a.t)/(b.t-a.t||1);return g(a)*(1-u)+g(b)*u;}}return g(prof[prof.length-1]);}
@@ -403,8 +412,8 @@ export const LIV_BASE=[['#f8f8f7','Weiss'],['#dfe3e8','Perlgrau'],['#efe6d2','Cr
 export let FINFLOW=true;export function setFinFlow(v){FINFLOW=!!v;}
 // 15.30 (28ab, Luis): Standard ist überall «Facetten»; nur Rega, Feuerwehr und Luftwaffe tragen ihre eigene Lackierung (LIV_FIX – «Auf alle übertragen» lässt sie in Ruhe)
 const LUISL={tpl:'facetten',c1:'#0b2545',c2:'#d7263d',base:'#f3f5f8',name:'LUIS AIRLINES'},KL={...LUISL,name:''};
-export const LIV_FIX=['rega','feuer','fl18','ju52'];
-export const LIV_DEF={fl18:{tpl:'lw',c1:'#808890',c2:'#d52b1e',base:'#a3a9ae',name:''},rega:{tpl:'bauch',c1:'#e30613',c2:'#e30613',base:'#f8f8f7',name:'REGA'},
+export const LIV_FIX=['rega','feuer','fl18','ju52','e160','m24'];
+export const LIV_DEF={fl18:{tpl:'lw',c1:'#808890',c2:'#d52b1e',base:'#a3a9ae',name:''},rega:{tpl:'bauch',c1:'#e30613',c2:'#e30613',base:'#f8f8f7',name:'REGA'},e160:{tpl:'swoosh',c1:'#0e1116',c2:'#c2a05f',base:'#262b34',name:''},m24:{tpl:'swoosh',c1:'#101a33',c2:'#c9a668',base:'#d9dce1',name:''},
   feuer:{tpl:'bauch',c1:'#2b2c30',c2:'#ffa21f',base:'#d8401c',name:'LUIS FEUERWEHR'}/* 15.12 Luis: lavarot – Rumpf lavarot, Bootsrumpf dunkel wie erkaltete Lava, Zierlinie glühend orange */,
   alpina:KL,saentis:KL,segler:KL,porter:KL,ju52:{tpl:'swiss',c1:'#c8102e',c2:'#ffffff',base:'#c9cdd2',name:''}};
 export const livSpec=(id,c)=>({...(LIV_DEF[id]||LUISL),...(c||{})});
@@ -2393,6 +2402,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     parts.lights=navLights(body,[{p:[-8.98,YY(0.9),ZX(2.37)],c:[0,0,0],strobe:1,s:0.9},{p:[8.98,YY(0.9),ZX(2.37)],c:[0,0,0],strobe:1,s:0.9}]);
     parts.landing=V(0,0.3,-0.1);root.userData.cgShift=-ZX(2.15);body.position.z=-ZX(2.15);
   }
+  if(id==='m24')baueM24({body,parts,LV,paintMat,canvasTex,navLights,wing,wheel});
   if(P.heli)baueHeli(id,{body,parts,root,LV,P,paintMat,canvasTex,navLights,M});
   if(SMALLFG[id]&&!opts.noFG)fgSmall(SMALLFG[id],body,parts,PT,P);
   if(LV&&LV.tpl==='schwarz')nachtAll(body);
@@ -2503,6 +2513,7 @@ export function animateModel(root,st,t,dt){
   if(p.fgNdoor)for(const o of p.fgNdoor)o.visible=gp<=0.02;for(const w of p.mwells||[]){if(w.face){/* 15.0.3: eingefahren ist der Bauch geschlossen – keine Radscheiben/Ringe mehr (Rückmeldung Luis) */w.face.visible=false;w.m.visible=gp>0.02;if(w.rim)w.rim.visible=gp>0.02;}else{w.m.visible=w.open||(gp>0.02&&dO>0.01);if(w.u){if(w.m.visible)w.u.set(...w.r);else w.u.set(1,0,1,0);}}}
   const rpm=st.rpm||0;
   if(p.rotor){const r=st.rpm||0;p.rotor.g.rotation.y+=(r*38)*dt;const fast=r>0.45;if(p.rotor.wisch){p.rotor.bl.visible=!fast;p.rotor.disc.visible=fast;/* 16.29: verwischte Scheibe, scheint langsam zu drehen */if(fast)p.rotor.disc.rotation.y=-p.rotor.g.rotation.y+(p.rotor.w=(p.rotor.w||0)+dt*2.6);if(p.fenW){p.fenW.ws.visible=fast;for(const b of p.fenW.bl)b.visible=!fast;}}else{p.rotor.bl.visible=!fast||Math.random()<0.15;p.rotor.disc.visible=fast;}}
+  if(p.heliFw){const k=SM(gp);for(const q of p.heliFw){q.g.rotation[q.ax]=(1-k)*q.w;q.g.visible=gp>0.02;}}
   for(const pr of p.props){pr.g.rotation.z+=(rpm*95+2)*dt*(rpm>0.01?1:0);const fast=rpm>0.18;pr.bl.visible=!fast;pr.disc.visible=fast;}
   for(const f of p.fans)f.rotation.z+=rpm*80*dt;
   if(p.fanBlur){const k=Math.min(1,Math.max(0,(rpm-0.16)/0.3));for(const q of p.fanBlur){q.w.visible=k>0.01;q.w.material.opacity=0.82*k;}}/* 16.28: drehende Schaufeln verwischen */

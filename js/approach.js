@@ -73,7 +73,7 @@ export function planApproach(F,P,opt,S,fast){const TB=(fast?0.45:1)*(globalThis.
     if(!found){Dfaf=Dmin;gs=gmax[gmax.length-1];}}
   const yF=yTH+Dfaf*gs;
   const FAF={...at(Dfaf),y:yF};
-  const v0=Math.max(F.vel.length(),P.Vref*1.45),vSlow=P.Vref*1.3;
+  const v0=P.fighter?clamp(F.vel.length(),P.Vref*1.45,P.Vref*1.9):Math.max(F.vel.length(),P.Vref*1.45),vSlow=P.Vref*1.3;
   // Varianten wie ein Fluglehrer sie im Gebirge plant, der Reihe nach probiert – die erste sichere gewinnt:
   // normale Kurven bei Reisetempo, dann enge Kurven bei Anfluggeschwindigkeit; Eindrehpunkt nah (auf Gleitpfadhöhe) oder weit draussen (höher);
   // Basisteil links/rechts, Volte im Tal, schräger Zwischenanflug durch das Tal.

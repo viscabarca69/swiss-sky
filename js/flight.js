@@ -30,7 +30,7 @@ function crash(F,reason){F.crashed=true;F.events.push({type:'crash',reason});}
 
 // 16.27: normaler Start mit reduziertem Schub («FLEX»): so viel, dass Piste und Gewicht passen (Laufzeit wie beim Vorbild), nicht immer alles.
 // F.toga = voller Schub auf Wunsch. Nach dem Abheben bleibt der Startschub bis etwa 450 m über Grund und geht dann weich in den normalen Schub über.
-const STARTZEIT={saentis:14,alpina:14.5,titlis:15.5,porter:7.5,ju52:19,feuer:17,foehn:24};// Sekunden vom Lösen der Bremse bis zum Abheben, wie beim Vorbild
+const STARTZEIT={saentis:14,alpina:14.5,titlis:15.5,porter:7.5,ju52:19,feuer:17,foehn:24,m24:16.5};// Sekunden vom Lösen der Bremse bis zum Abheben, wie beim Vorbild
 function startschub(F,T,dt,W,fwd){const P=F.P,tz=STARTZEIT[P.id];if(P.fighter||P.heli||F.water||P.prop&&!tz)return 1;
   if(F.onGround){const V=F.vel.length();if(F.thr<0.5||F.reversing)F.flex=0;else if(!F.flex&&V<25&&F.eng>0.02){let L=0;while(L<4200&&W.runwayAt(F.pos.x+fwd.x*L,F.pos.z+fwd.z*L))L+=100;F.bahn=L;const vr=P.Vr||70,a=Math.max(vr/(tz||25.5),vr*vr/(2*(P.prop?0.42:0.50)*Math.max(P.prop?250:500,L))),T0=T/Math.max(0.02,F.eng);F.flex=clamp((a*(P.prop?1.2:1.12)+0.32)*F.m/T0,0.24,1);F.flexZ=F.flex;}
     return F.flex&&!F.toga?F.flex:1;}
@@ -38,7 +38,7 @@ function startschub(F,T,dt,W,fwd){const P=F.P,tz=STARTZEIT[P.id];if(P.fighter||P
 export function stepFlight(F,ctl,dt,W){
   const P=F.P;if(F.crashed)return;
   // Ausschlag folgt der Eingabe, beim Loslassen schneller zurück (kein Nachrollen)
-  const sm=(c,v)=>Math.min(1,dt*(Math.abs(c)<Math.abs(v)?14:7));F.elev+=(ctl.pitch-F.elev)*sm(ctl.pitch,F.elev);F.ail+=(ctl.roll-F.ail)*(P.fighter?Math.min(1,dt*18):sm(ctl.roll,F.ail));F.rud+=(ctl.yaw-F.rud)*sm(ctl.yaw,F.rud);
+  const sm=(c,v)=>Math.min(1,dt*(Math.abs(c)<Math.abs(v)?14:7));F.elev+=(ctl.pitch-F.elev)*(P.fighter?Math.min(1,dt*13):sm(ctl.pitch,F.elev));F.ail+=(ctl.roll-F.ail)*(P.fighter?Math.min(1,dt*18):sm(ctl.roll,F.ail));F.rud+=(ctl.yaw-F.rud)*sm(ctl.yaw,F.rud);
   const TM=1.22,SP=P.prop?1.3:1.7;if(F.cold&&!F.cold.ok)F.eng+=(F.cold.spin-F.eng)*Math.min(1,dt*1.5);// Kaltstart: nur Anlasser-Drehzahl, kein Schub
   else{// 16.27: Strahltriebwerke laufen aus dem Leerlauf träge an und ziehen erst ab etwa einem Drittel zügig durch. Beim Start zuerst auf rund 40 % stabilisieren, dann Startschub
     let zi=F.thr,g=1;if(!P.prop&&F.thr>F.eng){const q=clamp((F.eng-0.08)/0.3,0,1);g=P.fighter?0.7+0.5*q:0.42+0.8*q*q*(3-2*q);
@@ -148,10 +148,12 @@ export function stepFlight(F,ctl,dt,W){
   // 15.50: Looping – ganz gezogen höchstens 7,5 g und nie über den Strömungsabriss; vorher riss die Strömung ab, und die Querlagen-Regelung drehte ihn im Senkrechten wieder zurück
   const aG=fj?Math.min(as-2.5*DEG,(7.5*F.m*G/qS-P.CL0-flapCL)/P.CLa):0,steil=fj&&Math.abs(gamma)>50*DEG,loop=fj&&(F.elev>0.3&&(steil||Math.abs(F.w.x)>0.12)||steil);
   if(F.assist){
-    if(Math.abs(F.elev)>0.06){F.gammaT=gamma;F.prot=false;if(F.steigA){F.thT=null;F.steigT=0;F.steigV=Vs;}aCmd=fj&&F.elev>0?(loop?aLvl*Math.max(0,cB):aRq)*(1-F.elev)+Math.min(aG,(Vs<150?aRq:0)+(9+24*clamp((Vs-90)/60,0,1))*DEG)*F.elev:aRq+F.elev*(F.elev>0?9:7)*DEG;}
+    if(Math.abs(F.elev)>0.06){F.gammaT=gamma;F.prot=false;if(fj)F.nH=true;if(F.steigA){F.thT=null;F.steigT=0;F.steigV=Vs;}aCmd=fj&&F.elev>0?(loop?aLvl*Math.max(0,cB):aRq)*(1-F.elev)+Math.min(aG,(Vs<150?aRq:0)+(9+24*clamp((Vs-90)/60,0,1))*DEG)*F.elev:aRq+F.elev*(F.elev>0?9:7)*DEG;}
     // 16.27: nach dem Abheben die Fluglage halten: lässt man los, bleibt die Nase stehen und das Flugzeug steigt in die Bahn hinein. Vorher fiel sie sofort um 5° auf die noch flache Flugbahn zurück
     else if(F.steigA){if(F.thT==null)F.thT=clamp(Math.asin(clamp(fwd.y,-1,1))+F.w.x*0.25,2*DEG,(fj?28:P.cls==='small'?13:17.5)*DEG);const V2=Math.sqrt(2*F.m*G/(rho*P.S*(P.CL0+flapCL+P.CLa*as)))*1.13;if(Vs<V2)F.thT=Math.max(3*DEG,F.thT-(V2-Vs)/V2*0.5*dt);
       const er=F.thT-Math.asin(clamp(fwd.y,-1,1)),kg=P.kAlpha*ceF,w=P.dampP/1.7;aCmd=alpha+clamp(er*w*w/kg,-5*DEG,5*DEG);F.gammaT=gamma;const be=(Vs-(F.steigV??Vs))/Math.max(dt,1e-3);F.steigV=Vs;F.steigB=(F.steigB??2)+(be-(F.steigB??2))*Math.min(1,dt*0.8);F.steigT=Math.abs(alpha-aRq)<0.5*DEG&&Math.abs(F.steigB)<0.35?(F.steigT||0)+dt:0;/* erst wenn Bahn und Tempo ruhig sind, wieder die Bahn halten */if(F.steigT>1.5||F.airTime>45||cosPhi<0.8){F.steigA=false;F.thT=null;}}
+    // 16.29 (Punkt 54): Hornet – beim Loslassen bleibt die Nase stehen, und die Flugbahn zieht nach (Drehrate null wie beim Vorbild). Vorher fiel die Nase um den ganzen Anstellwinkel zurück, mit −0,4 g
+    else if(fj&&F.nH){const q=(nz-cB*Math.cos(gamma))*G/Math.max(Vs,40);aCmd=alpha+(q*P.dampP-(F.w.x-q)*2.5)/(P.kAlpha*ceF);F.gammaT=gamma;if(Math.abs(alpha-aRq)<0.7*DEG&&Math.abs(F.w.x-q)<3*DEG||Vs<(F.vst||0)*1.12)F.nH=false;}
     else aCmd=aRq+clamp((F.gammaT-gamma)*2.6*gs,-6*DEG,6*DEG)-F.w.x*0.15;
     const Vst=Math.sqrt(2*F.m*G/(rho*P.S*(P.CL0+flapCL+P.CLa*as)));F.vst=Vst;
     if(Vs<Vst*1.08&&F.elev<0.5){const agl=F.pos.y-W.heightAt(F.pos.x,F.pos.z);const floor=agl<250?0:-12*DEG;if(F.gammaT>floor){if(!F.prot)F.gPre=F.gammaT;F.gammaT=Math.max(floor,F.gammaT-(Vst*1.12-Vs)/Vst*0.8*dt);F.prot=true;}}

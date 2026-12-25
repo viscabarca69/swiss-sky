@@ -30,7 +30,7 @@ export function timetable(icao,types,own=[]){const day=new Date().toDateString()
   for(const o of own)for(let i=0;i<o.dep;i++){const t=(6.4+14.2*(i+0.37*((o.n*0.618)%1))/o.dep)*3600;L.push({kind:'dep',t:Math.round(t/60)*60,id:o.id,city:o.city,no:'LUIS '+(10+o.n)+(i*2),own:true,late:0});if(t/3600<20)L.push({kind:'arr',t:Math.round((t+3*3600)/60)*60,id:o.id,city:o.city,no:'LUIS '+(10+o.n)+(i*2+1),own:true,late:0});}
   for(const e of L)e.at=Math.min(23.4*3600,e.t+e.late*60);
   L.sort((a,b)=>a.at-b.at);PLANC.set(key,L);return L;}
-const GA_TYPES=['alpina','saentis','alpina','titlis'];
+const GA_TYPES=['alpina','saentis','alpina','titlis','m24'];
 const CRUISE_TYPES=['l32n','l350','l330','l320','l747','l380','l346'];
 const rnd=(a,b)=>a+Math.random()*(b-a);
 export function createTraffic(scene,S,buildModel0,animateModel0,PLANES,HP,FLUG){

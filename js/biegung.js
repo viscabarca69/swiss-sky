@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 const U={bi:{value:new THREE.Vector4(1,1,0,0)},inv:{value:new THREE.Matrix4()},auf:{value:new THREE.Vector3(0,1,0)}};
 // Weg der Flügelspitze je Lastvielfaches (m) und Eigenschwingung (Hz)
-const D={l320:[0.75,1.7],l32n:[0.70,1.8],l330:[1.9,1.05],l340:[1.9,1.0],l346:[2.0,0.95],l350:[2.6,0.95],l747:[1.8,0.95],l380:[2.1,0.8],foehn:[0.22,2.6],segler:[0.75,1.5],feuer:[0.18,2.6],titlis:[0.10,3.5],saentis:[0.06,4]};
+const D={l320:[0.75,1.7],l32n:[0.70,1.8],l330:[1.9,1.05],l340:[1.9,1.0],l346:[2.0,0.95],l350:[2.6,0.95],l747:[1.8,0.95],l380:[2.1,0.8],foehn:[0.22,2.6],segler:[0.75,1.5],feuer:[0.18,2.6],titlis:[0.10,3.5],m24:[0.14,3.2],saentis:[0.06,4]};
 let A=null;
 function huelle(m){if(m.userData.bieg||m.isShaderMaterial||m.isRawShaderMaterial||m.isPointsMaterial||m.isSpriteMaterial)return;m.userData.bieg=1;const eigen=Object.prototype.hasOwnProperty.call(m,'onBeforeCompile')?m.onBeforeCompile:null,k=m.customProgramCacheKey();
   m.onBeforeCompile=function(sh,r){if(eigen)eigen.call(this,sh,r);if(sh.vertexShader.includes('uBiI'))return;sh.uniforms.uBi=U.bi;sh.uniforms.uBiI=U.inv;sh.uniforms.uBiU=U.auf;
