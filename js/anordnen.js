@@ -21,11 +21,13 @@ export function createAnordnen($){
       else{const y=tr?tr.bottom+10:14,u=sys&&sys.left<W-20?sys.top-10:H-20;let x=16,o=y,un=u;/* zu wenig Höhe: links neben die Minikarte, unter Auftragsfeld und FPS-Zeile */
         if(u-y<Math.min(ckl.scrollHeight+2,H*0.6)&&tr){x=W-tr.left+10;const li=W-x-250;o=14;for(const r of [ob,fp])if(r&&r.right>li)o=Math.max(o,r.bottom+8);un=H-20;for(const r of [rr,pfd,sys])if(r&&r.right>li&&r.left<W-x)un=Math.min(un,r.top-10);}
         setz(ckl,'right',x+'px');setz(ckl,'top',o+'px');setz(ckl,'maxHeight',Math.max(90,un-o)+'px');}setz(ckl,'overflowY','auto');}
+    // Unerwartete Lage: links oben, unter FPS-Zeile bzw. Funk, über dem Fluginstrument
+    const lg=$('lage');if(lg&&lg.className){let y=14;for(const r of [fp,ck3?rr:null])if(r&&r.left<300)y=Math.max(y,r.bottom+10);if(ob&&ob.left<290)y=Math.max(y,ob.bottom+10);setz(lg,'top',y+'px');setz(lg,'maxHeight',Math.max(120,(pfd&&pfd.left<300?pfd.top-12:H-20)-y)+'px');}
     // Vorschlagsknopf über dem Funkfeld
     if(ctx&&!ck3&&!ctx.classList.contains('hidden')){const c=ctx.getBoundingClientRect();let b=0;for(const r of [rr,pfd,sys])if(r&&r.left<c.right+8&&r.right>c.left-8&&r.top>H*0.35)b=Math.max(b,H-r.top+10);ctx.style.setProperty('--ctxb',(b||118)+'px');}
     // Warnungen und Hinweise unter dem Auftragsfeld
     const yo=ob?ob.bottom+10:18;if(em)setz(em,'top',Math.max(yo,ck3?60:100)+'px');if(tst){const e=em&&em.classList.contains('on')?em.getBoundingClientRect():null;setz(tst,'top',Math.max(e?e.bottom+10:yo,ck3?70:120)+'px');}
-    A.R=[ob,tr,sys,pfd,rr,bar,ck3?null:da(ckl&&!ckl.classList.contains('hidden')?ckl:null)].filter(Boolean);};
+    A.R=[ob,tr,sys,pfd,rr,bar,da(lg),ck3?null:da(ckl&&!ckl.classList.contains('hidden')?ckl:null)].filter(Boolean);};
   // Zielmarke (rund 100 × 50 px um x,y) aus den Feldern herausschieben
   A.frei=(x,y)=>{for(const r of A.R){const l=r.left-56,ri=r.right+56,o=r.top-44,u=r.bottom+26;if(x>l&&x<ri&&y>o&&y<u){const W=innerWidth,H=innerHeight;const k=[[y-o,x,o],[u-y,x,u],[x-l,l,y],[ri-x,ri,y]].filter(q=>q[1]>30&&q[1]<W-30&&q[2]>30&&q[2]<H-40).sort((a,b)=>a[0]-b[0])[0];if(k){x=k[1];y=k[2];}}}return[x,y];};
   return A;}

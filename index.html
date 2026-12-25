@@ -359,6 +359,7 @@ setTimeout(function(){if(!f)alert('Das ist eine Antwort auf eine Einladung. Öff
   <div id="ckl" class="ckl hidden"></div>
   <div id="warp" class="warp hidden"></div>
   <div id="emerg"></div>
+  <div id="lage"></div>
   <div id="objbox" class="glass">
     <div class="orow"><div id="objtitle"></div><div id="objdist"></div></div>
     <div id="objtext"></div>
@@ -405,8 +406,10 @@ setTimeout(function(){if(!f)alert('Das ist eine Antwort auf eine Einladung. Öff
     <div class="tab hidden" id="tSchool"><div id="llist"></div></div>
     <div class="tab" id="tCareer">
       <div id="cHead"></div>
-      <div class="subtabs" id="cTabs"><button data-s="cMis" class="sel">Missionen</button><button data-s="cJobs">Aufträge</button><button data-s="cAir">Airline</button><button data-s="cHang">Hangar</button><button data-s="cBad">Abzeichen</button><button data-s="cRec">Rekorde</button><button data-s="cLog">Logbuch</button></div>
+      <div class="subtabs" id="cTabs"><button data-s="cGes">Geschichte</button><button data-s="cMis" class="sel">Missionen</button><button data-s="cJobs">Aufträge</button><button data-s="cAir">Airline</button><button data-s="cHang">Hangar</button><button data-s="cAlb">Album</button><button data-s="cBad">Abzeichen</button><button data-s="cRec">Rekorde</button><button data-s="cLog">Logbuch</button></div>
       <div class="sub" id="cMis"><div id="daily"></div><div id="mlist"></div></div>
+      <div class="sub hidden" id="cGes"></div>
+      <div class="sub hidden" id="cAlb"></div>
       <div class="sub hidden" id="cJobs"></div>
       <div class="sub hidden" id="cAir"></div>
       <div class="sub hidden" id="cHang"></div>
@@ -486,6 +489,7 @@ setTimeout(function(){if(!f)alert('Das ist eine Antwort auf eine Einladung. Öff
       <h4>Bildschärfe</h4><div id="sSharp" class="chips"></div>
       <h4>Grafik-Voreinstellung</h4><div id="sPre" class="chips"></div>
       <h4>Grafikqualität</h4><div id="sQual" class="chips"></div>
+      <h4>Unerwartete Lagen</h4><div id="sLagen" class="chips"></div><p class="tip">Vogelschlag, kranker Passagier, Fahrzeug auf der Piste, Druckverlust, klemmendes Fahrwerk, geschlossener Flugplatz: im freien Flug und bei Aufträgen, mit Checkliste am linken Rand.</p>
       <h4>Grafik automatisch anpassen</h4><div id="sAutog" class="chips"></div><p class="tip">An: Läuft das Spiel zu langsam, werden zuerst kaum sichtbare Dinge vereinfacht (Spiegelung, Sichtweite), sichtbare erst unter 20 Bildern pro Sekunde. Aus: Die gewählte Qualität bleibt immer, dafür kann es ruckeln.</p>
       <h4>Wolken</h4><div id="sWolk3" class="chips"></div><p class="tip">Räumlich: echte 3D-Wolken, in die man hineinfliegt, mit Schatten am Boden. Auto: am Computer ab «Mittel»; bei zu wenig Bildern pro Sekunde schaltet das Spiel zurück.</p>
       <h4>Licht und Schatten</h4><div id="sLicht3" class="chips"></div><p class="tip">Neu: Berge und Wolken werfen Schatten, Seen spiegeln Berge und Himmel, der Dunst leuchtet zur Sonne hin. Gilt ab dem nächsten Laden der Seite.</p>
@@ -515,11 +519,12 @@ setTimeout(function(){if(!f)alert('Das ist eine Antwort auf eine Einladung. Öff
     <div><span>Einheiten</span><div class="chips" id="pUnits"></div></div><div><span>Grafik</span><div class="chips" id="pQual"></div></div><div class="pqh" id="pQualH"></div></div>
   <details class="pkeys" id="pKeysBox"><summary>Steuerung anzeigen</summary><div id="pKeys"></div></details></div></div>
 <div id="replay" class="hidden"><div class="rpt"><b>WIEDERHOLUNG</b><span id="rpCam">Verfolger</span><em id="rpInfo"></em></div><div class="rpb"><div id="rpBar"></div><div id="rpMk"></div></div>
-  <div class="rpr"><button id="rp0" title="Anfang (Home)">⏮</button><button id="rpB" title="10 s zurück (←)">−10 s</button><button id="rpPlay" title="Pause (Leertaste)">❚❚</button><button id="rpF" title="10 s vor (→)">+10 s</button><button id="rpLd" title="zur Landung (L)">Landung</button><span class="rps"><button id="rpSm" title="langsamer (Q)">−</button><i id="rpSpd">× 1</i><button id="rpSp" title="schneller (E)">+</button></span><button id="rpHd" title="Leiste ausblenden (H)">Leiste aus</button><button id="rpX" title="Esc">Beenden</button></div>
+  <div class="rpr"><button id="rp0" title="Anfang (Home)">⏮</button><button id="rpB" title="10 s zurück (←)">−10 s</button><button id="rpPlay" title="Pause (Leertaste)">❚❚</button><button id="rpF" title="10 s vor (→)">+10 s</button><button id="rpLd" title="zur Landung (L)">Landung</button><span class="rps"><button id="rpSm" title="langsamer (Q)">−</button><i id="rpSpd">× 1</i><button id="rpSp" title="schneller (E)">+</button></span><button id="rpFi" title="Kurzen Film daraus schneiden">Film</button><button id="rpHd" title="Leiste ausblenden (H)">Leiste aus</button><button id="rpX" title="Esc">Beenden</button></div>
   <div class="rpr" id="rpCams"></div></div>
 <div id="pax" class="hidden"><i></i><b></b></div>
 <div id="photo" class="hidden"><div class="phbar"><b>📷 FOTOMODUS</b><span>Ziehen / Pfeile / Stick: Kamera drehen · W/S, Mausrad, L2/R2: Zoom · F / □: Filter <em id="phFilt">Normal</em> · H / △: Hinweise · Enter / ✕: Foto · Esc / ○: zurück</span></div><div id="phFlash"></div></div>
 <div id="phOv" class="ov hidden"><div class="panel phpanel"><img id="phImg" alt="Foto"><div class="btnrow"><button id="phDl">Foto speichern</button><button class="ghost" id="phClose">Weiter fotografieren</button></div><p class="hint">Falls das Speichern blockiert ist: Rechtsklick bzw. lange auf das Bild drücken und «Bild sichern» wählen.</p></div></div>
+<div id="film" class="ov hidden"></div>
 <div id="result" class="ov hidden"><div class="panel" id="resbody"></div></div>
 <div id="boardOv" class="ov hidden"><div class="panel board"><div id="boardB"></div><div class="btnrow"><button class="ghost" id="boardX">Schliessen</button></div></div></div>
 <div id="jobsOv" class="ov hidden"><div class="panel"><h3 id="jobsT">Aufträge</h3><div id="jobsL" class="mis-list"></div><div class="btnrow"><button class="ghost" id="jobsX">Schliessen (Esc)</button></div></div></div>

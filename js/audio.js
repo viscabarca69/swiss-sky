@@ -98,6 +98,7 @@ export function createAudio(){
   A.crash=()=>{burst(2.2,500,0.9);burst(1.2,3000,0.4);};
   A.click=()=>E(['schalter','druck','knopf'][Math.floor(Math.random()*3)],0.5,zuf(0.94,1.08))||blip(1200,900,0.05,'square',0.05);
   A.alarm=()=>{if(E('crc',0.55,1)){for(let i=1;i<3;i++)E('crc',0.55,1,{t:i*0.98});return;}for(let i=0;i<3;i++)setTimeout(()=>blip(1000,1000,0.16,'square',0.07),i*260);setTimeout(()=>blip(700,700,0.3,'square',0.06),820);};
+  A.pieps=(f,v)=>{blip(f,f*0.995,0.055,'square',v*0.55);blip(f*2,f*2,0.04,'sine',v*0.35);};
   A.warn=()=>{E('chime',0.8,1)||blip(1000,1000,0.25,'square',0.05);};A.apAus=()=>{E('apAus',0.6,1);};A.dreiKlick=()=>{E('dreiKlick',0.7,1);};A.raste=()=>{E('raste',0.6,zuf(0.95,1.05));};
   A.vario=vs=>{if(vs>0.3)blip(500+vs*130,520+vs*140,Math.max(0.05,0.14-vs*0.012),'sine',0.05);else if(vs<-2.5)blip(220,200,0.25,'sine',0.02);};
   A.thunder=d=>{const k=Math.max(0.15,1-d/9000);if(E(d<3500?'don1':'don2',1.7*k,zuf(0.85,1.05),{t:Math.min(8,d/343),lp:350+6500*k*k,pan:zuf(-0.6,0.6)}))return;setTimeout(()=>{burst(2.6,180+300*k,0.5*k);burst(0.6,900,0.25*k);},Math.min(8000,d/343*1000));};

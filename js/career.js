@@ -300,6 +300,10 @@ export const BADGES=[
   ['rega','Lebensretter','Alle drei Rega-Einsätze erfüllen','🚁'],
   ['plaetze','Alle Plätze','Auf allen Flugplätzen der Schweiz gelandet','🗺️'],['spital','Spitalflieger','Auf 5 Spital-Landeplätzen gelandet','🏥'],['gletscher','Gletscherflieger','Auf dem Aletschgletscher gelandet','🏔️'],
   ['formation','Staffelpilot','Die Airshow-Formation geflogen','🛩'],['heimat','Heimatrunde','Die Heimatrunde Zofingen geflogen','🏡'],['autobahn','Strassenlandung','Die Notlandung auf der A2 geschafft','🛣️'],['logbuch','Vielflieger','50 Flüge im Logbuch','📒'],
+  ['album_0','Gipfelstürmer','Alle Gipfel im Entdecker-Album','⛰️'],['album_1','Burgherr','Alle Schlösser und Burgen im Album','🏰'],['album_2','Wasserwart','Alle Stauseen im Album','💧'],['album_3','Passfahrer','Alle Pässe im Album','🛣️'],['album','Das ganze Album','Alle 48 Orte entdeckt','📔'],
+  ['lawine','Lawinenretter','Einen Verschütteten mit Suchgerät und Winde gerettet','🏔️'],
+  ['show','Showpilot','Flugshow über Luzern mit Note A oder besser','🎇'],['film','Regisseur','Einen Film deines Flugs aufgenommen','🎬'],
+  ['gesch1','Ohne Motor','Kapitel 1 der Geschichte geschafft','📖'],['gesch9','Vom Segler zum Captain','Alle neun Kapitel der Geschichte','👩‍✈️'],['lage','Kühler Kopf','Fünf unerwartete Lagen gemeistert','🧯'],['sterne','Fünf-Sterne-Airline','Zehn Flüge mit im Schnitt 4,2 Sternen','⭐'],
   ['unter','Unternehmer','Insgesamt CHF 1 Mio. verdienen','💰'],['flotte','Flottenchef','Alle Flugzeuge besitzen','🛩️'],['tages','Tagesheld','Eine Tagesaufgabe erfüllen','📅']];
 
 // ---------- Teilen-Code ----------

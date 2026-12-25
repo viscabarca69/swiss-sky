@@ -15,6 +15,12 @@ import {PLANES,AIRLINER,buildModel,bakeModel,optimizeModel,animateModel,LIV_TPL,
 import {createGround} from './ground.js';
 import {createHeli,stepHeli} from './heli.js';
 import {heliAP} from './heliap.js';
+import {createAlbum} from './album.js';
+import {createPassagiere} from './passagiere.js';
+import {createLagen} from './lagen.js';
+import {createGeschichte} from './geschichte.js';
+import {createShow} from './show.js';
+import {createFilm} from './film.js';
 import {createCareer,PRICE,ORDER,fmtCHF,jobMission,dailyJob,freeJobs,BADGES,encodeShare,decodeShare,todayKey} from './career.js';
 import {createFlight,stepFlight,stallSpeed} from './flight.js';
 import {biegeAn,biege,stoss} from './biegung.js';
@@ -62,7 +68,7 @@ import {initStream} from './stream.js';
 
 const _el={},$=id=>_el[id]&&_el[id].isConnected?_el[id]:(_el[id]=document.getElementById(id)),DEG=Math.PI/180;
 // gemeinsamer Zustand für die ausgelagerten Module (Getter liefern immer den aktuellen Wert, z. B. den laufenden Flug G)
-const CTX={get G(){return G;},get S(){return S;},get AP(){return AP;},get atc(){return atc;},get audio(){return audio;},get scene(){return scene;},get hud(){return hud;},get career(){return career;},get save(){return save;},get attr(){return attr;},get renderer(){return renderer;},get MISSIONS(){return MISSIONS;},buildComposer:(...a)=>buildComposer(...a),wolkenWahl:()=>wolkenWahl(),checkBadges:(...a)=>checkBadges(...a),ewIds:(...a)=>ewIds(...a),fmtH:(...a)=>fmtH(...a),hourName:(...a)=>hourName(...a),liveWeather:(...a)=>liveWeather(...a),myLivery:(...a)=>myLivery(...a),renderLog:(...a)=>renderLog(...a),showBrief:(...a)=>showBrief(...a),starsHtml:(...a)=>starsHtml(...a),totalStars:(...a)=>totalStars(...a),get cam(){return cam;},get drag(){return drag;},get lastDrag(){return lastDrag;},get SHOW(){return SHOW;},get wx(){return wx;},get clamp(){return clamp;},get state(){return state;},get env(){return env;},get pad(){return pad;},get K(){return K;},get T(){return T;},ZS,applyShake:(...a)=>applyShake(...a),rpClear:(...a)=>rpClear(...a),showroomOn:(...a)=>showroomOn(...a),get world(){return world;},$,DEG,esc:(...a)=>esc(...a),
+const CTX={get GESCH(){return GESCH;},album:()=>inhalt(),get G(){return G;},get S(){return S;},get AP(){return AP;},get atc(){return atc;},get audio(){return audio;},get scene(){return scene;},get hud(){return hud;},get career(){return career;},get save(){return save;},get attr(){return attr;},get renderer(){return renderer;},get MISSIONS(){return MISSIONS;},buildComposer:(...a)=>buildComposer(...a),wolkenWahl:()=>wolkenWahl(),checkBadges:(...a)=>checkBadges(...a),ewIds:(...a)=>ewIds(...a),fmtH:(...a)=>fmtH(...a),hourName:(...a)=>hourName(...a),liveWeather:(...a)=>liveWeather(...a),myLivery:(...a)=>myLivery(...a),renderLog:(...a)=>renderLog(...a),showBrief:(...a)=>showBrief(...a),starsHtml:(...a)=>starsHtml(...a),totalStars:(...a)=>totalStars(...a),get cam(){return cam;},get drag(){return drag;},get lastDrag(){return lastDrag;},get SHOW(){return SHOW;},get wx(){return wx;},get clamp(){return clamp;},get state(){return state;},get env(){return env;},get pad(){return pad;},get K(){return K;},get T(){return T;},ZS,applyShake:(...a)=>applyShake(...a),rpClear:(...a)=>rpClear(...a),showroomOn:(...a)=>showroomOn(...a),get world(){return world;},$,DEG,esc:(...a)=>esc(...a),
   award:(...a)=>award(...a),fmtT:(...a)=>fmtT(...a),nearestAP:(...a)=>nearestAP(...a),persist:(...a)=>persist(...a),toast:(...a)=>toast(...a),setTxt:(...a)=>setTxt(...a)};
 const {setupGate,noseDist,placeTug,startPushback,pushTick,planTaxi,buildTaxiDots,routeToRunway}=createGroundOps(CTX);
 const {buildCockpit,updateCockpit}=createCockpit(CTX);
@@ -91,6 +97,12 @@ save.lessons={};
 try{const s=JSON.parse(localStorage.getItem('alpenflug-ch1'));if(s){save.lessons=s.lessons||{};save.stars=s.stars||{};save.grades=s.grades||{};Object.assign(save.settings,s.settings||{});Object.assign(save.free,s.free||{});save.edelweiss=s.edelweiss||[];save.edelweissBO=s.edelweissBO||[];save.edelweissCH=s.edelweissCH||[];if(s.career)save.career=s.career;}}catch(e){}
 const persist=()=>{try{localStorage.setItem('alpenflug-ch1',JSON.stringify(save));}catch(e){}};
 const career=createCareer(save,persist);
+// 16.30: neuer Inhalt – Album, Passagiere mit Meinung, unerwartete Lagen, Geschichte
+const PAX=createPassagiere(),GESCH=createGeschichte({career,persist,geld:n=>{career.add(n);persist();},award:id=>award(id)});let ALB=null,LAG=null,SCHNAPP=null,SHOW6=null;
+function inhalt(){if(!ALB&&S){ALB=createAlbum({S,award:id=>award(id),geld:n=>{career.add(n);persist();},toast:(t,d)=>toast(t,d),klang:()=>audio.chime(),foto:f=>{SCHNAPP=f;}});
+    LAG=createLagen({S,stat:()=>career.C.lagen||(career.C.lagen={}),toast:(t,d)=>toast(t,d),say:(...a)=>say(...a),audio,pad,save,geld:n=>{career.add(n);persist();},award:id=>award(id),AIRPORTS,runwayAt:(x,z)=>WF.runwayAt(x,z),pax:PAX});}return ALB;}
+// kleines Foto fürs Album: Bildmitte, 16:9, gleich nach dem Zeichnen vom Bild geholt
+function schnappTick(){if(!SCHNAPP)return;const f=SCHNAPP;SCHNAPP=null;try{const q=renderer.domElement,c=document.createElement('canvas');c.width=256;c.height=144;const h=Math.min(q.height,q.width*9/16)*0.86,w=h*16/9;c.getContext('2d').drawImage(q,(q.width-w)/2,(q.height-h)*0.45,w,h,0,0,256,144);f(c.toDataURL('image/jpeg',0.72));}catch(e){f(null);}}
 const myLivery=id=>career.C.liv[id]||null;
 const QUAL={ultra:{tex:4096,trees:50000,treeSpacing:13,treeRadius:4400,treeCards:260,farms:2200,houseR:7500,house:1.15,shadows:true,aniso:16,pr:2,reflect:true,bloom:true},
   high:{tex:4096,trees:36000,treeSpacing:14,treeRadius:4000,treeCards:200,farms:1900,houseR:6500,house:1,shadows:true,aniso:8,pr:1.5,reflect:false,bloom:false},
@@ -285,7 +297,7 @@ function keyAction(code){
     case'KeyM':toggleMap();break;
     case'Tab':if(CK3.lupe())break;/* falls through */
     case'KeyP':case'Escape':togglePause();break;
-    case'Space':dropCrate();break;
+    case'Space':if(SHOW6&&SHOW6.an()&&SHOW6.rauch())break;dropCrate();break;
     case'KeyH':F.assist=!F.assist;F.gammaT=Math.asin(clamp(F.vel.y/Math.max(F.vel.length(),1),-1,1));toast(F.assist?'Flughilfe EIN (hält die Flugbahn)':'Flughilfe AUS (manuell)');break;
     case'KeyL':if(G.jobIcao)jobsOpen();else if(!G.mission&&!G.lesson)toast('Aufträge gibt es, wenn du an einem Flughafen stehst');break;
     case'KeyN':toast(audio.toggleMute()?'Ton aus':'Ton an');break;
@@ -417,6 +429,7 @@ function objMeshes(pos,yaw,air,P){
     for(const o of G.obj)if(o.type==='ring'&&o.mesh&&o.hd&&!o.dir){const k=o.pi?Math.min(G.path.length-1,o.pi[1]-1):-1,q=k>0?G.path[k]:null,qp=k>2?G.path[k-3]:null,dy=q&&qp?(q.y-qp.y)/Math.max(1,Math.hypot(q.x-qp.x,q.z-qp.z)):0;o.mesh.lookAt(o.mesh.position.clone().add(new THREE.Vector3(o.hd[0],dy*0.5,o.hd[1])));}}
   G.pred=new THREE.Mesh(new THREE.RingGeometry(4,7,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.9,side:THREE.DoubleSide,depthWrite:false}));G.pred.visible=false;scene.add(G.pred);G.dyn.push(G.pred);
   refreshRings();
+  {const mission=G.mission;inhalt();if(ALB){ALB.neu();LAG.neu(G,!G.lesson&&(!mission||!!mission.contract)&&!(mission&&(mission.week||mission.contract&&mission.contract.daily)));}if(mission&&mission.comfort&&(mission.contract||mission.gesch!=null))PAX.start(G);else PAX.aus();}
 }
 // kurzer Leucht-Impuls beim Durchfliegen eines Rings
 function ringPop(o){if(!o.mesh)return;const m=new THREE.Mesh(o.mesh.geometry,new THREE.MeshBasicMaterial({color:o.final?0x7fe3ff:0xffe08a,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
@@ -585,7 +598,7 @@ function step(dt){
   G.recT+=dt;if(G.recT>=0.1){G.recT=0;/* 15.48: die letzten 15–20 Minuten statt nur die ersten 15 */if(G.rec.length>=12000){G.rec.splice(0,3000);if(G.recTd!=null)G.recTd-=3000;if(G.recTo!=null)G.recTo-=3000;}if(G.recAir!==!F.onGround){if(G.recAir===false)G.recTo=G.rec.length;G.recAir=!F.onGround;}G.rec.push([F.pos.x,F.pos.y,F.pos.z,F.q.x,F.q.y,F.q.z,F.q.w,F.flapPos,F.gearPos,F.eng,F.onGround?F.vel.length():0,F.ail,F.elev,F.rud,(F.spoiler?1:0)|(F.reversing?2:0)|(F.airbrake?4:0)|(F.onGround?8:0)]);}
   if(G.lesson&&!G.done){const r=tutorTick(G.lesson,G.tut,tutCtx(F),dt);if(r.stepDone&&!r.done){audio.chime();toast('✓ Gut gemacht!',1600);}if(r.done){audio.chime();return finishLesson();}}
   if(G.P.glider){F.thr=0;F.eng=0;if(!F.onGround&&G.t-(G.varT||0)>0.45){G.varT=G.t;audio.vario(F.vel.y);}}
-  emergTick(F);stage3Tick(F,dt);calloutTick(F,dt);guideTick(F,dt);if(F.P.heli||(G.obj[G.oi]&&G.obj[G.oi].type==='hland'))regaTick(F,dt);formTick(F,dt);
+  emergTick(F);stage3Tick(F,dt);calloutTick(F,dt);guideTick(F,dt);if(ALB){ALB.tick(F,dt);LAG.tick(F,G,dt);PAX.tick(G,F,S,dt,env.night);}if(F.P.heli||(G.obj[G.oi]&&G.obj[G.oi].type==='hland'))regaTick(F,dt);formTick(F,dt);{const o=G.obj[G.oi];if(o&&o.type==='show'){if(!SHOW6)SHOW6=createShow({scene,buildModel,animateModel,S,toast:(t,d)=>toast(t,d),audio,pad});const R=SHOW6.tick(G,F,o,dt,innerHeight*renderer.getPixelRatio()/(2*Math.tan(cam.fov*DEG/2)),0.25+0.75*Math.min(1,env.sun.intensity/3));if(R){G.showR=R;G.oi++;SHOW6.weg();}}}
   // Ziele
   if(o){
     if(o.type==='ring'){const d=Math.hypot(F.pos.x-o.x,F.pos.y-o.y,F.pos.z-o.z);if(d<o.r*1.2+12){audio.chime();ringPop(o);G.oi++;refreshRings();const left=G.obj.slice(G.oi).filter(x=>x.type==='ring').length;toast(left?`Ring geschafft – noch ${left}`:'Alle Ringe geschafft!');}}
@@ -659,6 +672,8 @@ function updateHUD(dt){
     else if(o.type==='hland'&&o.zone){title='AUSSENLANDUNG · '+o.name.toUpperCase();txt=G.F.onGround&&G.hw?`Angehalten … ${Math.round(Math.min(1,G.hw/o.wait)*100)} %`:(o.hint||'Aufsetzen und im orangen Kreis anhalten');}
     else if(o.type==='form'){const fm=G.form;title='FORMATION · '+Math.round(fm?fm.t:0)+' / '+o.dur+' s';txt=fm?(fm.d<35?'Position halten – gut so!':fm.d<120?`Zur Position rechts hinter dem Leader: noch ${Math.round(fm.d)} m`:`Den Leader einholen: ${fmtD(fm.d)}`):'';}
     else if(o.type==='hland'){title=(o.kind==='pad'?'LANDEN · ':'EINSATZORT · ')+o.name.toUpperCase();txt=G.F.onGround&&G.hw?`${o.kind==='pad'?'Patient wird übergeben':'Patient wird versorgt und eingeladen'} … ${Math.round(Math.min(1,G.hw/o.wait)*100)} %`:o.kind==='pad'?'Auf dem H landen: langsam anfliegen, schweben, sanft absetzen.':'Beim weissen Kreuz landen (Hang flach genug, sanft aufsetzen).';}
+    else if(o.type==='show'){const q=SHOW6&&SHOW6.text();title=q?q.titel:'FLUGSHOW';txt=q?q.txt:'Sammeln über dem See';}
+    else if(o.type==='lvs'){const dv=Math.hypot(F.pos.x-o.vx,F.pos.y-F.P.gearH-o.vy,F.pos.z-o.vz),da=Math.hypot(F.pos.x-o.x,F.pos.z-o.z);title='LAWINENSUCHE · '+o.name.toUpperCase();txt=da>o.r*2.2?`Zum Lawinenkegel fliegen – ${fmtD(da)}`:dv>o.r*1.6?'Kein Signal. Tiefer und über den Lawinenkegel':`Signal ${Math.max(1,Math.round(dv))}${dv>40?' – weiter suchen':dv>16?' – ganz nah':' – hier! Ruhig halten'}`;}
     else if(o.type==='hover'){title='SEILWINDE · '+o.name.toUpperCase();txt=(o.txt||`Über dem Boot schweben – tiefer als ${o.h} m, ruhig halten`)+(G.hw?` … ${Math.round(Math.min(1,G.hw/o.wait)*100)} %`:'');}
     else if(o.type==='spot'){title=`ZIELLANDUNG ${o.k} / ${o.n}`;txt='Möglichst genau auf der weiss-orangen Linie aufsetzen, dann durchstarten.'+(G.spots&&G.spots.length?` · bisher Ø ${(G.spots.reduce((a,b)=>a+b,0)/G.spots.length).toFixed(1)} m`:'');}
     else if(o.type==='drop'){title=`ABWURF: ${o.name}`;txt='Leertaste: Kiste am Fallschirm abwerfen. Der weisse Kreis zeigt den Landepunkt.';}
@@ -730,7 +745,7 @@ function showBrief(x){const m=typeof x==='string'?MISSIONS.find(q=>q.id===x):x,P
   const stTxt=m.air?'In der Luft':m.start[2]?'Im Anflug auf '+AP[m.start[0]].name:AP[m.start[0]].name+' · Piste '+(m.start[1]?AP[m.start[0]].rwyB:AP[m.start[0]].rwyA);
   const wk=m.week&&(career.C.week||{})[m.week];const last=m.week?`<div><span>Dein Rekord</span><b>${wk&&wk[0]?wk[0].p+' Punkte':'–'}</b></div>`:job?`<div><span>${job.daily?'Belohnung':'Lohn (Note B)'}</span><b>${fmtCHF(job.pay)}${job.daily?' + Abzeichen':''}</b></div>`
     :`<div><span>Bestwert</span><b>${save.grades[m.id]||'–'} ${starsHtml(save.stars[m.id]||0)}${career.C.best[m.id]?' · '+fmtT(career.C.best[m.id]):''}</b></div>`;
-  $('brief').innerHTML=`<div class="panel brief"><div class="eyebrow">${m.week?'WOCHEN-CHALLENGE':job?(job.daily?'TAGESAUFGABE':'AUFTRAG'):'MISSION '+(MISSIONS.indexOf(m)+1)}</div><h2>${m.name}</h2><p>${m.brief}</p>
+  $('brief').innerHTML=`<div class="panel brief"><div class="eyebrow">${m.week?'WOCHEN-CHALLENGE':job?(job.daily?'TAGESAUFGABE':'AUFTRAG'):m.gesch!=null?'PRÜFUNGSFLUG · KAPITEL '+(m.gesch+1):'MISSION '+(MISSIONS.indexOf(m)+1)}</div><h2>${m.name}</h2><p>${m.brief}</p>
   <div class="facts"><div class="fpl" data-id="${m.plane}">${thumbImg(m.plane,'xs')}<div><span>Flugzeug</span><b>${P.name}${job&&job.daily&&!career.owns(m.plane)?' · Probeflug':''}</b></div></div><div><span>Start</span><b>${stTxt}</b></div><div><span>Uhrzeit</span><b>${fmtH(m.hour)}</b></div>${last}</div>
   <canvas id="bMap" width="760" height="270"></canvas><div class="tip"><b>Tipp:</b> ${m.tip}${!job&&career.C.ghost!==false&&career.ghostGet(m.id)?' <br><b>Geisterflug:</b> Dein Rekordflug fliegt als blaues Geisterflugzeug mit.':''}</div><div class="btnrow"><button id="bGo">Abflug</button><button class="ghost" id="bBack">Zurück</button></div></div>`;
   try{briefMap(m);}catch(e){console.warn('briefMap',e);$('bMap').remove();}
@@ -1026,7 +1041,7 @@ function jobsTake(i){const j=JOBS[i];if(!j)return;jobsClose();const m=jobMission
   if(G&&G.F&&!G.F.crashed&&G.F.onGround&&!G.mission&&!G.lesson&&G.P.id===m.plane){jobLive(m,j);return;}if(G.cfg&&G.cfg.hour!=null){m.hour=G.cfg.hour;m.weather=G.cfg.weather||m.weather;}
   startFlight({dyn:m});toast(`Auftrag angenommen: ${j.title} · Lohn ${fmtCHF(j.pay)}`,4200);}
 function jobLive(m,j){const F=G.F,P=G.P;if(G.cfg&&G.cfg.hour!=null)m.hour=G.cfg.hour;
-  G.mission=m;G.obj=buildObjectives(m,S,{vref:P.heli?0:P.Vref});G.oi=0;G.tm0=G.t;G.comfort=100;G.lastTouch=null;G.done=false;G.jobLive=true;
+  G.mission=m;G.obj=buildObjectives(m,S,{vref:P.heli?0:P.Vref});G.oi=0;G.tm0=G.t;G.comfort=100;G.lastTouch=null;G.done=false;G.jobLive=true;if(m.comfort)PAX.start(G);
   G.crates=/\bDL?\(/.test(m.obj.toString())?P.crates:0;G.ovsA=G.ovsB=G.ovsMax=0;G.ovsPen=G.ovsDmg=false;G.gh=[];G.ghN=0;
   if(m.start&&AP[m.start[0]]){G.startAP=AP[m.start[0]];G.startRev=!!m.start[1];}
   const d=new THREE.Vector3(0,0,-1).applyQuaternion(F.q);objMeshes(F.pos.clone(),Math.atan2(-d.x,-d.z),false,P);objSpecial();
@@ -1126,12 +1141,13 @@ $('pPhoto').onclick=()=>togglePhoto();$('pReplay').onclick=()=>startReplay();$('
 function finish(ok,reason){
   if(!G||G.done)return;G.done=true;state='result';$('hud').classList.add('hidden');$('mapov').classList.add('hidden');atc.stop();
   const m=G.mission,job=m&&m.contract,t=Math.floor(G.t-(G.tm0||0)),ts=`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;let h;const earn=[];
-  const rp=G.rec.length>30?(G.recTd>0?'<button class="ghost" id="rLand">Landung ansehen</button>':'')+'<button class="ghost" id="rReplay">Wiederholung</button>':'';
+  const rp=G.rec.length>30?(G.recTd>0?'<button class="ghost" id="rLand">Landung ansehen</button>':'')+'<button class="ghost" id="rReplay">Wiederholung</button>'+(FILM.kann()&&G.rec.length>400?'<button class="ghost" id="rFilm">Film machen</button>':''):'';
   const atcLine=atc.c&&atc.c.enabled!==false?`<span>Funk</span><div class="b"><div style="width:${atc.score()}%"></div></div><span class="sub">${atc.pen.length?atc.pen.join(', '):'vorbildlich'}</span>`:'';
   const earnHtml=()=>earn.length?`<div class="earn">${earn.map(([l,v])=>`<div><span>${l}</span><b class="${v<0?'neg':''}">${v>0?'+ ':''}${fmtCHF(v)}</b></div>`).join('')}<div class="tot"><span>Kontostand</span><b>${fmtCHF(career.C.money)}</b></div></div>`:'';
   if(ok){let st,letter,parts='',sub='';const ord='SABCD';
     if(m.race){const lim=m.race;st=G.t<=lim[0]?3:G.t<=lim[1]?2:1;letter=st===3?'S':st===2?'A':'B';sub=`Zeit ${ts} · ★★★ unter ${fmtT(lim[0])} · ★★ unter ${fmtT(lim[1])}`;
       parts=`<span>Zeit</span><div class="b"><div style="width:${clamp(100*lim[0]/G.t,5,100)}%"></div></div><span class="sub">${ts}</span>`;}
+    else if(G.showR){const R=G.showR;letter=R.letter;st=letter==='S'||letter==='A'?3:letter==='D'?1:2;sub=`Schnitt der Jury ${R.schnitt.toFixed(1).replace('.',',')} von 10 · Technik, Nähe, Wow`;parts=createShow({}).html(R);if(R.schnitt>=7.8)award('show');}
     else if(m.contest&&G.spots&&G.spots.length){const avg=G.spots.reduce((a,b)=>a+b,0)/G.spots.length;letter=avg<6?'S':avg<12?'A':avg<25?'B':avg<50?'C':'D';st=avg<12?3:avg<25?2:1;sub=`Ø ${avg.toFixed(1)} m neben der Linie`;
       parts=G.spots.map((d,i)=>`<span>Landung ${i+1}</span><div class="b"><div style="width:${clamp(100-d*2,4,100)}%"></div></div><span class="sub">${d.toFixed(1)} m</span>`).join('');}
     else if(!G.lastTouch&&G.waterTouch!=null){const sk=G.waterTouch;letter=sk<1?'S':sk<1.6?'A':sk<2.4?'B':sk<3.2?'C':'D';st=letter==='S'||letter==='A'?3:letter==='D'?1:2;sub=`Flugzeit ${ts}`;
@@ -1149,19 +1165,22 @@ function finish(ok,reason){
       else sub+=` · Bestzeit ${fmtT(bt)}`;}
     else if(m.week){const g=G.lastTouch,pt=g&&g.tot!=null?Math.round(g.tot*7+(g.appr?g.appr.tot:g.tot*0.8)*3):0,W=career.C.week||(career.C.week={}),L=W[m.week]||(W[m.week]=[]),first=!L.length,best=L[0]?L[0].p:0;L.push({p:pt,l:letter,d:Date.now()});L.sort((a,b)=>b.p-a.p);L.length=Math.min(5,L.length);for(const k of Object.keys(W).sort().slice(0,-10))delete W[k];
       sub+=` · ${pt} Punkte${first?' · erstes Ergebnis dieser Woche':pt>best?` · neuer Wochenrekord (+${pt-best})`:` · Wochenrekord ${best}`}`;earn.push(['Wochen-Challenge',first?4000:pt>best?1500:0]);}
+    else if(m.gesch!=null)sub+=` · verlangt: Note ${m.note}`;
     else if(job.daily){if(career.C.daily[job.daily])earn.push(['Tagesaufgabe (heute schon erfüllt)',0]);else{career.C.daily[job.daily]=1;earn.push(['Tagesaufgabe erfüllt',5000]);}}
     else{const gf={S:1.3,A:1.15,B:1,C:0.8,D:0.5}[letter]||1;earn.push([`Lohn · Note ${letter}`,Math.round(job.pay*gf/50)*50]);
       if(m.comfort){const c=Math.round(G.comfort);if(c<70)earn.push([`Komfortabzug (${c} %)`,-Math.round(job.pay*(70-c)/100/50)*50]);}
       if(atc.pen.length)earn.push(['Busse der Flugsicherung',-Math.round(job.pay*0.1*atc.pen.length/50)*50]);
       if(G.ovsDmg)earn.push(['Inspektion nach Strukturschaden',-Math.round(job.pay*0.35/50)*50]);
       {const v={S:3,A:2,B:1,C:0,D:-2}[letter]??0;if(v)career.air.rep(v);}career.jobDone(job.n);career.refill(S);}
-    career.add(earn.reduce((a,e)=>a+e[1],0));persist();
+    const px=m.comfort&&PAX.an()?PAX.schluss(G,G.cfg.weather):null;if(px){const Q=career.C.pax||(career.C.pax={n:0,s:0});Q.n++;Q.s+=px.sterne;if(job&&!job.daily&&px.trink)earn.push(['Trinkgeld und Weiterempfehlung',Math.round(job.pay*px.trink/50)*50]);if(px.sterne>=4.5)career.air.rep(1);else if(px.sterne<2.5)career.air.rep(-1);if(Q.n>=10&&Q.s/Q.n>=4.2)award('sterne');}
+    const ge=m.gesch!=null?GESCH.pruefe(m,letter,G.comfort):null;if(ge&&ge.lohn)earn.push(['Prüfung bestanden (gutgeschrieben)',ge.lohn]);
+    career.add(earn.reduce((a,e)=>a+e[1],0)-(ge?ge.lohn||0:0));persist();
     checkBadges({ok:true,m,letter,st});try{logCommit({ok:true,letter});}catch(e){}
     const next=!m.dyn&&MISSIONS[MISSIONS.indexOf(m)+1];
-    h=`<div class="reshead"><div><div class="eyebrow">${m.week?'WOCHEN-CHALLENGE':job?(job.daily?'TAGESAUFGABE ERFÜLLT':'AUFTRAG ERLEDIGT'):'MISSION ERFÜLLT'}</div><h2>${m.name}</h2><div class="sub">${sub}${rec?' · neuer Bestwert':''}</div>${starsHtml(st)}</div><div class="grade">${letter}</div></div>
-      <div class="res">${parts}</div><canvas id="rMap" width="760" height="220"></canvas>${earnHtml()}
-      <div class="btnrow">${next?'<button id="rNext">Nächste Mission</button>':''}${job&&!job.daily?'<button id="rJobs">Zu den Aufträgen</button>':'<button class="ghost" id="rAgain">Nochmal</button>'}${rp}<button class="ghost" id="rMenu">Menü</button></div>`;
-    $('resbody').innerHTML=h;if(next)$('rNext').onclick=()=>showBrief(next.id);
+    h=`<div class="reshead"><div><div class="eyebrow">${m.week?'WOCHEN-CHALLENGE':ge?(ge.ok?'PRÜFUNG BESTANDEN':'PRÜFUNG NICHT BESTANDEN'):job?(job.daily?'TAGESAUFGABE ERFÜLLT':'AUFTRAG ERLEDIGT'):'MISSION ERFÜLLT'}</div><h2>${m.name}</h2><div class="sub">${sub}${rec?' · neuer Bestwert':''}</div>${starsHtml(st)}</div><div class="grade">${letter}</div></div>
+      ${ge?`<div class="geo ${ge.ok?'ok':''}">${esc(ge.text)}</div>`:''}<div class="res">${parts}</div>${px?PAX.html(px,esc):''}<canvas id="rMap" width="760" height="220"></canvas>${earnHtml()}
+      <div class="btnrow">${ge?'<button id="rGesch">Zur Geschichte</button>':''}${next?'<button id="rNext">Nächste Mission</button>':''}${job&&!job.daily?'<button id="rJobs">Zu den Aufträgen</button>':'<button class="ghost" id="rAgain">Nochmal</button>'}${rp}<button class="ghost" id="rMenu">Menü</button></div>`;
+    $('resbody').innerHTML=h;if(next)$('rNext').onclick=()=>showBrief(next.id);if(ge)$('rGesch').onclick=()=>{showMenu();openCareer('cGes');};
   }else{
     if(job&&!job.daily&&G.F.crashed){const fee=Math.max(500,Math.round((PRICE[job.plane]||0)*0.02/50)*50);earn.push(['Reparatur des Flugzeugs',-fee]);career.add(-fee);career.air.rep(-6);}
     h=`<div class="eyebrow red">${job?'AUFTRAG GESCHEITERT':m?'MISSION GESCHEITERT':'FLUG BEENDET'}</div><h2>${m?m.name:G.lesson?G.lesson.name:'Freier Flug'}</h2><p class="big">${reason}</p><canvas id="rMap" width="760" height="220"></canvas>${earnHtml()}
@@ -1169,7 +1188,7 @@ function finish(ok,reason){
     <div class="btnrow"><button id="rAgain">Nochmal</button>${rp}<button class="ghost" id="rMenu">Menü</button></div>`;$('resbody').innerHTML=h;}
   try{trackMap();}catch(e){const c=$('rMap');if(c)c.remove();}
   if($('rAgain'))$('rAgain').onclick=()=>startFlight(G.cfg);if($('rJobs'))$('rJobs').onclick=()=>{showMenu();openCareer('cJobs');};
-  $('rMenu').onclick=showMenu;if($('rReplay'))$('rReplay').onclick=()=>startReplay();if($('rLand'))$('rLand').onclick=()=>startReplay(rpLand());$('result').classList.remove('hidden');nav.clear();
+  $('rMenu').onclick=showMenu;if($('rReplay'))$('rReplay').onclick=()=>startReplay();if($('rLand'))$('rLand').onclick=()=>startReplay(rpLand());if($('rFilm'))$('rFilm').onclick=()=>FILM.start();$('result').classList.remove('hidden');nav.clear();
 }
 // ---------- Tastenbelegung ----------
 const ACTS=[['thrUp','Schub mehr','KeyW'],['thrDn','Schub weniger','KeyS'],['pUp','Nase hoch (ziehen)','ArrowDown'],['pDn','Nase runter','ArrowUp'],['rL','Kurve links','KeyA'],['rR','Kurve rechts','KeyD'],
@@ -1339,11 +1358,23 @@ function regaSetup(o){
     const pos=[],col=[],sz=[];for(let i=0;i<16;i++){const a=i/16*Math.PI*2;pos.push(Math.cos(a)*12.5,0.4,Math.sin(a)*12.5);col.push(0.2,1,0.4);sz.push(1.4);}g.add(makeGlow(pos,col,sz));
     const ws=new THREE.Mesh(new THREE.ConeGeometry(0.5,2.4,10,1,true).rotateZ(Math.PI/2),new THREE.MeshStandardMaterial({color:0xff7a1a,side:THREE.DoubleSide}));ws.position.set(16,5,0);g.add(ws);const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,5,6),M_POLE);pole.position.set(17.2,2.5,0);g.add(pole);
     scene.add(g);G.dyn.push(g);o.mesh=g;}
+  if(o.type==='lvs'){lawine(o);}
+  if(o.type==='hover'&&(o.land||!S.isLake(o.x,o.z))){bergung(o);return;}
   if(o.type==='hover'){const g=new THREE.Group();g.position.set(o.x,o.y,o.z);const hull=new THREE.Mesh(new THREE.BoxGeometry(2.4,1,7.5),new THREE.MeshStandardMaterial({color:0xf2f2f0,roughness:0.5}));hull.position.y=0.3;g.add(hull);
     const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,9,6),M_POLE);mast.position.set(0,5,-0.5);mast.rotation.z=0.35;g.add(mast);
     const sail=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,7.5,0),new THREE.Vector3(0,0,3.2)]),new THREE.MeshStandardMaterial({color:0xffffff,side:THREE.DoubleSide}));sail.position.set(0.6,1.4,-0.5);sail.rotation.z=0.35;g.add(sail);
     const pp=new THREE.Mesh(new THREE.CapsuleGeometry(0.25,1,4,8),new THREE.MeshStandardMaterial({color:0xff7a1a}));pp.position.set(0,1.5,2.4);g.add(pp);g.add(makeGlow([0,3,2.4],[1,0.4,0.1],[9]));
     scene.add(g);G.dyn.push(g);o.mesh=g;}}
+// 16.30: Bergung an Land – Rauchfackel, Verletzter, Begleiter, Stirnlampen; beim Verschütteten eine Fahne
+function bergung(o){const g=new THREE.Group();g.position.set(o.x,o.y,o.z);const y=(x,z)=>S.groundAt(o.x+x,o.z+z)-o.y,mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.7}),mensch=(x,z,c,liegt)=>{const b=new THREE.Mesh(new THREE.CapsuleGeometry(0.24,1.0,4,8),mat(c)),k=new THREE.Mesh(new THREE.SphereGeometry(0.16,10,8),mat(0xf2f2f2)),q=new THREE.Group();b.position.y=0.75;k.position.y=1.55;q.add(b,k);q.position.set(x,y(x,z),z);if(liegt)q.rotation.z=Math.PI/2-0.1;q.traverse(m=>{m.castShadow=true;});g.add(q);};
+  mensch(1.1,0.4,0xe0a020,true);if(!o.lawine)mensch(2.4,-0.6,0x2a5ea8);
+  if(o.lawine){const p=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,2.6,6),M_POLE);p.position.set(0,y(0,0)+1.3,0);const f=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.55),new THREE.MeshStandardMaterial({color:0xff3b20,side:THREE.DoubleSide,emissive:0x601008}));f.position.set(0.46,y(0,0)+2.3,0);g.add(p,f);g.add(makeGlow([0,y(0,0)+2.9,0],[1,0.25,0.1],[9]));g.visible=false;}
+  else{const N=40,sp=new Float32Array(N*3);for(let i=0;i<N;i++){sp[i*3]=(Math.random()-0.5)*4;sp[i*3+1]=Math.random()*90;sp[i*3+2]=(Math.random()-0.5)*4;}const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));const sm=new THREE.Points(sg,new THREE.PointsMaterial({map:smokeTex,color:0xff5a2a,size:17,transparent:true,opacity:0.6,depthWrite:false}));sm.frustumCulled=false;sm.position.set(5,y(5,3),3);g.add(sm);o.sm=sm;g.add(makeGlow([5,y(5,3)+1,3],[1,0.4,0.1],[9]));}
+  scene.add(g);G.dyn.push(g);o.mesh=g;}
+// Lawinenkegel: aufgeworfener, klumpiger Schnee über dem Gelände, dazu Retter mit Lampen am Rand
+function lawine(o){const n=56,R=o.r*1.25,pos=[],ix=[],h2=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const u=i/n*2-1,v=j/n*2-1,x=o.x+u*R,z=o.z+v*R,e=Math.max(0,1-(u*u+v*v)*(1+0.35*Math.sin(Math.atan2(v,u)*5))),k=0.4+1.6*h2(i,j)+1.2*h2(i>>1,j>>1);pos.push(x-o.x,S.groundAt(x,z)-o.y+(e>0?Math.min(1,e*4)*k:-1.5),z-o.z);}
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i;ix.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2);}const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setIndex(ix);const gn=ge.toNonIndexed();gn.computeVertexNormals();const g=new THREE.Group();g.position.set(o.x,o.y,o.z);const m=new THREE.Mesh(gn,new THREE.MeshStandardMaterial({color:0xe4ebf2,roughness:0.95}));m.receiveShadow=true;g.add(m);
+  const P=[],C=[],Z=[];for(let i=0;i<7;i++){const a=i/7*6.283+0.4,x=Math.sin(a)*R*0.9,z=Math.cos(a)*R*0.9;P.push(x,S.groundAt(o.x+x,o.z+z)-o.y+1.7,z);C.push(0.85,0.92,1);Z.push(3.2);}g.add(makeGlow(P,C,Z));scene.add(g);G.dyn.push(g);o.mesh=g;}
 const M_POLE=new THREE.MeshStandardMaterial({color:0xd0d4d8,roughness:0.4,metalness:0.6});
 function regaTick(F,dt){
   if(helipads&&F.onGround){const P=helipads.near(F.pos.x,F.pos.z,12);if(P&&G.padDone!==P.n){G.padDone=P.n;audio.chime();toast(`Gelandet: ${P.n}${P.k==='huette'?' ('+Math.round(P.y)+' m ü. M.)':P.roof?' – Dachlandeplatz':''}`,3200);if(G.flog)G.flog.pads=(G.flog.pads||0)+1;if(P.k==='spital'){const C=career.C;C.spitals=C.spitals||{};C.spitals[P.n]=1;persist();if(Object.keys(C.spitals).length>=5)award('spital');}}}
@@ -1353,7 +1384,10 @@ function regaTick(F,dt){
   for(const q of G.obj){if(q.sm){const a=q.sm.geometry.attributes.position.array;for(let i=0;i<a.length;i+=3){a[i+1]+=dt*(6+i%5);a[i]+=dt*((WF.wind?WF.wind.x:0)*0.5);a[i+2]+=dt*((WF.wind?WF.wind.z:0)*0.5);if(a[i+1]>160){a[i+1]=0;a[i]=(Math.random()-0.5)*5;a[i+2]=(Math.random()-0.5)*5;}}q.sm.geometry.attributes.position.needsUpdate=true;}}
   const d=Math.hypot(F.pos.x-o.x,F.pos.z-o.z);
   if(o.type==='hland'){if(F.onGround&&d<o.r&&(F.P.heli||F.vel.length()<6)){G.hw=(G.hw||0)+dt;if(G.hw>=o.wait){G.hw=0;G.oi++;audio.chime();pad.rumble(0.2,0.4,200);toast(o.msg||(o.kind==='pad'?'Patient übergeben – Einsatz erfolgreich!':'Patient versorgt und an Bord – jetzt ab ins Spital!'),3500);}}else if(!F.onGround)G.hw=0;}
-  if(o.type==='hover'){const agl=F.pos.y-F.P.gearH-o.y;if(!F.onGround&&d<o.r&&agl<o.h&&F.vel.length()<4){G.hw=(G.hw||0)+dt;if(G.hw>=o.wait){G.hw=0;G.oi++;audio.chime();toast('Person mit der Seilwinde geborgen – ab ins Unispital!',3500);}}else G.hw=Math.max(0,(G.hw||0)-dt*0.5);}}
+  if(o.type==='lvs'){// Suchgerät: Piepsen wird mit der Nähe schneller und höher, wie bei einem echten Lawinenverschütteten-Suchgerät
+    const dv=Math.hypot(F.pos.x-o.vx,F.pos.y-F.P.gearH-o.vy,F.pos.z-o.vz);if(dv<o.r*1.6&&!F.crashed){o.bt=(o.bt||0)-dt;if(o.bt<0){o.bt=clamp(dv/190,0.07,1.3);audio.pieps(clamp(2900-dv*6,1500,2900),clamp(0.16-dv*0.0004,0.05,0.16));pad.rumble(0,0.12,40);}}
+    if(dv<17&&F.vel.length()<3.5){G.hw=(G.hw||0)+dt;if(G.hw>2.5){G.hw=0;G.oi++;audio.chime();toast('Signal geortet! Der Retter steckt eine Fahne – jetzt mit der Winde runter.',4500);const n=G.obj[G.oi];if(n&&n.mesh)n.mesh.visible=true;}}else G.hw=0;}
+  if(o.type==='hover'){const agl=F.pos.y-F.P.gearH-o.y;if(!F.onGround&&d<o.r&&agl<o.h&&F.vel.length()<4){G.hw=(G.hw||0)+dt;if(G.hw>=o.wait){G.hw=0;G.oi++;audio.chime();toast(o.lawine?'Er lebt! Verschütteter an Bord – so schnell wie möglich ins Spital!':o.wand?'Beide Kletterer sind an Bord – ab ins Spital!':'Person mit der Seilwinde geborgen – ab ins Spital!',4000);if(o.lawine)award('lawine');}}else G.hw=Math.max(0,(G.hw||0)-dt*0.5);}}
 // Formationsflug: der Leader fliegt seine Runde, gezählt wird die Zeit in der Position rechts hinten (30 m hinter, 20 m neben ihm)
 function formTick(F,dt){const o=G.obj[G.oi];
   if(G.form&&(!o||o.type!=='form')){const fm=G.form;fm.after=(fm.after||0)+dt;fm.s+=fm.v*dt/fm.L;if(fm.after>25){scene.remove(fm.m);G.form=null;return;}formPose(fm,dt);return;}
@@ -1409,7 +1443,7 @@ function mkFire(o){const g=new THREE.Group();g.position.set(o.x,o.y,o.z);const p
 // besondere Ziele (Rega-Landeplatz, Feuer, Wasserlandung, Landemarke)
 function objSpecial(){
   for(const o of G.obj){
-    if(o.type==='hland'||o.type==='hover')regaSetup(o);
+    if(o.type==='hland'||o.type==='hover'||o.type==='lvs')regaSetup(o);
     if(o.type==='fire')mkFire(o);
     if(o.type==='wland'){const g=new THREE.Group();const bm=new THREE.MeshStandardMaterial({color:0xff7a1a,roughness:0.5});for(let i=0;i<10;i++){const a=i/10*Math.PI*2,b=new THREE.Mesh(new THREE.SphereGeometry(1.4,12,8),bm);b.position.set(Math.cos(a)*220,0.6,Math.sin(a)*220);g.add(b);}
       g.add(makeGlow([0,8,0],[1,0.5,0.1],[16]));g.position.set(o.x,o.y,o.z);scene.add(g);G.dyn.push(g);o.mesh=g;}
@@ -1520,10 +1554,12 @@ function startReplay(at){if(!G||G.rec.length<10)return;state='replay';RP.t=typeo
   ['result','pause','hud','mapov'].forEach(id=>$(id).classList.add('hidden'));$('replay').classList.remove('hidden');G.model.visible=true;G.cockpit.visible=false;atc.stop();const dur=(G.rec.length-1)*0.1;let mk='';for(const [i,n] of [[G.recTo,'Start'],[G.recTd,'Landung']])if(i>0&&i*0.1<dur)mk+=`<i style="left:${i*0.1/dur*100}%" title="${n}"></i>`;$('rpMk').innerHTML=mk;$('rpLd').style.display=G.recTd>0?'':'none';rpLbl();}
 function endReplay(){if(state!=='replay')return;$('replay').classList.add('hidden');const F=G.F;G.model.position.copy(F.pos);G.model.quaternion.copy(F.q);G.model.visible=!F.crashed;
   if(RP.prevState==='result'){state='result';$('result').classList.remove('hidden');}else{state='pause';$('pause').classList.remove('hidden');}nav.clear();}
+// 16.30: Film aus der Aufzeichnung
+const FILM=createFilm({get G(){return G;},get S(){return S;},RP,rpGo,rpCam,startReplay,endReplay,audio,toast:(t,d)=>toast(t,d),zustand:()=>state,award:id=>award(id),flugzeug:g=>g.P.name,titel:g=>g.mission?g.mission.name.replace(/^Prüfung \d+: /,''):'Über die Schweiz'});
 const CAMN=['Verfolger','Vorbeiflug','Boden','Flügel','Tower','Kino','Fahrwerk'];
 $('rpCams').innerHTML='<button data-c="a">Automatisch</button>'+CAMN.map((n,i)=>`<button data-c="${i}">${n}</button>`).join('');
 $('rpCams').onclick=e=>{const c=e.target.dataset&&e.target.dataset.c;if(c==null)return;if(c==='a'){RP.lock=false;rpLbl();}else rpCam(+c);e.target.blur();};
-for(const [id,f] of [['rpPlay',()=>rpPause()],['rpB',()=>rpSeek(-10)],['rpF',()=>rpSeek(10)],['rp0',()=>rpGo(0)],['rpLd',()=>rpGo(rpLand())],['rpSm',()=>rpSpeed(-1)],['rpSp',()=>rpSpeed(1)],['rpHd',()=>$('replay').classList.add('mini')],['rpX',()=>endReplay()]])$(id).onclick=e=>{f();if(e.currentTarget)e.currentTarget.blur();};
+for(const [id,f] of [['rpPlay',()=>rpPause()],['rpB',()=>rpSeek(-10)],['rpF',()=>rpSeek(10)],['rp0',()=>rpGo(0)],['rpLd',()=>rpGo(rpLand())],['rpSm',()=>rpSpeed(-1)],['rpSp',()=>rpSpeed(1)],['rpHd',()=>$('replay').classList.add('mini')],['rpX',()=>endReplay()],['rpFi',()=>FILM.start()]])$(id).onclick=e=>{f();if(e.currentTarget)e.currentTarget.blur();};
 $('c').addEventListener('pointerdown',()=>{if(state==='replay')$('replay').classList.remove('mini');});
 $('replay').querySelector('.rpb').addEventListener('pointerdown',e=>{if(state!=='replay'||!G)return;const r=e.currentTarget.getBoundingClientRect(),dur=(G.rec.length-1)*0.1;RP.t=clamp((e.clientX-r.left)/r.width,0,0.999)*dur;RP.reanchor=true;});
 const _rc=new THREE.Raycaster();
@@ -1701,7 +1737,7 @@ function loop(now){
     // Schneewälle an den geräumten Pisten (Winter)
     const A=W0&&G&&G.F?nearestAP(G.F.pos):null,ic=A&&Math.hypot(A.x-p.x,A.z-p.z)<A.len/2+5000?A.icao:null;if(ic!==wallIC){wallIC=ic;for(const m of WALL){scene.remove(m);m.geometry.dispose();}WALL.length=0;if(ic)for(const B of AIRPORTS)if(B.icao===ic){const m=new THREE.Mesh(schneewall(B,fromLocal,(x,z)=>S.heightAt(x,z),(x,z)=>airports.osm.paved(ic,x,z,2)||AIRPORTS.some(C=>{if(C===B||C.icao!==ic)return false;const l=toLocal(C,x,z);return Math.abs(l.across)<C.w/2+8&&Math.abs(l.along)<C.len/2+60;})),wallM);m.receiveShadow=true;m.userData.noAO=1;scene.add(m);WALL.push(m);}}});
   bildZeichnen();gtBegin();if(env)safe('Himmel',()=>env.vorBild(cam,T));if(BILD.bloom)BILD.bloom.strength=0.22+0.5*env.night;if(BILD.ao){const p=cam.position;aoBox.min.set(p.x-700,p.y-700,p.z-700);aoBox.max.set(p.x+700,p.y+700,p.z+700);BILD.ao.setSceneClipBox(aoBox);}{const ci=ckOn&&G&&G.F&&(G.cam===1||G.cam===5),nass=ci&&wx.rain>0&&!wx.snow,kalt=ci&&env.tempC!=null&&env.tempC<-2;G&&(G.regS=(G.regS||0)+((nass?wx.rain:0)-(G.regS||0))*Math.min(1,dt*0.8));const R=ci&&(G.regS||0)>0.02?G.regS:0,V=ci?G.F.vel.length():0;BILD.scheibe&&BILD.scheibe(R,T,V,R>0.05&&V<130&&(G.P.cls==='jet'||G.P.cls==='regional')?1:0,ci&&(wx.snow&&wx.rain>0?0.8:world.season==='winter'?0.45:kalt?0.3:0)||0,ci?G.model.quaternion:cam.quaternion,ci&&G.cam===1?schleier():null);}
-  if(state!=='map'||mapN++%4===0)pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));
+  if(state!=='map'||mapN++%4===0)pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));if(SCHNAPP)schnappTick();if(FILM.an())FILM.bild(renderer.domElement,Math.min(0.1,T-(FILM.lt??T)));FILM.lt=T;
   gtEnd();
 }
 const P_shadow=P=>P.shadow;

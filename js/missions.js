@@ -25,7 +25,12 @@ export function buildObjectives(mission,S,opt){
   const ZL=(lat,lon,name,wait,r,msg,hint)=>{const p=toXZ(lat,lon);return{type:'hland',kind:'site',zone:true,x:p.x,z:p.z,y:gnd(p.x,p.z),r:r||70,wait,name,msg,hint};};
   // Formationsflug: einer KI-Maschine auf ihrer Runde folgen und die Position rechts hinten halten
   const FM=(pts,dur,lead,v)=>{const q=pts.map(([la,lo,agl])=>{const p=toXZ(la,lo);return{x:p.x,z:p.z,y:Math.max(gnd(p.x,p.z),S.waterLevel&&S.isLake(p.x,p.z)?S.waterLevel(p.x,p.z):0)+agl};});return{type:'form',pts:q,x:q[0].x,z:q[0].z,y:q[0].y,dur,lead,v,r:40};};
-  const list0=mission.obj({R,RL,F,L,D,DL,P,SC,FI,W,SP,TX,HL,HO,ZL,FM});
+  // 16.30: Lawinensuche – Lawinenkegel mit verstecktem Notsignal; danach holt die Winde den Verschütteten. Ort jedes Mal ein anderer.
+  const LV=(lat,lon,r,name,wait)=>{const p=toXZ(lat,lon);let vx=p.x,vz=p.z;for(let k=0;k<60;k++){const a=Math.random()*6.283,d=r*(.35+.55*Math.random()),x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if(S.slopeAt(x,z)<.75&&gnd(x,z)<gnd(p.x,p.z)+r*.5){vx=x;vz=z;break;}}
+    return[{type:'lvs',x:p.x,z:p.z,y:gnd(p.x,p.z),r,vx,vz,vy:gnd(vx,vz),name},{type:'hover',land:true,lawine:true,x:vx,z:vz,y:gnd(vx,vz),r:20,h:22,wait:wait||14,name:'Verschütteter',txt:'Über der Fahne schweben – tiefer als 22 m, ruhig halten'}];};
+  // 16.30: Flugshow – Mitte des Programms und Standort des Publikums
+  const SH=(lat,lon,la2,lo2)=>{const p=toXZ(lat,lon),q=toXZ(la2,lo2);return{type:'show',x:p.x,z:p.z,y:Math.max(gnd(p.x,p.z),0)+250,px:q.x,pz:q.z,r:60};};
+  const list0=mission.obj({R,RL,F,L,D,DL,P,SC,FI,W,SP,TX,HL,HO,ZL,FM,LV,SH});
   // doppelte Ringe (gleicher Ort direkt hintereinander) entfernen – sonst entsteht eine Schleife in der Bahn
   const list=list0.filter((o,i)=>{const q=list0[i-1];return!(o.type==='ring'&&q&&q.type==='ring'&&Math.hypot(o.x-q.x,o.y-q.y,o.z-q.z)<60);});
   // Ringe gut ein Drittel grösser (leichter zu treffen)
@@ -297,6 +302,18 @@ export const MISSIONS=[
    brief:'Nachts um halb elf: Ein Wanderer hat sich am Pilatus-Nordhang verirrt und verletzt. Flieg mit dem Suchscheinwerfer hin, hol ihn mit der Seilwinde und bring ihn ins Luzerner Kantonsspital – Landeplatz auf dem Dach.',
    tip:'Langsam und mit Abstand zum Hang anfliegen, über der roten Rauchfackel schweben. Der Landeplatz auf dem Spitaldach leuchtet gelb.',
    obj:({HO,HL})=>[HO(46.9786,8.2530,'Wanderer am Pilatus',12,'Über der Rauchfackel schweben – tiefer als 18 m, ruhig halten'),HL(47.0600,8.2955,'Luzerner Kantonsspital',5,'pad')]},
+  {id:'n1b',name:'Rega: Lawine am Titlis',plane:'rega',start:['BUO',false],hour:20.4,weather:'clear',wind:'light',season:'winter',
+   brief:'Kurz nach acht, minus elf Grad: Unterhalb des Titlis ist eine Lawine abgegangen, ein Tourenfahrer wird vermisst. Du hast einen Suchsender an Bord. Flieg langsam und tief über den Lawinenkegel. Je schneller es piepst, desto näher bist du. Dann hol ihn mit der Winde und bring ihn nach Luzern.',
+   tip:'Unter 60 m Höhe suchen, höchstens 40 km/h. Der Suchscheinwerfer leuchtet nach vorne unten. Autopilot U fliegt dich bis zum Lawinenkegel.',
+   obj:({LV,HL})=>[...LV(46.7905,8.4180,190,'Lawinenkegel am Titlis',14),HL(47.0600,8.2955,'Luzerner Kantonsspital',5,'pad')]},
+  {id:'n1c',name:'Rega: Kletterer in der Wand',plane:'rega',start:['INT',false],hour:16.8,weather:'fair',wind:'mid',
+   brief:'Zwei Kletterer sitzen in einer Felswand über dem Lauterbrunnental fest, einer hat sich den Arm gebrochen. Landen geht dort nicht. Schwebe neben der Wand, hol beide mit der Winde und bring sie nach Interlaken ins Spital.',
+   tip:'Die Rotorblätter reichen 5,4 m weit. Taste dich langsam von der Talseite heran, nie von oben.',
+   obj:({HO,HL})=>[{...HO(46.5720,7.9180,'Kletterer in der Wand',16,'Neben der Wand schweben – tiefer als 26 m, ruhig halten'),land:true,h:26,r:26,wand:true},HL(46.6830,7.8650,'Spital Interlaken',5,'pad')]},
+  {id:'n1d',name:'Flugshow über Luzern',plane:'fl18',air:{lat:47.115,lon:8.375,alt:900,hdg:205},hour:14.6,weather:'clear',wind:'calm',
+   brief:'20’000 Leute stehen am Quai von Luzern, und du bist Nummer 1 der Staffel. Fünf Jets folgen dir in enger Formation, alle ziehen Rauch. Zeig sieben Figuren über dem Seebecken. Eine dreiköpfige Jury gibt nach jeder Figur Noten.',
+   tip:'Vor dem Looping auf mindestens 750 km/h beschleunigen. Nach dem Ziehen loslassen, die Nase bleibt stehen. Rauch mit der Leertaste.',
+   obj:({SH})=>[SH(47.0415,8.3260,47.0508,8.3145)]},
   {id:'n2',name:'Gletscherlandung Konkordiaplatz',plane:'alpina',air:{lat:46.5250,lon:7.9600,alt:3350,hdg:112},hour:10.5,weather:'clear',wind:'calm',
    brief:'Hochalpin: Lande mit der Alpina auf dem Aletschgletscher am Konkordiaplatz (2770 m), wo die Gletscherflieger ihre Gäste absetzen. Danach startest du wieder und fliegst nach Raron.',
    tip:'Anflug in Richtung Ostsüdost, langsam und mit Klappen. Auf dem Schnee rollt man kurz – ruhig ausrollen lassen und im orangen Kreis anhalten. Zum Start bergab beschleunigen.',

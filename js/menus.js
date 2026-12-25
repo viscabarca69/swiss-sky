@@ -20,7 +20,10 @@ let CSUB='cMis',HSEL=null,DJ=null;const esc=t=>String(t??'').replace(/[&<>"]/g,c
 function getDaily(){const {S}=ctx;const k=todayKey();if(!DJ||DJ.daily!==k){DJ=dailyJob(S,k);if(DJ)DJ.mis=jobMission(DJ,'daily');}return DJ;}
 function openCareer(sub){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('sel',x.dataset.t==='tCareer'));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('hidden',t.id!=='tCareer'));setSub(sub);}
 function setSub(sub){const {renderLog}=ctx;CSUB=sub;document.querySelectorAll('#cTabs button').forEach(b=>b.classList.toggle('sel',b.dataset.s===sub));document.querySelectorAll('#tCareer .sub').forEach(d=>d.classList.toggle('hidden',d.id!==sub));
-  if(sub==='cHang')renderHangar();if(sub==='cRec')renderRecords();if(sub==='cBad')renderBadges();if(sub==='cJobs')renderJobs();if(sub==='cLog')renderLog();if(sub==='cAir')renderAirline();}
+  if(sub==='cHang')renderHangar();if(sub==='cRec')renderRecords();if(sub==='cBad')renderBadges();if(sub==='cJobs')renderJobs();if(sub==='cLog')renderLog();if(sub==='cAir')renderAirline();if(sub==='cGes')renderGeschichte();if(sub==='cAlb')renderAlbum();}
+// 16.30: Geschichte und Entdecker-Album
+function renderGeschichte(){const {$,audio,showBrief,GESCH}=ctx;$('cGes').innerHTML=GESCH.html(esc,fmtCHF,PLANES);$('cGes').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{audio.init();showBrief(GESCH.mission(+b.dataset.g));});}
+function renderAlbum(){const {$}=ctx,a=ctx.album();$('cAlb').innerHTML=a?a.html(esc):'<p class="hint">Das Album lädt noch.</p>';}
 let AOPEN=null;
 document.querySelectorAll('#cTabs button').forEach(b=>b.onclick=()=>{ctx.audio.init();setSub(b.dataset.s);});
 function renderCareer(){const {$,S,audio,career,hourName,showBrief,toast}=ctx;const C=career.C;career.refill(S);
@@ -257,6 +260,7 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
     $('sImp').onclick=()=>$('sFile').click();$('sFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.swissSky!==1||!j.daten||typeof j.daten!=='object')throw new Error('Das ist kein Swiss-Sky-Speicherstand.');const L=Object.entries(j.daten).filter(([k,v])=>KEY(k)&&typeof v==='string');if(!L.length)throw new Error('Die Datei ist leer.');for(const [,v] of L)if(v[0]==='{'||v[0]==='[')JSON.parse(v);
         const b=$('sSaveI');b.innerHTML=`Speicherstand vom ${new Date(j.datum).toLocaleDateString('de-CH')} laden? Dein jetziger Stand wird ersetzt. <button class="chip" id="sImpOk">Ja, laden</button>`;$('sImpOk').onclick=()=>{for(const [k,v] of L)localStorage.setItem(k,v);location.reload();};}catch(x){$('sSaveI').textContent='Laden nicht möglich: '+x.message;}};}
   opt('sQual',[['ultra','Ultra'],['high','Hoch'],['medium','Mittel'],['low','Niedrig']],'quality');
+  if(!st.lagen)st.lagen='selten';opt('sLagen',[['aus','Aus'],['selten','Ab und zu'],['oft','Oft'],['immer','Jeder Flug']],'lagen');
   if(!st.autog)st.autog='an';opt('sAutog',[['an','An'],['aus','Aus: Grafik bleibt, wie gewählt']],'autog');
   if(!st.lite)st.lite='auto';opt('sLite',[['auto','Automatisch'],['on','Immer an'],['off','Aus']],'lite');
   $('liteInfo').textContent=LOWMEM?`Sparmodus ist aktiv (${LOWMEM_WHY}): halb so grosse Texturen, Qualität «Niedrig», weniger abgestellte Flugzeuge und Luftbild-Kacheln.`:'Sparmodus ist aus. «Automatisch» schaltet ihn auf Handys, Tablets und nach einem Absturz ein.';
