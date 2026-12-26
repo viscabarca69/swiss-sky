@@ -2,8 +2,10 @@
 // Alles entsteht je Bildpunkt aus der Lage auf dem Rumpf (gestochen scharf, ohne Textur) und verschwindet mit dem Abstand, bevor es flimmern könnte.
 // Luis mag keine senkrechten Linien auf den Rümpfen der Verkehrsflugzeuge: dort sind die Stösse nur aus wenigen Metern und nur ganz schwach zu sehen.
 // art: linie (Verkehrsflugzeug), jagd (F/L-18), blech (Metallflugzeug mit Nieten), heli, glatt (Verbundstoff: nur Wellen des Lacks)
+import * as THREE from 'three';
 // 17.2 (Punkt 92): Regen auf dem Lack – Tropfen und Rinnsale, die mit dem Fahrtwind nach hinten laufen; danach trocknet es langsam ab
-export const NASS={uNs:{value:0},uNt:{value:0},uNv:{value:0}};
+// 17.3: Logolicht – Scheinwerfer am Höhenleitwerk leuchten nachts das Seitenleitwerk an. uLgM = Welt → Flugzeug, uLgB = (hinten ab z, unten y, oben y, halbe Dicke); nur das eigene Flugzeug
+export const NASS={uNs:{value:0},uNt:{value:0},uNv:{value:0},uLg:{value:0},uLgM:{value:new THREE.Matrix4()},uLgB:{value:new THREE.Vector4(1e6,0,1,1)}};
 const KOPF=`
 uniform float uNs,uNt,uNv;
 float nhZ(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -13,6 +15,7 @@ float nhL(float d,float w,float px){return clamp(w/max(px,w),0.0,1.0)*(1.0-smoot
 float nhN(float a,float d,float t,float r,float px){vec2 q=vec2((fract(a/t)-0.5)*t,d);float s=1.0-smoothstep(r-px*0.5,r+px*0.5,length(q));float m=r*r*3.1416/(t*max(px,2.0*r))*(1.0-smoothstep(r,r+px,d));return mix(s,m,smoothstep(r*0.5,r*1.4,px));}
 `;
 const ART={
+  fin:' ',/* Seitenleitwerk: nur Regen und Logolicht */
   linie:`{float ph=atan(P.x,P.y-nhY),s=abs(ph)*nhR,f=1.0-smoothstep(0.004,0.013,px);
     if(f>0.0&&abs(N.y)<0.985){float d=1e3;for(int i=0;i<5;i++)d=min(d,abs(s-nhR*(0.42+0.56*float(i))));float zf=abs(fract(P.z/5.334)-0.5)*5.334;zf=2.667-zf;
       dk+=f*(0.16*nhL(d,0.004,px)+0.10*nhL(zf,0.003,px)+0.13*nhN(P.z,abs(d-0.02),0.04,0.0035,px)+0.09*nhN(s,abs(zf-0.02),0.04,0.0035,px));}
@@ -37,6 +40,10 @@ const ART={
 export function nahhaut(m,art,o={}){if(!m||m.__nah||!ART[art])return m;m.__nah=art;const alt=m.onBeforeCompile,key=m.customProgramCacheKey,k0=key.call(m),R=(o.R||2).toFixed(3),Y=(o.yc||0).toFixed(3);
   m.onBeforeCompile=function(sh,r){alt.call(this,sh,r);Object.assign(sh.uniforms,NASS);if(sh.fragmentShader.includes('float nhZ('))return;/* Kopie eines schon behandelten Stoffs */const pos=o.pos||'vNhP',nor=o.nor||'vNhN';
     if(!o.pos){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vNhP,vNhN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvNhP=position;vNhN=normal;');}
+    // 17.3: Bei streifendem Licht warf jede Facette des Modells einen Schattenstreifen auf die nächste – dort zählt nur noch die Neigung zur Sonne
+    sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*);/,(m,q)=>`{float nhS=${q};directLight.color*=mix(1.0,nhS,smoothstep(0.04,0.32,dot(normal,directLight.direction)));}`));
+    if(art==='linie'||art==='fin'){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 uLgM;varying vec3 vLg;').replace('#include <project_vertex>','#include <project_vertex>\nvLg=(uLgM*modelMatrix*vec4(transformed,1.0)).xyz;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uLg;uniform vec4 uLgB;varying vec3 vLg;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(uLg>0.01&&vLg.z>uLgB.x&&vLg.y>uLgB.y&&abs(vLg.x)<uLgB.w){float h=(vLg.y-uLgB.y)/(uLgB.z-uLgB.y);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.0,0.94,0.82)*uLg*smoothstep(0.0,0.14,h)*(1.0-0.72*h)*smoothstep(0.0,2.5,vLg.z-uLgB.x);}');}
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+(o.pos?'':'varying vec3 vNhP,vNhN;')+KOPF).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 vec3 nhDn=vec3(0.0);
 {vec3 P=${pos},N=normalize(${nor});float px=max(1e-5,length(fwidth(P))*0.6),dk=0.0,hl=0.0;const float nhR=${R},nhY=${Y};vec2 wl=vec2(0.0);

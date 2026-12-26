@@ -92,7 +92,7 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 75. [x] (16.38: js/startlauf.js) (Luis 25.12.: «und wie sehe ich im mobile oder cockpit wann ich abheben kann») Anzeige beim Startlauf: Abhebetempo, Balken, «Jetzt abheben»
 76. [x] (16.40: js/rundbild.js, tools/rundbild; 18 Rundbilder, zusammen 2,4 MB) (Folge aus 71) Handy: Blick ins Cockpit ohne das grosse 3D-Cockpit – vorgerechnetes Rundbild je Flugzeug mit lebenden Bildschirmen
 77. [x] (16.41: js/tuer.js, js/leute.js, js/fahrten.js; Ablauf in js/abfertigung.js (B.ph 0–6)) (Luis 25.12.: «ich hätte gerne echte Türen, die auf und zu gehen, und Treppen, die wegrollen etc., nicht nur Attrappen») Lebendige Abfertigung: Türe aus dem Rumpf geschnitten, öffnet und schliesst, Blick in die Kabine; Treppe, Bus, Tankwagen, Catering, Band fahren heran und weg; eingebaute Treppen klappen; Pushback wartet darauf; Leute mit Gang, Armen, Haaren, Rollkoffern
-68. [ ] (Luis 25.12.: «Wenn ALLES gemacht ist, mache neue Screenshots mit den BESTEN Bildern») ganz am Schluss: neue Werbebilder in bilder/ mit echten Satellitenbildern und Ultra-Grafik
+68. [x] (17.3: 29 Motive mit echten Satellitenbildern und Ultra in 1920 × 1080, alle einzeln angesehen (tw/sat2.py, neu69.json)) (Luis 25.12.: «Wenn ALLES gemacht ist, mache neue Screenshots mit den BESTEN Bildern») ganz am Schluss: neue Werbebilder in bilder/ mit echten Satellitenbildern und Ultra-Grafik
 
 78. [x] (16.42: Masse der Fugen in js/tuer.js FUGE, alle elf angeschaut) (Luis 25.12.: «bei den Türen stimmen sie zum Teil nicht mit den Linien auf den Flugzeugen, ersetze die Linien einfach durch Türen») Echte Türen genau auf der gemalten Türfuge, alle 11 Flugzeuge
 

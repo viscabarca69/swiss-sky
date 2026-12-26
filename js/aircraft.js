@@ -2489,8 +2489,8 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
 }
 // 17.1 (Punkt 98): Bleche, Nieten und Wellen aus der Nähe (nahhaut.js) auf alle Lackflächen
 const NAHART={fl18:'jagd',alpina:'blech',titlis:'blech',m24:'blech',porter:'blech',feuer:'blech',rega:'heli',e160:'heli',saentis:'glatt',segler:'glatt',ju52:'glatt'};
-function hautNah(id,body,P){const C=AIRLINER[id],art=C||id==='foehn'?'linie':NAHART[id];if(!art)return;const R=C?C.R:id==='foehn'?1.78:1,M=new Set();body.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))if(m)M.add(m);});
-  for(const m of M){if(m.__nah||m.transparent&&m.opacity<1)continue;const k=typeof m.customProgramCacheKey==='function'?m.customProgramCacheKey():'';if(/^fighter/.test(k))nahhaut(m,'jagd',{pos:'vBp',nor:'vBn'});else if(/^fgskin/.test(k)||m.isMeshPhysicalMaterial&&m.clearcoat>0||m.userData.lack)nahhaut(m,art,{R});}}
+function hautNah(id,body,P){const C=AIRLINER[id],art=C||id==='foehn'?'linie':NAHART[id];if(!art)return;const R=C?C.R:id==='foehn'?1.78:1,M=new Set(),LW=new Set();body.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))if(m){M.add(m);if(art==='linie'&&Array.isArray(o.material)&&m.map)LW.add(m);}});
+  for(const m of M){if(m.__nah||m.transparent&&m.opacity<1)continue;const k=typeof m.customProgramCacheKey==='function'?m.customProgramCacheKey():'';if(/^fighter/.test(k))nahhaut(m,'jagd',{pos:'vBp',nor:'vBn'});else if(LW.has(m)&&!(m.clearcoat>0))nahhaut(m,'fin',{R});else if(/^fgskin/.test(k)||m.isMeshPhysicalMaterial&&m.clearcoat>0||m.userData.lack)nahhaut(m,art,{R});}}
 
 // Abgestellte Flugzeuge: alle starren Teile je Material zu einem Mesh zusammenfassen (viel weniger Draw-Calls)
 // 15.0: eigenes Flugzeug – unbewegliche Teile gleicher Materialien zusammenfassen (vorher ~300 Zeichenaufrufe inkl. Schatten nur fürs eigene Flugzeug).

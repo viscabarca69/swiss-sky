@@ -8,6 +8,8 @@
 
 | | |
 |---|---|
+| ![Goldene Lärchen am Silsersee](bilder/mehr/silsersee-herbst.jpg) | ![Rega vor der Staumauer Grande Dixence](bilder/mehr/rega-grande-dixence.jpg) |
+| ![Regenbogen über dem Zürichsee](bilder/mehr/regenbogen-zuerichsee.jpg) | ![L-340 Stretch über dem Aletschgletscher](bilder/mehr/l346-aletsch.jpg) |
 | ![Tante Ju über dem Urnersee](bilder/tante-ju-urnersee.jpg) | ![F/L-18 am Matterhorn](bilder/fl18-matterhorn.jpg) |
 | ![L-350 über dem Nebelmeer](bilder/l350-nebelmeer.jpg) | ![L-747-8 über Zürich bei Nacht](bilder/l747-zuerich-nacht.jpg) |
 | ![Feuerwehr über dem Thunersee](bilder/feuerwehr-thunersee.jpg) | ![Anflug auf Zürich im Cockpit der L-320neo](bilder/mehr/cockpit-l320.jpg) |
@@ -15,10 +17,10 @@
 
 ## Was drinsteckt
 
-- **Eine Karte, 370 × 370 km:** von Genf bis ins Engadin, von Basel bis ins Tessin, mit echten Höhendaten, 27 Seen, rund 300 Orten und 21 Flugplätzen
-- **20 Luftfahrzeuge mit bedienbarem 3D-Cockpit:** vom Segelflugzeug bis zur L-380, mit Kaltstart nach Checkliste und Autopilot am echten Bedienfeld
+- **Eine Karte, 370 × 370 km:** von Genf bis ins Engadin, von Basel bis ins Tessin, mit echten Höhendaten, 255 Seen, 95 Staumauern, Gletschern, rund 300 Orten und 21 Flugplätzen
+- **20 Luftfahrzeuge mit bedienbarem 3D-Cockpit:** vom Segelflugzeug bis zur L-380, mit Autopilot am echten Bedienfeld; ein Copilot führt dich vom dunklen Cockpit bis zum Aussteigen am Ziel
 - **Echter Klang** aus 130 Aufnahmen: Triebwerke, Fahrwerk, Wind und Echo in den Bergen
-- **Räumliche Wolken und echtes Licht:** Gewitter, Nebelmeer, Föhn und Winter – oder das Wetter von jetzt
+- **Räumliche Wolken und echtes Licht:** Gewitter, Nebelmeer, Föhn, durchziehende Fronten mit Regenbogen, zwölf Monate von der Blumenwiese bis zur goldenen Lärche – oder das Wetter von jetzt
 - **Zusammen fliegen:** bis zu 8 Leute, direkt von Browser zu Browser
 - **Über 3 Millionen Gebäude** an ihrem echten Platz, acht Städte in 3D
 - **Flugschule, Karriere, freier Flug:** 9 Lektionen, 54 Missionen, Aufträge, eigene Airline und eine Geschichte in neun Kapiteln, vom Segelflieger zum Captain

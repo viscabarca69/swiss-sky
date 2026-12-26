@@ -155,7 +155,7 @@ export function buildExtras(scene,S,Q,W,airportNear){
       vertexShader:`uniform mat4 textureMatrix;attribute float aD;varying float vD;varying vec4 vUv;varying vec3 vWP;
 #include <fog_pars_vertex>
 void main(){vD=aD;vUv=textureMatrix*vec4(position,1.0);vWP=(modelMatrix*vec4(position,1.0)).xyz;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mvPosition;
-${W.LAKEZ.replace('1.8e-7','2.4e-7').replace('0.006','0.008')}
+${W.LAKEZ.replace('1.8e-7','2.4e-7').replace('0.006','0.008').replace('0.010','0.0115')}
 #include <fog_vertex>
 }`,
       fragmentShader:`uniform vec2 uEis;uniform float uK,uWd;varying float vD;uniform vec3 color;uniform sampler2D tDiffuse;uniform sampler2D tNormal;uniform float uTime;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uSky;varying vec4 vUv;varying vec3 vWP;
@@ -178,7 +178,7 @@ void main(){if(uEis.x>0.5&&vWP.y>uEis.y)discard;/* 17.2: zugefroren – keine Sp
     const pr=Math.min(window.devicePixelRatio||1,1.25);
     const ref=new Reflector(lakeGeo[Object.keys(lakeGeo)[0]],{shader,textureWidth:Math.round(innerWidth*pr*0.5),textureHeight:Math.round(innerHeight*pr*0.5),clipBias:0,/* 0,5 war ein Vielfaches des Üblichen: der Schnitt am Wasserspiegel griff nicht, dunkle Balken (Ränder der Geländekacheln unter Wasser) lagen auf dem See */multisample:0});
     ref.material.fog=true;ref.material.transparent=true;ref.material.uniforms.uEis=W.eis;
-    {const ob=ref.onBeforeRender;let nr=0;/* 16.22: jedes zweite Bild, ohne Instanzen (Häuser, Bäume, Abgestelltes) und Lampen – im gekräuselten Wasser nicht zu sehen */ref.onBeforeRender=(r,sc,c,...a)=>{if(nr++&1&&ref.userData.da)return;ref.userData.da=1;const A=sc.children,H=new Set(W.heavy||[]);sc.children=A.filter(o=>o.visible&&!H.has(o)&&!o.isInstancedMesh&&!o.isLineSegments);try{ob.call(ref,r,sc,c,...a);}finally{sc.children=A;}};}ref.rotation.x=-Math.PI/2;ref.renderOrder=-0.5;/* vor den Wolken – mit gleicher Reihenfolge verschwanden sie über dem See */scene.add(ref);X.reflector=ref;
+    {const ob=ref.onBeforeRender;let nr=0;/* 16.22: jedes zweite Bild, ohne Instanzen (Häuser, Bäume, Abgestelltes) und Lampen – im gekräuselten Wasser nicht zu sehen */const voll=/[?&]voll=1/.test(location.search)?1:.5,mass=()=>{/* 17.3: nach Vollbild oder Fensterwechsel in passender Schärfe */const t=ref.getRenderTarget(),w=Math.round(innerWidth*pr*voll),h=Math.round(innerHeight*pr*voll);if(w>64&&(Math.abs(t.width-w)>w*.12||Math.abs(t.height-h)>h*.12))t.setSize(w,h);};ref.onBeforeRender=(r,sc,c,...a)=>{if(nr%6===0)mass();if(nr++&1&&ref.userData.da)return;ref.userData.da=1;const A=sc.children,H=new Set(W.heavy||[]);sc.children=A.filter(o=>o.visible&&!H.has(o)&&!o.isInstancedMesh&&!o.isLineSegments&&!o.userData.stern/* 17.3: Sterne spiegelten sich als weisse Flecken */);try{ob.call(ref,r,sc,c,...a);}finally{sc.children=A;}};}ref.rotation.x=-Math.PI/2;ref.renderOrder=-0.5;/* vor den Wolken – mit gleicher Reihenfolge verschwanden sie über dem See */scene.add(ref);X.reflector=ref;
     // pro See eigenes Standard-Mesh, damit der aktuelle See ersetzt werden kann
     W.water.visible=false;W.water.material.depthWrite=false;/* die Spiegelung liegt genau auf der normalen Fläche: ohne eigene Tiefe kämpfen die beiden nicht */const stdM={};
     for(const id in lakeGeo){const g=lakeGeo[id].clone();g.rotateX(-Math.PI/2);

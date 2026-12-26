@@ -294,7 +294,7 @@ if(o4P.a<0.998-uEco*0.6){
  {float ndl=clamp(dot(normalize(vWN),normalize(uSun)),0.0,1.0)*smoothstep(-0.05,0.25,uSun.y);base*=mix(mix(0.8,0.62,snow),1.04,ndl);}
  diffuseColor.rgb=base;}
 ${ORTHO_GLSL_BODY}
-{float mp3=length(fwidth(vWP)),sl=1.0-vWN.y;fK=smoothstep(0.24,0.40,sl+0.11*rkF)*(1.0-glF)*smoothstep(560.0,900.0,vWP.y)*(1.0-0.9*cl.g*(1.0-smoothstep(0.36,0.5,sl)))*(1.0-smoothstep(1100.0,3200.0,dCam))*(1.0-smoothstep(2.6,7.5,mp3))*(1.0-uEco);
+{float mp3=length(fwidth(vWP)),sl=1.0-vWN.y;fK=smoothstep(0.24,0.40,sl+0.11*rkF)*(1.0-glF)*smoothstep(560.0,900.0,vWP.y)*(1.0-0.9*cl.g*max(oM,1.0-smoothstep(0.36,0.5,sl)))/* 17.3: im Luftbild sieht man den Wald selbst – keine Felsflecken darüber */*(1.0-smoothstep(1100.0,3200.0,dCam))*(1.0-smoothstep(2.6,7.5,mp3))*(1.0-uEco);
  vec3 fdx=dFdx(vWP),fdy=dFdy(vWP);if(fK>0.01){float wz=smoothstep(0.3,0.7,vWN.z*vWN.z/max(1e-4,vWN.x*vWN.x+vWN.z*vWN.z));vec3 A=vec3(0.0),B=vec3(0.0);if(wz<0.99)A=felsT(vWP.zy,fdx.zy,fdy.zy);if(wz>0.01)B=felsT(vWP.xy,fdx.xy,fdy.xy);
   fRe=-(1.0-wz)*vec3(0.0,A.y,A.x)-wz*vec3(B.x,B.y,0.0);float ao=mix(A.z,B.z,wz);
   // 17.2: flachere Felsflächen von oben belegen – seitlich belegt zog sich das Bild dort zu langen Strichen
@@ -303,8 +303,8 @@ ${ORTHO_GLSL_BODY}
   float ge=vn(vWP.xz*0.00035),oc=mix(gn(vec2(vWP.z*0.021,vWP.y*0.008)),gn(vec2(vWP.x*0.021,vWP.y*0.008)),wz),ws=mix(mix(gn(vec2(vWP.z*0.24,vWP.y*0.012)),gn(vec2(vWP.x*0.24,vWP.y*0.012)),wz),0.5,wy);vec3 rc=mix(vec3(0.255,0.248,0.232),vec3(0.150,0.143,0.136),smoothstep(0.35,0.65,ge));rc=mix(rc,vec3(0.30,0.235,0.155),smoothstep(0.58,0.80,oc)*0.55);rc*=0.30+0.72*ao;rc*=1.0-0.38*smoothstep(0.62,0.82,ws);
   float lp=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));rc*=mix(1.0,clamp(lp/0.17,0.55,1.7),0.55);float sn=smoothstep(0.42,0.62,lp)*smoothstep(1700.0,2300.0,vWP.y);diffuseColor.rgb=mix(diffuseColor.rgb,rc,fK*0.86*(1.0-0.85*sn));}
  // Gletscher: Spalten quer zum Fliessen, bläulich und dunkel, nur auf Eis über 2300 m
- {float lp=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));fSp=smoothstep(0.40,0.60,lp)*smoothstep(2250.0,2600.0,vWP.y)*(1.0-fK)*(1.0-smoothstep(700.0,2200.0,dCam))*(1.0-smoothstep(1.2,4.0,mp3))*(1.0-uEco);fSp=max(fSp,glF*(1.0-oM)*(1.0-smoothstep(700.0,2200.0,dCam))*(1.0-smoothstep(1.2,4.0,mp3))*(1.0-uEco));
-  if(fSp>0.01){vec2 d=normalize(vWN.xz+vec2(1e-4)),t=vec2(-d.y,d.x);vec2 q=vWP.xz+vec2(gn(vWP.xz*0.011),gn(vWP.xz*0.011+8.0))*34.0;float a=dot(q,normalize(vec2(0.62,0.78))),c=1.0-abs(gn(vec2(a*0.055,dot(q,vec2(-0.78,0.62))*0.0105))*2.0-1.0),w=smoothstep(0.945,0.985,c)*smoothstep(0.035,0.10,sl)*(1.0-smoothstep(0.12,0.21,sl))*smoothstep(0.42,0.62,gn(vWP.xz*0.0052+2.0));
+ {float lp=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));fSp=smoothstep(0.40,0.60,lp)*smoothstep(2250.0,2600.0,vWP.y)*(1.0-fK)*(1.0-smoothstep(700.0,2200.0,dCam))*(1.0-smoothstep(1.2,4.0,mp3))*(1.0-uEco)*glF*0.4;/* 17.3: im Luftbild sind echte Spalten schon da; ausserhalb der Gletscher gar keine (blaue Schlaufen im Schneehang) */fSp=max(fSp,glF*(1.0-oM)*(1.0-smoothstep(700.0,2200.0,dCam))*(1.0-smoothstep(1.2,4.0,mp3))*(1.0-uEco));
+  if(fSp>0.01){vec2 d=normalize(vWN.xz+vec2(1e-4)),t=vec2(-d.y,d.x);vec2 q=vWP.xz+vec2(gn(vWP.xz*0.011),gn(vWP.xz*0.011+8.0))*34.0;float a=dot(q,normalize(vec2(0.62,0.78))),c=1.0-abs(gn(vec2(a*0.055,dot(q,vec2(-0.78,0.62))*0.0105))*2.0-1.0),w=smoothstep(0.945,0.985,c)*smoothstep(0.035,0.10,sl)*(1.0-smoothstep(0.12,0.21,sl))*smoothstep(0.42,0.62,gn(vWP.xz*0.0052+2.0))*smoothstep(0.44,0.60,gn(vWP.xz*0.024+5.0));
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.10,0.21,0.30),w*fSp*0.85);diffuseColor.rgb*=1.0+fSp*0.10*(gn(vWP.xz*vec2(0.9,0.33))-0.5);}}}
 // 15.39 (Punkt 26): Körnung von Gras und Boden nahe der Kamera – ein Luftbildpunkt ist 0,5 m gross und sah neben der Piste verschmiert aus
 {float dn=1.0-smoothstep(70.0,300.0,dCam);if(dn>0.01){vec2 p=mod(vWP.xz,400.0);float mq=mpp*0.45,a=1.0-smoothstep(0.06,0.22,mq),b=1.0-smoothstep(0.2,0.8,mq);vec3 c0=diffuseColor.rgb;
@@ -426,14 +426,19 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
     for(let y=0;y<256;y++)for(let x=0;x<256;x++){const dx=H2(x+1,y)-H2(x-1,y),dy=H2(x,y+1)-H2(x,y-1);const n=new THREE.Vector3(-dx*2.2,-dy*2.2,1).normalize();const o=(y*256+x)*4;id.data[o]=(n.x*0.5+0.5)*255;id.data[o+1]=(n.y*0.5+0.5)*255;id.data[o+2]=(n.z*0.5+0.5)*255;id.data[o+3]=255;}c.putImageData(id,0,0);}
   const wnt=new THREE.CanvasTexture(wn);wnt.wrapS=wnt.wrapT=THREE.RepeatWrapping;
   // 15.37 (Punkt 21): Wasser in der Tiefe minim nach vorne ziehen (so viel, wie der Tiefenpuffer dort ungenau ist: 10 km ~ 18 m, 1 km ~ 0,2 m) – sonst kämpfen Seefläche und flacher Seegrund in der Ferne um jedes Pixel
-  W.LAKEZ='{vec4 zq=projectionMatrix*vec4(mvPosition.xyz*(1.0-min(0.006,-mvPosition.z*1.8e-7)),1.0);gl_Position.z=zq.z/zq.w*gl_Position.w;}';
+  // 17.3 (Punkt 94): ab 1,3 km 1 % näher – das Gelände ist dort in groben Maschen gezeichnet und ragte als eckige grüne Zungen in den See; jetzt gilt das genaue Ufer des Seenetzes
+  W.LAKEZ='{vec4 zq=projectionMatrix*vec4(mvPosition.xyz*(1.0-max(min(0.006,-mvPosition.z*1.8e-7),0.010*smoothstep(1300.0,2800.0,-mvPosition.z))),1.0);gl_Position.z=zq.z/zq.w*gl_Position.w;}';
   // 16.42 (Punkt 102): Seenetz mit genauem Ufer. Vorher kannte die Fläche die Wassertiefe nur alle 120 m und wurde am Ufer viel zu früh durchsichtig – man sah den Seegrund als dunkle Zacken.
   // Uferzellen sind jetzt so fein wie das Gelände (30 m), Teile ganz an Land fallen weg; tiefe Zellen werden zu Blöcken von 480 m zusammengefasst (weniger Punkte als früher).
   const LV=new Uint8Array(N1*N1);
-  W.seeNetz=liste=>{const P=[],I=[],D=[],Y=[],BL=new Set(),F=!!FINE.T,nh=S.nodeH,quad=(x,z,c,id,d)=>{const n=P.length/2;P.push(x,z,x+c,z,x,z+c,x+c,z+c);D.push(...d);Y.push(id,id,id,id);I.push(n,n+2,n+1,n+1,n+2,n+3);},ix=new Int32Array(25),zelle=(i,j)=>{const k=j*N1+i,id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)return;const lv=LAKES[id-1].level,x=-HALF+i*CELL,z=-HALF+j*CELL,d=[];for(const q of[k,k+1,k+N1,k+N1+1])d.push(lv-(F?nh((q%N1)*FF,Math.floor(q/N1)*FF):H[q]));if(!F&&id>27)for(let q=0;q<4;q++)if(d[q]>25&&!LK[k+[0,1,N1,N1+1][q]])return;/* 17.2: kein Wasser über dem Tal hinter einer Mauer */
+  W.seeNetz=liste=>{const P=[],I=[],D=[],Y=[],BL=new Set(),F=!!FINE.T,nh=S.nodeH,quad=(x,z,c,id,d)=>{const n=P.length/2;P.push(x,z,x+c,z,x,z+c,x+c,z+c);D.push(...d);Y.push(id,id,id,id);I.push(n,n+2,n+1,n+1,n+2,n+3);},ix=new Int32Array(25),zelle=(i,j)=>{const k=j*N1+i,id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)return;const lv=LAKES[id-1].level,x=-HALF+i*CELL,z=-HALF+j*CELL,d=[];for(const q of[k,k+1,k+N1,k+N1+1])d.push(lv-(F?nh((q%N1)*FF,Math.floor(q/N1)*FF):H[q]));// 17.3: Tiefe nach dem Abstand zum Ufer – vorher sprang sie an den Zellgrenzen von 5 auf 20 m, der türkise Streifen war aussen gezackt
+      let nah=false;for(let b=-2;b<=3&&!nah;b++)for(let a=-2;a<=3;a++){const u=i+a,w=j+b;if(u>=0&&w>=0&&u<N1&&w<N1&&!LK[w*N1+u]){nah=true;break;}}
+      const tief=(fa,fb,t)=>{if(!nah||t<1.2)return t;let m=1e9;for(let b=-3;b<=4;b++)for(let a=-3;a<=4;a++){const u=i+a,w=j+b;if(u>=0&&w>=0&&u<N1&&w<N1&&!LK[w*N1+u]){const e=(a-fa)*(a-fa)+(b-fb)*(b-fb);if(e<m)m=e;}}return Math.min(t,1.2+.066*Math.max(0,Math.sqrt(m)*CELL-45));};
+      if(!F&&id>27)for(let q=0;q<4;q++)if(d[q]>25&&!LK[k+[0,1,N1,N1+1][q]])return;/* 17.2: kein Wasser über dem Tal hinter einer Mauer */
+      if(nah)for(let q=0;q<4;q++)d[q]=tief(q&1,q>>1,d[q]);
       let fein=false;if(F){fein=!(LK[k]&&LK[k+1]&&LK[k+N1]&&LK[k+N1+1]);for(let b=0;b<=FF&&!fein;b++)for(let a=0;a<=FF;a++)if(fineD(i*FF+a,j*FF+b)>.5){fein=true;break;}}
-      if(!fein){if(Math.min(...d)>14){LV[k]=id;BL.add((j>>2)*G+(i>>2));}else quad(x,z,CELL,id,d);return;}
-      const T=[],TR=[];let tr=0;for(let b=0;b<=FF;b++)for(let a=0;a<=FF;a++){T.push(lv-nh(i*FF+a,j*FF+b));const t=id>27&&TROCKEN.has((j*FF+b)*(NF+1)+i*FF+a)?1:0;TR.push(t);tr+=t;}ix.fill(-1);const v=(a,b)=>{const q=b*(FF+1)+a;if(ix[q]<0){ix[q]=P.length/2;let px=x+a*CF,pz=z+b*CF;if(TR[q]){const e=amDamm(id,px,pz,75);if(e){px=e[0];pz=e[1];}}P.push(px,pz);D.push(TR[q]?Math.max(8,T[q]):T[q]);Y.push(id);}return ix[q];};
+      if(!fein){if(!nah&&Math.min(...d)>14){LV[k]=id;BL.add((j>>2)*G+(i>>2));}else quad(x,z,CELL,id,d);return;}
+      const T=[],TR=[];let tr=0;for(let b=0;b<=FF;b++)for(let a=0;a<=FF;a++){T.push(tief(a/FF,b/FF,lv-nh(i*FF+a,j*FF+b)));const t=id>27&&TROCKEN.has((j*FF+b)*(NF+1)+i*FF+a)?1:0;TR.push(t);tr+=t;}ix.fill(-1);const v=(a,b)=>{const q=b*(FF+1)+a;if(ix[q]<0){ix[q]=P.length/2;let px=x+a*CF,pz=z+b*CF;if(TR[q]){const e=amDamm(id,px,pz,75);if(e){px=e[0];pz=e[1];}}P.push(px,pz);D.push(TR[q]?Math.max(8,T[q]):T[q]);Y.push(id);}return ix[q];};
       for(let b=0;b<FF;b++)for(let a=0;a<FF;a++){const q=b*(FF+1)+a;if(Math.max(T[q],T[q+1],T[q+FF+1],T[q+FF+2])<-.4)continue;if(tr){const s=TR[q]+TR[q+1]+TR[q+FF+1]+TR[q+FF+2];if(s===4||s&&![0,1,FF+1,FF+2].some(e=>!TR[q+e]&&T[q+e]>.3))continue;}const n0=v(a,b),n1=v(a+1,b),n2=v(a,b+1),n3=v(a+1,b+1);I.push(n0,n2,n1,n1,n2,n3);}};
     if(liste)for(let o=0;o<liste.length;o+=2)zelle(liste[o],liste[o+1]);else for(let j=0;j<G;j++)for(let i=0;i<G;i++)zelle(i,j);
     const t=[20,20,20,20];for(const q of BL){const i=q%G*4,j=Math.floor(q/G)*4,id=LV[j*N1+i];let g=id>0&&i+4<=G&&j+4<=G;for(let b=0;b<4&&g;b++)for(let a=0;a<4;a++)if(LV[(j+b)*N1+i+a]!==id){g=false;break;}
@@ -590,12 +595,14 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
     if(!free(x,z))continue;const t=crownKind(x,z);if(!t)continue;if(W.gletscher(x,z)||S.isLake(x,z)||W.wetAt(x,z)/* 15.45: auch Flüsse – in Aare und Inn standen Bäume im Wasser */||airportNear(x,z,30)||!rwFree(x,z)||inOsmHall(x,z,8)||inOrtho(x,z,-150)&&rwNear(x,z,180))return;
     if(Math.hypot(S.heightAt(x+12,z)-S.heightAt(x-12,z),S.heightAt(x,z+12)-S.heightAt(x,z-12))>30)return;// Felswand (steiler als ~51°): kein Baum
     const hv=hash2(i+11,j-7),pc=t===2?0.85:t===1?0.35:t===11?0.93:t===12?0.5:0.08,wald=t<10||forestFrac(x,z)>0.4;
-    const yb=S.heightAt(x,z)-0.3;/* 17.2: über rund 1400 m keine Laubbäume mehr */out[hv<pc||yb>1200+hash2(i*3+1,j+5)*330?0:1].push([x,yb,z,(wald?0.8:0.6)+hash2(i-3,j+9)*(wald?0.65:0.45),hv,hash2(i*7+3,j*5-9),(PH?0.68:1)*(wald?0.62:0.8)/* Kronen im Ton des Waldbodens */,wald]);return;}}
-  const LGRUEN=new THREE.Color(0.16,0.27,0.10),LE=toXZ(46.50,9.90),LW=toXZ(46.15,7.70),LT=toXZ(46.42,8.75);W.laerche=0;
+    const yb=S.heightAt(x,z)-0.3;if(yb>1700&&yb>baumGrenze(x,z)+hash2(i*7+1,j*3+2)*110)return;/* 17.2: über rund 1400 m keine Laubbäume mehr */out[hv<pc||yb>1200+hash2(i*3+1,j+5)*330?0:1].push([x,yb,z,(wald?0.8:0.6)+hash2(i-3,j+9)*(wald?0.65:0.45),hv,hash2(i*7+3,j*5-9),(PH?0.68:1)*(wald?0.62:0.8)/* Kronen im Ton des Waldbodens */,wald]);return;}}
+  const LGRUEN=new THREE.Color(0.16,0.27,0.10),LE=toXZ(46.50,9.90),LW=toXZ(46.15,7.70),LT=toXZ(46.42,8.75);W.laerche=0;[[LE,52000,38000],[LW,62000,26000],[LT,30000,30000]].forEach(([P,rx,rz],i)=>ORU.orLa.value[i].set(P.x,P.z,1/rx,1/rz));
   const laerchen=(x,y,z)=>{const f=(P,rx,rz)=>Math.max(0,1-Math.hypot((x-P.x)/rx,(z-P.z)/rz));return Math.min(.78,1.5*Math.max(f(LE,52000,38000),f(LW,62000,26000),f(LT,30000,30000)*.8))*Math.min(1,(y-1250)/350);};
+  // 17.3: Baumgrenze – Voralpen rund 1850 m, Wallis, Tessin und Engadin bis 2300 m. Vorher standen einzelne Tannen auf Viertausendern (Schatten im Bild als Krone gelesen)
+  const baumGrenze=(x,z)=>{const f=(P,rx,rz)=>Math.max(0,1-Math.hypot((x-P.x)/rx,(z-P.z)/rz));return 1840+430*Math.min(1,1.9*Math.max(f(LE,60000,45000),f(LW,70000,34000),f(LT,36000,36000)));};
   const treeCol=(k,hv,a)=>{const sea=W.season;
     // 17.2: Lärchen – im Engadin, Wallis und Tessin oberhalb von 1300 m steht zwischen den Fichten viel Lärche: im Oktober golden, im Winter kahl
-    if(k===0&&a&&a[1]>1250&&W.laerche>0){const g=laerchen(a[0],a[1],a[2]);if((hv*13.7)%1<g){const q=(hv*5.3)%1;if(W.laerche>1.5)return col.setRGB(0.20+q*0.04,0.155+q*0.03,0.115);return col.setRGB(0.66+q*0.12,0.40+q*0.10,0.055+q*0.03).lerp(LGRUEN,Math.max(0,1-W.laerche));}}
+    if(k===0&&a&&a[1]>1250&&W.laerche>0){const g=laerchen(a[0],a[1],a[2]);if((hv*13.7)%1<g){const q=(hv*5.3)%1;if(W.laerche>1.5)return col.setRGB(0.20+q*0.04,0.155+q*0.03,0.115);return col.setRGB(0.70+q*0.12,0.46+q*0.12,0.06+q*0.03).lerp(LGRUEN,Math.max(0,1-W.laerche));}}
     if(k===0){col.setRGB(0.12+hv*0.05,0.2+hv*0.07,0.11);if(sea==='spring')col.setRGB(0.13+hv*0.05,0.23+hv*0.07,0.11);}
     else if(sea==='autumn'){const q=(hv*7.31)%1;if(q<0.3)col.setRGB(0.62,0.22+q*0.3,0.06);else if(q<0.62)col.setRGB(0.70,0.52,0.10);else if(q<0.85)col.setRGB(0.48,0.32,0.12);else col.setRGB(0.22,0.30,0.10);}
     else if(sea==='winter')col.setRGB(0.135+hv*0.05,0.118+hv*0.042,0.108+hv*0.03);// kahle Laubbäume (Schnee kommt im Shader dazu)
@@ -650,7 +657,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   W.season='summer';W.tag=null;
   W.schneeBei=y=>W.uWin.value>0&&y>ORU.orMo.value.x+40;
   W.setSeason=(s,tag=null)=>{let J;if(tag!=null){const m=((tag/30.44-.5)%12+12)%12,i=Math.floor(m)%12,f=m-Math.floor(m),a=JAHR[i],b=JAHR[(i+1)%12];J=a.map((v,k)=>k===1?(f<.5?a[1]:b[1]):v+(b[k]-v)*f);const mo=Math.floor(((tag%365.25)/30.44)%12);s=J[1]?'winter':J[2]>.3?'autumn':J[3]>.3?'spring':'summer';void mo;}else{s=s||'summer';J=FEST[s]||FEST.summer;}
-    ORU.orSea.value.set(J[0]<2700?1:0,J[2],J[3],0);if(tag==null&&s!=='winter')ORU.orSea.value.x=0;ORU.orMo.value.set(J[0],J[4],J[5],J[6]);W.uWin.value=J[1];
+    ORU.orSea.value.set(J[0]<2700?1:0,J[2],J[3],J[7]);if(tag==null&&s!=='winter')ORU.orSea.value.x=0;ORU.orMo.value.set(J[0],J[4],J[5],J[6]);W.uWin.value=J[1];
     // Bergseen über 1450 m sind von Januar bis April zugefroren und verschneit
     const eis=tag!=null?(tag<112||tag>358?1:0):s==='winter'?1:0;W.eis.value.set(eis,tag!=null&&tag>85?1750:1450);
     const lk=J[7]>1.6?2:Math.round(J[7]*4)/4,neu=W.season!==s||W.laerche!==lk;W.tag=tag;if(neu){W.season=s;W.laerche=lk;W.treesDirty();}};

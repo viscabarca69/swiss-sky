@@ -74,7 +74,7 @@ const blank=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1);blank.n
 // Uniforms (werden vom Geländeshader übernommen)
 // Jahreszeit: orSea = (Winter, Herbst, Frühling, 0); orLb = Laubholzanteil (LFI; 1 = keine Daten → Höhe entscheidet)
 /* 17.2 (Punkt 87): orMo = (Schneegrenze in m, Winterruhe 0–1, Blumen 0–1, Stoppelfelder 0–1) – aus dem Datum */
-export const ORU={orSea:{value:new THREE.Vector4(0,0,0,0)},orMo:{value:new THREE.Vector4(2750,0,0,0)},orA:{value:blank},orB:{value:blank},orH0:{value:blank},orH1:{value:blank},orH2:{value:blank},orH3:{value:blank},
+export const ORU={orSea:{value:new THREE.Vector4(0,0,0,0)},orMo:{value:new THREE.Vector4(2750,0,0,0)},orLa:{value:[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)]},orA:{value:blank},orB:{value:blank},orH0:{value:blank},orH1:{value:blank},orH2:{value:blank},orH3:{value:blank},
   orAE:{value:new THREE.Vector3()},orAN:{value:new THREE.Vector3()},orBE:{value:new THREE.Vector3()},orBN:{value:new THREE.Vector3()},
   orABox:{value:new THREE.Vector4(0,0,1,1)},orBBox:{value:new THREE.Vector4(0,0,1,1)},orOn:{value:new THREE.Vector2(0,0)},
   orHT:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,0,0))},orGain:{value:0.92},orLB:{value:0}/* 17.0: Schärfe der Luftbilder, wenn das Bild zeitlich hochgerechnet wird */,...STU};
@@ -94,8 +94,9 @@ export const ORTHO_GLSL_HEAD=ORSEA+`float orLb=1.0;float orSl=0.0;// Laubanteil:
 float seaI(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float seaH(vec2 p){vec2 i=floor(p),f=fract(p),w=fwidth(p);f=f*f*(3.0-2.0*f);float k=1.0-smoothstep(0.35,0.9,max(w.x,w.y));if(k<=0.0)return 0.5;return mix(0.5,mix(mix(seaI(i),seaI(i+vec2(1.0,0.0)),f.x),mix(seaI(i+vec2(0.0,1.0)),seaI(i+vec2(1.0,1.0)),f.x),f.y),k);}
 // Luftbild (Sommer) je Jahreszeit umfärben: Vegetation an der Grün-Dominanz, Wald an der Dunkelheit erkannt; Laubanteil aus dem LFI
+uniform vec4 orLa[3];
 vec3 seasonPhoto(vec3 c,vec3 wp,vec4 sea){
- if(sea.x+sea.y+sea.z+orMo.y+orMo.z+orMo.w<0.001)return c;
+ if(sea.x+sea.y+sea.z+orMo.y+orMo.z+orMo.w+orSea.w<0.001)return c;
  float l=dot(c,vec3(0.3,0.59,0.11));float veg=clamp((c.g-max(c.r,c.b))*9.0+0.1,0.0,1.0);float dark=1.0-smoothstep(0.035,0.12,l);
  if(sea.y>0.0){float lb=orLb;if(lb>0.99)lb=0.7-0.6*smoothstep(900.0,1500.0,wp.y);
   float n=seaH(wp.xz/14.0),n2=seaH(wp.xz/37.0+3.0);vec3 au=mix(mix(vec3(0.42,0.13,0.03),vec3(0.46,0.27,0.04),smoothstep(0.25,0.45,n)),vec3(0.30,0.24,0.06),smoothstep(0.55,0.8,n));au*=0.55+0.9*n2;
@@ -107,6 +108,8 @@ vec3 seasonPhoto(vec3 c,vec3 wp,vec4 sea){
   vec3 bl=mix(vec3(0.60,0.50,0.055),mix(vec3(0.52,0.46,0.42),mix(vec3(0.30,0.14,0.34),vec3(0.56,0.36,0.05),step(0.55,seaI(floor(wp.xz/2.6)))),0.6),al);c=mix(c,bl*(0.7+l*2.2),orMo.z*wi*fk*(0.12+0.40*fe));}
  // Stoppelfelder: abgeerntetes Getreide leuchtet strohgelb
  if(orMo.w>0.0){float st=(1.0-dark)*smoothstep(-0.02,0.06,(c.r-c.g)/max(l,0.02))*smoothstep(0.10,0.30,(c.g-c.b)/max(l,0.02))*(1.0-smoothstep(750.0,950.0,wp.y));c=mix(c,vec3(0.47,0.385,0.205)*(0.72+l*1.6),st*orMo.w*0.6);}
+ // 17.3: Lärchenwälder im Engadin, Wallis und Tessin – im Luftbild dunkelgrün, im Oktober golden, danach kahl (orSea.w: 1 = golden, 2 = kahl; orLa = Mitte und 1/Radius je Gebiet)
+ if(orSea.w>0.01&&dark>0.01){float g=0.0;for(int i=0;i<3;i++)g=max(g,1.0-length((wp.xz-orLa[i].xy)*orLa[i].zw));g=clamp(g*1.7,0.0,1.0)*smoothstep(1250.0,1600.0,wp.y)*(1.0-smoothstep(2250.0,2420.0,wp.y));if(g>0.01){float n1=seaH(wp.xz/9.0),n3=seaH(wp.xz/70.0+5.0),q=smoothstep(0.62-0.55*g,0.80-0.35*g,n1*0.62+n3*0.38)*g;vec3 go=mix(vec3(0.35,0.21,0.022),vec3(0.45,0.31,0.036),n1)*(0.30+l*7.5);c=mix(c,mix(go,vec3(0.13,0.10,0.072)*(0.5+l*7.0),clamp(orSea.w-1.0,0.0,1.0)),q*dark*min(1.0,orSea.w)*0.88);}}
  // Winterruhe: Wiesen fahl und bräunlich, Laubwald kahl
  if(orMo.y>0.0){float lb=orLb>0.99?0.7-0.6*smoothstep(900.0,1500.0,wp.y):orLb,n2=seaH(wp.xz/37.0+3.0),laub=smoothstep(0.2,0.8,lb+(n2-0.5)*0.4);c=mix(c,vec3(l)*vec3(1.16,1.02,0.70),veg*(1.0-dark)*orMo.y*0.50);c=mix(c,vec3(0.118,0.096,0.076)*(0.45+l*7.0),veg*dark*laub*orMo.y*0.88);}
  if(sea.x>0.0){// 15.45 (Punkt 30): graue Flächen (Strassen, Rollwege, Vorfeld) sind geräumt, mit Schneeresten; alles andere liegt unter Schnee
@@ -136,7 +139,7 @@ vec4 orthoAt(vec2 wp){vec4 s=orthoStatic(wp);if(s.a>0.999)return s;vec4 t=stream
  float A=s.a+t.a*(1.0-s.a);return vec4((s.rgb*s.a+t.rgb*t.a*(1.0-s.a))/max(A,1e-4),A);}`;
 // nach der Grundfarbe des Geländes: Luftbild darüberlegen
 export const ORTHO_GLSL_BODY=`
-oM=o4P.a;{vec4 o4=o4P;if(orSea.y+orSea.z+orMo.y+orMo.z+orMo.w>0.0)diffuseColor.rgb=seasonPhoto(diffuseColor.rgb,vWP,vec4(0.0,orSea.y,orSea.z,0.0));// erfundener Boden (Winter hat er schon)
+oM=o4P.a;{vec4 o4=o4P;if(orSea.y+orSea.z+orMo.y+orMo.z+orMo.w+orSea.w>0.0)diffuseColor.rgb=seasonPhoto(diffuseColor.rgb,vWP,vec4(0.0,orSea.y,orSea.z,0.0));// erfundener Boden (Winter hat er schon)
  if(oM>0.0){vec3 ph=o4.rgb;orSl=1.0-vWN.y;
   // 15.36 (Punkt 18): Die Aufnahmen stammen aus verschiedenen Jahreszeiten – kahle, braune Wälder lagen neben sattgrünen. Wo laut Walddaten Wald steht, bekommt das Bild
   // einen gemeinsamen Sommerton; Struktur (Kronen, Wege, Schatten) bleibt. Im Winter nicht.
@@ -148,7 +151,7 @@ oM=o4P.a;{vec4 o4=o4P;if(orSea.y+orSea.z+orMo.y+orMo.z+orMo.w>0.0)diffuseColor.r
    float br=smoothstep(-0.03,0.10,q)*(1.0-smoothstep(0.50,0.80,q))*smoothstep(0.20,0.38,(mx-mn)/max(mx,0.004))*(1.0-smoothstep(1250.0,1600.0,vWP.y))*(1.0-smoothstep(0.20,0.34,l));
    if(br>0.01){float nm=smoothstep(0.36,0.52,vn(vWP.xz*0.0021)*0.6+vn(vWP.xz*0.008)*0.4);ph=mix(ph,vec3(0.86,1.15,0.40)*(l*0.92+0.004),br*mix(0.35,0.88,nm));}}
   // 16.31 (Punkt 55): Uferland, das im Bild noch Wasser ist (Seegrenze und Bild liegen einige Meter auseinander) – sonst standen dunkelblaue Hügel am Ufer. Dort Uferböschung statt Wasserfarbe
-  {float lv=(lk.r*65280.0+lk.g*255.0)/16.0,dh=vWP.y-lv;if(lv>1.0&&dh>0.4&&dh<90.0){float l=dot(ph,vec3(0.3,0.59,0.11)),wl=smoothstep(0.02,0.35,(ph.b-ph.r)/max(l,0.003))*smoothstep(-0.12,0.10,(ph.b-ph.g*0.86)/max(l,0.003))*(1.0-smoothstep(0.05,0.11,l))*smoothstep(0.4,1.8,dh)*(1.0-smoothstep(50.0,90.0,dh));
+  {float lv=(lk.r*65280.0+lk.g*255.0)/16.0,dh=vWP.y-lv;if(lv>1.0&&dh>0.4&&dh<90.0){float l=dot(ph,vec3(0.3,0.59,0.11)),wl=smoothstep(0.02,0.35,(ph.b-ph.r)/max(l,0.003))*smoothstep(-0.12,0.10,(ph.b-ph.g*0.86)/max(l,0.003))*max(1.0-smoothstep(0.05,0.11,l),smoothstep(0.30,0.60,(ph.b-ph.r)/max(l,0.003))*(1.0-smoothstep(0.24,0.36,l))/* 17.3: auch helles, türkises Wasser */)*smoothstep(0.4,1.8,dh)*(1.0-smoothstep(50.0,90.0,dh));
    ph=mix(ph,mix(vec3(0.040,0.062,0.022),vec3(0.075,0.095,0.040),vn(vWP.xz*0.05))*(0.7+0.6*vn(vWP.xz*0.4)),wl);}}
   diffuseColor.rgb=mix(diffuseColor.rgb,seasonPhoto(ph,vWP,orSea),oM);}}
 `;

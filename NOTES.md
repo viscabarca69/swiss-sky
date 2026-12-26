@@ -1157,6 +1157,17 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Kamera: kopf() in gearfx.js federt den Kopf mit 2,2 Hz aus der Beschleunigung (höchstens 7 cm); G.zaun = Vorbeiflug vom Zaun unter 260 m über Grund; G.cRo = Querlage der Aussenkamera.
 - Bergecho: main.js tastet alle 0,6 s 16 Richtungen bis 1,9 km ab, W.tal(Seite, Entfernung, Stärke) in ton.js.
 
+## Version 17.3 (25.12.2026) – Seeufer wie auf der Karte, goldene Lärchen, neue Bilder
+- Ufer: shoreNodes (worldgen.js) hob früher rund um jedes Gebäude im Wasser die Feinknoten an und erzeugte bis 180 m lange Landzungen. Seit shore.bin genau ist, nur noch bei grossen Gebäuden und nur unter dem Gebäude (392 statt vieler tausend Knoten). Prüfung: tools-Skript seecheck (Knoten gegen swissTLMRegio): Land im See < 1 %.
+- W.LAKEZ zieht die Wasserfläche ab 1,3 km um 1 % nach vorne: das grobe ferne Gelände ragt nicht mehr durch. seeNetz tief(): Tiefe höchstens 1,2 m + 6,6 % des Abstands zum nächsten Landknoten.
+- Lärchen im Luftbild: seasonPhoto (ortho.js), orSea.w = Lärchenphase (1 golden, 2 kahl), orLa = drei Gebiete (Engadin, Wallis, Tessin).
+- Nacht: NASS.uLg/uLgM/uLgB (nahhaut.js) = Logolicht, nur eigenes Linienflugzeug; Leitwerk bekommt dafür nahhaut-Art «fin». env.stadt (bodenlicht.js stadtRings) färbt das Licht von unten.
+- auge.js: Belichtung höchstens 10 % dunkler (vorher 20 %), Ziel −1,4.
+- ?voll=1 schaltet auch ohne eigene Grafikkarte Spiegelungen und volle Bäume ein (für Werbebilder).
+- Baumgrenze: baumGrenze(x,z) in world3d.js (1840 m Voralpen, bis 2270 m Wallis/Tessin/Engadin, dazu bis 110 m Zufall). Gletscherspalten (fSp) nur in der Klasse Gletscher aus land.bin. Felsbild fK nicht über Wald im Luftbild.
+- Eigene Flugzeughaut: Schatten wird bei streifendem Licht ausgeblendet (nahhaut.js nhS), sonst Schattenstreifen je Facette.
+- Spiegelfläche der Seen passt ihre Auflösung der Fenstergrösse an (gfx.js mass); Sterne spiegeln sich nicht.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

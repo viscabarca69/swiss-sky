@@ -224,7 +224,7 @@ export function createHouses(scene,D,opt){
     for(let k=0;k<n;k++){const j=B.s+k;if(k%120===119)yield;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
       let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
       if(w*d<45)continue;const x=x0+xq*Q,z=z0+zq*Q;if(opt.wet&&opt.wet(x,z)||check&&opt.skip(x,z,Math.max(w,d)*0.5))continue;
-      const hc=P.he[j],kc=P.k[j],sh=kc&7,fac=(kc>>5)&3,he=Math.max(hc<=200?hc*0.25:50+(hc-200)*2.5,3.5),y=S.heightAt(x,z),h2=((j*40503+zq*131+xq*7)>>>0)%9973;
+      const hc=P.he[j],kc=P.k[j],sh=kc&7,fac=(kc>>5)&3,he=Math.max(hc<=200?hc*0.25:50+(hc-200)*2.5,3.5),y=S.heightAt(x,z),/* 17.3: Berghütten und Bergstationen auf Graten: das ferne Gelände ist gröber, sie schwebten darüber – aus der Ferne weglassen */grat=y>1500&&y-(S.heightAt(x+260,z)+S.heightAt(x-260,z)+S.heightAt(x,z+260)+S.heightAt(x,z-260))/4>14,h2=((j*40503+zq*131+xq*7)>>>0)%9973;if(grat)continue;
       q.setFromAxisAngle(UP,P.ang[j]/128*Math.PI);m4.compose(p.set(x,y-1.5,z),q,sc.set(w,he+1.5+(sh?Math.min(5,w*0.3):0.3),d));m4.toArray(fm,nf*16);
       const RPl=sh===0?FLAT:sh===3?SPIRE:ROOFS[fac],WP=WALLS[fac];col.copy(RPl[(h2>>3)%RPl.length]).lerp(WP[h2%WP.length],sh?0.3:0.55);col.toArray(fc,nf*3);fsl.set(slopeOf(S,x,z),nf*2);nf++;}
     if(!nf)return {ms:[]};

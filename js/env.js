@@ -120,7 +120,7 @@ export function createEnv(renderer,scene,Q){
   // Sterne
   {const r=mulberry(4),n=3500,p=new Float32Array(n*3),c=new Float32Array(n*3),s=new Float32Array(n);
     for(let i=0;i<n;i++){const u=r()*2*Math.PI,v=Math.acos(r()*0.98);p[i*3]=Math.sin(v)*Math.cos(u)*60000;p[i*3+1]=Math.cos(v)*60000;p[i*3+2]=Math.sin(v)*Math.sin(u)*60000;const b=0.3+r()*r()*1.2;c[i*3]=b;c[i*3+1]=b;c[i*3+2]=b*1.1;s[i]=1;}
-    E.starU={uI:{value:0},uScale:{value:0},uFogD:{value:0}};E.stars=makeGlow(p,c,s,E.starU);E.stars.material.fog=false;scene.add(E.stars);}
+    E.starU={uI:{value:0},uScale:{value:0},uFogD:{value:0}};E.stars=makeGlow(p,c,s,E.starU);E.stars.material.fog=false;E.stars.userData.stern=1;scene.add(E.stars);}
   // Wolken
   const ctex=[1,2,3,4,5,6].map(cloudTex);
   // Alle Wolken in EINEM Draw-Call: instanzierte Billboards mit Textur-Atlas (3×2), von hinten nach vorne sortiert
@@ -224,7 +224,7 @@ export function createEnv(renderer,scene,Q){
     U.uCir.value=E.eco?0:(E.cir||0);// Schleierwolken entfallen im Sparmodus
     // Himmel und Nebeldecke wandern mit der Kamera (grosse Karte: sonst fehlt am Rand der Himmel)
     sky.position.copy(camera.position);U.uHor.value.copy(scene.fog.color);fogSheet.position.x=Math.round(camera.position.x/3000)*3000;fogSheet.position.z=Math.round(camera.position.z/3000)*3000;
-    if(E.fl>0.01){hemi.intensity=E.hemiBase+E.fl*3;E.fl*=0.82;if(E.fl<=0.01)hemi.intensity=E.hemiBase;}else if(E.hemiBase!=null)hemi.intensity=E.hemiBase+(E.vorfeld||0)*0.95;/* 16.31: nachts am beleuchteten Vorfeld */
+    if(E.fl>0.01){hemi.intensity=E.hemiBase+E.fl*3;E.fl*=0.82;if(E.fl<=0.01)hemi.intensity=E.hemiBase;}else if(E.hemiBase!=null)hemi.intensity=E.hemiBase+(E.vorfeld||0)*0.95;if(E.stadt>.01&&E.night>.03){const k=E.stadt*E.night*.62/Math.max(.08,hemi.intensity);hemi.groundColor.r+=k;hemi.groundColor.g+=k*.66;hemi.groundColor.b+=k*.38;}/* 17.3: Schein der Stadt von unten *//* 16.31: nachts am beleuchteten Vorfeld */
     sun.target.position.copy(target);sun.position.copy(target).addScaledVector(E.sunDir.y>0.02?E.sunDir:new THREE.Vector3(0.3,1,0.2).normalize(),1000);
     // 15.21 (Arbeitsliste 18): kleinere Schattenkarte (Grafik automatisch angepasst) → Ausschnitt mitverkleinern, damit der Schatten des eigenen
     // Flugzeugs scharf bleibt (vorher 512 px auf 240 m = 47 cm je Pixel, treppig); fernere Schatten fallen dafür früher weg

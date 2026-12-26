@@ -61,7 +61,7 @@ import {createCockpit} from './cockpit.js';
 import {createCockpit3D} from './cockpit3d.js';
 import {createGearFx} from './gearfx.js';
 import {loadP,trimSpeeds,fuelText,LOADS,FUELCFG} from './loadout.js';
-import {bodenArt,bodenLicht,ALBEDO} from './bodenlicht.js';
+import {bodenArt,bodenLicht,stadtRings,ALBEDO} from './bodenlicht.js';
 import {NASS} from './nahhaut.js';
 import {createUmspiegel} from './umspiegel.js';
 import {createCopilot} from './copilot.js';
@@ -96,7 +96,7 @@ const GFX=createGearFx(CTX);const {flareTick,vaporSetup,vaporTick,gearTick,touch
 const motorAus=F=>{const n=Math.max(1,F.P.engines||1);F.cold={bat:true,pump:true,bcn:true,av:true,eng:new Array(n).fill(0),k:-1,tk:0,spin:0,ok:false,zu:true};F.thr=0;};
 const COP=createCopilot({$,toast:(...a)=>toast(...a),get audio(){return audio;},state:()=>state,sag:t=>{if(save.settings.callouts!==false)say(t,'de-DE',1.02,1);},imCockpit:()=>!!(G&&G.cam===1&&CK3.aktiv(G)),zeigen:q=>CK3.zeig(q),schritte:F=>CK.schritte(F),mach:(F,i)=>CK.mach(F,i),push:()=>{if(G.atGate)startPushback();},
   boarding:()=>{const s=ABF.stand(G);return s&&!s.raus?s:null;},aussteigen:()=>{if(!G.ausst)return{fertig:false,txt:'Triebwerke laufen aus …',warum:'Erst wenn alles steht, darf jemand ans Flugzeug.'};const s=G.ausOk?ABF.stand(G):null;return s?{...s,warum:s.fertig?'':'Koffer und Reinigung laufen nebenher.'}:{fertig:true};},
-  abstellen:()=>{const F=G.F;if(CK3.aktiv(G)&&CK3.cur.A.abstellen&&CK3.cur.A.abstellen()){G.abstT=5;F.thr=0;}else motorAus(F);toast('Triebwerke aus',1800);},
+  abstellen:()=>{const F=G.F;if(CK3.aktiv(G)&&CK3.cur.A.abstellen&&CK3.cur.A.abstellen()){if(!(G.abstT>0))G.abstT=5;F.thr=0;}else motorAus(F);toast('Triebwerke aus',1800);},
   dunkel:()=>{G.dunkel=1;const F=G.F;if(CK3.aktiv(G)&&CK3.cur.A.dunkel)CK3.cur.A.dunkel();if(F.cold)F.cold.bat=F.cold.pump=F.cold.bcn=F.cold.av=false;audio.click();},
   bilanz:()=>`Flugzeit ${(m=>m+(m===1?' Minute':' Minuten'))(Math.max(1,Math.round(G.t/60)))}.`,menue:()=>showMenu()});
 const CK=createChecklist({get CK3(){return CK3;},$,get G(){return G;},toast:(...a)=>toast(...a),get audio(){return audio;},groundAt:(x,z)=>S.groundAt(x,z),onRunway:()=>!!(G&&WF.runwayAt(G.F.pos.x,G.F.pos.z)),units:()=>save.settings.units||'metric'});
@@ -158,7 +158,7 @@ if(STUFE>0){Q.trees=2500;Q.treeRadius=1200;Q.houseR=2200;}if(STUFE>2)Q.tex=1024;
 // 16.42: Am Handy war das Bild nur 844 × 390 Punkte gross und darum pixelig. Jetzt beginnt es bei 1,3 und geht bis 1,7, solange es flüssig bleibt (leistung.js handy())
 if(HANDY&&LOWMEM&&!STUFE)Q.pr=1.7;
 // 16.22: Die Spiegelung zeichnet die ganze Welt ein zweites Mal (rund ein Drittel der Rechenzeit) – auf eingebauter Laptop-Grafik nie, dort spiegelt das Wasser den Himmel
-if(IGPU){Q.reflect=false;FERN.k=FERN.b=0.75;}
+if(IGPU&&!/[?&]voll=1/.test(location.search)){/* ?voll=1: alles an, für Werbebilder */Q.reflect=false;FERN.k=FERN.b=0.75;}
 // Laptop-Grafik: weniger Bäume (echte Wälder sind dichter als die erfundenen – sonst über 1 Mio. Dreiecke nur für Bäume)
 if(IGPU&&!LOWMEM){Q.trees=Math.min(Q.trees,22000);Q.treeRadius=Math.min(Q.treeRadius,3300);Q.treeCards=Math.min(Q.treeCards||0,130);Q.houseR=Math.min(Q.houseR,4800);}/* 16.22: weiter weg stehen Häuser als einfache Klötze */
 renderer.info.autoReset=false;// Zähler je Bild statt je Durchgang (loop)
@@ -1525,12 +1525,12 @@ function winchTick(F,dt){const o=G.obj[G.oi],on=o&&o.type==='hover'&&G.model&&G.
   const f=clamp((G.hw||0)/o.wait,0,1),down=f<0.5?f*2:2-f*2,L=Math.max(0.6,L0*down);W.g.visible=true;W.g.position.copy(hp);
   W.rope.scale.y=L;W.m1.position.y=-L;W.m2.visible=f>0.5;W.m2.position.y=-L-0.1;}
 // ---------- Gewitter ----------
-let FETZ=null,wkT=0,wkD=0,echT=0,bArt='gras',bT=0,bAlt='',bZ=0,UMSP=null;const WKF=new THREE.Color(),_ev=new THREE.Vector3();
+let FETZ=null,wkT=0,wkD=0,echT=0,bArt='gras',bT=0,bStadt=0,bAlt='',bZ=0,UMSP=null;const WKF=new THREE.Color(),_ev=new THREE.Vector3();
 const boltMat=new THREE.MeshBasicMaterial({color:0xe8f0ff,toneMapped:false,transparent:true,opacity:1});
 function lightning(dt){G.ltT-=dt;if(G.bolt){G.bolt.t+=dt;G.bolt.m.visible=G.bolt.t<0.09||(G.bolt.t>0.16&&G.bolt.t<0.24);if(G.bolt.t>0.4){scene.remove(G.bolt.m);G.bolt.m.geometry.dispose();G.bolt=null;}}
-  if(G.ltT>0)return;G.ltT=5+Math.random()*9;const F=G.F,a=Math.random()*Math.PI*2,d=1500+Math.random()*7000,x=F.pos.x+Math.cos(a)*d,z=F.pos.z+Math.sin(a)*d,gy=S.groundAt(x,z),top=Math.max(gy+900,1900);
+  if(G.ltT>0)return;G.ltT=5+Math.random()*9;const F=G.F,a=Math.random()*Math.PI*2,d=1500+Math.random()*7000,x=F.pos.x+Math.cos(a)*d,z=F.pos.z+Math.sin(a)*d,gy=S.groundAt(x,z),top=Math.max(gy+700,1380);/* 17.3: bis zur Wolkenbasis */
   const pts=[];let px=x,pz=z;for(let y=top;y>gy;y-=60+Math.random()*80){pts.push(new THREE.Vector3(px,y,pz));px+=(Math.random()-0.5)*90;pz+=(Math.random()-0.5)*90;}pts.push(new THREE.Vector3(px,gy,pz));
-  const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',0),pts.length*3,2.2+d/2500,5,false);const m=new THREE.Mesh(geo,boltMat);scene.add(m);G.dyn.push(m);G.bolt={m,t:0};
+  const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',0),pts.length*3,2.2+d/2500,5,false);const m=new THREE.Mesh(geo,boltMat);m.renderOrder=7;/* 17.3: leuchtet durch den Regenvorhang */scene.add(m);G.dyn.push(m);G.bolt={m,t:0};
   (env.flP||(env.flP=new THREE.Vector3())).set(x,z,2200+Math.random()*1400);env.flash(1-d/14000);if(Math.random()<.6)setTimeout(()=>env.flash(.55*(1-d/14000)),120+Math.random()*160);audio.thunder(d);if(d<3500)pad.rumble(0.3,0.5,300);}
 // ---------- Etappe 3: Notfälle, Löschflüge, Thermik ----------
 const THERMALS=[[46.957,8.268,290,3.4,2650],[46.973,8.243,300,3.8,2800],[46.988,8.300,250,2.8,2350],[46.93,8.335,270,3.1,2500],[46.946,8.292,230,2.6,2250],
@@ -1860,14 +1860,16 @@ function loop(now){
   // 17.2 (Punkt 88): in der Wolke – Fetzen, Tropfen auf der Scheibe, Rütteln
   safe('Wolke',()=>{const h=env&&env.h3,an=h&&h.hier&&G&&state!=='menu';if(!FETZ){if(!an)return;FETZ=createFetzen(scene);}if((wkT-=dt)<0){wkT=.12;wkD=an?h.hier(cam.position):0;}wx.wolke=wkD;if(G)G.inWk=wkD;FETZ.tick(dt||.016,cam,state==='pause'?0:wkD,an&&h.wolkenFarbe?h.wolkenFarbe(WKF):null);});
   // 17.2 (Punkt 91): Licht vom Boden, weicher Schatten unter dem Flugzeug, Anpassung des Auges
-  safe('Bodenlicht',()=>{if(!env||!S||!world)return;if((bT-=dt)<0){bT=.35;const q=G&&G.F&&state!=='menu'?G.F.pos:cam.position,h=q.y-S.groundAt(q.x,q.z);bArt=h>2600?'gras':bodenArt(S,world,q.x,q.z,!!(G&&G.F&&G.F.onGround&&!G.F.water));}bodenLicht(env,bArt,dt);
+  safe('Bodenlicht',()=>{if(!env||!S||!world)return;if((bT-=dt)<0){bT=.35;const q=G&&G.F&&state!=='menu'?G.F.pos:cam.position,h=q.y-S.groundAt(q.x,q.z);bStadt=env.night>.05?stadtRings(world,q.x,q.z,h):0;bArt=h>2600?'gras':bodenArt(S,world,q.x,q.z,!!(G&&G.F&&G.F.onGround&&!G.F.water));}bodenLicht(env,bArt,dt);env.stadt=(env.stadt||0)+((bStadt||0)-(env.stadt||0))*Math.min(1,dt*.9);
+    // 17.3: Logolicht am Seitenleitwerk (Linienflugzeuge, nachts)
+    {const an=G&&G.F&&G.model&&AIRLINER[G.P.id]&&env.night>.05&&!(G.F.cold&&!G.F.cold.av),z=an?env.night*.85:0;NASS.uLg.value+=(z-NASS.uLg.value)*Math.min(1,dt*3);if(an){const A=AIRLINER[G.P.id],b=G.model.children[0],c=G.cshadow&&G.cshadow.userData.box;NASS.uLgM.value.copy(b.matrixWorld).invert();if(c)NASS.uLgB.value.set(c.max.z-b.position.z-A.L*.245,A.R*(A.sy||1)*.98,c.max.y-b.position.y,.75);}}
     {const r=G&&G.F&&!wx.snow&&!(CK3.aktiv&&CK3.aktiv(G))?Math.max(wx.rain||0,wkD*.5):0,n=NASS.uNs;n.value+=(Math.min(1,r*1.3)-n.value)*Math.min(1,dt*(r>n.value?.5:.035));if(n.value<.004)n.value=0;NASS.uNt.value=(NASS.uNt.value+dt)%600;NASS.uNv.value=G&&G.F?G.F.vel.length():0;}
     // Bodenfarbe in der allgemeinen Spiegelung nachführen (selten: kostet eine Neuberechnung)
     if((bZ-=dt)<0&&bAlt!==bArt&&ALBEDO[bArt]){bZ=6;bAlt=bArt;env.bodenAlb=ALBEDO[bArt];env.umgebung();}
     {const an=G&&G.F&&G.model&&G.model.visible&&!LOWMEM&&!MOBILE&&(save.settings.quality==='ultra'||save.settings.quality==='high')&&(state==='fly'||state==='pause')&&!(CK3.aktiv&&CK3.aktiv(G));if(an){if(!UMSP)UMSP=createUmspiegel({renderer,scene,env,schritt:IGPU?7:3,pause:IGPU?8:0});UMSP.tick(G.model,world,!!G.F.onGround&&!IGPU,dt);}else if(UMSP&&UMSP.an)UMSP.aus();}
     // 17.2 (Punkt 97): Echo der Talwände – nur draussen und nah am Hang
     if((echT-=dt)<0&&audio.T&&audio.T.tal){echT=.6;const aus=G&&G.F&&state==='fly'&&G.cam!==1&&G.cam!==5&&!G.F.crashed,c=cam.position,y=_ev.set(1,0,0).applyQuaternion(cam.quaternion),W2=[null,null];if(aus)for(let i=0;i<16;i++){const a=i*Math.PI/8,dx=Math.cos(a),dz=Math.sin(a),s=dx*y.x+dz*y.z;if(Math.abs(s)<.3)continue;const j=s>0?1:0;for(let r=150;r<1900;r+=125)if(S.heightAt(c.x+dx*r,c.z+dz*r)>c.y+15){if(W2[j]==null||r<W2[j])W2[j]=r;break;}}for(let j=0;j<2;j++){const m=W2[j];audio.T.tal(j,m||900,m?.34*Math.pow(1-m/2100,1.2):0);}}
-    if(BILD.auge){const an=save.settings.auge!==false&&G&&state!=='menu'&&!LOWMEM;BILD.auge(an?.42*(1-env.night)*Math.min(1,Math.max(0,(env.elev+4)/10)):0,-1.55,.80,1.38);}});
+    if(BILD.auge){const an=save.settings.auge!==false&&G&&state!=='menu'&&!LOWMEM;BILD.auge(an?.42*(1-env.night)*Math.min(1,Math.max(0,(env.elev+4)/10)):0,-1.4,.90,1.38);}});
   safe('Himmelslicht',()=>{if(!BILD.himmelslicht||!env.sunDir)return;const dr=(Q.reflect||Q.bloom||save.settings.quality==='high')&&!LOWMEM,s=env.sun.intensity/3.4,w=env.weather,k=dr&&G&&state!=='menu'?Math.min(1,s*1.4)*(w==='fog'?1:w==='schauer'?1:w==='fair'?.62:w==='cloudy'?.8:w==='foehn'?.45:.4)*(env.elev<14?1.25:1):0;BILD.himmelslicht(env.sunDir,wkD>.3?0:k,G&&G.front?G.front.bogen*Math.min(1,s*2):G&&G.liveWet&&(w==='fair'||w==='schauer')?.6:0);});
   bildZeichnen();gtBegin();if(env)safe('Himmel',()=>env.vorBild(cam,T));if(BILD.bloom)BILD.bloom.strength=0.22+0.5*env.night;{const ci=ckOn&&G&&G.F&&(G.cam===1||G.cam===5),nass=ci&&(wx.rain>0&&!wx.snow||wkD>.12),kalt=ci&&env.tempC!=null&&env.tempC<-2;G&&(G.regS=(G.regS||0)+((nass?Math.max(wx.snow?0:wx.rain,wkD*.42):0)-(G.regS||0))*Math.min(1,dt*0.8));const R=ci&&(G.regS||0)>0.02?G.regS:0,V=ci?G.F.vel.length():0;BILD.scheibe&&BILD.scheibe(R,T,V,R>0.05&&V<130&&(G.P.cls==='jet'||G.P.cls==='regional')?1:0,ci&&(wx.snow&&wx.rain>0?0.8:world.season==='winter'?0.45:kalt?0.3:0)||0,ci?G.model.quaternion:cam.quaternion,ci&&G.cam===1?schleier():null);}
   if(ANL.an&&!ANL.bild()){/* noch nichts zu zeichnen */}else if(state!=='map'||mapN++%4===0){warteTick();if(SICHT&&G)pf('Verdeckt',()=>SICHT.tick(cam.position,!!G.camSnap));pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));WARTE.nach();}if(SCHNAPP)schnappTick();if(FILM.an())FILM.bild(renderer.domElement,Math.min(0.1,T-(FILM.lt??T)));FILM.lt=T;

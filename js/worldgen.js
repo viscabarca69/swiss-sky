@@ -160,8 +160,9 @@ export async function shoreNodes(D,H,LK,S,tick){const T=FINE.T;if(!T||!D)return 
   for(const b of blocks.values()){const x0=b.bx*B-h,z0=b.bz*B-h,i0=clamp(Math.floor((x0+HALF)/CELL)-1,0,G),i1=clamp(Math.ceil((x0+B+HALF)/CELL)+1,0,G),j0=clamp(Math.floor((z0+HALF)/CELL)-1,0,G),j1=clamp(Math.ceil((z0+B+HALF)/CELL)+1,0,G);
     let any=false;for(let j=j0;j<=j1&&!any;j++)for(let i=i0;i<=i1;i++)if(LK[j*N1+i]){any=true;break;}if(!any)continue;
     let zq=0;for(let k=0;k<b.n;k++){const j=b.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const x=x0+(P.x0l[j]|(P.x0h[j]<<8))*Q,z=z0+zq*Q,lv=S.waterLevel(x,z);if(lv<-1e8||S.heightAt(x,z)>lv+0.6)continue;
-      const w=P.w[j],d=P.d[j],r=22+Math.min(90,Math.max(w<128?w*0.25:w-96,d<128?d*0.25:d-96)*0.5);
-      for(let a=Math.floor((x-r+HALF)/CF);a<=Math.ceil((x+r+HALF)/CF);a++)for(let c=Math.floor((z-r+HALF)/CF);c<=Math.ceil((z+r+HALF)/CF);c++){if(a<4||c<4||a>NF-4||c>NF-4)continue;const q=c*W1+a,o=M.get(q);if(o)o.n++;else M.set(q,{n:1,lv});}}
+      // 17.3: Seit 16.33 ist das Ufer genau. Nur noch grosse Gebäude (Hallen, Werften auf aufgeschüttetem Land) heben den Boden, und nur unter sich – vorher warf jedes Bootshaus eine bis 180 m lange grüne Zunge in den See
+      const w=P.w[j],d=P.d[j],hb=Math.max(w<128?w*0.25:w-96,d<128?d*0.25:d-96)*0.5;if(hb<13)continue;const r=4+Math.min(90,hb);
+      for(let a=Math.ceil((x-r+HALF)/CF);a<=Math.floor((x+r+HALF)/CF);a++)for(let c=Math.ceil((z-r+HALF)/CF);c<=Math.floor((z+r+HALF)/CF);c++){if(a<4||c<4||a>NF-4||c>NF-4)continue;const q=c*W1+a,o=M.get(q);if(o)o.n++;else M.set(q,{n:1,lv});}}
     if(tick&&performance.now()-t0>40){await tick();t0=performance.now();}}
   // Lücken zwischen den Häusern schliessen: Knoten mit mindestens drei angehobenen Nachbarn
   for(let it=0;it<2;it++){const add=new Map();for(const [q,o] of M)for(const dq of [1,-1,W1,-W1]){const p=q+dq;if(M.has(p))continue;const e=add.get(p);if(e)e.n++;else add.set(p,{n:1,lv:o.lv});}for(const [q,o] of add)if(o.n>=3)M.set(q,{n:0,lv:o.lv});}

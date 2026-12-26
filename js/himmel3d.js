@@ -160,7 +160,7 @@ void main(){vec4 f=uIV*vec4(vU*2.0-1.0,1.0,1.0);vec3 di=normalize(f.xyz/f.w-uCam
     U.uObn.value.copy(env.hemi.color).multiplyScalar((wet==='fog'?0.42:0.72)*env.hemi.intensity);U.uUnt.value.copy(env.hemi.color).lerp(new THREE.Color(0.55,0.56,0.52),0.45*(1-env.night)).multiplyScalar((wet==='storm'?0.22:wet==='rain'?0.36:0.46)*env.hemi.intensity);if(wet==='storm')U.uObn.value.multiplyScalar(0.6);
     SPU.uSpS.value.copy(env.sun.color).multiplyScalar(env.sun.intensity/Math.PI);SPU.uSpA.value.copy(env.hemi.color).multiplyScalar(env.hemi.intensity*0.42);SPU.uSpW.value.copy(U.uSunC.value).multiplyScalar(0.42).add(U.uObn.value);
     U.uFog.value.copy(f);if(sofort!==false){bJob={i:0};wT=-9;}}
-  SPU.tHoch.value=hT;SPU.uHalf.value=HALF;SPU.uW1.value=N.uW1.value;SPU.uOff.value=N.uOff.value;X.satellit=t=>{SPU.tSat.value=t;SPU.uSp.value=t?1:0;};
+  SPU.tHoch.value=hT;SPU.uHalf.value=HALF;SPU.uW1.value=N.uW1.value;SPU.uOff.value=N.uOff.value;X.off=N.uOff.value;X.info=()=>({deck,wet,w:N.uW1.value.toArray(),v:N.uW2.value.toArray(),wT});/* für Standbilder verschiebbar */X.satellit=t=>{SPU.tSat.value=t;SPU.uSp.value=t?1:0;};
   X.licht2=()=>licht(false);
   X.setTime=(w,smooth)=>{setze(w,!smooth);licht();if(!smooth){frisch=true;wC.x=1e9;}};
   // Bergschatten in Streifen rechnen (16 Bilder lang), beim Start auf einmal
