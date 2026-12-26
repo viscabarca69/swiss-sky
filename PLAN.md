@@ -344,6 +344,18 @@ Alle oben eingeordnet (Punkte 7–53).
 116. [x] (17.5: js/flugbild.js, bilder/flug.bin, tools/mkflugbilder.mjs) (Luis 26.12.: «die Flugzeugauswahl sollte nicht mit den Werbebildern sein, sondern einfach normale Bilder») Handy, Flugzeugauswahl: normale Flugzeugbilder (wie im Hangar) statt der Werbebilder
 117. [ ] (Luis 26.12. zum Bild L-340 Stretch Aletsch: «L340 mit gletscher ein bisschen surreal») Gletscher und Felswände aus der Nähe echter: Fels unscharf und verschmiert, Eis wie graue Streifen, Licht flach, kaum Spalten und Schatten; Vergleich mit Fotos vom Aletschgletscher
 118. [x] (17.6: js/warte.js) (selbst bemerkt 26.12. bei den neuen Screenshots) Keine 3D-Wolken im ganzen Flug, wenn man losfliegt, bevor die Wolken geladen sind
+119. [ ] (Luis 26.12., Bild ref/luis-bugs/2026-12-26-vor-dem-start-bleibt.jpg: «vor dem start liste geht nicht weg») Copilot «Vor dem Start» 8/8 «Bremse lösen» steht nach fast 10 Minuten Flug noch im Bild; muss spätestens beim Abheben verschwinden, die letzten Schritte gelten dann als erledigt
+120. [ ] (selbst bemerkt im gleichen Bild) Flügelansicht in der Nacht: heller, durchsichtiger Bogen mitten im Bild
+121. [ ] (Luis 26.12., Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg: «rot weisser punkt auf scheibe») L-340 Stretch, Cockpit nachts: dunkler Balken mit roten und weissen Lichtern in der rechten Scheibe
+122. [ ] (Luis 26.12.: «beim materhorn jet gibt es lücken im flügel wie vorhin bei anderen wenn die räder draussen sind») M-24: Lücken im Flügel bei ausgefahrenem Fahrwerk schliessen
+123. [ ] (Luis 26.12.: «alle windschutzscheiben nochmals kontrollieren») Windschutzscheiben aller 20 Flugzeuge prüfen, von aussen und aus dem Cockpit
+124. [ ] (Luis 26.12.: «klappen und räder aller fahrzeuge») Klappen, Fahrwerk, Räder und Fahrwerksklappen aller 20 Flugzeuge prüfen: ein- und ausgefahren und während der Bewegung
+125. [ ] (Luis 26.12.: «überarbeitung des FL18 also die düsen und wie die flammen aussehen») F/L-18: Düsen und Nachbrennerflammen neu
+126. [ ] (Luis 26.12.: «geräusche auch nochmals erheblich überarbeiten») Klang aller Flugzeuge erheblich überarbeiten, F/L-18 zuerst
+127. [ ] (Luis 26.12.: «fahrzeuge fahren durch flugzeuge oder kommen und gehen aus dem nichts») Fahrzeuge auf dem Flughafen: um Flugzeuge herumfahren, aus Garagen oder Strassen kommen und dorthin zurückfahren
+128. [ ] (Luis 26.12.: «die menschen sollen keine geräusche machen das stört nur») Geräusche von Leuten (Stimmen, Schritte, Einsteigen) entfernen
+129. [ ] (selbst bemerkt, Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg) Cockpit L-340 Stretch nachts: 11 FPS, Grafikkarte 62 ms, Prozessor 61 ms (Flügelansicht im gleichen Flug 31 FPS)
+130. [ ] (selbst bemerkt, Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg) Kompakte Anzeige auf dem Laptop verdeckt den Text der Aufgabe im Cockpit
 
 ## Später / offen
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)
