@@ -441,7 +441,7 @@ function startFlight(cfg){
   objMeshes(pos,yaw,air,P);ABF.weg();EW.weg();if((gateP||standS)&&!P.heli&&!lesson&&!G.F.P.fighter)try{ABF.start(G,G.F,weather==='snow'||seasonF==='winter');}catch(e){console.warn('Abfertigung',e);}
   if(mission&&mission.show){const F=G.F;F.flaps=0;F.flapPos=0;F.vel.setLength(195);F.thr=.82;F.eng=.82;}// Flugshow: sauber und schnell in der Luft beginnen
   state='fly';if(HANDY){state='pause';ANL.start(P.name,()=>{if(state==='pause'&&$('pause').classList.contains('hidden')){state='fly';last=performance.now();}});}/* 16.37: am Handy kommt die Welt Stück für Stück auf die Grafik */
-  ['menu','brief','result','pause','mapov'].forEach(id=>$(id).classList.add('hidden'));$('hud').classList.remove('hidden');
+  ['menu','brief','result','pause','mapov'].forEach(id=>$(id).classList.add('hidden'));$('hud').classList.remove('hidden');chudApply();/* 17.6: kompakte oder volle Anzeige bei jedem Abflug neu nach der Fenstergrösse wählen */
   world.updateTrees(pos,true);
   // Wetter, Wind, Funk, Verkehr
   let wk=mission?(mission.wind||'light'):lesson?'calm':(cfg.wind||'light');if(weather==='storm'&&(wk==='light'||wk==='calm'))wk='storm';const wp=typeof wk==='string'?WIND_PRESETS[wk]||WIND_PRESETS.light:wk;

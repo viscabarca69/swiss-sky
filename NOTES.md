@@ -1187,6 +1187,11 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Flugzeugauswahl (Punkt 116): node tools/mkflugbilder.mjs <repo> <ordner>, dann python3 tools/flugbilder_packen.py <ordner>. alpha_quality unter 75 gibt Ringe im Schatten. Nach Änderungen an Modell oder Standard-Lackierung neu machen.
 - Am Handy lief thumbTick im Menü nie: Bilder eigener Lackierungen blieben beim Ladekreis. Jetzt läuft es auch dort (640 statt 320 breit).
 
+## Version 17.6 (26.12.2026) – Wolken fehlen nicht mehr
+- Wolken fehlten (Punkt 118, seit 17.0): Die Fläche für die Durchgänge in himmel3d.js wechselt mehrmals je Bild den Stoff. warte.js merkte sich zwar den richtigen Stoff, übersetzte aber den, der gerade auf der Fläche lag – der Wolken-Shader kam so nie an die Reihe, wenn er erst im Flug zum ersten Mal gebraucht wurde. Jetzt wird der gewünschte Stoff zum Übersetzen eingesetzt. Prüfen: Deckkraft im Wolkenbild auslesen (tw: /tmp/wt.js, Anteil > 0).
+- Screenshots neu: tw/alle75.sh und alle76.sh mit neu75s.json (sat2.py).
+- Anzeige im Flug (Luis 26.12.: auf dem Laptop nur die kompakte Leiste): chudApply() läuft jetzt auch bei jedem Abflug.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

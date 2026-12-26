@@ -14,7 +14,7 @@ export function createWarte({renderer,vor}){
   // nach dem Bild: höchstens ein bis zwei Programme in Auftrag geben
   const leer=new THREE.Object3D();
   W.nach=()=>{bild++;W.offen=Q.size;if(!Q.size)return;const t0=performance.now();for(const[m,o]of Q){Q.delete(m);if(P.get(m).currentProgram!==undefined)continue;/* nur dieses eine Ding übersetzen, nicht seine Kinder */
-      const c=o.children;o.children=leer.children;try{vor(o);}catch(e){console.warn('Warteschlange',e);}finally{o.children=c;}if(performance.now()-t0>3)break;}};
+      const c=o.children,mo=o.material,tausch=!Array.isArray(mo)&&mo!==m;o.children=leer.children;if(tausch)o.material=m;/* 17.6: Flächen wie die der Wolken (himmel3d.js) wechseln ihren Stoff mehrmals je Bild. Übersetzt wurde der gerade eingesetzte statt des gewünschten – wer losflog, bevor die Wolken geladen waren, hatte den ganzen Flug keine */try{vor(o);}catch(e){console.warn('Warteschlange',e);}finally{o.children=c;if(tausch)o.material=mo;}if(performance.now()-t0>3)break;}};
   // eigenes Flugzeug auch für den Cockpit-Durchgang (direkt auf den Bildschirm, andere Farbausgabe) – sonst hält der erste Wechsel ins Cockpit an
   const S=[];W.schirm=obj=>{const da=new Set();obj.traverse(o=>{for(const m of[].concat(o.material||[]))if(m&&!da.has(m)){da.add(m);S.push(o);}});};
   W.ruhig=()=>{const t0=performance.now();while(S.length&&!Q.size&&performance.now()-t0<2){const o=S.shift(),c=o.children;o.children=leer.children;try{vor(o,true);}catch(e){console.warn('Warteschlange',e);}finally{o.children=c;}break;}return S.length;};
