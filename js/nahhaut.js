@@ -2,7 +2,10 @@
 // Alles entsteht je Bildpunkt aus der Lage auf dem Rumpf (gestochen scharf, ohne Textur) und verschwindet mit dem Abstand, bevor es flimmern könnte.
 // Luis mag keine senkrechten Linien auf den Rümpfen der Verkehrsflugzeuge: dort sind die Stösse nur aus wenigen Metern und nur ganz schwach zu sehen.
 // art: linie (Verkehrsflugzeug), jagd (F/L-18), blech (Metallflugzeug mit Nieten), heli, glatt (Verbundstoff: nur Wellen des Lacks)
+// 17.2 (Punkt 92): Regen auf dem Lack – Tropfen und Rinnsale, die mit dem Fahrtwind nach hinten laufen; danach trocknet es langsam ab
+export const NASS={uNs:{value:0},uNt:{value:0},uNv:{value:0}};
 const KOPF=`
+uniform float uNs,uNt,uNv;
 float nhZ(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 // Deckung einer Linie der Breite w im Abstand d bei Punktgrösse px
 float nhL(float d,float w,float px){return clamp(w/max(px,w),0.0,1.0)*(1.0-smoothstep(w*0.5,w*0.5+px,d));}
@@ -32,13 +35,18 @@ const ART={
   glatt:`{float w=1.0-smoothstep(0.006,0.025,px);wl+=w*0.0022*vec2(sin(P.z*7.0+P.y*5.0),sin(P.y*9.0-P.z*6.0));}`};
 // o: {pos,nor: vorhandene Varyings mit Lage und Normale, R: Rumpfradius, yc: Höhe der Rumpfmitte}
 export function nahhaut(m,art,o={}){if(!m||m.__nah||!ART[art])return m;m.__nah=art;const alt=m.onBeforeCompile,key=m.customProgramCacheKey,k0=key.call(m),R=(o.R||2).toFixed(3),Y=(o.yc||0).toFixed(3);
-  m.onBeforeCompile=function(sh,r){alt.call(this,sh,r);if(sh.fragmentShader.includes('float nhZ('))return;/* Kopie eines schon behandelten Stoffs */const pos=o.pos||'vNhP',nor=o.nor||'vNhN';
+  m.onBeforeCompile=function(sh,r){alt.call(this,sh,r);Object.assign(sh.uniforms,NASS);if(sh.fragmentShader.includes('float nhZ('))return;/* Kopie eines schon behandelten Stoffs */const pos=o.pos||'vNhP',nor=o.nor||'vNhN';
     if(!o.pos){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vNhP,vNhN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvNhP=position;vNhN=normal;');}
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+(o.pos?'':'varying vec3 vNhP,vNhN;')+KOPF).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 vec3 nhDn=vec3(0.0);
 {vec3 P=${pos},N=normalize(${nor});float px=max(1e-5,length(fwidth(P))*0.6),dk=0.0,hl=0.0;const float nhR=${R},nhY=${Y};vec2 wl=vec2(0.0);
 if(px<0.06){${ART[art]}
 diffuseColor.rgb*=1.0-clamp(dk,0.0,0.6);diffuseColor.rgb+=hl*0.12;roughnessFactor=min(1.0,roughnessFactor+dk*0.5);
+if(uNs>0.01){roughnessFactor*=1.0-0.5*uNs;diffuseColor.rgb*=1.0-0.05*uNs;float f=1.0-smoothstep(0.0022,0.0085,px);if(f>0.0){float wd=smoothstep(8.0,45.0,uNv);bool ob=abs(N.y)>0.75;vec2 q=ob?P.zx:P.zy;
+  // Tropfen
+  vec2 c=q*vec2(26.0,26.0),k=floor(c),u=fract(c)-0.5;float h=nhZ(k+(ob?0.0:19.0)),ph=fract(h+uNt*0.05),rr=(0.12+0.26*fract(h*7.0))*uNs*step(h,uNs*0.75)*smoothstep(0.0,0.2,ph)*(1.0-smoothstep(0.8,1.0,ph));vec2 o=u-(vec2(fract(h*13.0),fract(h*29.0))-0.5)*0.4;float l=length(o);if(rr>0.0&&l<rr)wl+=f*o/rr*0.55;
+  // Rinnsale: am Boden nach unten, im Flug nach hinten
+  if(!ob){vec2 g=mix(vec2(P.z,P.y),vec2(P.y,-P.z),wd);float s=floor(g.x*13.0),a=fract(g.x*13.0+0.25*sin(g.y*9.0+s))-0.5,n=fract(g.y*0.55+uNt*mix(0.12,1.6,wd)+nhZ(vec2(s,3.0))),t=step(nhZ(vec2(s,9.0)),0.45*uNs)*smoothstep(0.0,0.05,n)*(1.0-smoothstep(0.05,0.75,n));float w=smoothstep(0.16,0.0,abs(a))*t*f;wl+=w*mix(vec2(a*3.0,0.0),vec2(0.0,a*3.0),wd);roughnessFactor*=1.0-0.4*w;}}}
 if(wl!=vec2(0.0)){/* Tangenten aus den Ableitungen: längs = z, quer = Umfang */vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition),u=dFdx(P),v=dFdy(P);float du=u.z,dv=v.z,det=length(a)*length(b);if(det>1e-9){vec3 T=normalize(a*du+b*dv+1e-6),B=cross(normal,T);nhDn=T*wl.x+B*wl.y;normal=normalize(normal+nhDn);}}
 }}`).replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal=normalize(clearcoatNormal+nhDn);\n#endif');
   };m.customProgramCacheKey=()=>k0+'|nah'+art+R;m.needsUpdate=true;return m;}

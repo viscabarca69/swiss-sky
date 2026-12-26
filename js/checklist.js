@@ -11,7 +11,7 @@ export function createChecklist(ctx){
       if(C.tk>=dur){C.eng[C.k]=2;ctx.toast(`Triebwerk ${C.eng.length>1?C.k+1+' ':''}läuft ✓`,1800);ctx.audio.click();const nx=C.eng.indexOf(0);
         if(nx>=0){C.k=nx;C.eng[nx]=1;C.tk=0;}else{C.k=-1;C.ok=true;C.spin=0;}}}}
   function act(F,id){const k=c3();if(k){const i=items.find(q=>q.id===id);if(i&&i.q&&i.q.tun){ctx.audio.click();i.q.tun(ctx.G,F);k.zeig(i.q);last='';}return;}const C=F.cold;if(!C)return;ctx.audio.click();
-    if(id==='bat')C.bat=!C.bat;else if(id==='pump'){if(!C.bat){ctx.toast('Zuerst die Batterie einschalten');return;}C.pump=!C.pump;}
+    if(id==='bat')C.bat=!C.bat;else if(id==='pump'){if(!C.bat&&!C.zu){ctx.toast('Zuerst die Batterie einschalten');return;}C.pump=!C.pump;}
     else if(id==='bcn'){if(!C.bat){ctx.toast('Zuerst die Batterie einschalten');return;}C.bcn=!C.bcn;}
     else if(id==='av'){if(!C.bat){ctx.toast('Zuerst die Batterie einschalten');return;}C.av=!C.av;}
     else if(id==='start'){if(C.ok||C.k>=0)return;if(!C.bat||!C.pump){ctx.toast('Für den Start: Batterie und Treibstoffpumpe EIN');return;}
@@ -20,7 +20,8 @@ export function createChecklist(ctx){
   const c3=()=>{const c=ctx.CK3;return c&&ctx.G&&c.aktiv(ctx.G)&&c.cur.A.liste?c:null;};/* 16.0: echtes Cockpit mit eigener Checkliste */
   function lists(F){const c=c3();if(c){const r=c.cur.A.liste(ctx.G,F);phase=r.n;return r.L;}const P=F.P,G=ctx.G,C=F.cold,agl=F.pos.y-ctx.groundAt(F.pos.x,F.pos.z),jet=P.cls==='jet',spd=F.vel.length(),L=[];
     const it=(txt,ok,id)=>L.push({txt,ok:!!ok,id});
-    if(C&&!C.ok){phase='Anlassen';const run=C.eng.filter(e=>e===2).length;
+    if(C&&!C.ok&&C.zu){phase='Abstellen';it('Parkbremse gesetzt',spd<.5);it('Triebwerke stehen',F.eng<.05);it('Rundumlicht AUS',!C.bcn,'bcn');it('Treibstoffpumpe AUS',!C.pump,'pump');it('Avionik AUS',!C.av,'av');it('Batterie AUS',!C.bat,'bat');}
+    else if(C&&!C.ok){phase='Anlassen';const run=C.eng.filter(e=>e===2).length;
       it('Parkbremse gesetzt',spd<0.5);it('Batterie EIN',C.bat,'bat');it('Treibstoffpumpe'+(C.eng.length>1?'n':'')+' EIN',C.pump,'pump');it('Rundumlicht (Beacon) EIN',C.bcn,'bcn');
       it(C.k>=0?`Triebwerk ${C.eng.length>1?C.k+1+' ':''}läuft an …`:`Triebwerk${C.eng.length>1?'e':''} anlassen (${run}/${C.eng.length})`,false,'start');it('Avionik EIN',C.av,'av');}
     else if(F.onGround){phase=spd>20?'Start':'Vor dem Start';
@@ -44,9 +45,10 @@ export function createChecklist(ctx){
     el.querySelectorAll('.cke[data-e]').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=items[+b.dataset.e],k=c3();if(i&&k){ctx.audio.click();k.zeig(i.q);}});
     el.querySelectorAll('.cki.act').forEach(d=>d.onclick=()=>{const i=items[+d.dataset.n];if(i&&i.id)act(ctx.G.F,i.id);});}
   return{
+    // 17.2: für den Copiloten – aktuelle Liste und «mach du»
+    schritte(F){const L=lists(F);return{n:phase,items:L};},mach(F,i){const L=lists(F),q=L[i];if(!q)return;const k=c3();if(k){if(q.q&&q.q.tun){ctx.audio.click();q.q.tun(ctx.G,F);k.zeig(q.q);last='';}return;}if(q.id)act(F,q.id);},
     reset(cfg,F){open=false;last='';el.classList.add('hidden');const P=F.P;
-      if(cfg&&cfg.cold&&F.onGround&&!P.glider){coldInit(F,P);open=true;el.classList.remove('hidden');
-        setTimeout(()=>ctx.toast('Kaltstart: Checkliste rechts – Schritte anklicken oder Ziffer 1–6',4500),1200);}},
+      if(cfg&&cfg.cold&&F.onGround&&!P.glider){coldInit(F,P);/* 17.2: der Copilot führt; die ganze Liste zeigt X */setTimeout(()=>ctx.toast('Kaltstart: Der Copilot nennt dir Schritt für Schritt, was dran ist. Ganze Liste: X',4500),1200);}},
     toggle(){open=!open;last='';el.classList.toggle('hidden',!open);},
     get open(){return open;},auf(){open=true;last='';el.classList.remove('hidden');},
     key(F,n){if(!open)return false;const i=items[n-1];if(i&&i.id){act(F,i.id);return true;}return false;},

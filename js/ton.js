@@ -31,7 +31,10 @@ export function tonwerk(ctx,ziel,lade){
   function bau(){bus=gn(1,ziel);innB=gn(1,bus);lp=bq('lowpass',NY,.5,bus);hp=bq('highpass',18,.5,lp);
     // Echo: Berge und Häuser werfen den Strahl zurück – spätes, dumpfes Nachrollen (künstlicher Raum, 2,8 s)
     if(!(typeof matchMedia!=='undefined'&&matchMedia('(pointer:coarse)').matches)){const n=Math.floor(ctx.sampleRate*2.8),ir=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<n;i++){const t=i/ctx.sampleRate,e=(t<.05?0:1)*Math.exp(-t*2.1)*(1+1.6*Math.exp(-(((t-.42-c*.07)/.06)**2))+1.1*Math.exp(-(((t-.95+c*.09)/.1)**2)));l+=((Math.random()*2-1)-l)*mix(.5,.08,Math.min(1,t/1.4));d[i]=l*e;}}
-      ech=ctx.createConvolver();ech.buffer=ir;echG=gn(0,ech);ech.connect(gn(.55,bus));lp.connect(echG);}}
+      ech=ctx.createConvolver();ech.buffer=ir;echG=gn(0,ech);ech.connect(gn(.55,bus));lp.connect(echG);}
+    // 17.2 (Punkt 97): Talwände werfen den Schall einzeln zurück – links und rechts nach ihrer wirklichen Entfernung (2 × Abstand / 340 m/s)
+    for(let i=0;i<2;i++){const d=ctx.createDelay(9),f=bq('lowpass',1300,.4),g=gn(0),p=ctx.createStereoPanner?ctx.createStereoPanner():gn(1);if(p.pan)p.pan.value=i?.7:-.7;d.delayTime.value=2;lp.connect(g);g.connect(d);d.connect(f);f.connect(p);p.connect(bus);const fb=gn(.22);f.connect(fb);fb.connect(d);TAL.push({d,f,g});}}
+  const TAL=[];W.tal=(i,m,k)=>{const q=TAL[i];if(!q)return;const t=ctx.currentTime;q.g.gain.setTargetAtTime(k,t,.35);if(k>.001){q.d.delayTime.setTargetAtTime(cl(2*m/340,.08,8.5),t,.8);q.f.frequency.setTargetAtTime(cl(2600-m*1.1,500,2600),t,.5);}};
   // Schleife mit Regler; startet erst, wenn man sie hört, und endet von selbst
   function lage(n,to,pan){const g=gn(0),P=pan&&ctx.createStereoPanner?ctx.createStereoPanner():null;if(P){P.pan.value=pan;g.connect(P);P.connect(to);}else g.connect(to);let s=null,leer=0;const q=H[n],r0=q&&PEG.has(n)?q[4]/.16:1;
     return{n,set(v,rate,t,k=.09){v*=r0;if(v<.0012){if(s&&++leer>40){const o=s;s=null;try{o.stop(t+.3);}catch(e){/* schon aus */}setTimeout(()=>o.disconnect(),600);}if(s)g.gain.setTargetAtTime(0,t,k);return;}leer=0;

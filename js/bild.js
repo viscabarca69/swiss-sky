@@ -9,12 +9,13 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {Umgebung} from './ao.js';
 import {Zeitbild} from './zeit.js';
 import {nur} from './tempo.js';
+import {Auge} from './auge.js';
 // Ausgabe: Belichtung und Farbraum wie bisher (ACES), dazu Schärfen nach Umgebungskontrast (wie AMD CAS) und feines Rauschen gegen Farbstufen im Himmel
-class Ausgabe extends Pass{constructor(){super();this.material=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tDiffuse:{value:null},uPx:{value:new THREE.Vector2()},uS:{value:0.35},uB:{value:0},uRg:{value:0},uRt:{value:0},uRv:{value:0},uWi:{value:0},uEi:{value:0},uKR:{value:new THREE.Matrix3()},uTan:{value:new THREE.Vector2(1,1)},uSo:{value:new THREE.Vector4()},uSoC:{value:new THREE.Color(1,1,1)},uSoK:{value:0},uAs:{value:1.6},uVe:{value:new THREE.Vector4()},tBl:{value:null},uBl:{value:0},tAo:{value:null},tTi:{value:null},uAo:{value:0},uNF:{value:new THREE.Vector2(1,1e5)},uAp:{value:new THREE.Vector2()},uStr:{value:new THREE.Vector3()},uRb:{value:new THREE.Vector4()},uRbT:{value:0}},
+class Ausgabe extends Pass{constructor(){super();this.material=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tDiffuse:{value:null},uPx:{value:new THREE.Vector2()},uS:{value:0.35},uB:{value:0},uRg:{value:0},uRt:{value:0},uRv:{value:0},uWi:{value:0},uEi:{value:0},uKR:{value:new THREE.Matrix3()},uTan:{value:new THREE.Vector2(1,1)},uSo:{value:new THREE.Vector4()},uSoC:{value:new THREE.Color(1,1,1)},uSoK:{value:0},uAs:{value:1.6},uVe:{value:new THREE.Vector4()},tBl:{value:null},uBl:{value:0},tAo:{value:null},tTi:{value:null},uAo:{value:0},uNF:{value:new THREE.Vector2(1,1e5)},uAp:{value:new THREE.Vector2()},uStr:{value:new THREE.Vector3()},uRb:{value:new THREE.Vector4()},uRbT:{value:0},tEx:{value:null},uEx:{value:new THREE.Vector4(0,-1.6,0.8,1.3)}},
     // 16.26: Blendung durch die Sonne – ob die Scheibe frei ist, liest der Eckpunkt-Teil direkt aus dem fertigen Bild (die alte Lösung konnte das geglättete Bild nicht lesen und leuchtete durch Berge und Dach)
-    vertexShader:'varying vec2 vUv;varying float vSo;uniform sampler2D tDiffuse;uniform vec4 uSo;uniform float uAs;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);vSo=0.0;if(uSo.z>0.0){float s=0.0;for(int i=0;i<25;i++){vec2 o=(vec2(float(i%5),float(i/5))-2.0)*0.5*uSo.w;vec2 p=uSo.xy+vec2(o.x/uAs,o.y);if(p.x<0.0||p.y<0.0||p.x>1.0||p.y>1.0)continue;s+=smoothstep(3.5,9.0,dot(textureLod(tDiffuse,p,0.0).rgb,vec3(0.3333)));}vSo=uSo.z*min(1.0,s/20.0);}}',
+    vertexShader:'varying vec2 vUv;varying float vSo;varying float vEx;uniform sampler2D tEx;uniform vec4 uEx;uniform sampler2D tDiffuse;uniform vec4 uSo;uniform float uAs;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);vEx=uEx.x>0.0?clamp(exp2((uEx.y-textureLod(tEx,vec2(0.5),0.0).r)*uEx.x),uEx.z,uEx.w):1.0;vSo=0.0;if(uSo.z>0.0){float s=0.0;for(int i=0;i<25;i++){vec2 o=(vec2(float(i%5),float(i/5))-2.0)*0.5*uSo.w;vec2 p=uSo.xy+vec2(o.x/uAs,o.y);if(p.x<0.0||p.y<0.0||p.x>1.0||p.y>1.0)continue;s+=smoothstep(3.5,9.0,dot(textureLod(tDiffuse,p,0.0).rgb,vec3(0.3333)));}vSo=uSo.z*min(1.0,s/20.0);}}',
     fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uPx;uniform float uS;varying vec2 vUv;
-uniform float uB;varying float vSo;uniform vec4 uSo;uniform vec3 uSoC;uniform float uSoK,uAs;uniform vec4 uVe;
+uniform float uB;varying float vSo;varying float vEx;uniform vec4 uSo;uniform vec3 uSoC;uniform float uSoK,uAs;uniform vec4 uVe;
 // 16.34: Leuchten und Umgebungsschatten kommen erst hier dazu – vorher waren das je ein eigener Durchgang in voller, vierfach geglätteter Auflösung
 uniform sampler2D tBl,tAo;uniform highp sampler2D tTi;uniform float uBl,uAo;uniform vec2 uNF,uAp;uniform vec3 uStr;uniform vec4 uRb;uniform float uRbT;
 float schatt(vec2 u){float d=textureLod(tTi,u,0.0).r,z=uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));if(z>850.0)return 1.0;vec2 p=u/uAp-0.5,f=fract(p),b=(floor(p)+0.5)*uAp;float k=1.0/(0.04+0.01*z);
@@ -25,7 +26,7 @@ vec3 H(vec2 u){return min(texture2D(tDiffuse,u).rgb,vec3(60.0));}
 // Hochrechnen mit Catmull-Rom (5 Proben) statt Bildpunkte linear zu verschmieren
 vec3 K(vec2 u){vec2 s=u/uPx,t1=floor(s-0.5)+0.5,f=s-t1,w0=f*(-0.5+f*(1.0-0.5*f)),w1=1.0+f*f*(-2.5+1.5*f),w2=f*(0.5+f*(2.0-1.5*f)),w3=f*f*(-0.5+0.5*f),w12=w1+w2,o=w2/w12;vec2 a=(t1-1.0)*uPx,b=(t1+o)*uPx,c=(t1+2.0)*uPx;
  float k0=w12.x*w0.y,k1=w0.x*w12.y,k2=w12.x*w12.y,k3=w3.x*w12.y,k4=w12.x*w3.y;return max((H(vec2(b.x,a.y))*k0+H(vec2(a.x,b.y))*k1+H(b)*k2+H(vec2(c.x,b.y))*k3+H(vec2(b.x,c.y))*k4)/(k0+k1+k2+k3+k4),0.0);}
-vec3 T(vec2 u){vec3 c=(uB>0.5?K(u):H(u))*gS+gZ;
+vec3 T(vec2 u){vec3 c=((uB>0.5?K(u):H(u))*gS+gZ)*vEx;
 #ifdef TONE_MAPPING
  c=toneMapping(c);
 #endif
@@ -66,9 +67,9 @@ void main(){vec2 su=vUv;float bl=0.0,eis=0.0,rnd=0.0;
   c=1.0-(1.0-c)*(1.0-clamp(f*vSo,0.0,0.96));}
  c*=c;gl_FragColor=vec4(c,1.0);
 #include <colorspace_fragment>
- gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0;}`});this.q=new FullScreenQuad(this.material);}
-  render(r,w,read){const u=this.material.uniforms,b=this.bloom,a=this.ao;u.uBl.value=b&&b.enabled?1:0;if(b)u.tBl.value=b.renderTargetsHorizontal[0].texture;u.uAo.value=a&&a.enabled?a.staerke:0;{const t=read.depthTexture;u.uRbT.value=t?1:0;if(t){u.tTi.value=t;u.uNF.value.set(this.cam.near,this.cam.far);}}if(a){u.tAo.value=a.texture;u.tTi.value=read.depthTexture;u.uNF.value.copy(a.nf);u.uAp.value.set(1/a.w,1/a.h);}{const z=this.zeit;u.tDiffuse.value=z?z.texture:read.texture;if(z)u.uPx.value.copy(z.u.uF.value);else u.uPx.value.set(1/read.width,1/read.height);}/* 17.0: mit zeitlichem Hochrechnen ist das Bild hier schon in voller Schärfe */r.setRenderTarget(this.renderToScreen?null:w);this.q.render(r);}
-  dispose(){this.material.dispose();this.q.dispose();}}
+ gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0;}`});this.q=new FullScreenQuad(this.material);this.auge=new Auge();}
+  render(r,w,read,dt){const u=this.material.uniforms,b=this.bloom,a=this.ao;u.uBl.value=b&&b.enabled?1:0;if(b)u.tBl.value=b.renderTargetsHorizontal[0].texture;u.uAo.value=a&&a.enabled?a.staerke:0;{const t=read.depthTexture;u.uRbT.value=t?1:0;if(t){u.tTi.value=t;u.uNF.value.set(this.cam.near,this.cam.far);}}if(a){u.tAo.value=a.texture;u.tTi.value=read.depthTexture;u.uNF.value.copy(a.nf);u.uAp.value.set(1/a.w,1/a.h);}{const z=this.zeit;u.tDiffuse.value=z?z.texture:read.texture;if(z)u.uPx.value.copy(z.u.uF.value);else u.uPx.value.set(1/read.width,1/read.height);}/* 17.0: mit zeitlichem Hochrechnen ist das Bild hier schon in voller Schärfe */if(u.uEx.value.x>0){this.auge.miss(r,read.texture,dt);u.tEx.value=this.auge.texture;}r.setRenderTarget(this.renderToScreen?null:w);this.q.render(r);}
+  dispose(){this.material.dispose();this.q.dispose();this.auge.dispose();}}
 export function createBild({renderer,scene,cam,cam2,IGPU}){
   const B={composer:null,bloom:null,ao:null,zeit:null,pr:1,ck:false};let eM=null,eK=null;let bw=1,bh=1;
   // an = eigene Fläche (Computer); sonst direkt auf den Bildschirm (Handy, Sparmodus)
@@ -101,6 +102,8 @@ export function createBild({renderer,scene,cam,cam2,IGPU}){
   const _rb=new THREE.Vector3();B.himmelslicht=(d,k,r)=>{if(!B.aus)return;const u=B.aus.material.uniforms;u.uStr.value.z=0;u.uRb.value.w=0;const h=Math.tan(cam.fov*Math.PI/360);
     if(k>.01){cam.getWorldDirection(_sf);if(_sf.dot(d)>.25){_so.copy(d).multiplyScalar(5e4).add(cam.position).project(cam);const e=Math.min(1,Math.max(0,(1.7-Math.max(Math.abs(_so.x),Math.abs(_so.y)))*1.6));if(e>0){u.uStr.value.set(_so.x*.5+.5,_so.y*.5+.5,k*e);u.uAs.value=cam.aspect;}}}
     if(r>.01&&d.y<.66){_rb.copy(d).negate().transformDirection(cam.matrixWorldInverse);u.uRb.value.set(_rb.x,_rb.y,_rb.z,r*Math.min(1,(.66-d.y)*6));u.uTan.value.set(h*cam.aspect,h);}};
+  // 17.2: Anpassung ans Licht – k = Stärke (0 = aus), z = Zielhelligkeit (log2), Grenzen
+  B.auge=(k,z,lo,hi)=>{if(B.aus)B.aus.material.uniforms.uEx.value.set(k,z,lo,hi);};B.augeNeu=()=>{if(B.aus)B.aus.auge.neu=true;};
   // eigenes Flugzeug und seine Grösse (für das zeitliche Hochrechnen)
   B.eigen=(m,k)=>{eM=m;eK=k;if(B.zeit)B.zeit.eigen(m,k);};
   B.zeichne=(mitCk,model)=>{if(B.composer&&!window.__noComp){const z=B.zeit;if(z)z.vor();try{B.composer.render();}finally{if(z)z.nach();}}else renderer.render(scene,cam);if(mitCk)cockpit(model);};

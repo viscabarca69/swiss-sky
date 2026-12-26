@@ -3,11 +3,12 @@ import {nahBaeume} from './baeume.js';
 import {LOWMEM,STUFE,FB,FERN} from './device.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {buildExtras,windowShader} from './gfx.js';
+import {buildExtras,windowShader,nightU} from './gfx.js';
 import {loadRealCity,coverTest,buildRealCity,realCityJob} from './realcity.js';
 import {dataStart,startData} from './dataload.js';
 import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
 import {toXZ,WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineD,fineForest,rwObstacle,rwCells,flatCells,shoreFix,shoreFrom,shoreNodes,makeWet,TROCKEN} from './worldgen.js';
+import {bytesOf} from './dataload.js';
 import {amDamm} from './damm.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
 import {spiegelung} from './himmel3d.js';
@@ -91,6 +92,9 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   const T=Q.tex,px=WORLD/T;
   const cv=document.createElement('canvas');cv.width=cv.height=T;const ctx=cv.getContext('2d');
   const img=ctx.createImageData(T,T),D=img.data;
+  // 17.2 (Punkt 90): Fels, Geröll und Gletscher dort, wo sie wirklich sind (swissTLMRegio, data/land.bin aus tools/pipeline/land.py). Die Farbe kommt ins gemalte Bild, die Art in dessen
+  // Deckung (255 nichts, 213 Fels, 170 Geröll, 128 Gletscher) – so braucht der Bodenshader keine weitere Textur
+  let LA=null;try{LA=await bytesOf(window.__OFF&&window.__OFF.land||'data/land.bin');for(let i=4096;i<LA.length;i++)LA[i]^=LA[i-4096];}catch(e){console.warn('Bodenbedeckung fehlt:',e);}const LQ=4096/T;W.gletscher=LA&&!LOWMEM?(x,z)=>{const c=LA[Math.max(0,Math.min(4095,(z+HALF)/WORLD*4096|0))*4096+Math.max(0,Math.min(4095,(x+HALF)/WORLD*4096|0))];return c===3||c>15;}:()=>false;
   for(let j=0;j<T;j++){
     const z=-HALF+(j+0.5)*px,gz=(z+HALF)/CELL,j0=Math.min(G-1,gz|0),fz=gz-j0,gzq=(z+HALF)/CQ,jq=Math.min(GQ-1,gzq|0),fzq=gzq-jq;
     for(let i=0;i<T;i++){
@@ -107,9 +111,10 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
       else{
         const fo=(FO[q]*q00+FO[q+1]*q10+FO[q+NG]*q01+FO[q+NG+1]*q11)*qF;
         const tw=(TW[q]*q00+TW[q+1]*q10+TW[q+NG]*q01+TW[q+NG+1]*q11)*qT;
-        const snow=2450+va*300+hn*50-(sl<0.5?150:0);
+        const snow=3050+va*220+hn*50-(sl<0.5?120:0);/* 17.2: nur noch ewiger Schnee ins Bild gemalt – den Rest macht der Schnee nach Datum; vorher lagen im Juli weisse Flecken ab 2100 m */
         if(h>snow&&sl<1.4){const s=0.88+0.12*hn;r=236*s;g=240*s;b=248*s;}
-        else if(sl>1.0||h>2150+va*220||(sl>0.72&&h>1450)){const t=hn2*0.5+0.25+va*0.35;r=110+42*t;g=104+38*t;b=94+34*t;if(sl<0.7){r+=14;g+=12;b+=6;}if(h>snow-200&&hn>0.6){r=214;g=218;b=226;}}
+        else if((LA||sl<0.62)&&h>1900&&h<=2620+va*200){const s=0.86+0.24*hn,t=clamp((h-1900)/800,0,1)*0.75+hn2*0.25;r=(98+20*t)*s;g=(112-2*t)*s;b=(62+18*t)*s;}
+        else if(LA?h>2620+va*200:sl>1.0||h>2150+va*220||(sl>0.72&&h>1450)){const t=hn2*0.5+0.25+va*0.35;r=110+42*t;g=104+38*t;b=94+34*t;if(sl<0.7){r+=14;g+=12;b+=6;}if(h>snow-200&&hn>0.6){r=214;g=218;b=226;}}
         else if(tw>0.02+hn*0.3){const q=hash2(i>>1,j>>1);
           if(inHouses(x,z)){if(q<0.5){r=92;g=112;b=64;}else if(q<0.8){r=122;g=121;b=118;}else{r=140;g=137;b=130;}}
           else if(q<0.32){r=150;g=92;b=72;}else if(q<0.55){r=124;g=122;b=124;}else if(q<0.7){r=90;g=108;b=62;}else{r=150;g=144;b=136;}
@@ -120,7 +125,9 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
         else{const s=0.9+0.2*hn;r=98*s;g=122*s;b=60*s;}
         const m=0.9+0.2*(va*0.5+0.5);r*=m;g*=m;b*=m;
       }
-      const o=(j*T+i)*4;D[o]=r;D[o+1]=g;D[o+2]=b;D[o+3]=255;
+      let al=255;if(LA&&!(lid&&h<LAKES[lid-1].level)){const c=LA[(j*LQ|0)*4096+(i*LQ|0)],s=0.88+0.24*hn;if(c===3||c>15){r=222+14*hn;g=229+12*hn;b=238+10*hn;al=c>15?128-Math.min(20,c-16)*3:128;}else if(c===2){r=132*s;g=127*s;b=117*s;al=170;}else if(c===1){r=118*s;g=112*s;b=104*s;al=213;}
+        else if(c===4){r=112*s;g=121*s;b=66*s;}else if(c===5){r=98*s;g=124*s;b=62*s;}else if(c===6&&h>700){r=116*s;g=116*s;b=70*s;}}
+      const o=(j*T+i)*4;D[o]=r;D[o+1]=g;D[o+2]=b;D[o+3]=al;
     }
     if(j%256===0){progress(0.1+0.4*j/T,'Satellitenbild wird gemalt');await tick();}
   }
@@ -152,7 +159,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
     for(let j=0;j<N1;j+=QK)for(let i=0;i<N1;i+=QK){const x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)/QK*NK+i/QK)*4;lkd[o+2]=laubAt?laubAt(x,z):255;lkd[o+3]=far8&&inCH(x,z)?255:0;}}
   const lkTex=NL?null:new THREE.DataTexture(lkd,NK,NK,THREE.RGBAFormat);if(NL)clsTex.needsUpdate=true;else{lkTex.magFilter=THREE.NearestFilter;lkTex.minFilter=THREE.NearestFilter;lkTex.needsUpdate=true;}
   // Kartenbild
-  const MW=LOWMEM?1024:T>=4096?4096:T>=2048?2048:1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';m.drawImage(cv,0,0,MW,MW);{const w=waldCanvas(LOWMEM?2:1);if(w){m.drawImage(w,0,0,MW,MW);w.width=w.height=0;}}
+  const MW=LOWMEM?1024:T>=4096?4096:T>=2048?2048:1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';for(let k=0;k<(LA?7:1);k++)m.drawImage(cv,0,0,MW,MW);/* die Deckung trägt die Art des Bodens – mehrfach übereinander ist sie wieder dicht */{const w=waldCanvas(LOWMEM?2:1);if(w){m.drawImage(w,0,0,MW,MW);w.width=w.height=0;}}
     // Reliefschattierung (Licht aus Nordwesten) für eine plastische Karte
     {const q=LOWMEM?2:1,HN=Math.ceil(N1/q),hc=document.createElement('canvas');hc.width=hc.height=HN;const hx=hc.getContext('2d'),id=hx.createImageData(HN,HN),L=[-0.55,0.68,-0.48],ll=Math.hypot(...L),fl=L[1]/ll;
       for(let j=0;j<N1;j+=q)for(let i=0;i<N1;i+=q){const hl=H[j*N1+Math.max(0,i-1)],hr=H[j*N1+Math.min(N1-1,i+1)],hu=H[Math.max(0,j-1)*N1+i],hd=H[Math.min(N1-1,j+1)*N1+i];
@@ -180,13 +187,13 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
     sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',THREE.ShaderChunk.lights_physical_pars_fragment.replace('irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material )','irradiance * 0.005'))
       .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*);/,(m,a)=>`{float fsH=${a};if(fK>0.0){float g=dot(normalize(vWN),uSun);fsH=mix(fsH,mix(smoothstep(0.0,0.16,g),fsH,smoothstep(0.08,0.30,g)),fK);}directLight.color*=fsH;}`))/* 16.28: an Wänden im Streiflicht ist die Schattenkarte zu grob (Punktmuster) – dort zählt die Neigung */
       .replace('#include <lights_fragment_maps>','#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )\niblIrradiance += getIBLIrradiance( geometryNormal );iblIrradiance=mix(vec3(dot(iblIrradiance,vec3(0.3,0.59,0.11))),iblIrradiance,0.6);/* 16.23: Schattenhänge nicht mehr tiefblau */radiance += iblIrradiance * RECIPROCAL_PI;\n#endif');
-    sh.uniforms.clsMap={value:clsTex};if(!NL)sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uEco=W.uEco;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU,WDU);
+    sh.uniforms.clsMap={value:clsTex};if(!NL)sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uNacht=nightU;sh.uniforms.uEco=W.uEco;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU,WDU);
     // Geomorphing: jede Ecke gleitet mit der Entfernung auf die Höhe der nächstgröberen Stufe (aM.x) – beim Stufenwechsel springt nichts
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;attribute vec2 aM;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\n{float dd=distance(cameraPosition,transformed);transformed.y=mix(transformed.y,aM.x,smoothstep(aM.y*0.55,aM.y,dd));}')
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-${NL?'uniform highp sampler2DArray clsMap;':'uniform sampler2D clsMap;uniform sampler2D lkMap;'}uniform float uWin,uEco;uniform vec3 uSun;varying vec3 vWP;varying vec3 vWN;
+${NL?'uniform highp sampler2DArray clsMap;':'uniform sampler2D clsMap;uniform sampler2D lkMap;'}uniform float uWin,uEco,uNacht;uniform vec3 uSun;varying vec3 vWP;varying vec3 vWN;
 ${ORTHO_GLSL_HEAD}
 ${WALD_GLSL}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}// 15.40: die alte Formel verlor weit vom Kartenmittelpunkt an Genauigkeit – Fels und Wiesen bekamen Streifen
@@ -195,13 +202,15 @@ float fbm3(vec2 p){return vn(p)*0.62+vn(p*2.7+7.1)*0.38;}
 vec3 fieldCol(float id){vec3 c=id<0.22?vec3(0.38,0.48,0.23):id<0.4?vec3(0.42,0.52,0.25):id<0.52?vec3(0.35,0.45,0.21):id<0.62?vec3(0.47,0.53,0.28):id<0.72?vec3(0.58,0.56,0.33):id<0.8?vec3(0.64,0.6,0.39):id<0.88?vec3(0.5,0.42,0.3):vec3(0.45,0.5,0.27);return pow(c,vec3(2.2));}
 // Rauschen mit sauberer Streuung in x und z (h21 wird bei feinem Raster streifig)
 float gh(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+// Steine (17.2, Punkt 90): Buckel je Zelle, .x = Höhe 0–1, .y = Kennung
+vec2 stein(vec2 p){vec2 i=floor(p),f=fract(p);float m=0.0,id=0.0;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),c=i+o;float a=gh(c),r=0.26+0.46*gh(c+7.3);vec2 q=o+vec2(a,gh(c+31.7))-f;q.x*=0.75+0.5*a;float v=1.0-dot(q,q)/(r*r);if(v>m){m=v;id=a;}}return vec2(sqrt(m),id);}
 float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gh(i),gh(i+vec2(1.0,0.0)),f.x),mix(gh(i+vec2(0.0,1.0)),gh(i+vec2(1.0,1.0)),f.x),f.y);}
 float detH(vec2 p){return vn(p*0.07)+vn(p*0.31)*0.35;}
 // 16.28 (Punkt 33): Felswand aus der Nähe – Relief aus dem kachelbaren Bild (foB.rgb) in zwei Grössen: 48 m und 254 m; xy = Steigung entlang/senkrecht, z = Lichteinfall
 vec3 fT(vec2 q,vec2 a,vec2 b,float m){float l=log2(max(sqrt(length(a)*length(b)),max(length(a),length(b))*0.35)*1024.0/m);vec3 t=textureLod(foB,q/m,l).rgb*2.0-1.0;vec2 v=clamp(t.xy,vec2(-0.985),vec2(0.985));return vec3(0.8*log((1.0+v)/(1.0-v)),(t.z+1.0)*0.625);}
 vec3 felsT(vec2 q,vec2 a,vec2 b){vec3 n=fT(q,a,b,48.0),g=fT(q+vec2(94.0,28.0),a,b,254.0);return vec3(n.xy+g.xy*1.15,n.z*g.z);}`)
     .replace('#include <map_fragment>',`#include <map_fragment>
-float dCam=length(vWP-cameraPosition);float fK=0.0,fSp=0.0;vec3 fRe=vec3(0.0);float near=1.0-smoothstep(500.0,7000.0,dCam);float mpp=length(fwidth(vWP.xz));
+float dCam=length(vWP-cameraPosition);float fK=0.0,fSp=0.0;vec3 fRe=vec3(0.0);float gHo=0.0,rkF=0.0,glF=0.0;float near=1.0-smoothstep(500.0,7000.0,dCam);float mpp=length(fwidth(vWP.xz));
 // 15.25 (28o): Luftbild zuerst – wo es ganz deckt, entfällt die ganze Berechnung des gemalten Bodens (rund 40 Rauschwerte je Pixel)
 vec4 o4P=orthoAt(vWP.xz);float oM=0.0;vec4 cl=${NL?'texture(clsMap,vec3(vMapUv,0.0))':'texture2D(clsMap,vMapUv)'};float wRaw=cl.g;vec4 lk=${NL?`texture(clsMap,vec3((floor(vMapUv*${N1}.0)+0.5)/${N1}.0,1.0))`:'texture2D(lkMap,vMapUv)'};orLb=lk.b;
 if(o4P.a<0.998-uEco*0.6){
@@ -233,7 +242,7 @@ if(o4P.a<0.998-uEco*0.6){
   wc*=mix(0.72,1.34,t1*0.5+t2*0.3+t3*0.2);base=mix(base,wc*(0.8+0.5*n),wf);cl.g=max(cl.g,wf);}}
  if(cl.g>0.01){float c=vn(vWP.xz*0.11)*vn(vWP.xz*0.33+3.0);float c2=vn(vWP.xz*0.9);base*=mix(1.0,(0.5+1.05*c)*(0.85+0.3*c2),cl.g*(1.0-smoothstep(1500.0,9000.0,dCam)));}
  // Seeufer: schmaler Kies-/Sandstreifen knapp über dem Seespiegel, stellenweise Schilf
- {if(lk.r+lk.g>0.001){float lv=(lk.r*65280.0+lk.g*255.0)/16.0,dh=vWP.y-lv;float bch=(1.0-smoothstep(0.8,2.6,dh+(n-0.5)*1.6))*smoothstep(-1.0,0.1,dh)*(1.0-smoothstep(0.18,0.35,1.0-vWN.y));
+ {if(lk.r+lk.g>0.001){float lv=(lk.r*65280.0+lk.g*255.0)/16.0,dh=vWP.y-lv;float bch=(1.0-smoothstep(0.8,2.6,dh+(n-0.5)*1.6))*smoothstep(-1.0,0.1,dh)*(1.0-smoothstep(0.18,0.35,1.0-vWN.y))*smoothstep(0.00025,0.00095,1.0-vWN.y);/* 17.2: nur am geneigten Ufer – flaches Land auf Seehöhe war hunderte Meter weit Sand */
   float reed=smoothstep(0.62,0.78,vn(vWP.xz*0.018))*(1.0-smoothstep(0.4,1.6,dh));vec3 sand=pow(mix(vec3(0.6,0.57,0.5),vec3(0.52,0.5,0.46),vn(vWP.xz*0.05)),vec3(2.2))*(0.85+0.3*n2);
   vec3 rc=pow(vec3(0.43,0.45,0.27),vec3(2.2))*(0.75+0.5*n2);base=mix(base,mix(sand,rc,reed),bch*(1.0-cl.b*0.7)*0.85);}}
  if(cl.b>0.01){// Siedlung: verzogenes, gedrehtes Strassennetz; Parzellen meist Gärten, im Zentrum mehr Plätze/Asphalt
@@ -252,21 +261,25 @@ if(o4P.a<0.998-uEco*0.6){
   base=mix(base,mix(uc,far,smoothstep(1500.0,7000.0,dCam)),smoothstep(0.02,0.3,cl.b)*0.85);}
  float slope=1.0-vWN.y;
  // Alpine Zone über der Waldgrenze: kurzes, graugrünes Gras mit Steinen statt sattem Wiesengrün
- {float alp=smoothstep(1850.0,2500.0,vWP.y+(n-0.5)*220.0)*(1.0-cl.b);vec3 ac=pow(mix(vec3(0.44,0.46,0.34),vec3(0.5,0.47,0.4),smoothstep(0.4,0.7,vn(vWP.xz*0.002))),vec3(2.2))*(0.85+0.3*n2);base=mix(base,ac,alp*0.75);
+ {float alp=smoothstep(1850.0,2500.0,vWP.y+(n-0.5)*220.0)*(1.0-cl.b);vec3 ac=pow(mix(vec3(0.38,0.42,0.27),vec3(0.46,0.43,0.35),smoothstep(0.4,0.7,vn(vWP.xz*0.002))),vec3(2.2))*(0.85+0.3*n2);base=mix(base,ac,alp*0.75);
   // Alpweiden: Zwergsträucher, Blockfelder und Rinnen statt einer glatten grünen Fläche
   float al2=smoothstep(1250.0,1700.0,vWP.y)*(1.0-cl.g)*(1.0-cl.b)*(1.0-smoothstep(2500.0,2800.0,vWP.y)),sb=vn(vWP.xz*0.0062+vn(vWP.xz*0.02)*1.6)*0.6+vn(vWP.xz*0.027)*0.4;
-  base=mix(base,base*vec3(0.62,0.74,0.55),al2*smoothstep(0.5,0.68,sb)*0.8);base=mix(base,pow(vec3(0.5,0.49,0.45),vec3(2.2)),al2*smoothstep(0.66,0.78,vn(vWP.xz*0.0091+5.0)*0.6+vn(vWP.xz*0.043)*0.4)*smoothstep(0.05,0.16,slope)*0.7);}
- float rock=smoothstep(0.16,0.3,slope+(n-0.5)*0.12)*smoothstep(650.0,1100.0,vWP.y);rock*=1.0-0.8*cl.g*(1.0-smoothstep(0.3,0.46,slope));// auf steilen Hängen wächst in der Schweiz Wald: Fels erst, wo es wirklich senkrecht wird
+  base=mix(base,base*vec3(0.62,0.74,0.55),al2*smoothstep(0.5,0.68,sb)*0.8);al2*=${LA?'0.35':'1.0'};base=mix(base,pow(vec3(0.44,0.43,0.39),vec3(2.2))*(0.75+0.5*vn(vWP.xz*0.11)),al2*smoothstep(0.68,0.80,vn(vWP.xz*0.0091+5.0)*0.55+vn(vWP.xz*0.043)*0.30+vn(vWP.xz*0.19)*0.15)*smoothstep(0.05,0.16,slope)*0.7);}
+ float scF=0.0,lEr=0.0;{float lE=(1.0-sampledDiffuseColor.a)*2.0+((n-0.5)*0.26+(n2-0.5)*0.14)*step(0.02,1.0-sampledDiffuseColor.a),lk0=1.0-smoothstep(70.0,190.0,mpp);lEr=lE;rkF=smoothstep(0.17,0.27,lE)*(1.0-smoothstep(0.46,0.56,lE))*lk0;scF=smoothstep(0.46,0.56,lE)*(1.0-smoothstep(0.80,0.90,lE))*lk0;glF=smoothstep(0.80,0.92,lE)*lk0;}
+ float rock=smoothstep(0.16,0.3,slope+(n-0.5)*0.12)*smoothstep(650.0,1100.0,vWP.y);rock=max(rock*${LA?'0.55':'1.0'},rkF*0.92);rock*=1.0-0.8*cl.g*(1.0-smoothstep(0.3,0.46,slope));// auf steilen Hängen wächst in der Schweiz Wald: Fels erst, wo es wirklich senkrecht wird
  // Fels: Gesteinsschichten (Bänderung), Farbwechsel Kalk/Gneis, dunkle Klüfte; Geröllhalden am Hangfuss
  float geo=vn(vWP.xz*0.00035);vec3 rc0=mix(vec3(0.5,0.49,0.46),vec3(0.4,0.38,0.36),smoothstep(0.35,0.65,geo));
- float bAA=1.0-smoothstep(6.0,22.0,mpp);float band=1.0+bAA*(0.14*sin(vWP.y*0.11+vn(vWP.xz*0.004)*9.0)+0.07*sin(vWP.y*0.37+n*5.0)-0.04);
+ float bAA=1.0-smoothstep(6.0,22.0,mpp);float band=1.0+bAA*(0.14*sin(vWP.y*0.11+vn(vWP.xz*0.004)*9.0)+0.07*sin(vWP.y*0.37+n*5.0)-0.04);float flw=1.0-smoothstep(0.13,0.34,slope);band=mix(band,1.0,flw);// 17.2: auf flacheren Felsflächen Muster von oben statt seitlich (seitlich wurden daraus lange Striche entlang der Höhenlinien)
  // Wandkoordinate quer zur Falllinie: von zwei Seiten gemischt (x+z allein zog auf schrägen Wänden endlose waagrechte Striche)
  float wz=vWN.z*vWN.z/max(1e-4,vWN.x*vWN.x+vWN.z*vWN.z);wz=smoothstep(0.35,0.65,wz);float ry=vWP.y+vn(vWP.xz*0.013)*22.0;
- float crack=smoothstep(0.62,0.8,mix(vn(vec2(vWP.z*1.5,ry*0.9)*0.06),vn(vec2(vWP.x*1.5,ry*0.9)*0.06),wz));
- vec3 rcol=pow(rc0,vec3(2.2))*(0.7+0.5*mix(vn(vec2(vWP.z*1.2,ry*1.6)*0.07),vn(vec2(vWP.x*1.2,ry*1.6)*0.07),wz))*(0.85+0.3*n2)*band*(1.0-0.45*crack*near)*1.4;
+ float crack=smoothstep(0.62,0.8,mix(mix(vn(vec2(vWP.z*1.5,ry*0.9)*0.06),vn(vec2(vWP.x*1.5,ry*0.9)*0.06),wz),vn(mat2(0.8,0.6,-0.6,0.8)*vWP.xz*0.083+vn(vWP.xz*0.02)*1.5),flw))*(1.0-0.78*flw);
+ vec3 rcol=pow(mix(rc0,vec3(dot(rc0,vec3(0.34)))+vec3(0.055,0.05,0.045),rkF*0.6),vec3(2.2))*(0.7+0.5*mix(mix(vn(vec2(vWP.z*1.2,ry*1.6)*0.07),vn(vec2(vWP.x*1.2,ry*1.6)*0.07),wz),vn(vWP.xz*0.061+4.0)*0.6+vn(vWP.xz*0.21)*0.4,flw))*(0.85+0.3*n2)*band*(1.0-0.45*crack*near)*1.4;
  base=mix(base,rcol,rock*0.85);
- {float scree=smoothstep(0.1,0.16,slope)*(1.0-smoothstep(0.24,0.32,slope))*smoothstep(1500.0,1900.0,vWP.y)*smoothstep(0.45,0.6,vn(vWP.xz*0.003));
-  vec3 sc=pow(vec3(0.58,0.56,0.52),vec3(2.2))*(0.75+0.5*h21(floor(vWP.xz*0.7)))*(0.9+0.2*n);base=mix(base,sc,scree*0.7*(1.0-0.5*smoothstep(3.0,12.0,mpp)));}
+ {float scree=smoothstep(0.1,0.16,slope)*(1.0-smoothstep(0.24,0.32,slope))*smoothstep(1650.0,2150.0,vWP.y)*smoothstep(0.47,0.60,vn(vWP.xz*0.003)*0.75+vn(vWP.xz*0.019)*0.25);
+  float sf=1.0-smoothstep(4.0,16.0,mpp);vec3 sc=pow(vec3(0.53,0.51,0.47),vec3(2.2))*(0.78+0.44*mix(0.5,vn(vWP.xz*0.16),sf))*(0.80+0.40*vn(vWP.xz*0.034))*(0.9+0.2*n);base=mix(base,sc,max(scree*${LA?'0.0':'0.7'},scF*0.86)*(1.0-0.35*smoothstep(3.0,12.0,mpp)));}
+ // Gletscher: unten blankes, graublaues Eis mit Schuttstreifen in Fliessrichtung, oben Firn
+ if(glF>0.0){vec2 gd=normalize(vWN.xz+vec2(1e-4)),gq=vec2(dot(vWP.xz,vec2(-gd.y,gd.x)),dot(vWP.xz,gd));vec3 ic=mix(vec3(0.27,0.33,0.37),vec3(0.47,0.53,0.57),n)*(0.86+0.28*n2);{// Mittelmoränen: dunkle Bänder im festen Abstand zum Rand, also in Fliessrichtung; dazu Schutt am Rand
+   float mk=(1.0-sampledDiffuseColor.a)*2.0-1.004+(vn(vWP.xz*0.0021)-0.5)*0.045+(vn(vWP.xz*0.025)-0.5)*0.010,ms=max(0.012,fwidth(mk)*1.2),mo=(1.0-smoothstep(0.004,0.004+ms,abs(mk-0.165)))*0.85+(1.0-smoothstep(0.003,0.003+ms,abs(mk-0.345)))*0.75+(1.0-smoothstep(0.0,0.05,mk))*0.7;ic=mix(ic,vec3(0.17,0.16,0.148)*(0.8+0.4*n2),clamp(mo*(0.55+0.45*vn(vWP.xz*0.05)),0.0,0.88));}ic=mix(ic,vec3(0.80,0.85,0.91)*(0.92+0.10*n2),smoothstep(2620.0,2950.0,vWP.y+(n-0.5)*260.0));base=mix(base,ic,glF);}
  // Nordhänge halten den Schnee länger: Schneegrenze dort bis 300 m tiefer, Südhänge etwas höher
  float asp=clamp(-vWN.z/max(0.05,length(vWN.xz))*smoothstep(0.08,0.25,slope),-1.0,1.0);float sl0=orMo.x-(1.0-uWin)*(asp>0.0?300.0*asp:120.0*asp);float snow=smoothstep(sl0,sl0+(uWin>0.5?120.0:300.0),vWP.y+(n-0.5)*260.0)*(1.0-smoothstep(0.22+0.3*uWin,0.37+0.42*uWin,slope+(n2-0.5)*0.08));
  snow*=1.0-(1.0-uWin)*0.55*smoothstep(0.62,0.8,n)*smoothstep(0.16,0.3,slope);
@@ -281,14 +294,16 @@ if(o4P.a<0.998-uEco*0.6){
  {float ndl=clamp(dot(normalize(vWN),normalize(uSun)),0.0,1.0)*smoothstep(-0.05,0.25,uSun.y);base*=mix(mix(0.8,0.62,snow),1.04,ndl);}
  diffuseColor.rgb=base;}
 ${ORTHO_GLSL_BODY}
-{float mp3=length(fwidth(vWP)),sl=1.0-vWN.y;fK=smoothstep(0.24,0.40,sl)*smoothstep(560.0,900.0,vWP.y)*(1.0-0.9*cl.g*(1.0-smoothstep(0.36,0.5,sl)))*(1.0-smoothstep(1100.0,3200.0,dCam))*(1.0-smoothstep(2.6,7.5,mp3))*(1.0-uEco);
+{float mp3=length(fwidth(vWP)),sl=1.0-vWN.y;fK=smoothstep(0.24,0.40,sl+0.11*rkF)*(1.0-glF)*smoothstep(560.0,900.0,vWP.y)*(1.0-0.9*cl.g*(1.0-smoothstep(0.36,0.5,sl)))*(1.0-smoothstep(1100.0,3200.0,dCam))*(1.0-smoothstep(2.6,7.5,mp3))*(1.0-uEco);
  vec3 fdx=dFdx(vWP),fdy=dFdy(vWP);if(fK>0.01){float wz=smoothstep(0.3,0.7,vWN.z*vWN.z/max(1e-4,vWN.x*vWN.x+vWN.z*vWN.z));vec3 A=vec3(0.0),B=vec3(0.0);if(wz<0.99)A=felsT(vWP.zy,fdx.zy,fdy.zy);if(wz>0.01)B=felsT(vWP.xy,fdx.xy,fdy.xy);
   fRe=-(1.0-wz)*vec3(0.0,A.y,A.x)-wz*vec3(B.x,B.y,0.0);float ao=mix(A.z,B.z,wz);
+  // 17.2: flachere Felsflächen von oben belegen – seitlich belegt zog sich das Bild dort zu langen Strichen
+  float wy=smoothstep(0.60,0.84,vWN.y);if(wy>0.01){vec3 C=felsT(vWP.xz,fdx.xz,fdy.xz);fRe=mix(fRe,-vec3(C.x,0.0,C.y),wy);ao=mix(ao,C.z,wy);}
   // Farbe: Kalk hellgrau bis ocker, Gneis dunkler; Klüfte dunkel, Wasserstreifen, Flechten; Ton vom Luftbild (das an Wänden sonst in Streifen verschmiert)
-  float ge=vn(vWP.xz*0.00035),oc=mix(gn(vec2(vWP.z*0.021,vWP.y*0.008)),gn(vec2(vWP.x*0.021,vWP.y*0.008)),wz),ws=mix(gn(vec2(vWP.z*0.24,vWP.y*0.012)),gn(vec2(vWP.x*0.24,vWP.y*0.012)),wz);vec3 rc=mix(vec3(0.255,0.248,0.232),vec3(0.150,0.143,0.136),smoothstep(0.35,0.65,ge));rc=mix(rc,vec3(0.30,0.235,0.155),smoothstep(0.58,0.80,oc)*0.55);rc*=0.30+0.72*ao;rc*=1.0-0.38*smoothstep(0.62,0.82,ws);
+  float ge=vn(vWP.xz*0.00035),oc=mix(gn(vec2(vWP.z*0.021,vWP.y*0.008)),gn(vec2(vWP.x*0.021,vWP.y*0.008)),wz),ws=mix(mix(gn(vec2(vWP.z*0.24,vWP.y*0.012)),gn(vec2(vWP.x*0.24,vWP.y*0.012)),wz),0.5,wy);vec3 rc=mix(vec3(0.255,0.248,0.232),vec3(0.150,0.143,0.136),smoothstep(0.35,0.65,ge));rc=mix(rc,vec3(0.30,0.235,0.155),smoothstep(0.58,0.80,oc)*0.55);rc*=0.30+0.72*ao;rc*=1.0-0.38*smoothstep(0.62,0.82,ws);
   float lp=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));rc*=mix(1.0,clamp(lp/0.17,0.55,1.7),0.55);float sn=smoothstep(0.42,0.62,lp)*smoothstep(1700.0,2300.0,vWP.y);diffuseColor.rgb=mix(diffuseColor.rgb,rc,fK*0.86*(1.0-0.85*sn));}
  // Gletscher: Spalten quer zum Fliessen, bläulich und dunkel, nur auf Eis über 2300 m
- {float lp=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));fSp=smoothstep(0.40,0.60,lp)*smoothstep(2250.0,2600.0,vWP.y)*(1.0-fK)*(1.0-smoothstep(700.0,2200.0,dCam))*(1.0-smoothstep(1.2,4.0,mp3))*(1.0-uEco);
+ {float lp=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));fSp=smoothstep(0.40,0.60,lp)*smoothstep(2250.0,2600.0,vWP.y)*(1.0-fK)*(1.0-smoothstep(700.0,2200.0,dCam))*(1.0-smoothstep(1.2,4.0,mp3))*(1.0-uEco);fSp=max(fSp,glF*(1.0-oM)*(1.0-smoothstep(700.0,2200.0,dCam))*(1.0-smoothstep(1.2,4.0,mp3))*(1.0-uEco));
   if(fSp>0.01){vec2 d=normalize(vWN.xz+vec2(1e-4)),t=vec2(-d.y,d.x);vec2 q=vWP.xz+vec2(gn(vWP.xz*0.011),gn(vWP.xz*0.011+8.0))*34.0;float a=dot(q,normalize(vec2(0.62,0.78))),c=1.0-abs(gn(vec2(a*0.055,dot(q,vec2(-0.78,0.62))*0.0105))*2.0-1.0),w=smoothstep(0.945,0.985,c)*smoothstep(0.035,0.10,sl)*(1.0-smoothstep(0.12,0.21,sl))*smoothstep(0.42,0.62,gn(vWP.xz*0.0052+2.0));
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.10,0.21,0.30),w*fSp*0.85);diffuseColor.rgb*=1.0+fSp*0.10*(gn(vWP.xz*vec2(0.9,0.33))-0.5);}}}
 // 15.39 (Punkt 26): Körnung von Gras und Boden nahe der Kamera – ein Luftbildpunkt ist 0,5 m gross und sah neben der Piste verschmiert aus
@@ -304,9 +319,17 @@ ${ORTHO_GLSL_BODY}
     vec2 fc=floor(p/vec2(19.0,13.0)),fq=fract(p/vec2(19.0,13.0));float fz=gh(fc+3.0);pc*=1.0-0.13*mt*step(0.80,fz)*step(0.2,fq.x)*step(fq.x,0.4+0.4*fz)*step(0.25,fq.y)*step(fq.y,0.75);
     vec2 oc=floor(p/9.0),oq=(fract(p/9.0)-0.2-0.6*vec2(gh(oc+11.0),gh(oc+23.0)))*9.0;float oz=gh(oc+41.0);pc*=1.0-0.42*mt*step(0.72,oz)*(1.0-smoothstep(0.25+0.6*gh(oc),0.55+0.9*gh(oc+5.0),length(oq)+0.35*(gn(p*2.3)-0.5)));
     diffuseColor.rgb=mix(diffuseColor.rgb,pc,pv);}}}
- g*=1.0-pv;veg*=1.0-pv;
- diffuseColor.rgb*=1.0+g*dn*mix(0.3,0.85,veg);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.2,1.06,0.74),dn*veg*b*smoothstep(0.5,0.75,k3*0.6+k2*0.4)*0.5);}}`)
-    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ g*=1.0-pv;veg*=1.0-pv;gHo=(k1*a*0.05+k2*b*0.09+k3*0.10)*dn*(1.0-pv)*mix(0.5,1.0,veg);
+ diffuseColor.rgb*=1.0+g*dn*mix(0.3,0.85,veg);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.2,1.06,0.74),dn*veg*b*smoothstep(0.5,0.75,k3*0.6+k2*0.4)*0.5);
+ // 17.2 (Punkt 90): Stein und Geröll aus der Nähe – graue Flächen im Gebirge zeigen einzelne Steine und Blöcke statt eines weichen Flecks
+ {vec3 c1=diffuseColor.rgb;float mx=max(c1.r,max(c1.g,c1.b)),mn=min(c1.r,min(c1.g,c1.b)),gr=(1.0-smoothstep(0.16,0.34,(mx-mn)/max(mx,0.004)))*smoothstep(1050.0,1350.0,vWP.y)*(1.0-smoothstep(0.34,0.55,dot(c1,vec3(0.33))))*(1.0-pv)*dn*(1.0-uEco);
+  if(gr>0.02){float fl=smoothstep(0.30,0.62,gn(p*0.031)*0.6+gn(p*0.17)*0.4),s1=(1.0-smoothstep(0.10,0.42,mq))*(0.25+0.75*fl),s2=1.0-smoothstep(0.5,1.7,mq);vec2 A=s1>0.01?stein(p*1.45+w*0.2):vec2(0.5),B=stein(p*0.36+w*0.1+9.0);B.x*=step(0.45,B.y);
+   float sh=mix(1.0,0.58+0.42*smoothstep(0.0,0.5,A.x)+0.34*(A.y-0.5),s1);sh*=mix(1.0,0.86+0.30*smoothstep(0.0,0.4,B.x)*(0.7+0.6*B.y),s2);diffuseColor.rgb=mix(c1,mix(c1,vec3(dot(c1,vec3(0.33)))*vec3(1.03,1.0,0.95),0.5)*sh*1.06,gr);gHo=mix(gHo,A.x*0.22*s1+B.x*0.65*s2,gr);}}
+ }}`)
+    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+{/* 17.2 (Punkt 93): Schein der Strassenlampen über dem Ort */float st=smoothstep(0.10,0.75,cl.b);if(uNacht*st>0.001){float fl=vn(vWP.xz*0.028)*0.6+vn(vWP.xz*0.009+4.0)*0.4;totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.0,0.63,0.33)*st*(0.10+0.42*smoothstep(0.42,0.74,fl))*0.72*uNacht;}}`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+// 17.2: Halme, Schollen und Steine werfen Licht und Schatten (Höhe gHo in Metern)
+if(gHo>0.0){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec2 dh=vec2(dFdx(gHo),dFdy(gHo));dh=clamp(dh,-0.35,0.35);normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2)*0.8);}
 {float e=1.2;float s=(1.0-smoothstep(300.0,2500.0,dCam))*0.55*(1.0-oM*0.85)*(1.0-uEco);if(s>0.01){vec2 p=vWP.xz;float h0=detH(p),hx=detH(p+vec2(e,0.0)),hz=detH(p+vec2(0.0,e));
  vec3 dW=vec3(-(hx-h0)/e,0.0,-(hz-h0)/e)*6.0;normal=normalize(normal+(viewMatrix*vec4(dW,0.0)).xyz*s);}}
 // 16.28: Relief der nahen Felswand
@@ -564,7 +587,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   // Bild und Walddaten zusammen: im Wald steht ein Baum, ausser das Bild ist dort offen (Weg, Lichtung); ausserhalb nur bei klarer Krone im feinen Bild
   const judge=(c,x,z,inC,fine)=>{const t=c&3,w=inC?forestFrac(x,z):t?0.5:0;if(c&4)return 0;if(w>0.55)return 10+(t===2?1:forestKind(x,z));if(!t||!fine&&w<0.25)return 0;return t===2?11:13;};
   function treeAt(i,j,out,free){for(let a=0;a<3;a++){const x=(i+hash2(i+a*31,j*3+1))*SP,z=(j+hash2(i*5+2,j+a*17))*SP;if(Math.abs(x)>HALF||Math.abs(z)>HALF)return;
-    if(!free(x,z))continue;const t=crownKind(x,z);if(!t)continue;if(S.isLake(x,z)||W.wetAt(x,z)/* 15.45: auch Flüsse – in Aare und Inn standen Bäume im Wasser */||airportNear(x,z,30)||!rwFree(x,z)||inOsmHall(x,z,8)||inOrtho(x,z,-150)&&rwNear(x,z,180))return;
+    if(!free(x,z))continue;const t=crownKind(x,z);if(!t)continue;if(W.gletscher(x,z)||S.isLake(x,z)||W.wetAt(x,z)/* 15.45: auch Flüsse – in Aare und Inn standen Bäume im Wasser */||airportNear(x,z,30)||!rwFree(x,z)||inOsmHall(x,z,8)||inOrtho(x,z,-150)&&rwNear(x,z,180))return;
     if(Math.hypot(S.heightAt(x+12,z)-S.heightAt(x-12,z),S.heightAt(x,z+12)-S.heightAt(x,z-12))>30)return;// Felswand (steiler als ~51°): kein Baum
     const hv=hash2(i+11,j-7),pc=t===2?0.85:t===1?0.35:t===11?0.93:t===12?0.5:0.08,wald=t<10||forestFrac(x,z)>0.4;
     const yb=S.heightAt(x,z)-0.3;/* 17.2: über rund 1400 m keine Laubbäume mehr */out[hv<pc||yb>1200+hash2(i*3+1,j+5)*330?0:1].push([x,yb,z,(wald?0.8:0.6)+hash2(i-3,j+9)*(wald?0.65:0.45),hv,hash2(i*7+3,j*5-9),(PH?0.68:1)*(wald?0.62:0.8)/* Kronen im Ton des Waldbodens */,wald]);return;}}

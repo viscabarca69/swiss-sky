@@ -39,7 +39,7 @@ export function stepFlight(F,ctl,dt,W){
   const P=F.P;if(F.crashed)return;
   // Ausschlag folgt der Eingabe, beim Loslassen schneller zurück (kein Nachrollen)
   const sm=(c,v)=>Math.min(1,dt*(Math.abs(c)<Math.abs(v)?14:7));F.elev+=(ctl.pitch-F.elev)*(P.fighter?Math.min(1,dt*13):sm(ctl.pitch,F.elev));F.ail+=(ctl.roll-F.ail)*(P.fighter?Math.min(1,dt*18):sm(ctl.roll,F.ail));F.rud+=(ctl.yaw-F.rud)*sm(ctl.yaw,F.rud);
-  const TM=1.22,SP=P.prop?1.3:1.7;if(F.cold&&!F.cold.ok)F.eng+=(F.cold.spin-F.eng)*Math.min(1,dt*1.5);// Kaltstart: nur Anlasser-Drehzahl, kein Schub
+  const TM=1.22,SP=P.prop?1.3:1.7;if(F.cold&&!F.cold.ok)F.eng+=(F.cold.spin-F.eng)*Math.min(1,dt*(F.cold.zu?.32:1.5));// Kaltstart: nur Anlasser-Drehzahl, kein Schub
   else{// 16.27: Strahltriebwerke laufen aus dem Leerlauf träge an und ziehen erst ab etwa einem Drittel zügig durch. Beim Start zuerst auf rund 40 % stabilisieren, dann Startschub
     let zi=F.thr,g=1;if(!P.prop&&F.thr>F.eng){const q=clamp((F.eng-0.08)/0.3,0,1);g=P.fighter?0.7+0.5*q:0.42+0.8*q*q*(3-2*q);
       if(!P.fighter&&F.onGround&&F.thr>0.55&&F.vel.lengthSq()<144){if(F.stab==null)F.stab=1;if(F.stab>0){zi=Math.min(zi,0.44);if(F.eng>0.4)F.stab-=dt;}}else if(F.vel.lengthSq()>144)F.stab=0;}else if(F.thr<0.5)F.stab=null;

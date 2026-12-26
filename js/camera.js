@@ -37,8 +37,10 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
       const dir=v>3?F.vel.clone().normalize():new THREE.Vector3(0,0,-1).applyQuaternion(F.q);const side=new THREE.Vector3(-dir.z,0,dir.x).normalize();
       G.flyby=F.pos.clone().addScaledVector(dir,Math.max(150,v*5)).addScaledVector(side,P.wingTip*3+15).add(new THREE.Vector3(0,P.wingTip*0.6+4,0));
       const gh=S.groundAt(G.flyby.x,G.flyby.z)+3;if(G.flyby.y<gh)G.flyby.y=gh;
+      // 17.2 (Punkt 96): tief über dem Boden steht der Zuschauer am Zaun – auf Augenhöhe, etwas weiter weg, das Flugzeug kommt auf ihn zu
+      const am=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(am<260&&v>25){const w=P.wingTip*2.2+34,q=F.pos.clone().addScaledVector(dir.clone().setY(0).normalize(),Math.max(170,v*5.5)).addScaledVector(side,w);q.y=S.groundAt(q.x,q.z)+1.75;if(rpClear(q,F.pos)&&!S.isLake(q.x,q.z))G.flyby.copy(q);G.zaun=1;}else G.zaun=0;G.fbz=null;
       if(!rpClear(G.flyby,F.pos)){G.flyby.addScaledVector(side,-2*(P.wingTip*3+15));G.flyby.y=Math.max(G.flyby.y,S.groundAt(G.flyby.x,G.flyby.z)+3);if(!rpClear(G.flyby,F.pos))G.flyby.y+=25;}G.camSnap=false;}
-    cam.position.copy(G.flyby);cam.up.set(0,1,0);cam.lookAt(F.pos);const d=cam.position.distanceTo(F.pos);cam.fov=clamp(2*Math.atan(P.wingTip*3.2/d)/DEG,8,60);nearFit(d);cam.updateProjectionMatrix();return;}
+    cam.position.copy(G.flyby);cam.up.set(0,1,0);/* der Kameramann zieht mit: etwas träge, mit leicht unruhiger Hand */{const z=G.fbz||(G.fbz=F.pos.clone());z.addScaledVector(F.vel,dt);z.lerp(F.pos,1-Math.exp(-dt*7));cam.lookAt(z);const t=(G.cAt=(G.cAt||0)+dt),h=.0016;cam.rotateX(Math.sin(t*1.7)*h+Math.sin(t*3.9+1)*h*.5);cam.rotateY(Math.sin(t*1.3+2)*h+Math.sin(t*4.4)*h*.4);}const d=cam.position.distanceTo(F.pos);cam.fov=clamp(2*Math.atan(P.wingTip*(G.zaun?2.1:3.2)/d)/DEG,8,60);nearFit(d);cam.updateProjectionMatrix();return;}
   const far=G.cam===3,nahK=ctx.HANDY&&innerWidth>innerHeight?(far?.8:.66):1/* 16.42 (Punkt 105): am kleinen Bildschirm näher heran */;const dist=P.camDist*(far?2.6:1)*nahK*G.zoom*(G.formK||1);/* formK: Flugshow, damit die ganze Staffel im Bild ist */
   // weich nachgeführte Kamera: Gier- und Nickwinkel mit leichter Verzögerung
   const k=1-Math.exp(-dt*(F.onGround?6:3.2));if(G.camSnap||G.cYaw===undefined){G.cYaw=e.y;G.cPit=e.x;}
@@ -54,7 +56,10 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
   // Boden: vorausschauend und weich anheben (vorher hart auf Geländehöhe + 2 m, das hüpfte über jede Kuppe)
   {let up=0;for(const t of [0,0.35,0.8])up=Math.max(up,S.groundAt(G.camPos.x+F.vel.x*t,G.camPos.z+F.vel.z*t)+2-G.camPos.y-Math.max(0,F.vel.y)*t);
     const L=G.camLift||0;G.camLift=G.camNew?up:L+(up-L)*(1-Math.exp(-dt*(up>L?5:1.6)));G.camNew=false;G.camPos.y=Math.max(G.camPos.y+G.camLift,S.groundAt(G.camPos.x,G.camPos.z)+0.8);}
-  cam.position.copy(G.camPos);cam.up.set(0,1,0);cam.lookAt(target);const fv=(far?50:60)+(innerWidth<innerHeight*0.8?14:0)/* Handy hochkant */+clamp((F.vel.length()-40)/120,0,1)*6;cam.fov+=(fv-cam.fov)*Math.min(1,dt*2);nearFit(cam.position.distanceTo(F.pos));cam.updateProjectionMatrix();applyShake(dt);
+  cam.position.copy(G.camPos);cam.up.set(0,1,0);cam.lookAt(target);
+  // 17.2 (Punkt 96): wie aus dem Begleitflugzeug gefilmt – die Kamera legt sich ein wenig mit in die Kurve und atmet ganz leicht
+  if(!F.onGround||G.cRo){const z=F.onGround?0:clamp(e.z,-1.1,1.1)*.16;G.cRo=(G.cRo||0)+(z-(G.cRo||0))*(1-Math.exp(-dt*1.7));if(Math.abs(G.cRo)<1e-4)G.cRo=0;cam.rotateZ(G.cRo);const t=(G.cAt=(G.cAt||0)+dt),w=F.onGround?0:.0011;cam.rotateX(Math.sin(t*.9)*w+Math.sin(t*2.3+1)*w*.4);cam.rotateY(Math.sin(t*.7+2)*w);}
+  const fv=(far?50:60)+(innerWidth<innerHeight*0.8?14:0)/* Handy hochkant */+clamp((F.vel.length()-40)/120,0,1)*6;cam.fov+=(fv-cam.fov)*Math.min(1,dt*2);nearFit(cam.position.distanceTo(F.pos));cam.updateProjectionMatrix();applyShake(dt);
 }
 // Nahebene so weit hinaus wie möglich (Tiefenauflösung in der Ferne ~ 1/near): halber Abstand zum Flugzeugrand bzw. zum Boden, 1–12 m
 function nearFit(d){const {G,S,cam,clamp}=ctx,P=G.P,r=Math.max(P.wingTip||8,AIRLINER[P.id]?AIRLINER[P.id].L/2:8)*1.15,agl=cam.position.y-Math.max(S.groundAt(cam.position.x,cam.position.z),0);

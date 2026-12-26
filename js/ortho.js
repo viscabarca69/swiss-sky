@@ -143,6 +143,10 @@ oM=o4P.a;{vec4 o4=o4P;if(orSea.y+orSea.z+orMo.y+orMo.z+orMo.w>0.0)diffuseColor.r
   if(orSea.x<0.5||vWP.y<orMo.x+60.0){float wf=smoothstep(0.3,0.65,waldAt(vWP.xz,wRaw))*step(0.5,lk.a);if(wf>0.0){float l=dot(ph,vec3(0.3,0.59,0.11)),br=smoothstep(-0.14,0.06,(ph.r-ph.g)/max(l,0.004));
    float lb=orLb>0.99?0.5:orLb,op=1.0-smoothstep(0.10,0.2,l);vec3 tgt=mix(vec3(0.62,1.12,0.55),vec3(0.80,1.18,0.42),lb);tgt*=mix(0.86,1.16,vn(vWP.xz*0.0019)*0.5+vn(vWP.xz*0.0075+3.0)*0.5);float l2=0.037*pow(max(l,0.0008)/0.030,0.72);
    ph=mix(ph,tgt*l2,wf*op*(0.35+0.6*br));}}
+  // 17.2 (Punkt 90): viele Aufnahmen stammen aus dem Vorfrühling – braunes Gras rund um die Pisten. In der warmen Jahreszeit wird es grün; Asphalt, rote Dächer und ein Teil der Äcker bleiben
+  if((orSea.x<0.5||vWP.y<orMo.x-150.0)&&orSea.y<0.35&&orMo.y<0.35){float l=dot(ph,vec3(0.3,0.59,0.11)),mx=max(ph.r,max(ph.g,ph.b)),mn=min(ph.r,min(ph.g,ph.b)),q=(ph.r-ph.g)/max(l,0.004);
+   float br=smoothstep(-0.03,0.10,q)*(1.0-smoothstep(0.50,0.80,q))*smoothstep(0.20,0.38,(mx-mn)/max(mx,0.004))*(1.0-smoothstep(1250.0,1600.0,vWP.y))*(1.0-smoothstep(0.20,0.34,l));
+   if(br>0.01){float nm=smoothstep(0.36,0.52,vn(vWP.xz*0.0021)*0.6+vn(vWP.xz*0.008)*0.4);ph=mix(ph,vec3(0.86,1.15,0.40)*(l*0.92+0.004),br*mix(0.35,0.88,nm));}}
   // 16.31 (Punkt 55): Uferland, das im Bild noch Wasser ist (Seegrenze und Bild liegen einige Meter auseinander) – sonst standen dunkelblaue Hügel am Ufer. Dort Uferböschung statt Wasserfarbe
   {float lv=(lk.r*65280.0+lk.g*255.0)/16.0,dh=vWP.y-lv;if(lv>1.0&&dh>0.4&&dh<90.0){float l=dot(ph,vec3(0.3,0.59,0.11)),wl=smoothstep(0.02,0.35,(ph.b-ph.r)/max(l,0.003))*smoothstep(-0.12,0.10,(ph.b-ph.g*0.86)/max(l,0.003))*(1.0-smoothstep(0.05,0.11,l))*smoothstep(0.4,1.8,dh)*(1.0-smoothstep(50.0,90.0,dh));
    ph=mix(ph,mix(vec3(0.040,0.062,0.022),vec3(0.075,0.095,0.040),vn(vWP.xz*0.05))*(0.7+0.6*vn(vWP.xz*0.4)),wl);}}

@@ -41,7 +41,7 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDep
 
 export const glowU={uI:{value:1},uScale:{value:500},uFogD:{value:0.00003},uCity:{value:0}};
 const glowVS=`attribute vec3 gcol;attribute float gsize;uniform float uScale;uniform float uFogD;uniform float uCity;varying vec3 vC;varying float vF,vD;
-void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z,s=gsize*uScale/max(d,1.0);vC=gcol*mix(1.0,clamp(pow(s/2.2,0.6),0.15,1.0),uCity);/* 15.50: ferne Stadtlichter werden schwächer statt nur kleiner */if(uCity>0.5&&s>4.0)s=4.0+(s-4.0)*0.35;gl_PointSize=clamp(s,2.2,90.0);vD=d;vF=exp(-uFogD*uFogD*d*d*0.45);gl_Position=projectionMatrix*mv;}`;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z,s=gsize*uScale/max(d,1.0);vC=gcol*mix(1.0,clamp(pow(s/2.2,0.6),0.15,1.0),uCity);/* 15.50: ferne Stadtlichter werden schwächer statt nur kleiner */if(uCity>0.5){if(s>4.0)s=4.0+(s-4.0)*0.07;vC*=mix(0.2,1.0,smoothstep(150.0,1400.0,d));}/* 17.2: aus der Nähe leuchten die Strassenlampen selbst, das Lichterfeld tritt zurück (vorher weisse Bälle über den Strassen) */gl_PointSize=clamp(s,2.2,90.0);vD=d;vF=exp(-uFogD*uFogD*d*d*0.45);gl_Position=projectionMatrix*mv;}`;
 const glowFS=`uniform float uI;varying vec3 vC;varying float vF,vD;uniform sampler2D tWk,tWz;uniform vec3 uWa;
 void main(){vec2 c=gl_PointCoord-0.5;float r2=dot(c,c)*4.0;float a=exp(-r2*5.0)*0.8+exp(-r2*40.0)*1.6;if(a<0.01)discard;
  if(uWa.z>0.5){vec2 u=gl_FragCoord.xy*uWa.xy;float k=texture2D(tWk,u).a;if(k>0.01){vec4 z=texture2D(tWz,u);if(vD>z.r/max(z.g,1e-3))a*=1.0-min(1.0,k*1.05);}}/* 16.1: hinter räumlichen Wolken */
@@ -195,7 +195,7 @@ export function createEnv(renderer,scene,Q){
       const z=zN.clone().lerp(zU,tDusk).lerp(zD,sstep(1,14,el));const ov=st?0.95:wet||sn?0.85:fog?0.8:cl?0.55:0;E.klar=fog&&!E.cat3?{z:z.clone().lerp(fd.clone().multiplyScalar(0.92),0.12),z0:null,s:(0.25+0.75*sstep(-4,8,el))*(1-night),d:sstep(-1.5,1,el),i:3.4*sstep(-2,10,el),f:fn.clone().lerp(fs,tDusk).lerp(fd,tDay).multiplyScalar(1+0.75*tDay),c:0.5*(1-0.85*night)}:null;z.lerp(fc.clone().multiplyScalar(0.92),ov);if(E.klar){E.klar.z0=z.clone();E.klar.s0=E.klar.s*(1-0.8*ov);E.klar.d0=E.klar.d*(1-0.92*ov);E.klar.i0=sunI;}U.uZen.value.copy(z);
       const tw=Math.exp(-Math.pow((el-1)/6.5,2))*(1-0.85*ov);U.uGlow.value.setRGB(1.0,0.48,0.12).multiplyScalar(1.7*tw);U.uAnti.value.setRGB(0.3,0.22,0.36).multiplyScalar(0.35*tw);
       U.uSunC.value.copy(sun.color);U.uSunI.value=(0.25+0.75*sstep(-4,8,el))*(1-0.8*ov)*(1-night);U.uDisk.value=sstep(-1.5,1,el)*(1-0.92*ov);U.uBand.value=2.6+1.6*tDay;E.cir=(cl?0:weather==='foehn'?0.75:weather==='clear'?0.4:0.6)*(1-0.85*night);U.uCirC.value.copy(fc).lerp(sun.color,0.55).multiplyScalar(0.25+0.95*tDusk);U.uHor.value.copy(E.fogColor);}
-    hemi.color.copy(fc).lerp(new THREE.Color(0.75,0.85,1),0.3);hemi.color.lerp(new THREE.Color(0.50,0.54,0.74),0.62*Math.exp(-Math.pow((el-0.5)/4.5,2))*(cl?0.3:1));/* 16.28: in der Dämmerung kommt das Umgebungslicht vom blauen Himmel, nicht vom Abendrot */{const h=hemi.color,l=h.r*0.3+h.g*0.59+h.b*0.11;h.lerp(new THREE.Color(l,l,l),0.4);}hemi.groundColor.setRGB(0.42,0.43,0.36).multiplyScalar(0.3+0.7*tDusk);/* 16.24: Boden wirft mehr Licht zurück – Unterseiten waren fast schwarz */
+    hemi.color.copy(fc).lerp(new THREE.Color(0.75,0.85,1),0.3);hemi.color.lerp(new THREE.Color(0.50,0.54,0.74),0.62*Math.exp(-Math.pow((el-0.5)/4.5,2))*(cl?0.3:1));/* 16.28: in der Dämmerung kommt das Umgebungslicht vom blauen Himmel, nicht vom Abendrot */{const h=hemi.color,l=h.r*0.3+h.g*0.59+h.b*0.11;h.lerp(new THREE.Color(l,l,l),0.4);}E.boden=E.boden||new THREE.Color(0.42,0.43,0.36);E.bodenK=0.3+0.7*tDusk;hemi.groundColor.copy(E.boden).multiplyScalar(E.bodenK);/* 16.24: Boden wirft mehr Licht zurück – Unterseiten waren fast schwarz */
     hemi.intensity=(0.15+0.98*tDusk)*(st?1.12:sn||wet?1.22:1);/* weicheres Licht: Schattenhänge nicht mehr fast schwarz */E.hemiBase=hemi.intensity;
     renderer.toneMappingExposure=0.5+0.22*night+(el<10&&el>-2?0.08:0);
     glowU.uI.value=0.18+1.5*sstep(15,-3,el);
@@ -212,13 +212,15 @@ export function createEnv(renderer,scene,Q){
     GU.uAlp.value.set(2.9*k,(1.45-0.55*p)*k,(0.72+0.42*p)*k,h);
     const m=hour<12&&(w==='clear'||w==='fair')?Math.exp(-Math.pow((el-4)/(el>4?10:6),2)):0;if(gy!=null)E.talY=E.talY==null||Math.abs(gy-E.talY)>900?gy:E.talY+(gy-E.talY)*0.03;GU.uTn.value.set((E.talY??450)-4,1/62,m/(w==='clear'?1050:1500),0);};
   // 16.34 (Punkt 65): Lack und Metall spiegeln den Himmel gedämpft – sonst leuchteten Flügel und Klappen im Abendlicht blauviolett
-  E.umgebung=()=>{if(envRT)envRT.dispose();U.uGrau.value=0.18+0.34*(1-sstep(5,18,E.elev??30))*(1-E.night);envRT=pmrem.fromScene(envScene,0,1,2000);U.uGrau.value=0;scene.environment=envRT.texture;};/* Spiegelbild des Himmels für alle Oberflächen */
+  E.sky=sky;E.scheibe=v=>{const a=U.uDisk.value;U.uDisk.value=v;return a;};// für umspiegel.js: ohne Sonnenscheibe zeichnen
+  E.umgebung=()=>{{const a=E.bodenAlb||[.07,.095,.035],k=.55*(sun.intensity*Math.max(0,E.sunDir?E.sunDir.y:.7)*.318+.26*(1-E.night)+.012);envGround.material.color.setRGB(a[0]*k,a[1]*k,a[2]*k);}/* 17.2: Boden in der Spiegelung in der Farbe des echten Bodens und so hell wie beleuchtet */if(envRT)envRT.dispose();U.uGrau.value=0.18+0.34*(1-sstep(5,18,E.elev??30))*(1-E.night);envRT=pmrem.fromScene(envScene,0,1,2000);U.uGrau.value=0;scene.environment=envRT.texture;};/* Spiegelbild des Himmels für alle Oberflächen */
   // Blitz: kurzes Aufhellen des Himmelslichts
   // 16.1: räumliche Wolken und Schatten vor dem Zeichnen vorbereiten (h3 = createHimmel aus himmel3d.js)
   E.zenit=()=>U.uZen.value;
   E.vorBild=(c,t)=>{E.haupt=c;if(!E.h3)return;if(E.h3.licht){const d=Math.exp(-Math.pow((E.elev-4)/8,2));GU.uSoG.value.copy(U.uGlow.value).multiplyScalar(1.5);GU.uSoS.value.copy(U.uSunC.value).multiplyScalar(U.uSunI.value*(0.18+0.75*d));GU.uSoD.value.copy(E.sunDir);SPU.uSpZ.value.copy(U.uZen.value);SPU.uSpH.value.copy(U.uHor.value);}E.h3.bildVor(c,t);};
   E.flash=k=>{E.fl=Math.max(E.fl||0,k);};
   E.update=(target,camera,size)=>{
+    if(E.boden)hemi.groundColor.copy(E.boden).multiplyScalar(E.bodenK);// 17.2: Farbe des Bodens unter dem Flugzeug (bodenlicht.js)
     U.uCir.value=E.eco?0:(E.cir||0);// Schleierwolken entfallen im Sparmodus
     // Himmel und Nebeldecke wandern mit der Kamera (grosse Karte: sonst fehlt am Rand der Himmel)
     sky.position.copy(camera.position);U.uHor.value.copy(scene.fog.color);fogSheet.position.x=Math.round(camera.position.x/3000)*3000;fogSheet.position.z=Math.round(camera.position.z/3000)*3000;

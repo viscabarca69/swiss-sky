@@ -1,0 +1,28 @@
+// Swiss Sky – das Cockpit erwacht (17.2, Punkt 85): Mit dem Strom klacken die Relais, die Lüfter laufen hoch, und jeder Bildschirm macht zuerst seinen Selbsttest, bevor er etwas anzeigt.
+// Ob ein Bildschirm Strom hat, sieht man am Bild selbst: Beim Kaltstart wird das fertige Bild winzig nachgezeichnet; ist es nicht mehr schwarz, beginnt der Selbsttest.
+const AIRBUS=/^a3/,GARMIN=/^(c172|sr22|pc6|cl415)$/;
+const klein=document.createElement('canvas');klein.width=klein.height=8;const kx=klein.getContext('2d',{willReadFrequently:true});
+const hellt=cv=>{kx.fillStyle='#000';kx.fillRect(0,0,8,8);kx.imageSmoothingEnabled=true;kx.drawImage(cv,0,0,8,8);const d=kx.getImageData(0,0,8,8).data;let s=0;for(let i=0;i<256;i+=4)s=Math.max(s,d[i],d[i+1],d[i+2]);return s>5;};
+function test(x,cv,k,u,i){const W=cv.width,H=cv.height;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;
+  // Hintergrundlicht geht zuerst an
+  if(u<.10){const g=Math.round(26*Math.sin(u/.10*Math.PI)+4);x.fillStyle=`rgb(${g},${g+1},${g+4})`;x.fillRect(0,0,W,H);return;}
+  x.fillStyle='#000';x.fillRect(0,0,W,H);const f=Math.round(Math.min(W,H)*.052);x.textAlign='center';x.textBaseline='middle';
+  if(k==='f18'){x.strokeStyle='#3dff5a';x.lineWidth=Math.max(2,W/320);const n=8;x.globalAlpha=.8;for(let a=1;a<n;a++){x.beginPath();x.moveTo(W*a/n,H*.06);x.lineTo(W*a/n,H*.94);x.moveTo(W*.06,H*a/n);x.lineTo(W*.94,H*a/n);x.stroke();}x.globalAlpha=1;x.fillStyle='#000';x.fillRect(W*.28,H*.43,W*.44,H*.14);x.fillStyle='#3dff5a';x.font=`700 ${f}px "Share Tech Mono",monospace`;x.fillText('BIT IN PROGRESS',W/2,H/2);return;}
+  if(AIRBUS.test(k)){if(u<.16)return;x.fillStyle='#22e04a';x.font=`600 ${f}px ckECAM,Arial`;x.fillText('SELF TEST IN PROGRESS',W/2,H*.47);x.fillText('(MAX 40 SECONDS)',W/2,H*.47+f*1.5);return;}
+  if(GARMIN.test(k)){const v=Math.min(1,(u-.1)/.8),L=['System','Kartendaten','Gelände','Flugplätze','Luftraum','GPS'];x.fillStyle='#e8eef6';x.font=`700 ${Math.round(f*1.25)}px Arial`;x.fillText('INITIALIZING',W/2,H*.24);x.font=`500 ${Math.round(f*.78)}px Arial`;x.textAlign='left';L.forEach((t,j)=>{const a=v*L.length-j;if(a<=0)return;x.fillStyle='#aeb9c6';x.fillText(t,W*.27,H*(.38+j*.075));x.fillStyle=a>=1?'#39d353':'#ffd54a';x.textAlign='right';x.fillText(a>=1?'OK':'…',W*.73,H*(.38+j*.075));x.textAlign='left';});x.fillStyle='#22303f';x.fillRect(W*.27,H*.88,W*.46,H*.018);x.fillStyle='#4aa3ff';x.fillRect(W*.27,H*.88,W*.46*v,H*.018);x.textAlign='center';return;}
+  // Boeing, Pilatus, Regionaljets: Prüfbild mit Farbfeldern, danach Text
+  if(u<.42){const C=['#fff','#ff0','#0ff','#0f0','#f0f','#f00','#00f'];C.forEach((c,j)=>{x.fillStyle=c;x.globalAlpha=.75;x.fillRect(W*(.08+j*.12),H*.36,W*.12,H*.2);});x.globalAlpha=1;x.fillStyle='#cfd6de';x.font=`600 ${Math.round(f*.8)}px Arial`;x.fillText('DISPLAY TEST',W/2,H*.66);return;}
+  x.fillStyle='#35d0ff';x.font=`600 ${f}px Arial`;x.fillText('SYSTEM TEST',W/2,H*.46);x.fillStyle='#fff';x.font=`500 ${Math.round(f*.8)}px Arial`;x.fillText('PLEASE WAIT'+'.'.repeat(1+Math.floor(u*18+i)%3),W/2,H*.46+f*1.6);}
+export function createErwachen(audio){const E={};let lu=null;
+  const ton=()=>{const ac=audio&&audio.ctx&&audio.ctx();return ac&&ac.state==='running'?ac:null;};
+  // Relais: kurzer trockener Schlag, je nach Grösse tiefer
+  E.klack=(tief=0,v=.5)=>{const ac=ton();if(!ac)return;const t=ac.currentTime+Math.random()*.02,g=ac.createGain(),n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.05,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length*.13));n.buffer=b;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=tief?900:2300;f.Q.value=1.1;g.gain.value=v*.5;n.connect(f);f.connect(g);
+    const o=ac.createOscillator(),q=ac.createGain();o.frequency.setValueAtTime(tief?120:210,t);o.frequency.exponentialRampToValueAtTime(tief?55:90,t+.05);q.gain.setValueAtTime(v*.55,t);q.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(q);q.connect(audio.bus());g.connect(audio.bus());n.start(t);o.start(t);o.stop(t+.09);};
+  // Lüfter der Geräte: gefiltertes Rauschen mit leisem Pfeifen, läuft in fünf Sekunden hoch und wieder aus
+  E.luefter=(an,laut)=>{const ac=ton();if(!ac)return;if(an&&!lu){const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);let p=0;for(let i=0;i<d.length;i++){p=.86*p+.14*(Math.random()*2-1);d[i]=p;}const s=ac.createBufferSource();s.buffer=b;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=180;f.Q.value=.6;const o=ac.createOscillator();o.type='triangle';o.frequency.value=90;const og=ac.createGain();og.gain.value=.05;const g=ac.createGain();g.gain.value=0;s.connect(f);f.connect(g);o.connect(og);og.connect(g);g.connect(audio.bus());s.start();o.start();lu={s,f,o,g};f.frequency.setTargetAtTime(620,ac.currentTime,1.8);o.frequency.setTargetAtTime(412,ac.currentTime,1.6);}
+    if(lu){const z=an?(laut?.34:.05):0;if(lu.z!==z){lu.z=z;lu.g.gain.setTargetAtTime(z,ac.currentTime,an?1.4:.9);if(!an){lu.f.frequency.setTargetAtTime(140,ac.currentTime,1);lu.o.frequency.setTargetAtTime(60,ac.currentTime,1);const l=lu;lu=null;setTimeout(()=>{try{l.s.stop();l.o.stop();l.g.disconnect();}catch(e){/* schon aus */}},5200);}}}};
+  // nach jedem gezeichneten Bildschirm: e = {cv,x}, k = Cockpit, i = Nummer; gibt true zurück, solange der Selbsttest läuft
+  E.schirm=(e,k,i,T)=>{if(!e.pr||T>=e.pr){e.pr=T+.28;const h=hellt(e.cv);if(h&&!e.wach){e.wach=T;e.dau=(AIRBUS.test(k)?6.5:k==='f18'?3.2:4.6)+((i*37)%10)*.22;E.klack(i%3===0,.35);}else if(!h&&e.wach){e.wach=0;E.klack(1,.3);}}
+    if(e.wach&&T-e.wach<e.dau){test(e.x,e.cv,k,(T-e.wach)/e.dau,i);return true;}return false;};
+  E.aus=()=>{if(lu)E.luefter(false);};
+  return E;}

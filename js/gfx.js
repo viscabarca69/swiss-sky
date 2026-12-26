@@ -269,7 +269,7 @@ if(abs(vNo.y)<0.5){float u=abs(vNo.x)>0.5?vL.z:vL.x;float tall=step(16.0,vSz.y);
  float r=wh(id+vSeed*0.37+vNo.xz*3.1);winLit=winMask*step(1.0-uLit,r)*(0.6+0.4*wh(id*1.7+vSeed));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.035,0.05,0.07)+vec3(0.06,0.08,0.1)*tall,winMask*0.82);}
 else if(vNo.y>0.5&&vSz.y>16.0){diffuseColor.rgb*=0.55;}`)
-      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.0,0.72,0.42)*winLit*uNight*1.6;')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.0,0.72,0.42)*winLit*uNight*1.6*(0.55+0.75*wh(floor(vSeed*0.1)+floor(vL.y*0.35)));\n/* 17.2 (Punkt 93): Strassenlampen hellen die unteren Geschosse auf */totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.0,0.64,0.34)*exp(-max(vL.y,0.0)/7.5)*0.13*uNight;')
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.12,winMask);');
   };
   return mat;

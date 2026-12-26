@@ -1148,6 +1148,15 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Bäume: bLaub im Baum-Shader (world3d.js), runde Normalen; W.treeLod nimmt den Abstand zum nächsten Hang statt der Höhe über dem Talboden.
 - Prüfen: tw/jahr.sh (Monat), tw/wj.sh (Wetter), tw/progs.sh (Shaderfehler).
 
+## Version 17.2 (25.12.2026) – Von dunkel bis dunkel, Licht wie im Foto, Städte bei Nacht
+- data/land.bin (tools/pipeline/land.py, swissTLMRegio 2022): Fels, Geröll, Gletscher mit Randabstand, Reben, Obst, Sumpf. Wird in den gemalten Boden geschrieben, die Klasse steht im Alphakanal (255 nichts, 213 Fels, 170 Geröll, ≤128 Gletscher), weil der Geländeshader an der Grenze von 16 Texturen ist. W.gletscher(x,z): keine Bäume. Nach Änderungen: node tools/mkdata.mjs . und node tools/mkstart.mjs .
+- js/auge.js = Belichtung (BILD.auge), js/bodenlicht.js = Bodenfarbe für das Umgebungslicht (E.boden, E.umgebung), js/umspiegel.js = Würfelbild der Umgebung nur auf dem eigenen Flugzeug (nicht am Handy; ohne eigene Grafikkarte jedes 7. Bild und mit Pause).
+- js/copilot.js: Feld #cop, WOZU = Erklärungen (Prüfung: jeder Schritt der Checklisten muss einen Treffer haben). Am Ziel: G.parked → abstellen → A.ankunft (Aussteigen) → dunkel → Flug beendet. Am Handy quer flache Leiste; Klasse steht am #hud blendet die Tempo-Leiste im Stand aus.
+- js/erwachen.js: Selbsttest der Bildschirme, Relais, Lüfter; ck_basis.js X.abstellen und X.dunkel.
+- Lampen (osmlines.js lampe()): Punkte in Metern gerechnet (Kopf 0,22 m, Hof 5,5 m), fern mindestens 3 px, wärmer und schwächer. Lichterfeld der Städte (env.js uCity) tritt unter 1400 m zurück. realcity.js farLit erst ab 0,6 m je Bildpunkt, sonst leuchten ganze Wandfelder.
+- Kamera: kopf() in gearfx.js federt den Kopf mit 2,2 Hz aus der Beschleunigung (höchstens 7 cm); G.zaun = Vorbeiflug vom Zaun unter 260 m über Grund; G.cRo = Querlage der Aussenkamera.
+- Bergecho: main.js tastet alle 0,6 s 16 Richtungen bis 1,9 km ab, W.tal(Seite, Entfernung, Stärke) in ton.js.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
