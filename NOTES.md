@@ -1168,6 +1168,17 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Eigene Flugzeughaut: Schatten wird bei streifendem Licht ausgeblendet (nahhaut.js nhS), sonst Schattenstreifen je Facette.
 - Spiegelfläche der Seen passt ihre Auflösung der Fenstergrösse an (gfx.js mass); Sterne spiegeln sich nicht.
 
+## Version 17.4 (25.12.2026) – Räder auf der Piste, gerade Häuser, echte Blitze
+- Farbiger Abglanz (Punkt 91): ao.js rechnet im gleichen halben Bild wie der Umgebungsschatten 8 Proben im Umkreis bis 20 m; Massstab ist BILD.licht (weisse Fläche in Sonne und Schatten, main.js). ao.licht = null schaltet ihn ab. Ausgabe in bild.js: schatt() liefert jetzt eine Farbe.
+- lotrecht.js: vereinfachte swissBUILDINGS3D-Netze hatten verzogene Wände. Dachfläche bleibt, jede Aussenkante fällt senkrecht zum Boden. Nur Häuser mit schiefen Wänden (rund 70 %), Flughäfen und Wahrzeichen bleiben. realcity.js behält danach nur gebrauchte Punkte: rund 2 % weniger Dreiecke als vorher.
+- blitz.js: Kanal aus Mittelpunkt-Verschiebung, Bänder statt Schläuche, Schein als eigenes Bild. Vorbild für Testbilder: tw/blitz.sh.
+- Fenster nachts: Belegung oc je Haus aus litU (Uhrzeit), je Zimmer Helligkeit, Rollläden nur nah (realcity.js, osmhouses.js, gfx.js).
+- Bäume in der Ferne: m4.elements[11] und [15] tragen, wie viel tiefer das gröbere Gelände (Schritt 2 und 4) liegt; loadIM im Shader senkt den Baum ab 960 m bzw. 1900 m.
+- Klang messen: tw/klang2.sh nimmt je Flugzeug Cockpit, draussen und Kabine auf und rechnet LUFS; Pegel PGL in ton.js. Echo: tw/echo.py (Autokorrelation).
+- Aufsetzen: die Physik setzt vel.y in einem Bild auf 0, kopf() macht daraus einen Stoss (0,30 × Sinken). Messen mit tw/td.sh <typ> <sinken>.
+- Räder in der Piste (Punkt 106): eigenes Flugzeug wird seit 17.0 zuerst gezeichnet (renderOrder −30). Alles, was flach auf dem Boden liegt und danach kommt, darf keinen polygonOffsetFactor haben (wächst mit grober Auflösung: Factor × 2·tan(fov/2)/Bildhöhe × Abstand), nur Units. Prüfen mit tw/rad.sh <typ> (iPhone nachgestellt, 22 m Abstand).
+- Handy-Grafik (Punkt 71): settings.hq = low/medium/high (device.js HQW gewünscht, HQ gilt), LOWMEM bleibt am Handy immer an. Leiter nach Abbrüchen: zuerst HQ hinunter, dann STUFE 1–3; swissSky-leiter = {v,w,s,f} (vorher swissSky-stufe: leistung.js löschte diesen Namen bei jedem Start, die Sparstufen griffen darum seit 16.35 nie); gutLauf() hebt nach vier Flugminuten für den nächsten Start um eine Stufe, ausser dort ist es schon zweimal abgebrochen; verloren() zählt eine verlorene Grafik als Abbruch. leistung.js handy(): k30 erkennt die 30-Bilder-Grenze des iOS-Stromsparmodus.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

@@ -97,7 +97,7 @@ export function createGround(scene,S,Q,W){
   {const pos=[],idx=[];let vi=0;for(const P of RP){if(P.osm)continue;for(let k=0;k<P.pts.length;k++){const a=P.pts[Math.max(0,k-1)],b=P.pts[Math.min(P.pts.length-1,k+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,nx=-dz/L*2.6,nz=dx/L*2.6,y=P.h[k]+0.35;
       pos.push(P.pts[k][0]+nx,y,P.pts[k][1]+nz,P.pts[k][0]-nx,y,P.pts[k][1]-nz);if(k>0)idx.push(vi-2,vi,vi-1,vi-1,vi,vi+1);vi+=2;}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-    const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x4a4640,roughness:1,polygonOffset:true,polygonOffsetFactor:-2}));m.receiveShadow=true;scene.add(m);}
+    const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x4a4640,roughness:1,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-60}));m.receiveShadow=true;scene.add(m);}
   const NCAR=6,TR=[];RP.forEach(P=>{for(let k=0;k<2;k++)TR.push({P,s:Math.max(130,P.len*(k?0.7:0.15)),dir:k?-1:1,sp:30+Math.random()*6,wait:0,hint:0});});
   const NT=TR.length*NCAR;
   const tb=new THREE.BoxGeometry(2.95,3.6,24.6).translate(0,2.15,0),band=new THREE.BoxGeometry(3.0,0.85,23.2).translate(0,2.75,0),roof=new THREE.BoxGeometry(2.6,0.35,24).translate(0,4.05,0);

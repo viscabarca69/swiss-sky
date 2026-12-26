@@ -77,7 +77,7 @@ function gearTick(F,dt,Vg){const P=F.P,ret=!P.fixedGear&&!P.heli;
       (G.puffs=G.puffs||[]).push({m,t:0,life:1.6,op:0.45,v:new THREE.Vector3((Math.random()-0.5)*1.5,0.8+Math.random(),(Math.random()-0.5)*1.5),s0:sz});}}}}
   return {spin:G.wspin,glow:clamp((G.brakeT-350)/400,0,1),move};}
 // Gummispuren beim Aufsetzen: dunkle Streifen hinter den Hauptfahrwerken (bleiben für den Flug, höchstens 60)
-function tireMark(q,dir,len){const g=new THREE.PlaneGeometry(0.38,len).rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x0b0b0c,transparent:true,opacity:0.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+function tireMark(q,dir,len){const g=new THREE.PlaneGeometry(0.38,len).rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x0b0b0c,transparent:true,opacity:0.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-130}));
   m.position.set(q.x+dir.x*len*0.5,S.groundAt(q.x,q.z)+0.04,q.z+dir.z*len*0.5);m.rotation.y=Math.atan2(dir.x,dir.z);m.renderOrder=1;scene.add(m);G.dyn.push(m);
   (G.marks=G.marks||[]).push(m);if(G.marks.length>60){const o=G.marks.shift();scene.remove(o);o.geometry.dispose();o.material.dispose();}}
 // ---------- Aufsetzen: Bewertung, Reifenqualm, Kamerastoss ----------
@@ -113,7 +113,7 @@ function rollen(F,dt){const V=F.vel.length(),L=clamp((F.P.wingTip||8)*0.8,4,24),
 // 17.2 (Punkt 95): Der Kopf hat Masse – beim Schubgeben drückt es ihn nach hinten, beim Bremsen nach vorn, in der Kurve in den Sitz, beim Aufsetzen federt er nach. Gefedert (2,2 Hz) aus den wirklichen Beschleunigungen.
 const KO={v:new THREE.Vector3(),a:new THREE.Vector3(),x:new THREE.Vector3(),w:new THREE.Vector3(),q:new THREE.Quaternion(),g:null,t:new THREE.Vector3()};
 function kopf(dt){const F=G.F,inn=(G.cam===1||G.cam===5)&&!F.crashed;if(KO.g!==G||!inn||dt<=0||dt>.2){KO.g=G;KO.v.copy(F.vel);if(dt>0){KO.x.set(0,0,0);KO.w.set(0,0,0);KO.a.set(0,0,0);}return inn&&KO.g===G&&dt<=0;}
-  KO.t.copy(F.vel).sub(KO.v).divideScalar(dt);KO.v.copy(F.vel);if(KO.t.length()>90)KO.t.set(0,0,0);KO.t.applyQuaternion(KO.q.copy(F.q).invert());KO.a.lerp(KO.t,1-Math.exp(-dt*9));
+  KO.t.copy(F.vel).sub(KO.v);/* 17.4: Aufsetzen – die Physik hält das Sinken in einem einzigen Bild an; das fiel bisher als Ausreisser weg. Das Federbein fängt den Stoss ab, der Kopf nickt nach unten und vorn und federt nach */if(F.onGround&&!KO.og&&KO.t.y>.15&&KO.t.y<9){KO.w.y-=Math.min(1.1,KO.t.y*.30);KO.w.z-=Math.min(.4,KO.t.y*.12);KO.t.y=0;}KO.og=F.onGround;KO.t.divideScalar(dt);KO.v.copy(F.vel);if(KO.t.length()>90)KO.t.set(0,0,0);KO.t.applyQuaternion(KO.q.copy(F.q).invert());KO.a.lerp(KO.t,1-Math.exp(-dt*9));
   let t=dt;while(t>0){const h=Math.min(t,.008),k=190,c=12;for(const e of ['x','y','z']){const f=-Math.max(-12,Math.min(12,KO.a[e]))*(e==='y'?1.25:.95);KO.w[e]+=(f-k*KO.x[e]-c*KO.w[e])*h;KO.x[e]+=KO.w[e]*h;}t-=h;}KO.x.clampLength(0,.07);return true;}
 function applyShake(dt){const F=G.F;rollen(F,dt);if(kopf(dt)){KO.t.copy(KO.x).applyQuaternion(F.q);cam.position.add(KO.t);cam.rotateX(-KO.x.z*.22-KO.x.y*.12);cam.rotateZ(KO.x.x*.35);}{const c=G.cam===1?1:G.cam===5?0.8:0.18;if(Math.abs(RO.y)+Math.abs(RO.n)+Math.abs(RO.p)+Math.abs(RO.r)>1e-5){cam.position.y+=(RO.y+RO.n)*c;cam.rotateX((RO.p+RO.n*0.10)*c);cam.rotateZ((RO.r+RO.n*0.35)*c);}}let a=G.shake||0;if(a>0.005){G.shake=a*Math.exp(-dt*5);}else G.shake=0;
   const roll=F.onGround&&!F.crashed?clamp(F.vel.length()/90,0,1)*0.008:0;a=a+roll;if(a<0.003)return;const t=performance.now()*0.001,k=G.cam===1?0.35:1;
@@ -129,7 +129,7 @@ function makeContactShadow(model){
   const prev=renderer.getRenderTarget(),cc=new THREE.Color();renderer.getClearColor(cc);const ca=renderer.getClearAlpha();
   renderer.setRenderTarget(rt);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(sc,oc);renderer.setRenderTarget(prev);renderer.setClearColor(cc,ca);
   sc.remove(model);if(par)par.add(model);model.position.copy(sp);model.quaternion.copy(sq);
-  const mat=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},uA:{value:0},uB:{value:0}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-9,polygonOffsetUnits:-9,
+  const mat=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},uA:{value:0},uB:{value:0}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-130,
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:'uniform sampler2D map;uniform float uA,uB;varying vec2 vUv;void main(){float s=texture2D(map,vUv,uB).a;vec2 d=(vUv-0.5)*2.0;float blob=(1.0-smoothstep(0.2,1.0,length(d)))*0.6;gl_FragColor=vec4(0.0,0.0,0.0,mix(s,blob,clamp(uB/6.0,0.0,0.8))*uA);}'});
   const m=new THREE.Mesh(new THREE.PlaneGeometry(hw*2,hl*2).rotateX(-Math.PI/2),mat);m.renderOrder=1;m.frustumCulled=false;m.userData={rt,span:hw*2,box};return m;}
@@ -137,7 +137,7 @@ const _ce=new THREE.Euler(),S0=e=>renderer.shadowMap.enabled&&e.scharf&&e.sun.in
 function contactShadowTick(F,P){const m=G.cshadow;if(!m)return;const gy=S.groundAt(F.pos.x,F.pos.z),agl=F.pos.y-gy-P.gearH*(F.onGround?1:0);
   const span=m.userData.span,k=clamp(1-agl/(span*1.4+20),0,1),day=1-env.night;
   m.visible=k>0.01&&!F.crashed&&G.model.visible;if(!m.visible)return;
-  _ce.setFromQuaternion(F.q,'YXZ');m.position.set(F.pos.x,gy+0.09/* 16.42: vorher 22 cm – der Schatten lag über den Rädern */,F.pos.z);m.rotation.set(0,_ce.y,0);
+  _ce.setFromQuaternion(F.q,'YXZ');m.position.set(F.pos.x,gy+0.062/* 17.4: genau auf dem Belag; 16.42: vorher 22 cm – der Schatten lag über den Rädern */,F.pos.z);m.rotation.set(0,_ce.y,0);
   // 16.24: Wirft die Sonne einen echten Schatten, bleibt hier nur die weiche Abdunklung unter dem Flugzeug (sonst sah man zwei Umrisse)
   const so=S0(env)?1:0;m.material.uniforms.uA.value=Math.pow(k,1.3)*(0.42+0.18*env.night-0.12*so)*(P.heli?0.9:1);m.material.uniforms.uB.value=clamp(Math.max(agl/span*7,2.6*so),0,6);}
 return {

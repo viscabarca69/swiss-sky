@@ -266,7 +266,7 @@ if(abs(vNo.y)<0.5){float u=abs(vNo.x)>0.5?vL.z:vL.x;float tall=step(16.0,vSz.y);
  float aa=fwidth(g.x)+fwidth(g.y);float fade=1.0-smoothstep(0.25,0.9,aa);
  float inW=step(0.2,f.x)*step(f.x,tall>0.5?0.86:0.72)*step(0.28,f.y)*step(f.y,0.86)*step(0.0,vL.y-0.9)*step(vL.y,vSz.y-(tall>0.5?1.0:0.6));
  if(tall<0.5&&vSz.y>9.0)inW*=1.0;winMask=inW*fade;
- float r=wh(id+vSeed*0.37+vNo.xz*3.1);winLit=winMask*step(1.0-uLit,r)*(0.6+0.4*wh(id*1.7+vSeed));
+ float r=wh(id+vSeed*0.37+vNo.xz*3.1);{float oc=clamp(uLit*(0.15+1.7*pow(wh(vSeed*0.731),1.5)),0.0,0.92),hb=wh(id*1.7+vSeed);winLit=winMask*step(1.0-oc,r)*(0.12+1.2*hb*hb*hb+0.25*hb);}/* 17.4: Belegung je Haus, wenige Fenster hell */
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.035,0.05,0.07)+vec3(0.06,0.08,0.1)*tall,winMask*0.82);}
 else if(vNo.y>0.5&&vSz.y>16.0){diffuseColor.rgb*=0.55;}`)
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.0,0.72,0.42)*winLit*uNight*1.6*(0.55+0.75*wh(floor(vSeed*0.1)+floor(vL.y*0.35)));\n/* 17.2 (Punkt 93): Strassenlampen hellen die unteren Geschosse auf */totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.0,0.64,0.34)*exp(-max(vL.y,0.0)/7.5)*0.13*uNight;')

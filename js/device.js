@@ -20,15 +20,25 @@ try{if(LS){let m=null;try{m=JSON.parse(LS.getItem('swissSky-leben')||'null');}ca
   if(!MOBILE)LS.removeItem('swissSky-spar');else if(crashed&&(st.lite||'auto')==='auto')LS.setItem('swissSky-spar','1');}}catch(e){}
 export function stelle(s){if(s===stelleT)return;stelleT=s;if(stelleH&&document.visibilityState!=='hidden')stelleH();}
 const q=(()=>{try{return new URLSearchParams(location.search);}catch(e){return new URLSearchParams('');}})();
-export const LITE_MODE=q.has('lite')?'on':q.has('full')?'off':(st.lite||'auto');
+export const LITE_MODE=q.has('lite')?'on':q.has('full')?'off':MOBILE?'auto'/* 17.4: am Handy gibt es eigene Stufen (HQ), nie die Computer-Grafik */:(st.lite||'auto');
 let sticky=false;try{sticky=!!(LS&&LS.getItem('swissSky-spar'));}catch(e){}
 const weak=(typeof navigator!=='undefined'&&navigator.deviceMemory||8)<=4;
 export const CRASHED=crashed;
-// Sparstufe am Handy: 0 normal, 1 weniger rundherum, 2 ohne Häuser und abgestellte Flugzeuge, 3 nur Gelände
-export const STUFE=(()=>{if(!MOBILE||!LS)return 0;const w=+(q.get('stufe')??NaN);if(w>=0&&w<=3)return w;const V=((document.querySelector('.ver')||{}).textContent||'').match(/Version ([\d.]+)/),v=V?V[1]:'';let o={};try{o=JSON.parse(LS.getItem('swissSky-stufe')||'{}')||{};}catch(e){}if(o.v!==v)o={v,s:0};else if(crashed)o.s=Math.min(3,(o.s||0)+1);try{LS.setItem('swissSky-stufe',JSON.stringify(o));}catch(e){}return o.s||0;})();
+// 17.4 (Luis: «auf dem Handy lädt es nur im Sparmodus»): Handy-Grafik in drei eigenen Stufen. «Hoch» lud bisher die volle Computer-Grafik, das hält kein iPhone aus.
+export const HQW=!MOBILE?'':q.has('lite')?'low':['low','medium','high'].includes(st.hq)?st.hq:st.lite==='on'?'low':st.lite==='off'&&/high|ultra/.test(st.quality||'')?'high':'medium';// gewünscht
+// Leiter nach Abbrüchen: zuerst die gewählte Stufe hinunter bis «sparsam», dann Sparstufe 1 weniger rundherum, 2 ohne Häuser und abgestellte Flugzeuge, 3 nur Gelände.
+// 17.4: der Merker hiess gleich wie ein alter in leistung.js, der ihn bei jedem Start löschte – die Leiter griff darum nie. Neu eigener Name. Und es geht nach vier guten Flugminuten beim nächsten Start wieder eine Stufe hinauf – ausser dort ist es schon zweimal abgebrochen
+const HQN={low:0,medium:1,high:2}[HQW]||0;let LEI_=null;const lSich=()=>{try{LS.setItem('swissSky-leiter',JSON.stringify(LEI_));}catch(e){/* voll */}};
+const TIEF=(()=>{if(!MOBILE||!LS)return 0;const w=+(q.get('stufe')??NaN);if(w>=0&&w<=3)return w?w+HQN:0;const V=((document.querySelector('.ver')||{}).textContent||'').match(/Version ([\d.]+)/),v=V?V[1]:'';let o={};try{o=JSON.parse(LS.getItem('swissSky-leiter')||'{}')||{};}catch(e){/* neu */}
+  if(o.v!==v||o.w!==HQW)o={v,w:HQW,s:0,f:{}};else if(crashed){o.f=o.f||{};o.f[o.s]=(o.f[o.s]||0)+1;o.s=Math.min(3+HQN,(o.s||0)+1);}LEI_=o;lSich();return o.s||0;})();try{if(LS&&MOBILE)LS.removeItem('swissSky-stufe');}catch(e){/* alt */}
+export const HQ=!MOBILE?'':['low','medium','high'][Math.max(0,HQN-TIEF)];// was wirklich gilt
+export const STUFE=Math.max(0,TIEF-HQN);
+let gutZ=0,gutF=false;export function gutLauf(dt){if(!LEI_||gutF||!TIEF)return;gutZ+=dt;if(gutZ<240)return;gutF=true;if(((LEI_.f||{})[TIEF-1]||0)<2){LEI_.s=TIEF-1;lSich();}}
+/* Grafik verloren (Speicher voll): zählt wie ein Abbruch, auch wenn man danach selbst neu lädt */export function verloren(){if(!LEI_)return;LEI_.f=LEI_.f||{};LEI_.f[LEI_.s]=(LEI_.f[LEI_.s]||0)+1;LEI_.s=Math.min(3+HQN,LEI_.s+1);lSich();gutF=true;}
+export function stufeWeg(){try{LS.removeItem('swissSky-leiter');LS.removeItem('swissSky-spar');LS.removeItem('swissSky-leben');}catch(e){/* egal */}}
 export const LOWMEM=LITE_MODE==='on'||(LITE_MODE==='auto'&&(MOBILE||weak||sticky));
 // Grund für die Anzeige in den Einstellungen
-export const LOWMEM_WHY=!LOWMEM?'':LITE_MODE==='on'?'eingeschaltet':MOBILE?'Telefon/Tablet erkannt':weak?'wenig Arbeitsspeicher':'nach einem Absturz';
+export const LOWMEM_WHY=!LOWMEM?'':LITE_MODE==='on'?'eingeschaltet':MOBILE?'Telefon oder Tablet':weak?'wenig Arbeitsspeicher':'nach einem Absturz';
 export const TEXS=LOWMEM?0.5:1;// Massstab für selbst gezeichnete Texturen
 export function setLite(v){try{if(v!=='auto'&&LS)LS.removeItem('swissSky-spar');}catch(e){}}
 // Sichtweite von Kleinteilen (Bäume, ferne Häuser, abgestellte Flugzeuge): 1 = voll, wird bei wenigen Bildern pro Sekunde kleiner (leistung.js)

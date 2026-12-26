@@ -21,14 +21,16 @@ const JET={l320:{p:1,buzz:.8,rum:1,pf:1,e:2},l32n:{p:.94,buzz:.22,rum:.78,pf:.8,
 const PROP={titlis:{a:'pt6',i:'pt6In',l:'pt6Idle',e:1,p:1.06},porter:{a:'pt6',i:'pt6In',l:'pt6Idle',e:1,p:.97},feuer:{a:'pt6',i:'pt6In',l:'pt6Idle',e:2,p:.84,v:1.15},ju52:{a:'jRun',i:'jRun',l:'jIdle',e:3,p:.94,k:1,v:1.2},alpina:{a:'kRun',i:'kRun',l:'kIdle',e:1,p:1,k:1},saentis:{a:'kRun',i:'kRun',l:'kIdle',e:1,p:1.42,k:1}};
 // Die Triebwerkskurven rechnen mit den Pegeln der Originalaufnahmen, alles andere mit angeglichenen
 const PEG=new Set([...AUS,...INN,...FEN].map(l=>l[0]).concat('vIdle','vIdleC','vBuzz','vBuzzD','vSpool'));
+// 17.4: Pegel je Flugzeug angeglichen, gemessen im Spiel (LUFS, tw/klang2.sh): [Cockpit, draussen, Kabine] in dB. Vorher war der Jet draussen leiser als in der Kabine, der Kampfjet leiser als die Cessna, und die Turboprops kaum zu hören
+const PGL={l320:[0,3.6,-2.7],l32n:[0,3.2,-2.7],l330:[0,5,-2.4],l340:[0,4.6,-2.8],l346:[0,5.4,-2.4],l350:[0,4.8,-2.8],l380:[0,6.3,-2.3],l747:[0,6.7,-2.3],foehn:[-1,3,-2.3],m24:[-1,3,-2],alpina:[3,1.5,3],porter:[7,6.5,7],titlis:[5.5,6,5],saentis:[2.5,.5,2.5],feuer:[8,9,7],ju52:[3.5,1.5,3.5],fl18:[2.5,9,2],rega:[-.5,0,-.5],e160:[0,0,-.5],segler:[0,2,-2]},DB=v=>Math.pow(10,v/20);
 const GL=['l320','l32n','l330','l340','l346','l350','l747','l380'];
 export function tonwerk(ctx,ziel,lade){
-  const W={da:false},B={};const NY=ctx.sampleRate*.48;let D=null,H=null,bus,innB,lp,hp,ech,echG,raum=null,tN=0,akt='',L={},L2={},gl={};
+  const W={da:false},B={};const NY=ctx.sampleRate*.48;let D=null,H=null,bus,innB,lp,hp,ausG,ech,echG,raum=null,tN=0,akt='',L={},L2={},gl={};
   lade().then(b=>{if(!b)return;const n=new DataView(b).getUint32(0,true);H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));D=b.slice(4+n);bau();W.da=true;for(const k of ['auf','quietsch','knopf','schalter','dreh','druck','raste','gong','chime','windC','windX','rollX','rollC'])buf(k);}).catch(e=>console.warn('Klänge:',e.message));
   function buf(n){const b=B[n];if(b)return b===1?null:b;const q=H&&H[n];if(!q)return null;B[n]=1;ctx.decodeAudioData(D.slice(q[0],q[0]+q[1])).then(a=>{B[n]=a;}).catch(()=>{});return null;}
   W.lade=l=>{if(H)for(const n of l)buf(n);};
   const gn=(v,to)=>{const g=ctx.createGain();g.gain.value=v;if(to)g.connect(to);return g;},bq=(t,f,q,to)=>{const b=ctx.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;if(to)b.connect(to);return b;};
-  function bau(){bus=gn(1,ziel);innB=gn(1,bus);lp=bq('lowpass',NY,.5,bus);hp=bq('highpass',18,.5,lp);
+  function bau(){bus=gn(1,ziel);innB=gn(1,bus);lp=bq('lowpass',NY,.5,bus);ausG=gn(1,lp);hp=bq('highpass',18,.5,ausG);
     // Echo: Berge und Häuser werfen den Strahl zurück – spätes, dumpfes Nachrollen (künstlicher Raum, 2,8 s)
     if(!(typeof matchMedia!=='undefined'&&matchMedia('(pointer:coarse)').matches)){const n=Math.floor(ctx.sampleRate*2.8),ir=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<n;i++){const t=i/ctx.sampleRate,e=(t<.05?0:1)*Math.exp(-t*2.1)*(1+1.6*Math.exp(-(((t-.42-c*.07)/.06)**2))+1.1*Math.exp(-(((t-.95+c*.09)/.1)**2)));l+=((Math.random()*2-1)-l)*mix(.5,.08,Math.min(1,t/1.4));d[i]=l*e;}}
       ech=ctx.createConvolver();ech.buffer=ir;echG=gn(0,ech);ech.connect(gn(.55,bus));lp.connect(echG);}
@@ -57,6 +59,7 @@ export function tonwerk(ctx,ziel,lade){
   W.typ=()=>akt;
   W.update=s=>{if(!W.da)return false;const t=ctx.currentTime;if(t<tN)return true;tN=t+.045;if(s.silent){if(!gl.still){gl.still=true;bus.gain.setTargetAtTime(0,t,.08);}if(akt&&t-(gl.t||t)>20)typ('');return true;}
     if(gl.still!==false){gl.still=false;bus.gain.setTargetAtTime(1,t,.12);}gl.t=t;if(s.id!==akt)typ(s.id);
+    {const p=PGL[akt]||[0,0,0],i=s.fenster?2:0;if(gl.pg!==akt+i){gl.pg=akt+i;innB.gain.setTargetAtTime(DB(p[i]),t,.15);ausG.gain.setTargetAtTime(DB(p[1]),t,.15);}}
     const inn=!!s.inside,D=s.dist||0,dop=s.dop||1,F=s.fenster,big=GL.includes(akt),V=s.speed||0,sp=Math.min(1,V/(big?150:akt==='segler'?45:95)),on=s.kind==='none'?0:1;
     // Entfernung: Pegel und Luftdämpfung (Pfeifen verschwindet zuerst)
     const e=Math.max(0,D-40),att=1/(1+e/190),fern=cl((D-120)/700,0,1),nah=cl(1-(D-25)/60,0,1);lp.frequency.setTargetAtTime(inn?NY:cl(19000/(1+e/420),380,NY),t,.12);

@@ -6,7 +6,7 @@ function bild(){const W=32,H=256,c=document.createElement('canvas');c.width=W;c.
   x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.anisotropy=4;t.flipY=false;return t;}
 export function createSpuren({scene,hoehe}){let im=null,i=0;const M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
   const netz=()=>{const g=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,0,-0.5);/* z 0 → −1 in Fahrtrichtung */const p=g.attributes.position,u=g.attributes.uv;for(let k=0;k<p.count;k++)u.setXY(k,p.getX(k)+0.5,-p.getZ(k));
-    im=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({color:0x0a0a0b,map:bild(),transparent:true,opacity:0.86,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-7}),N);im.frustumCulled=false;im.renderOrder=-3;im.count=0;im.userData.noAO=1;scene.add(im);};
+    im=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({color:0x0a0a0b,map:bild(),transparent:true,opacity:0.86,depthWrite:false,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-130}),N);im.frustumCulled=false;im.renderOrder=-3;im.count=0;im.userData.noAO=1;scene.add(im);};
   const leg=(x,z,a,l,b)=>{if(!im)netz();P.set(x,hoehe(x,z)+0.055,z);Q.setFromAxisAngle(Y,a);S.set(b,1,l);im.setMatrixAt(i%N,M.compose(P,Q,S));i++;im.count=Math.min(N,i);im.instanceMatrix.needsUpdate=true;};
   return{get zahl(){return Math.min(N,i);},
     // beim Aufsetzen: F = Flugzustand, C = Bodenpunkte der Räder (Rumpfrahmen)

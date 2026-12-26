@@ -10,7 +10,9 @@ import {inOrtho} from './ortho.js';
 import {LOWMEM} from './device.js';
 // Belag (Piste, Rollweg, Vorfeld): wird nach dem Gelände gezeichnet und schreibt keine Tiefe. So schneidet der nach vorn gezogene Belag
 // (polygonOffset gegen Flimmern) nicht mehr die unteren Teile der Räder ab – vorher steckten die Räder scheinbar halb im Boden.
-export function pave(m,order,riss=true){m.depthWrite=false;m.userData.pave=order;return belag(m,riss);}
+// 17.4 (Punkt 106): Seit 17.0 wird das eigene Flugzeug zuerst gezeichnet (main.js «vorne»), der Belag also danach. Der Versatz nach Neigung (polygonOffsetFactor) wächst mit grober Auflösung –
+// am Handy schob er die Piste aus 22 m rund 15 cm über die Räder. Darum hier nur noch der feste Teil (Units): unter 1 mm in der Nähe, mehrere Meter in der Ferne.
+export function pave(m,order,riss=true){m.depthWrite=false;m.polygonOffset=true;m.polygonOffsetFactor=0;m.polygonOffsetUnits=-120;m.userData.pave=order;return belag(m,riss);}
 const BIG=new Set(['LSZH','LSGG','LFSB']);
 function canvasT(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}t.anisotropy=4;if(LOWMEM)t.onUpdate=()=>{c.width=c.height=1;};/* 16.34: Handy – das Bild liegt danach auf der Grafikkarte */return t;}

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {standsFor} from './taxinet.js';
 export function createFlutlicht({scene,S,AIRPORTS,mehr}){const X={orte:[]};const U={uN:{value:0}};
-  const mat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-60,blending:THREE.CustomBlending,blendSrc:THREE.DstColorFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
+  const mat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-130,blending:THREE.CustomBlending,blendSrc:THREE.DstColorFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
     vertexShader:'attribute vec3 aL;varying vec3 vL;varying float vD;void main(){vL=aL;vec4 m=modelViewMatrix*vec4(position,1.0);vD=-m.z;gl_Position=projectionMatrix*m;}',
     fragmentShader:'uniform float uN;varying vec3 vL;varying float vD;void main(){float r=length(vL.xy);if(r>=1.0)discard;float a=pow(1.0-r*r,2.0)*vL.z*uN*(1.0-smoothstep(5000.0,9000.0,vD));gl_FragColor=vec4(vec3(1.0,0.90,0.70)*a,0.0);}'});
   const pos=[],al=[],ix=[]; const ic0=new Set();

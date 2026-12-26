@@ -18,10 +18,10 @@ class Ausgabe extends Pass{constructor(){super();this.material=new THREE.ShaderM
 uniform float uB;varying float vSo;varying float vEx;uniform vec4 uSo;uniform vec3 uSoC;uniform float uSoK,uAs;uniform vec4 uVe;
 // 16.34: Leuchten und Umgebungsschatten kommen erst hier dazu – vorher waren das je ein eigener Durchgang in voller, vierfach geglätteter Auflösung
 uniform sampler2D tBl,tAo;uniform highp sampler2D tTi;uniform float uBl,uAo;uniform vec2 uNF,uAp;uniform vec3 uStr;uniform vec4 uRb;uniform float uRbT;
-float schatt(vec2 u){float d=textureLod(tTi,u,0.0).r,z=uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));if(z>850.0)return 1.0;vec2 p=u/uAp-0.5,f=fract(p),b=(floor(p)+0.5)*uAp;float k=1.0/(0.04+0.01*z);
- vec2 q0=textureLod(tAo,b,0.0).rg,q1=textureLod(tAo,b+vec2(uAp.x,0.0),0.0).rg,q2=textureLod(tAo,b+vec2(0.0,uAp.y),0.0).rg,q3=textureLod(tAo,b+uAp,0.0).rg;
- vec4 w=vec4((1.0-f.x)*(1.0-f.y),f.x*(1.0-f.y),(1.0-f.x)*f.y,f.x*f.y)*(1.0/(1.0+abs(vec4(q0.g,q1.g,q2.g,q3.g)-z)*k*4.0))+1e-4;return mix(1.0,dot(w,vec4(q0.r,q1.r,q2.r,q3.r))/(w.x+w.y+w.z+w.w),uAo);}
-vec3 gZ;float gS;
+vec3 schatt(vec2 u){float d=textureLod(tTi,u,0.0).r,z=uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));if(z>850.0)return vec3(1.0);vec2 p=u/uAp-0.5,f=fract(p),b=(floor(p)+0.5)*uAp;float k=1.0/(0.04+0.01*z);
+ vec4 q0=textureLod(tAo,b,0.0),q1=textureLod(tAo,b+vec2(uAp.x,0.0),0.0),q2=textureLod(tAo,b+vec2(0.0,uAp.y),0.0),q3=textureLod(tAo,b+uAp,0.0);
+ vec4 w=vec4((1.0-f.x)*(1.0-f.y),f.x*(1.0-f.y),(1.0-f.x)*f.y,f.x*f.y)*(1.0/(1.0+abs(vec4(q0.a,q1.a,q2.a,q3.a)-z)*k*4.0))+1e-4;return mix(vec3(1.0),(q0.rgb*w.x+q1.rgb*w.y+q2.rgb*w.z+q3.rgb*w.w)/(w.x+w.y+w.z+w.w),uAo);}
+vec3 gZ,gS;
 vec3 H(vec2 u){return min(texture2D(tDiffuse,u).rgb,vec3(60.0));}
 // Hochrechnen mit Catmull-Rom (5 Proben) statt Bildpunkte linear zu verschmieren
 vec3 K(vec2 u){vec2 s=u/uPx,t1=floor(s-0.5)+0.5,f=s-t1,w0=f*(-0.5+f*(1.0-0.5*f)),w1=1.0+f*f*(-2.5+1.5*f),w2=f*(0.5+f*(2.0-1.5*f)),w3=f*f*(-0.5+0.5*f),w12=w1+w2,o=w2/w12;vec2 a=(t1-1.0)*uPx,b=(t1+o)*uPx,c=(t1+2.0)*uPx;
@@ -48,7 +48,7 @@ void main(){vec2 su=vUv;float bl=0.0,eis=0.0,rnd=0.0;
   if(uRg>0.0){float w=1.0,b1=0.0,b2=0.0;if(uWi>0.0){w=min(wisch(p,vec2(-0.62,-0.95),-0.35,1.05,1.28,1.5,b1),wisch(p,vec2(1.55,-0.95),-1.05,0.35,1.28,1.5,b2));w=mix(1.0,w,uWi);bl=max(b1,b2)*uWi;}
    vec3 o=perlen(p,24.0,uRt,0.0)+perlen(p,43.0,uRt,21.0)*0.8+perlen(p,75.0,uRt,43.0)*0.6+laeufer(p,uRt);o*=smoothstep(0.02,0.5,w);vec2 q=(o.xy*0.050+0.0022*w*uRg*(vec2(zn(p*9.0+uRt*0.3),zn(p*9.0+40.0))-0.5));su=clamp(vUv-q/uTan*0.5,vec2(0.001),vec2(0.999));rnd=clamp(o.z,0.0,1.0)*length(o.xy);}
   if(uEi>0.0){vec2 e=abs(p-vec2(0.35,0.05))*vec2(0.62,1.25);float k=max(e.x,e.y)+0.16*(zn(p*14.0)-0.5)+0.10*(zn(p*41.0)-0.5);eis=smoothstep(1.02-0.42*uEi,1.30-0.30*uEi,k)*uEi*(0.75+0.25*zn(p*90.0));}}}
- gZ=uBl>0.0?textureLod(tBl,su,0.0).rgb*uBl:vec3(0.0);gS=uAo>0.0?schatt(su):1.0;vec3 c=T(su);if(rnd>0.0)c*=1.0-0.18*smoothstep(0.55,1.0,rnd);if(eis>0.0)c=mix(c,sqrt(vec3(0.78,0.84,0.90))*clamp(0.35+dot(c,vec3(0.45)),0.0,1.0),eis*0.82);c=mix(c,vec3(0.02),bl);
+ gZ=uBl>0.0?textureLod(tBl,su,0.0).rgb*uBl:vec3(0.0);gS=uAo>0.0?schatt(su):vec3(1.0);vec3 c=T(su);if(rnd>0.0)c*=1.0-0.18*smoothstep(0.55,1.0,rnd);if(eis>0.0)c=mix(c,sqrt(vec3(0.78,0.84,0.90))*clamp(0.35+dot(c,vec3(0.45)),0.0,1.0),eis*0.82);c=mix(c,vec3(0.02),bl);
  if(uS>0.0&&uRg<=0.0){vec3 a=T(vUv+vec2(uPx.x,0.0)),b=T(vUv-vec2(uPx.x,0.0)),d=T(vUv+vec2(0.0,uPx.y)),e=T(vUv-vec2(0.0,uPx.y));vec3 mi=min(c,min(min(a,b),min(d,e))),mx=max(c,max(max(a,b),max(d,e)));
   vec3 k=sqrt(clamp(min(mi,1.0-mx)/max(mx,vec3(1e-4)),0.0,1.0))*(-uS*0.2);c=clamp((c+(a+b+d+e)*k)/(1.0+4.0*k),0.0,1.0);}
  // 16.26 (Punkt 18): Spiegelung von Blendschutz und Kabinenlicht in der Frontscheibe, nur ganz schwach
@@ -73,9 +73,10 @@ void main(){vec2 su=vUv;float bl=0.0,eis=0.0,rnd=0.0;
 export function createBild({renderer,scene,cam,cam2,IGPU}){
   const B={composer:null,bloom:null,ao:null,zeit:null,pr:1,ck:false};let eM=null,eK=null;let bw=1,bh=1;
   // an = eigene Fläche (Computer); sonst direkt auf den Bildschirm (Handy, Sparmodus)
+  B.licht={d:new THREE.Vector3(0,1,0),s:new THREE.Color(1,1,1),h:new THREE.Color(1,1,1)};
   B.bau=({an,bloom,ao,pr,k,zeit})=>{if(B.composer){B.composer.dispose();for(const p of B.composer.passes)if(p.dispose)p.dispose();}B.composer=B.bloom=B.ao=B.zeit=null;B.pr=pr;B.k=k;if(!an){B.groesse();return;}
     const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:zeit?0:4,...(ao||zeit?{depthTexture:new THREE.DepthTexture(4,4,THREE.UnsignedIntType)}:{})}),C=B.composer=new EffectComposer(renderer,rt);C.addPass(new RenderPass(scene,cam));
-    if(ao)C.addPass(B.ao=new Umgebung(cam));
+    if(ao){C.addPass(B.ao=new Umgebung(cam));B.ao.licht=B.licht;}
     if(bloom){const b=B.bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.3,0.5,2.2);{const h=b.materialHighPassFilter;h.fragmentShader=h.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel = texture2D( tDiffuse, vUv );\n\t\t\tif(!(dot(texel.rgb,vec3(1.0))<1e5))texel=vec4(0.0,0.0,0.0,1.0);texel.rgb=clamp(texel.rgb,0.0,60.0);');h.needsUpdate=true;}/* 16.21: ein einziger ungültiger Bildpunkt (NaN) wurde durch das Leuchten zu einem grossen schwarzen Rechteck */
       // 16.26: Der Weichzeichner von three.js schneidet die Glockenkurve bei einer Standardabweichung ab – helle Lampen bekamen nachts einen eckigen Hof. Jetzt fällt sie bis zum Rand auf null
       for(const m of b.separableBlurMaterials){const c=m.uniforms.gaussianCoefficients&&m.uniforms.gaussianCoefficients.value;if(!c||!c.length)continue;const n=c.length,su=c.reduce((a,v,i)=>a+v*(i?2:1),0),w=c.map((v,i)=>Math.exp(-0.5*Math.pow(i/(n/2.5),2))),sw=w.reduce((a,v,i)=>a+v*(i?2:1),0);for(let i=0;i<n;i++)c[i]=w[i]/sw*su;}

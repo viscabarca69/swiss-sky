@@ -89,8 +89,8 @@ else if(abs(vNo.y)<0.5){
   float n=max(1.0,floor(Wd/4.2)),cw=Wd/n;float x=mod(u,cw)-cw*0.5,h0=H*0.3,h1=H*0.72;float ar=h1-x*x*1.6;float w=fst(u-(cw-1.1)*0.5,f.x,cw,1.1)*fcv(y,f.y,h0,ar)*step(5.0,H);c=mix(c,vec3(0.06,0.07,0.09),w*0.9);winMask=w;winLit=w*0.35;}
  else if(vFac>1.5){// Gewerbe und Industrie: Blechpaneele mit Fensterband und Toren, hohe Bauten als Büro mit Bändern
   if(H>9.5||s1<0.35){float fl=max(1.0,floor(H/3.5+0.2)),fh=H/fl,n=max(1.0,floor(Wd/1.6)),cw=Wd/n;float b=fst(y-1.0,f.y,fh,fh*0.46)*fcv(u,f.x,0.5,Wd-0.5);float mu=fst(u,f.x,cw,0.10);winMask=b*(1.0-mu);
-   vec2 id=vec2(floor(u/cw/3.0),floor(y/fh));winLit=winMask*step(1.0-uLit*0.7,wh(id+sd));c=mix(c,vec3(0.30,0.32,0.34),b*mu*0.6);c=mix(c,vec3(0.045,0.06,0.075),winMask*0.92);}
-  else{c*=1.0-0.10*fst(u+s1,f.x,1.1,0.10)-0.12*fst(y,f.y,2.4,0.06);float rb=fcv(y,f.y,H-1.9,H-0.8)*fcv(u,f.x,0.8,Wd-0.8)*step(0.45,s2);float mu=fst(u,f.x,2.2,0.12);winMask=rb*(1.0-mu);winLit=winMask*step(1.0-uLit*0.5,wh(vec2(floor(u/6.6))+sd));c=mix(c,vec3(0.05,0.065,0.08),winMask*0.9);
+   vec2 id=vec2(floor(u/cw/3.0),floor(y/fh));winLit=winMask*step(1.0-min(0.92,uLit*(0.12+1.6*s2*s2)),wh(id+sd))*(0.15+1.2*pow(wh(id*1.9+sd),3.0));/* 17.4 */c=mix(c,vec3(0.30,0.32,0.34),b*mu*0.6);c=mix(c,vec3(0.045,0.06,0.075),winMask*0.92);}
+  else{c*=1.0-0.10*fst(u+s1,f.x,1.1,0.10)-0.12*fst(y,f.y,2.4,0.06);float rb=fcv(y,f.y,H-1.9,H-0.8)*fcv(u,f.x,0.8,Wd-0.8)*step(0.45,s2);float mu=fst(u,f.x,2.2,0.12);winMask=rb*(1.0-mu);winLit=winMask*step(1.0-uLit*0.5,wh(vec2(floor(u/6.6))+sd))*(0.25+0.9*wh(vec2(floor(u/6.6)*1.7)+sd));c=mix(c,vec3(0.05,0.065,0.08),winMask*0.9);
    float P=7.0+s3*5.0,gx=u-(mod(Wd,P))*0.5-P*0.5+1.8;float g=fst(gx,f.x,P,3.6)*fcv(y,f.y,0.0,min(3.8,H*0.62))*step(0.4,s4)*step(0.0,gx)*step(gx,Wd-mod(Wd,P)-P+3.7)*step(8.0,Wd);vec3 gc=s3<0.4?vec3(0.24,0.26,0.28):s3<0.7?vec3(0.42,0.42,0.40):vec3(0.16,0.22,0.30);c=mix(c,gc*(0.85+0.15*fst(y,f.y,0.5,0.42)),g);}}
  else{// Wohnhaus: Fenster mit Rahmen und Sprosse, Läden, Haustür, Mehrfamilienhäuser mit Balkonen
   bool cha=vFac>0.1;float fl=max(1.0,floor(H/2.8+0.3)),fh=H/fl,flat_=cha?0.0:step(8.5,H)*step(0.4,s2),ww=mix(0.95+0.35*s2,1.5+0.5*s3,flat_),n=max(1.0,floor(Wd/(ww+1.35+s1*0.9))),cw=Wd/n,hh_=min(1.35,fh*0.5),sl=fh*0.33,o=(cw-ww)*0.5;vec2 id=vec2(floor(u/cw),floor(y/fh));
@@ -101,7 +101,9 @@ else if(abs(vNo.y)<0.5){
   float lad=step(0.42,s1)*(1.0-flat_)*step(ww+1.15,cw)*(fst(u-o+0.52,f.x,cw,ww+1.04)*wy*has-w);vec3 lc=s3<0.3?vec3(0.06,0.14,0.09):s3<0.55?vec3(0.16,0.08,0.05):s3<0.8?vec3(0.20,0.22,0.23):vec3(0.10,0.15,0.24);
   c=mix(c,lc*(0.8+0.2*fst(y,f.y,0.12,0.09)),clamp(lad,0.0,1.0));c=mix(c,vec3(0.62,0.61,0.58),clamp(w-ig,0.0,1.0));c=mix(c,vec3(0.04,0.052,0.068),ig*0.93);
   if(flat_>0.5&&(abs(vNo.z)>0.5)==(s1>0.5)){float ba=fst(u,f.x,cw*2.0,cw)*step(u,floor(n*0.5)*2.0*cw+0.01);float re=ba*fst(y-fh*0.08,f.y,fh,fh*0.84)*step(fh*0.9,y);c=mix(c,c*0.42,re*0.75);c=mix(c,wall*(0.75+0.2*s3),ba*fst(y,f.y,fh,1.0)*step(fh*0.9,y)*0.9);c=mix(c,vec3(0.5,0.5,0.49),ba*fst(y+0.1,f.y,fh,0.16)*step(fh*0.9,y));ig*=1.0-ba*0.5;}
-  c=mix(c,vec3(0.10,0.07,0.05)+vec3(0.12,0.10,0.08)*s1,dr);winMask=ig;winLit=ig*mix(uLit,step(1.0-uLit,wh(id+sd*0.37+vNo.xz*3.1)),nr)*(0.6+0.4*wh(id*1.7+sd));}
+  c=mix(c,vec3(0.10,0.07,0.05)+vec3(0.12,0.10,0.08)*s1,dr);winMask=ig;{/* 17.4: jedes Haus eigene Belegung (manche dunkel), Zimmer verschieden hell, Rollläden teils unten, oben am Fenster heller (Deckenlampe) */
+   float oc=clamp(uLit*(0.12+1.75*pow(wh(sd*1.37+3.3),1.5)),0.0,0.92),hb=wh(id*1.7+sd),wf=clamp((mod(y,fh)-sl)/hh_,0.0,1.0),ro=wh(id*3.1+sd),roll=ro>0.62?smoothstep(0.0,0.04,wf-(1.0-ro)*2.4)*0.95:0.0;
+   winLit=ig*mix(oc*0.42,step(1.0-oc,wh(id+sd*0.37+vNo.xz*3.1))*(0.12+1.2*hb*hb*hb+0.25*hb)*(0.62+0.55*wf)*(1.0-roll*nr),1.0-smoothstep(0.55,1.5,max(f.x,f.y)));}}
  diffuseColor.rgb=c;}
 `;
 function wallMaterial(){

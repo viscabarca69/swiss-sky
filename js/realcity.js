@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ORU,ORTHO_GLSL_HEAD,inAirportArea} from './ortho.js';
 import {BUILDINGS} from './swissdata.js';
-import {nightU} from './gfx.js';
+import {nightU,litU} from './gfx.js';
+import {lotrecht} from './lotrecht.js';
 import {toXZ,rwObstacle,FLATS,toLocal} from './worldgen.js';
 import {hitIndex,FILT} from './osmhouses.js';
 // Wahrzeichen: Gebäude im Umkreis bekommen ein eigenes Aussehen (Art 2 = Sandstein mit Kupfer- oder Schieferdach, 6 = roter Sandstein mit bunten Ziegeln)
@@ -45,13 +46,13 @@ export function coverTest(RC,apOnly){
 function cityMaterial(){
   const m=new THREE.MeshStandardMaterial({roughness:0.86,metalness:0.0,side:THREE.DoubleSide,flatShading:true});
   m.onBeforeCompile=sh=>{
-    sh.uniforms.uNight=nightU;Object.assign(sh.uniforms,ORU);
+    sh.uniforms.uNight=nightU;sh.uniforms.uLit=litU;Object.assign(sh.uniforms,ORU);
     // 15.20 (Arbeitsliste 20/22): ab 1,2 km zur Luftbildfarbe hin abtönen – keine grellweissen Klötze an fernen Hängen
     sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>','{float hk=smoothstep(1000.0,6000.0,distance(vWP.xz,cameraPosition.xz));vec4 h4=orthoAt(vWP.xz);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*0.75,h4.rgb*0.95,h4.a),hk*0.6);}\n#include <lights_physical_fragment>');
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aInfo;varying vec2 vInfo;varying vec3 vWP;')
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvInfo=aInfo;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform float uNight;varying vec2 vInfo;varying vec3 vWP;
+uniform float uNight,uLit;varying vec2 vInfo;varying vec3 vWP;
 ${FILT}float winLit;float winMask;float farLit;float glassM;float metA;float cool;float flood;
 ${ORTHO_GLSL_HEAD}
 float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -138,8 +139,8 @@ if(abs(nW.y)<0.4&&k>15.5){
     float fh=tall>0.5?3.4:2.9,cw=tall>0.5?2.4:3.0+0.9*fract(t*5.3),ww=tall>0.5?1.95:1.05+0.35*fract(t*9.1),hw=tall>0.5?1.7:1.35,sl=tall>0.5?1.0:0.95,y=vWP.y-0.8;vec2 ff=vec2(max(fwidth(u),1e-3),max(fwidth(vWP.y),1e-3));
     vec2 id=vec2(floor(u/cw),floor(y/fh));float nr=1.0-smoothstep(0.12,0.6,max(ff.x,ff.y)),o=(cw-ww)*0.5;float has=mix(0.9,step(0.1,hh(id*1.3+t*17.0)),nr);if(tall>0.5)has=1.0;
     float wy=fst(y-sl,ff.y,fh,hw),w=fst(u-o,ff.x,cw,ww)*wy*has,ig=fst(u-o-0.08,ff.x,cw,ww-0.16)*fst(y-sl-0.08,ff.y,fh,hw-0.16)*has;if(tall<0.5)ig*=1.0-0.9*fst(u-cw*0.5+0.03,ff.x,cw,0.06);
-    float st_=k>1.5?0.35:1.0;winMask=ig*st_;farLit=smoothstep(0.6,1.7,max(ff.x,ff.y))*step(0.62,hh(floor(vWP.xz/5.0)+floor(vWP.y/3.0)*3.1+t))*0.16*(k>1.5?0.3:1.0);/* 17.2: erst, wenn die Fenster selbst nicht mehr zu sehen sind – vorher leuchteten ganze Wandfelder */
-    float r=hh(id+vec2(t*91.0,t*37.0));winLit=winMask*mix(0.4,step(0.55,r),nr)*(0.35+0.65*hh(id*1.7+t));cool=0.8*step(0.8,hh(id*2.3+t*3.0))*nr;
+    float st_=k>1.5?0.35:1.0;/* 17.4: jedes Haus hat seine eigene Belegung (manche ganz dunkel), zwei Fenster gehören zu einem Zimmer, wenige sind hell, die meisten gedämpft; Rollläden halb oder ganz unten */float oc=clamp(uLit*(0.12+1.75*pow(hh(vec2(t*413.0,3.0)),1.5)),0.0,0.92),hf=hh(floor(vWP.xz/5.0)+floor(vWP.y/3.0)*3.1+t);winMask=ig*st_;farLit=smoothstep(0.6,1.7,max(ff.x,ff.y))*step(1.0-oc*0.75,hf)*(0.05+0.30*hf*fract(hf*37.0))*(k>1.5?0.3:1.0);/* 17.2: erst, wenn die Fenster selbst nicht mehr zu sehen sind – vorher leuchteten ganze Wandfelder */
+    vec2 rm=vec2(floor(id.x*0.5),id.y);float r=hh(rm+vec2(t*91.0,t*37.0)),hb2=hh(rm*1.7+t),wf=clamp((mod(y,fh)-sl)/hw,0.0,1.0),ro=hh(id*3.1+t*5.0),roll=ro>0.62?smoothstep(0.0,0.04,wf-(1.0-ro)*2.4)*(1.0-0.05):0.0;winLit=winMask*mix(oc*0.42,step(1.0-oc,r)*(0.10+1.15*hb2*hb2*hb2+0.22*hb2)*(0.62+0.55*wf)*(1.0-roll*nr),1.0-smoothstep(0.55,1.5,max(ff.x,ff.y)));cool=nr*pow(hh(rm*2.3+t*3.0),3.0);
     c*=0.96+0.04*hh(floor(vec2(u,y)*2.0))*nr;
     if(k<0.5){float lad=step(0.55,fract(t*13.7))*(fst(u-o+0.5,ff.x,cw,ww+1.0)*wy*has-w);float s3=fract(t*31.0);vec3 lc=s3<0.35?vec3(0.27,0.40,0.32):s3<0.65?vec3(0.42,0.30,0.22):vec3(0.46,0.48,0.49);c=mix(c,lc*(0.85+0.15*fst(y,ff.y,0.12,0.09)),clamp(lad,0.0,1.0));}
     c=mix(c,vec3(0.80,0.79,0.77),clamp(w-ig,0.0,1.0)*st_*(tall>0.5?0.5:1.0));c=mix(c,vec3(0.21,0.24,0.28)+vec3(0.08,0.10,0.12)*tall,winMask*0.92);}
@@ -214,7 +215,7 @@ export function* realCityJob(scene,RC,S,lights,api){
     const pl=k=>data.subarray(o+k*NV,o+(k+1)*NV);const lo=[pl(0),pl(1),pl(2)],hi=[pl(3),pl(4),pl(5)];o+=6*NV;
     const clo=data.subarray(o,o+NI),chi=data.subarray(o+NI,o+2*NI);
     const pos=new Float32Array(NV*3),info=new Uint8Array(NV*2),idx=NV>65535?new Uint32Array(NI):new Uint16Array(NI);
-    const acc=[0,0,0],BL=[];let v=0,ii=0;
+    const acc=[0,0,0],BL=[],XP=[],XT=[];let v=0,ii=0;
     for(let b=0;b<NB;b++){if(b%30===29)yield;
       const nv=bh.getUint16(b*6,true),nt=bh.getUint16(b*6+2,true),tint=bh.getUint8(b*6+4),ty=bh.getUint8(b*6+5);
       let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y0=1e9,y1=-1e9,gone=false;const v0=v;
@@ -241,7 +242,7 @@ export function* realCityJob(scene,RC,S,lights,api){
       if(lights&&!gone&&nb%2===0&&(x1-x0)*(z1-z0)>70){/* 15.50: Strassenlampen neben dem Haus – vorher lagen sie im Haus drin und waren unsichtbar */const q=(nb>>1)%4;lights.push(gx+(q===0?x0-5:q===1?x1+5:(x0+x1)/2),g+6.5,gz+(q===2?z0-5:q===3?z1+5:(z0+z1)/2));}
       const ii0=ii;let hw=0;for(let j=0;j<nt*3;j++,ii++){const code=clo[ii]|(chi[ii]<<8);let l;if(code===0)l=hw++;else l=hw-code;idx[ii]=v0+l;}
       if(gone){nb++;continue;}
-      BL.push([ii0,ii,Math.sqrt((x1-x0)*(z1-z0))+(y1-y0)*0.8]);
+      {const t0=XT.length,neu=info[v0*2+1]<2&&lotrecht(pos,idx,ii0,ii,g+y0,g+y1,NV,XP,XT);BL.push([neu?t0:ii0,neu?XT.length:ii,Math.sqrt((x1-x0)*(z1-z0))+(y1-y0)*0.8,neu?XT:idx]);}
       {const wx=gx+(x0+x1)/2,wz=gz+(z0+z1)/2;if(y1-y0>2.5&&!inAirportArea(wx,wz)&&!apFlat(wx,wz)){let sx=0,sz=0,m=0;for(let j=v0;j<v;j++){sx+=pos[j*3];sz+=pos[j*3+2];m++;}
         const mx=sx/m,mz=sz/m;let cxx=0,czz=0,cxz=0;for(let j=v0;j<v;j++){const dx=pos[j*3]-mx,dz=pos[j*3+2]-mz;cxx+=dx*dx;czz+=dz*dz;cxz+=dx*dz;}
         const a=-0.5*Math.atan2(2*cxz,cxx-czz),ca=Math.cos(a),sa=Math.sin(a);let u0=1e9,u1=-1e9,w0=1e9,w1=-1e9;
@@ -268,9 +269,12 @@ export function* realCityJob(scene,RC,S,lights,api){
           for(const [ex,ez] of [[sx,sz],[-sx,sz],[sx,-sz],[-sx,-sz]]){if(inside(px+(ex*ca+ez*sa)*0.6,pz+(-ex*sa+ez*ca)*0.6)==null){ok=false;break;}}if(!ok)continue;
           roofBoxes.add(gx+px,ry+sy/2,gz+pz,sx,sy,sz,ang,rnd());}}
       nb++;}
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('aInfo',new THREE.BufferAttribute(info,2));
+    const geo=new THREE.BufferGeometry();
     // 15.39 (Punkt 11): Gebäude nach Grösse ordnen – aus der Ferne wird nur der Anfang gezeichnet (ein Einfamilienhaus ist auf 9 km kleiner als ein Bildpunkt)
-    BL.sort((a,b)=>b[2]-a[2]);const ix=new idx.constructor(BL.reduce((n,q)=>n+q[1]-q[0],0)),lod=[0,0];let oo=0;for(const [a,b,g] of BL){ix.set(idx.subarray(a,b),oo);oo+=b-a;if(g>24)lod[0]=oo;if(g>42)lod[1]=oo;}
+    BL.sort((a,b)=>b[2]-a[2]);const lod=[0,0];let oo=0,nn=0;const nI=BL.reduce((n,q)=>n+q[1]-q[0],0),MP=new Int32Array(NV+XP.length/4).fill(-1),Q=[],I=new Uint32Array(nI);
+    for(const [a,b,g,src] of BL){for(let i=a;i<b;i++){const k=src[i];let n=MP[k];if(n<0){n=MP[k]=nn++;Q.push(k);}I[oo++]=n;}if(g>24)lod[0]=oo;if(g>42)lod[1]=oo;}
+    /* nur Punkte behalten, die noch gebraucht werden */const P2=new Float32Array(nn*3),I2=new Uint8Array(nn*2);for(let n=0;n<nn;n++){let k=Q[n];if(k<NV){P2[n*3]=pos[k*3];P2[n*3+1]=pos[k*3+1];P2[n*3+2]=pos[k*3+2];}else{const e=(k-NV)*4;P2[n*3]=XP[e];P2[n*3+1]=XP[e+1];P2[n*3+2]=XP[e+2];k=XP[e+3];}I2[n*2]=info[k*2];I2[n*2+1]=info[k*2+1];}
+    geo.setAttribute('position',new THREE.BufferAttribute(P2,3));geo.setAttribute('aInfo',new THREE.BufferAttribute(I2,2));const ix=nn>65535?I:new Uint16Array(I);
     geo.setIndex(new THREE.BufferAttribute(ix,1));geo.computeBoundingSphere();
     const m=new THREE.Mesh(geo,mat);m.position.set(C.cx,0,C.cz);m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();
     scene.add(m);meshes.push({m,cx:C.cx,cz:C.cz,r:geo.boundingSphere.radius,n:ix.length,lod});if(api){api.update=update;api.hit=(x,z,y,r)=>HI.hit(x,z,y,r);}yield;}
