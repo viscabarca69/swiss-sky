@@ -357,8 +357,27 @@ Alle oben eingeordnet (Punkte 7–53).
 129. [ ] (selbst bemerkt, Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg) Cockpit L-340 Stretch nachts: 11 FPS, Grafikkarte 62 ms, Prozessor 61 ms (Flügelansicht im gleichen Flug 31 FPS)
 130. [ ] (selbst bemerkt, Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg) Kompakte Anzeige auf dem Laptop verdeckt den Text der Aufgabe im Cockpit
 131. [ ] (Luis 26.12.: «feuerwehrflugzeug sieht gar nicht real aus also wirklich null») Feuerwehr FV-515 von aussen neu nach Fotos des Vorbilds, gleich gründlich wie der E-160 in 17.5: Rumpf, Lack, Blechstösse, Propeller, Fahrwerk, Scheiben, Cockpit von aussen
-132. [ ] (Luis 26.12., Bild ref/luis-bugs/2026-12-26-schatten-ziehen-nach.jpg: «die schatten ziehen extremst hinterher») T-12 beim Abheben in der Nacht: dunkle Schlieren von den Rädern bis zu den Pistenstreifen. Verdacht: zeitliche Kantenglättung (zeit in bild.js, Auto = an auf Laptop-Grafik) nimmt bewegte Schatten aus dem alten Bild mit; auch Scheinwerferschatten prüfen
+132. [ ] (Luis 26.12., Bild ref/luis-bugs/2026-12-26-schatten-ziehen-nach.jpg: «die schatten ziehen extremst hinterher») T-12 beim Abheben in der Nacht: dunkle Schlieren von den Rädern bis zu den Pistenstreifen. Von Luis bestätigt: mit Kantenglättung «Vierfach» sind die Schlieren weg. Ursache: zeitliche Kantenglättung (zeit in bild.js, Auto = an auf Laptop-Grafik) nimmt bewegte Schatten aus dem alten Bild mit; auch Scheinwerferschatten prüfen
 133. [ ] (selbst bemerkt, gleiches Bild) Lichter an der Piste sind unten gerade abgeschnitten (halbe Kugeln)
+
+## Version 18: Perfektion (Luis 26.12.: «zuerst das, was wir haben, so gut wie nur möglich», keine neuen Ideen, bis das hier fertig ist)
+Regeln: Vorbild ist der E-160 aus 17.5. Ein Flugzeug nach dem anderen, zuerst Fotos des Vorbilds, dann bauen. Prüfen in Bewegung (Bildfolge), nicht nur im Standbild. Abgehakt wird erst, wenn Luis es im Spiel gesehen hat.
+Dazu gehören die offenen Punkte 10, 62, 79, 117, 119 bis 133.
+134. [ ] Prüfkarte je Flugzeug, gilt für alle 20: Form, Lack und Fugen, Scheiben aussen und innen (123), Türen, Klappen und Spoiler (124), Fahrwerk mit Schächten und Klappen in Bewegung (124), Räder am Boden, Triebwerke oder Propeller, Lichter, Cockpit, Schatten, Klang, Flugverhalten
+135. [ ] Linienjets einzeln nach Prüfkarte: L-320neo, L-321neo, L-330, L-340, L-340 Stretch, L-350, L-380, L-747
+136. [ ] Geschäfts- und Propellerflugzeuge einzeln nach Prüfkarte: M-24 (mit 122), Föhn, T-12, Porter
+137. [ ] Kleine und alte Flugzeuge einzeln nach Prüfkarte: Tante Ju, Alpina, Säntis, Segler
+138. [ ] Rega-Helikopter auf den Stand des E-160 bringen, E-160 fertig prüfen (Türen, Cockpit)
+139. [ ] Türen (Luis: «Türen, die nicht richtig aufgehen»): die 11 Flugzeuge mit beweglicher Türe prüfen (Scharnier, Weg, Spalt, Innenraum); bei den anderen 9 (Alpina, Säntis, Segler, Porter, Tante Ju, Feuerwehr, F/L-18, Rega, E-160) Türe oder Haube neu bauen
+140. [ ] Helikopter-Steuerung neu (Luis: «lässt sich schlecht steuern, zieht immer auf eine Seite, sobald man einmal die Seite steuert»): Ursache suchen; loslassen heisst gerade und ruhig, Schweben und Landen einfach, Tastatur, Maus, Gamepad und Handy
+141. [ ] Helikopter verständlich machen (Luis: «man kommt nicht raus, wie man fliegen kann»): Anzeige der Tasten beim Start, kurzer Übungsflug Schritt für Schritt
+142. [ ] Geräuschkulisse (mit 126, 128): jedes Triebwerk einzeln nach Aufnahmen, Fahrwerk, Klappen, Wind, Rollen, Aufsetzen, Cockpit, Helikopter, Flughafen; Lautstärken und Übergänge
+143. [ ] Abfertigung am Boden neu umsetzen (Luis: «gute Idee, aber noch nicht super umgesetzt»): richtiger Ablauf und Takt; Tankschlauch am Flügel, Förderband und Lader an der Frachttüre, Catering an der hinteren Türe, Treppe oder Brücke genau an der Türe, Keile, Stromkabel, Zurückstossen; mit 127
+144. [ ] Menschen am Flughafen: Aussehen, Gang, Wege (nicht durch Dinge hindurch), Treppensteigen
+145. [ ] Alle anderen Fahrzeuge nach dem gleichen Massstab: Flughafenfahrzeuge, Autos, Züge, Schiffe, Seilbahnen
+146. [ ] Cockpits aller Flugzeuge nach Fotos prüfen: Schalter, Anzeigen, Schrift, Licht bei Nacht, Blick durch die Scheiben
+147. [ ] Welt aus der Nähe (mit 117, 133): Fels, Eis, Pisten, Gebäude, Bäume, Wasser
+148. [ ] Anzeige und Menüs auf Laptop und Handy: nichts überlappt, nichts bleibt hängen (mit 119, 130)
 
 ## Später / offen
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)
