@@ -357,6 +357,8 @@ Alle oben eingeordnet (Punkte 7–53).
 129. [ ] (selbst bemerkt, Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg) Cockpit L-340 Stretch nachts: 11 FPS, Grafikkarte 62 ms, Prozessor 61 ms (Flügelansicht im gleichen Flug 31 FPS)
 130. [ ] (selbst bemerkt, Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg) Kompakte Anzeige auf dem Laptop verdeckt den Text der Aufgabe im Cockpit
 131. [ ] (Luis 26.12.: «feuerwehrflugzeug sieht gar nicht real aus also wirklich null») Feuerwehr FV-515 von aussen neu nach Fotos des Vorbilds, gleich gründlich wie der E-160 in 17.5: Rumpf, Lack, Blechstösse, Propeller, Fahrwerk, Scheiben, Cockpit von aussen
+132. [ ] (Luis 26.12., Bild ref/luis-bugs/2026-12-26-schatten-ziehen-nach.jpg: «die schatten ziehen extremst hinterher») T-12 beim Abheben in der Nacht: dunkle Schlieren von den Rädern bis zu den Pistenstreifen. Verdacht: zeitliche Kantenglättung (zeit in bild.js, Auto = an auf Laptop-Grafik) nimmt bewegte Schatten aus dem alten Bild mit; auch Scheinwerferschatten prüfen
+133. [ ] (selbst bemerkt, gleiches Bild) Lichter an der Piste sind unten gerade abgeschnitten (halbe Kugeln)
 
 ## Später / offen
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)
