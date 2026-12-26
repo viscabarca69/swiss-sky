@@ -171,8 +171,9 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
       m.save();m.beginPath();m.rect(0,0,MW,MW);BORDER.forEach(ring);m.clip('evenodd');m.globalCompositeOperation='saturation';m.fillStyle='hsl(0,0%,50%)';m.globalAlpha=0.55;m.fillRect(0,0,MW,MW);
       m.globalCompositeOperation='source-over';m.globalAlpha=1;m.fillStyle='rgba(18,26,40,0.32)';m.fillRect(0,0,MW,MW);m.restore();}}
   // 15.38 (Punkt 24): Linien der Karte in Kacheln zu 16 km – vorher lagen Flüsse (~650 m breit) und grobe weisse Strassen fest im Kartenbild
-  {const C=16000,V={C,cells:new Map(),border:null},add=(cls,pts)=>{let pc=null,q=null;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],k=Math.floor((a[0]+b[0])/2/C)+','+Math.floor((a[1]+b[1])/2/C);
-        if(k!==pc){let c=V.cells.get(k);if(!c)V.cells.set(k,c={});q=c[cls]||(c[cls]=new Path2D());q.moveTo(a[0],a[1]);pc=k;}q.lineTo(b[0],b[1]);}};
+  // 17.5 (Punkt 71): dazu eine grobe Fassung (Punkte mindestens 160 m auseinander) für weite Ausschnitte – das iPhone brach beim Öffnen der Karte ab, weil je Bild über 100'000 Punkte neu gezeichnet wurden
+  {const C=16000,V={C,cells:new Map(),grob:new Map(),border:null},add=(cls,pts)=>{linie(V.cells,cls,pts);const g=[pts[0]];let l=pts[0];for(let i=1;i<pts.length;i++){const p=pts[i];if(i===pts.length-1||Math.hypot(p[0]-l[0],p[1]-l[1])>160){g.push(p);l=p;}}linie(V.grob,cls,g);},linie=(Z,cls,pts)=>{let pc=null,q=null;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],k=Math.floor((a[0]+b[0])/2/C)+','+Math.floor((a[1]+b[1])/2/C);
+        if(k!==pc){let c=Z.get(k);if(!c)Z.set(k,c={});q=c[cls]||(c[cls]=new Path2D());q.moveTo(a[0],a[1]);pc=k;}q.lineTo(b[0],b[1]);}};
     for(const R of RIVERS)add(R.w>=70?'r3':R.w>=28?'r2':'r1',R.pts);
     for(const R of ROADS){if(!LD||!CHM){add(R.w>2?'mot':'main',R.pts);continue;}let c=[];for(const p of R.pts){if(inCH(p[0],p[1])){if(c.length>1)add(R.w>2?'mot':'main',c);c=[];}else c.push(p);}if(c.length>1)add(R.w>2?'mot':'main',c);}
     if(LD)eachLine(LD,['secondary','primary','trunk','motorway','rail'],(pts,k)=>add(k==='motorway'?'mot':k==='secondary'?'sec':k==='rail'?'rail':'main',pts));

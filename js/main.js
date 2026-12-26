@@ -17,6 +17,7 @@ import {createHeli,stepHeli} from './heli.js';
 import {heliAP} from './heliap.js';
 import {createAlbum} from './album.js';
 import {createPassagiere} from './passagiere.js';
+import {zeigLeute} from './insassen.js';
 import {createLagen} from './lagen.js';
 import {createGeschichte} from './geschichte.js';
 import {createShow} from './show.js';
@@ -111,9 +112,10 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const AP=APM;
 
 // ---------- Speicher ----------
-let save={stars:{},grades:{},settings:{units:'metric',assist:true,vol:0.7,quality:'high',invert:false,level:'weak',atc:true,voice:true,traffic:true,padSensS:'1',callouts:true,guide:true,dialekt:false,atcLang:'en',vib:'1',touch:'auto',keys:{}},free:{plane:'alpina',ap:'ZRH16',rev:false,air:false,hour:12.5,weather:'fair'}};
+let save={stars:{},grades:{},settings:{units:'metric',assist:true,vol:0.7,quality:'high',invert:false,level:'weak',atc:true,voice:true,traffic:true,padSensS:'1',callouts:true,leute:true,guide:true,dialekt:false,atcLang:'en',vib:'1',touch:'auto',keys:{}},free:{plane:'alpina',ap:'ZRH16',rev:false,air:false,hour:12.5,weather:'fair'}};
 save.lessons={};
 try{const s=JSON.parse(localStorage.getItem('alpenflug-ch1'));if(s){save.lessons=s.lessons||{};save.stars=s.stars||{};save.grades=s.grades||{};Object.assign(save.settings,s.settings||{});Object.assign(save.free,s.free||{});save.edelweiss=s.edelweiss||[];save.edelweissBO=s.edelweissBO||[];save.edelweissCH=s.edelweissCH||[];if(s.career)save.career=s.career;}}catch(e){}
+zeigLeute(save.settings.leute!==false);// 17.5: Piloten und Gäste in den Flugzeugen
 // 16.34: am Computer «Fein» (nur die Schärfe gleitet, js/leistung.js), am Handy die volle Automatik – 16.33 hatte sie auch dort ausgeschaltet (einmalig umgestellt)
 if(save.settings.agv!==3){save.settings.autog=MOBILE?'an':'fein';save.settings.agv=3;}
 const persist=()=>{try{localStorage.setItem('alpenflug-ch1',JSON.stringify(save));}catch(e){}};
@@ -774,11 +776,11 @@ function updateHUD(dt){
     if(off){const cx=Wd/2,cy=Hd/2;let dx=x-cx,dy=y-cy;if(Math.abs(dx)<1&&Math.abs(dy)<1)dy=1;const k=Math.min((cx-m)/Math.max(Math.abs(dx),1e-6),(cy-m)/Math.max(Math.abs(dy),1e-6));x=cx+dx*k;y=cy+dy*k;mk.querySelector('.arr').style.transform=`rotate(${Math.atan2(dy,dx)}rad)`;}
     if(off)[x,y]=ANO.frei(x,y);mk.classList.toggle('off',off);mk.style.display='block';mk.style.transform=`translate(${x}px,${y}px)`;setTxt('mdist',fmtD(F.pos.distanceTo(tp)));}
   else mk.style.display='none';
-  if((T>=(G.miniT||0)||G.miniT>T+1)&&(G.pfdT!==T+(HANDY?0.055:0.027)||T>G.miniT+0.05)){G.miniT=T+0.09;/* nicht im gleichen Bild wie die Hauptanzeige */hud.drawMini(world.mapCanvas,{fire:G.ff?G.ff.fs.filter(q=>!q.out):null,gold:attr&&!G.lesson?attr.dots():[],traffic:[...(traffic?traffic.dots():[]),...MP.dots()],half:HALF,x:F.pos.x,z:F.pos.z,heading:hdg,range:P.heli?5000:P.prop?(P.id==='titlis'?10000:7000):P.mass>150000?16000:12000,wp:G.wp,appr:G.appr,path:G.path},G.obj,G.oi,AIRPORTS);}
+  if(!(HANDY&&state==='map')&&(T>=(G.miniT||0)||G.miniT>T+1)&&(G.pfdT!==T+(HANDY?0.055:0.027)||T>G.miniT+0.05)){G.miniT=T+0.09;/* nicht im gleichen Bild wie die Hauptanzeige */hud.drawMini(world.mapCanvas,{fire:G.ff?G.ff.fs.filter(q=>!q.out):null,gold:attr&&!G.lesson?attr.dots():[],traffic:[...(traffic?traffic.dots():[]),...MP.dots()],half:HALF,x:F.pos.x,z:F.pos.z,heading:hdg,range:P.heli?5000:P.prop?(P.id==='titlis'?10000:7000):P.mass>150000?16000:12000,wp:G.wp,appr:G.appr,path:G.path},G.obj,G.oi,AIRPORTS);}
   if(G.wp)G.wp.lbl=(G.wp.name||'Eigenes Ziel')+' · '+fmtD(Math.hypot(F.pos.x-G.wp.x,F.pos.z-G.wp.z));
   apprTick(F);wpHud(F,cam);
   if(state==='map'){if(MV.cur){const p=poiNear(MV.cur.x,MV.cur.z,26/mapXf().k);MV.cur.lbl=(p?p.name+' · ':'')+fmtD(Math.hypot(F.pos.x-(p?p.x:MV.cur.x),F.pos.z-(p?p.z:MV.cur.z)))+(runwayAt(MV.cur.x,MV.cur.z,Math.max(350,24/mapXf().k))?(MV.padCur?'  ✕ Anflug':'  · Klick: Landeanflug wählen'):MV.padCur?'  ✕ setzen':'');}
-    hud.drawMap($('mapc'),world.mapCanvas,{half:HALF,x:F.pos.x,z:F.pos.z,heading:hdg,view:MV,wp:G.wp,plan:G.plan,cur:MV.cur,path:G.path},G.obj,G.oi,AIRPORTS,TOWNS,G.trail,{vors:VORS,lakes:LAKES,peaks:PEAKS,fire:G.ff?G.ff.fs.filter(q=>!q.out):null,gold:attr?attr.dots():[],traffic:[...(traffic?traffic.dots():[]),...MP.dots()],appr:G.appr});}
+    mapGross();hud.drawMap($('mapc'),world.mapCanvas,{merken:HANDY?240:70,half:HALF,x:F.pos.x,z:F.pos.z,heading:hdg,view:MV,wp:G.wp,plan:G.plan,cur:MV.cur,path:G.path},G.obj,G.oi,AIRPORTS,TOWNS,G.trail,{vors:VORS,lakes:LAKES,peaks:PEAKS,fire:G.ff?G.ff.fs.filter(q=>!q.out):null,gold:attr?attr.dots():[],traffic:[...(traffic?traffic.dots():[]),...MP.dots()],appr:G.appr});}
 }
 function computeGlide(F){const P=F.P;if(P.heli||P.glider&&!G.obj.some(o=>o.type==='land'))return null;const la=G.obj.find((x,i)=>i>=G.oi&&x.type==='land')?.ap||(G.lesson?nearestAP(F.pos,G.lesson.ap):!G.mission?nearestAP(F.pos):null);
   if(!la||F.onGround)return null;const l=toLocal(la,F.pos.x,F.pos.z);const fw=new THREE.Vector3(0,0,-1).applyQuaternion(F.q);const sd=(fw.x*la.sin-fw.z*la.cos)>=0?1:-1;
@@ -839,15 +841,17 @@ $('mQuick').onclick=()=>{audio.init();const f=save.free||{};startFlight({...f,ap
 $('qReload').onclick=()=>{try{location.reload();}catch(e){}};
 function togglePause(){if(state==='fly'){state='pause';renderPause();$('pause').classList.remove('hidden');nav.clear();try{speechSynthesis.pause();}catch(e){}}else if(state==='pause'){state='fly';$('pause').classList.add('hidden');$('hud').classList.remove('hidden');nav.clear();try{speechSynthesis.resume();}catch(e){}}}
 function karteZu(){if(!HAP.karte||state!=='map')return;HAP.karte=false;setTimeout(()=>{if(state==='map')toggleMap();},650);}
-function toggleMap(){if(state==='map')HAP.karte=false;if(state==='fly'){state='map';$('mapov').classList.remove('hidden');MV.cur=null;if(!G.mapSeen){G.mapSeen=true;mapFit();}else if(MV.z>1)mapCenter();mapHint();}else if(state==='map'){state='fly';$('mapov').classList.add('hidden');MV.drag=null;}}
+function toggleMap(){if(state==='map')HAP.karte=false;if(state==='fly'){state='map';$('mapov').classList.remove('hidden');mapGross();MV.cur=null;if(!G.mapSeen){G.mapSeen=true;mapFit();}else if(MV.z>1)mapCenter();mapHint();}else if(state==='map'){state='fly';$('mapov').classList.add('hidden');MV.drag=null;}}
 // ---------- Interaktive Karte: eigenes Ziel, Zoom, Verschieben ----------
 const MV={z:1,cx:0,cz:0,cur:null,drag:null,padCur:false};
-const mapXf=()=>hud.mapXf($('mapc').width,HALF,MV);
-function mapClamp(){const h=HALF/MV.z;MV.cx=clamp(MV.cx,-HALF+h,HALF-h);MV.cz=clamp(MV.cz,-HALF+h,HALF-h);}
-function mapZoom(f,px,py){const S=$('mapc').width;if(px==null){px=py=S/2;}const w=mapXf().inv(px,py);MV.z=clamp(MV.z*f,1,14);const k=mapXf().k;MV.cx=w.x-(px-S/2)/k;MV.cz=w.z-(py-S/2)/k;mapClamp();}
+const mapXf=()=>hud.mapXf($('mapc').width,HALF,MV,$('mapc').height);
+const mapVh=()=>$('mapc').height/$('mapc').width;// am Handy füllt die Karte den ganzen Bildschirm (17.5)
+function mapGross(){if(!HANDY)return;const c=$('mapc'),r=Math.min(2,devicePixelRatio||1),w=Math.round(c.clientWidth*r),h=Math.round(c.clientHeight*r);if(w>50&&h>50&&(c.width!==w||c.height!==h)){c.width=w;c.height=h;mapClamp();}}
+function mapClamp(){const h=HALF/MV.z,v=h*mapVh();MV.cx=clamp(MV.cx,-HALF+h,HALF-h);MV.cz=v>=HALF?0:clamp(MV.cz,-HALF+v,HALF-v);}
+function mapZoom(f,px,py){const S=$('mapc').width,Sh=$('mapc').height;if(px==null){px=S/2;py=Sh/2;}const w=mapXf().inv(px,py);MV.z=clamp(MV.z*f,1,14);const k=mapXf().k;MV.cx=w.x-(px-S/2)/k;MV.cz=w.z-(py-Sh/2)/k;mapClamp();}
 // beim ersten Öffnen: Flugzeug, restliche Ziele und eigenes Ziel ins Bild
 function mapFit(){const F=G.F,pts=[[F.pos.x,F.pos.z],...G.obj.slice(G.oi).map(o=>[o.x,o.z])];if(G.wp)pts.push([G.wp.x,G.wp.z]);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);}
-  const ext=Math.max(4000,(x1-x0)/2*1.35,(z1-z0)/2*1.35);MV.z=clamp(HALF/ext,1,4);MV.cx=(x0+x1)/2;MV.cz=(z0+z1)/2;mapClamp();}
+  const ext=Math.max(4000,(x1-x0)/2*1.35,(z1-z0)/2*1.35/Math.min(1,mapVh()));MV.z=clamp(HALF/ext,1,4);MV.cx=(x0+x1)/2;MV.cz=(z0+z1)/2;mapClamp();}
 function mapCenter(){if(!G)return;if(MV.z<2.2)MV.z=2.5;MV.cx=G.F.pos.x;MV.cz=G.F.pos.z;mapClamp();}
 function mapHint(){$('mapHint').innerHTML=TOUCH.on&&!pad.connected?'<b>Tippen</b> Ziel setzen · <b>Zwei Finger</b> zoomen · <b>Ziehen</b> verschieben · <b>✕</b> schliessen':pad.connected?'<b>Stick</b> Cursor · <b>✕</b> Ziel setzen · <b>□</b> löschen · <b>R1/L1</b> Zoom · <b>R-Stick</b> verschieben · <b>△</b> zum Flugzeug · <b>○</b> schliessen':'<b>Klick</b> Ziel setzen · <b>Rechtsklick/Entf</b> löschen · <b>Mausrad/+−</b> Zoom · <b>Ziehen</b> verschieben · <b>M</b> schliessen';}
 function poiNear(x,z,rad){let best=null,bd=rad;const tryP=(n,px,pz,vor)=>{const d=Math.hypot(px-x,pz-z);if(d<bd){bd=d;best={name:n,x:px,z:pz,vor};}};
@@ -1158,10 +1162,10 @@ $('jobBtn').onclick=()=>{if(state==='fly')jobsOpen();};
 function wpBrg(F){return((Math.atan2(G.wp.x-F.pos.x,-(G.wp.z-F.pos.z))/DEG)+360)%360;}
 // höchstes Gelände entlang der Strecke + Reserve (für den Autopiloten)
 function routeSafeAlt(p,w){let m=0;for(let i=0;i<=40;i++){const u=i/40,x=p.x+(w.x-p.x)*u,z=p.z+(w.z-p.z)*u;for(const o of [-500,0,500])m=Math.max(m,S.groundAt(x+o,z),S.groundAt(x,z+o));}return Math.min(m+350,5200);}
-function mapPad(dt){if(!G)return;const S0=$('mapc').width,T=mapXf();
+function mapPad(dt){if(!G)return;const S0=$('mapc').width,H0=$('mapc').height,T=mapXf();
   if(Math.abs(pad.lx)>0||Math.abs(pad.ly)>0){if(!MV.cur||!MV.padCur)MV.cur={x:G.F.pos.x,z:G.F.pos.z};MV.padCur=true;const sp=Math.pow(Math.hypot(pad.lx,pad.ly),1.6)*520/T.k*dt,a=Math.atan2(pad.ly,pad.lx);MV.cur.x+=Math.cos(a)*sp;MV.cur.z+=Math.sin(a)*sp;
     const h=HALF-200;MV.cur.x=clamp(MV.cur.x,-h,h);MV.cur.z=clamp(MV.cur.z,-h,h);
-    const px=T.X(MV.cur.x),py=T.Y(MV.cur.z),m=70;if(MV.z>1&&(px<m||px>S0-m||py<m||py>S0-m)){MV.cx+=(px<m?-1:px>S0-m?1:0)*300/T.k*dt;MV.cz+=(py<m?-1:py>S0-m?1:0)*300/T.k*dt;mapClamp();}}
+    const px=T.X(MV.cur.x),py=T.Y(MV.cur.z),m=70;if(MV.z>1&&(px<m||px>S0-m||py<m||py>H0-m)){MV.cx+=(px<m?-1:px>S0-m?1:0)*300/T.k*dt;MV.cz+=(py<m?-1:py>H0-m?1:0)*300/T.k*dt;mapClamp();}}
   if(Math.abs(pad.rx)>0||Math.abs(pad.ry)>0){MV.cx+=pad.rx*600/T.k*dt;MV.cz+=pad.ry*600/T.k*dt;mapClamp();}
   if(pad.r2>0.1||pad.l2>0.1)mapZoom(1+(pad.r2-pad.l2)*dt*2);}
 $('mini').addEventListener('click',()=>{if(state==='fly')toggleMap();});$('mini').title='Grosse Karte öffnen (M)';
@@ -1170,7 +1174,7 @@ $('mini').addEventListener('click',()=>{if(state==='fly')toggleMap();});$('mini'
   mc.addEventListener('pointerup',e=>{PT.delete(e.pointerId);if(PT.size<2)MV.pinch=null;},true);mc.addEventListener('pointercancel',e=>{PT.delete(e.pointerId);MV.pinch=null;});
   mc.addEventListener('pointerdown',e=>{if(e.button!==0||state!=='map'||MV.pinch)return;MV.drag={x:e.clientX,y:e.clientY,cx:MV.cx,cz:MV.cz,moved:false};try{mc.setPointerCapture(e.pointerId);}catch(_){}});
   mc.addEventListener('pointermove',e=>{if(state!=='map')return;if(PT.has(e.pointerId))PT.set(e.pointerId,[e.clientX,e.clientY]);if(MV.pinch&&PT.size===2){const[a,b]=[...PT.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=mc.getBoundingClientRect(),sc=mc.width/r.width;const mx=((a[0]+b[0])/2-r.left)*sc,my=((a[1]+b[1])/2-r.top)*sc;mapZoom(clamp(MV.pinch.z*d/MV.pinch.d,1,8)/MV.z,mx,my);return;}const[px,py]=mpos(e),T=mapXf();
-    if(MV.drag){const dx=e.clientX-MV.drag.x,dy=e.clientY-MV.drag.y;if(Math.hypot(dx,dy)>6)MV.drag.moved=true;if(MV.drag.moved&&MV.z>1){const r=mc.getBoundingClientRect(),sc=mc.width/r.width;MV.cx=MV.drag.cx-dx*sc/T.k;MV.cz=MV.drag.cz-dy*sc/T.k;mapClamp();}}
+    if(MV.drag){const dx=e.clientX-MV.drag.x,dy=e.clientY-MV.drag.y;if(Math.hypot(dx,dy)>6)MV.drag.moved=true;if(MV.drag.moved){const r=mc.getBoundingClientRect(),sc=mc.width/r.width;MV.cx=MV.drag.cx-dx*sc/T.k;MV.cz=MV.drag.cz-dy*sc/T.k;mapClamp();}}
     if(e.pointerType==='mouse'){MV.cur=T.inv(px,py);MV.padCur=false;}});
   mc.addEventListener('pointerup',e=>{if(state==='map'&&MV.drag&&!MV.drag.moved&&!MV.pinch){const[px,py]=mpos(e),w=mapXf().inv(px,py),r=mc.getBoundingClientRect();if(!apprMenu(w.x,w.z,e.clientX-r.left,e.clientY-r.top))setWp(w.x,w.z);}MV.drag=null;});
   mc.addEventListener('pointerleave',()=>{if(!MV.padCur)MV.cur=null;});
@@ -1217,6 +1221,7 @@ function renderPause(){if(!G)return;const o=G.obj[G.oi];$('pEye').textContent='P
   $('pAssist').querySelectorAll('button').forEach(b=>b.onclick=()=>{G.F.assist=b.dataset.v==='1';save.settings.assist=G.F.assist;persist();renderPause();});
   const chips=(id,vals,cur,fn)=>{$(id).innerHTML=vals.map(([v,n])=>`<button class="chip ${cur===v?'sel':''}" data-v="${v}">${n}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{fn(b.dataset.v);renderPause();});};
   chips('pUnits',[['metric','Metrisch'],['aviation','Pilot (kt, ft)']],save.settings.units||'metric',v=>{save.settings.units=v;UNITS.mode=v;persist();});
+  chips('pLeute',[['1','Zeigen'],['0','Ausblenden']],save.settings.leute===false?'0':'1',v=>{save.settings.leute=v==='1';zeigLeute(v==='1');persist();});
   if(MOBILE)chips('pQual',[['low','Sparsam'],['medium','Mittel'],['high','Hoch']],qualPend||HQW,setQualPause);else chips('pQual',[['lite','Sparmodus'],['low','Niedrig'],['medium','Mittel'],['high','Hoch'],['ultra','Ultra']],qualPend||(LOWMEM?'lite':save.settings.quality||'high'),setQualPause);
   $('pVol').value=save.settings.vol??0.7;
   const k=save.settings.keys||{},gp=pad.connected,skip=gp?['photo','push']:[];
@@ -1306,7 +1311,7 @@ const TOUCH={on:false,x:0,y:0,yaw:0};
 const isTouchDev=()=>{try{return matchMedia('(pointer: coarse)').matches||'ontouchstart' in window;}catch(e){return false;}};
 function touchActive(){const t=save.settings.touch||'auto';return t==='on'||(t==='auto'&&isTouchDev());}
 const LAUF=createStartlauf({$,save,TOUCH,pad});// 16.38: «Abheben ab …»
-const HY=createHandy({$,save,PLANES,persist,renderFree,thumbImg,desktop:toDesktop,ap:HAP});// 16.36: Handy-Oberfläche
+const HY=createHandy({$,save,PLANES,persist,renderFree,thumbImg,eigen:id=>{const l=myLivery(id);return l?JSON.stringify(l):'';},desktop:toDesktop,ap:HAP});// 16.36: Handy-Oberfläche
 const VB=createVollbild({touch:touchActive,auto:()=>(save.settings.voll||'auto')!=='aus',toast:(m,d)=>toast(m,d)});// 16.33 (Punkt 43)
 // 16.34: Handy hochkant – unten liegen Knüppel und Knöpfe, darum rückt das Bild nach oben (nur Aussenansichten)
 let SPUR=null;/* eigene Reifenspuren (spuren.js) */let hkAn=0;function hochkant(){const z=TOUCH.on&&state==='fly'&&innerWidth<innerHeight*0.8&&G&&G.cam!==1&&G.cam!==5?innerWidth*1e4+innerHeight:0;if(z===hkAn)return;hkAn=z;if(z)cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*0.15,innerWidth,innerHeight);else cam.clearViewOffset();}
@@ -1803,7 +1808,7 @@ function loop(now){
   if(!env)return;
   if(deskOn){LEI.pause(2);return;}
   // 16.35 (Punkt 71): am Handy liegt hinter dem Menü ein Bild – die 3D-Welt wird erst im Flug gezeichnet (spart Speicher, Akku und Wartezeit beim Tippen)
-  if(HANDY&&state==='menu'){LEI.pause(2);padTick(dt);audio.update({silent:true});return;}
+  if(HANDY&&state==='menu'){LEI.pause(2);padTick(dt);thumbTick();/* 17.5: Bilder eigener Lackierungen – vorher drehte sich dort am Handy endlos der Ladekreis */audio.update({silent:true});return;}
   // 16.22: Menü und Pause brauchen keine 60 Bilder – Laptop-Grafik und Akku schonen (warme Laptops drosseln sonst genau im Flug); ist ein Bild sehr teuer, nur zwei je Sekunde, damit die Knöpfe sofort reagieren
   if(RUHIG[state]&&!ANL.an&&!FPSM.rec&&!window.__noPerf){ruhT+=raw;const teuer=Math.max(GT2.cl,GT2.ms),soll=teuer>150?0.5:teuer>60?0.12:state==='menu'?(IGPU?1/30:0):IGPU?1/15:1/30;if(ruhT<soll-0.004){padTick(dt);return;}raw=ruhT;ruhT=0;dt=Math.min(0.1,raw);LEI.bild(teuer/1000,GT2.neu,GT2.cl);}
   else LEI.bild(raw,GT2.neu,GT2.cl);RU.bild(raw,state==='fly'&&!FPSM.rec,GT2.ms,!window.__lateDone,G?G.t:0);GT2.neu=0;fpsTick(raw);padTick(dt);thumbTick();if((T*4|0)!==TOUCH.tk){TOUCH.tk=T*4|0;touchSync();}if(TOUCH.on&&G&&G.F){const f=$('tThrFill');if(f)f.style.height=(G.F.thr*100)+'%';HY.tick(G);}if(groundT&&state!=='pause'&&state!=='photo')groundT.update(dt,cam.position,env.night>0.35);
@@ -1875,7 +1880,7 @@ function loop(now){
     if(BILD.auge){const an=save.settings.auge!==false&&G&&state!=='menu'&&!LOWMEM;BILD.auge(an?.42*(1-env.night)*Math.min(1,Math.max(0,(env.elev+4)/10)):0,-1.4,.90,1.38);}});
   safe('Himmelslicht',()=>{if(!BILD.himmelslicht||!env.sunDir)return;const dr=(Q.reflect||Q.bloom||save.settings.quality==='high')&&!LOWMEM,s=env.sun.intensity/3.4,w=env.weather,k=dr&&G&&state!=='menu'?Math.min(1,s*1.4)*(w==='fog'?1:w==='schauer'?1:w==='fair'?.62:w==='cloudy'?.8:w==='foehn'?.45:.4)*(env.elev<14?1.25:1):0;BILD.himmelslicht(env.sunDir,wkD>.3?0:k,G&&G.front?G.front.bogen*Math.min(1,s*2):G&&G.liveWet&&(w==='fair'||w==='schauer')?.6:0);});
   bildZeichnen();gtBegin();if(env)safe('Himmel',()=>env.vorBild(cam,T));if(BILD.bloom)BILD.bloom.strength=0.22+0.5*env.night;{const ci=ckOn&&G&&G.F&&(G.cam===1||G.cam===5),nass=ci&&(wx.rain>0&&!wx.snow||wkD>.12),kalt=ci&&env.tempC!=null&&env.tempC<-2;G&&(G.regS=(G.regS||0)+((nass?Math.max(wx.snow?0:wx.rain,wkD*.42):0)-(G.regS||0))*Math.min(1,dt*0.8));const R=ci&&(G.regS||0)>0.02?G.regS:0,V=ci?G.F.vel.length():0;BILD.scheibe&&BILD.scheibe(R,T,V,R>0.05&&V<130&&(G.P.cls==='jet'||G.P.cls==='regional')?1:0,ci&&(wx.snow&&wx.rain>0?0.8:world.season==='winter'?0.45:kalt?0.3:0)||0,ci?G.model.quaternion:cam.quaternion,ci&&G.cam===1?schleier():null);}
-  if(ANL.an&&!ANL.bild()){/* noch nichts zu zeichnen */}else if(state!=='map'||mapN++%4===0){warteTick();if(SICHT&&G)pf('Verdeckt',()=>SICHT.tick(cam.position,!!G.camSnap));pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));WARTE.nach();}if(SCHNAPP)schnappTick();if(FILM.an())FILM.bild(renderer.domElement,Math.min(0.1,T-(FILM.lt??T)));FILM.lt=T;
+  if(ANL.an&&!ANL.bild()){/* noch nichts zu zeichnen */}else if(state!=='map'||!HANDY&&mapN++%4===0){warteTick();if(SICHT&&G)pf('Verdeckt',()=>SICHT.tick(cam.position,!!G.camSnap));pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));WARTE.nach();}if(SCHNAPP)schnappTick();if(FILM.an())FILM.bild(renderer.domElement,Math.min(0.1,T-(FILM.lt??T)));FILM.lt=T;
   gtEnd();
 }
 const P_shadow=P=>P.shadow;

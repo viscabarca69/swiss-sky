@@ -423,7 +423,7 @@ export let FINFLOW=true;export function setFinFlow(v){FINFLOW=!!v;}
 // 15.30 (28ab, Luis): Standard ist überall «Facetten»; nur Rega, Feuerwehr und Luftwaffe tragen ihre eigene Lackierung (LIV_FIX – «Auf alle übertragen» lässt sie in Ruhe)
 const LUISL={tpl:'facetten',c1:'#0b2545',c2:'#d7263d',base:'#f3f5f8',name:'LUIS AIRLINES'},KL={...LUISL,name:''};
 export const LIV_FIX=['rega','feuer','fl18','ju52','e160','m24'];
-export const LIV_DEF={fl18:{tpl:'lw',c1:'#808890',c2:'#d52b1e',base:'#a3a9ae',name:''},rega:{tpl:'bauch',c1:'#e30613',c2:'#e30613',base:'#f8f8f7',name:'REGA'},e160:{tpl:'swoosh',c1:'#0e1116',c2:'#c2a05f',base:'#262b34',name:''},m24:{tpl:'swoosh',c1:'#101a33',c2:'#c9a668',base:'#d9dce1',name:''},
+export const LIV_DEF={fl18:{tpl:'lw',c1:'#808890',c2:'#d52b1e',base:'#a3a9ae',name:''},rega:{tpl:'bauch',c1:'#e30613',c2:'#e30613',base:'#f8f8f7',name:'REGA'},e160:{tpl:'swoosh',c1:'#10151f',c2:'#c9a765',base:'#263a62',name:''},m24:{tpl:'swoosh',c1:'#101a33',c2:'#c9a668',base:'#d9dce1',name:''},
   feuer:{tpl:'bauch',c1:'#2b2c30',c2:'#ffa21f',base:'#d8401c',name:'LUIS FEUERWEHR'}/* 15.12 Luis: lavarot – Rumpf lavarot, Bootsrumpf dunkel wie erkaltete Lava, Zierlinie glühend orange */,
   alpina:KL,saentis:KL,segler:KL,porter:KL,ju52:{tpl:'swiss',c1:'#c8102e',c2:'#ffffff',base:'#c9cdd2',name:''}};
 export const livSpec=(id,c)=>({...(LIV_DEF[id]||LUISL),...(c||{})});
@@ -476,7 +476,7 @@ function paint(G,S){const {c1,c2}=S,base=S.base||'#f8f8f7',am=m=>m/(2*Math.PI*G.
 // Facetten-Palette aus der Hauptfarbe: dunkel (oben) bis hell (unten), dazu Splitter in der Akzentfarbe
 // Nachtschwarz: alles, was am eigenen Bausatz sonst weiss bleibt (Flügel, Winglets, Pylone, Radverkleidungen, Propellerhaube), dunkel – Rumpf, Leitwerk und Gondeln haben ihre Textur
 const NDK=new Map();
-function nachtAll(body){body.traverse(o=>{if(!o.isMesh)return;const f=m=>{if(!m||!m.isMeshStandardMaterial||m.transparent||!m.color||m.color.getHSL({}).l<0.5||m.color.getHSL({}).s>0.35||(m.map&&!(m.userData&&m.userData.col!=null))||m.metalness>0.6||m.emissiveIntensity>0&&m.emissive&&m.emissive.getHex())return m;
+function nachtAll(body){body.traverse(o=>{if(!o.isMesh)return;const f=m=>{if(!m||!m.isMeshStandardMaterial||m.userData.leute||m.transparent||!m.color||m.color.getHSL({}).l<0.5||m.color.getHSL({}).s>0.35||(m.map&&!(m.userData&&m.userData.col!=null))||m.metalness>0.6||m.emissiveIntensity>0&&m.emissive&&m.emissive.getHex())return m;
     let d=NDK.get(m);if(!d){d=m.clone();d.onBeforeCompile=m.onBeforeCompile;d.customProgramCacheKey=m.customProgramCacheKey;d.color.set(0x24272c);NDK.set(m,d);}return d;};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material);});}
 export const NACHT={name:'#7b838e',sub:'#565d67',line:'#3a3f47',acc:'#5b616a'};
 function facetPal(c1,c2){if(c1==='nacht')return['#050506','#0b0c0e','#131518','#1d2024','#292d33','#373c44',c2,'#454b54'];const h={};new THREE.Color(c1).getHSL(h);const sat=Math.max(h.s,0.42),f=(l,s)=>'#'+new THREE.Color().setHSL(h.h,s,l).getHexString();/* gleicher Farbton, kräftige Sättigung (Mischen mit Weiss ergab Grau) */

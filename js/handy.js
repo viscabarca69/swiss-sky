@@ -1,16 +1,15 @@
 // Handy-Oberfläche (16.36, Punkt 71): eigenes Menü statt des verkleinerten Computer-Menüs. Links (quer) bzw. unten (hochkant) die Bereiche, daneben ganzer Bildschirm.
 // Freier Flug: Flugzeug gross mit Bild, wischen oder Pfeile zum Wechseln; rechts Flughafen, Piste, Zeit, Wetter als Zeilen, die ein Blatt öffnen, darunter immer sichtbar «Abflug».
 // Die Auswahlknöpfe selbst baut weiter menus.js (renderFree) – hier werden ihre Behälter nur in die Blätter gehängt.
-import {mitBild,daBild} from './bilder.js';
+import {daFlug,flugBild} from './flugbild.js';// 17.5: schlichte Flugzeugbilder statt der Werbebilder
 export const HANDY=document.documentElement.classList.contains('handy');
-const BILD={l380:'l380-abend',ju52:'tante-ju-urnersee',m24:'m24-engadin',e160:'e160-buergenstock',l320:'l321-zuerich',l32n:'genf-einsteigen',alpina:'alpina-lavaux',saentis:'saentis-walensee',l346:'l346-aletsch',foehn:'foehn-lugano',l340:'l340-wallis',fl18:'fl18-matterhorn',l747:'l747-zuerich-nacht',feuer:'feuerwehr-thunersee',l350:'l350-nebelmeer',titlis:'titlis-grindelwald',rega:'rega-grindelwald',porter:'porter-jungfraujoch',segler:'segler-saentis',l330:'l330-gewitter'};
 const svg=d=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const I={tFree:'<path d="M21 15.500v-1.800L13.500 9V4a1.500 1.500 0 0 0-3 0v5L3 13.700v1.800l7.500-2.300v4.600L8.500 19.300V21l3.500-1 3.500 1v-1.700l-2-1.500v-4.600z"/>',tCareer:'<path d="M12 3l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100L12 16.900l-5.400 2.900 1.100-6.100L3.200 9.400l6.100-.8z"/>',tSchool:'<path d="M12 5L2 9.500 12 14l10-4.500zM6 11.500V16c0 1.500 2.700 2.800 6 2.800s6-1.300 6-2.800v-4.500"/>',tKeys:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3"/>',tSet:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   zurueck:'<path d="M15 5l-7 7 7 7"/>',weiter:'<path d="M9 5l7 7-7 7"/>',zu:'<path d="M6 6l12 12M18 6L6 18"/>',alle:'<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>'};
 const NAME={tFree:'Fliegen',tCareer:'Karriere',tSchool:'Schule',tKeys:'Hilfe',tSet:'Optionen'};
-export function createHandy({$,save,PLANES,persist,renderFree,thumbImg,desktop,ap}){
+export function createHandy({$,save,PLANES,persist,renderFree,thumbImg,eigen,desktop,ap}){
   if(!HANDY)return{nach(){},flug(){},tick(){}};
-  const D=document,L=Object.values(PLANES),bild=(id,f)=>{const n=BILD[id];if(!n||!daBild(n))return false;mitBild(n,f);return true;};
+  const D=document,L=Object.values(PLANES);
   // ---------- Bereiche als Leiste mit Symbolen ----------
   const tabs=D.querySelector('#menu .tabs'),B={};for(const b of tabs.querySelectorAll('button')){const t=b.dataset.t;B[t]=b;b.innerHTML=svg(I[t])+`<span>${NAME[t]}</span>`;}
   for(const t of['tFree','tCareer','tSchool','tSet','tKeys'])tabs.append(B[t]);
@@ -38,7 +37,7 @@ export function createHandy({$,save,PLANES,persist,renderFree,thumbImg,desktop,a
   let zuletzt='';
   // nach jedem renderFree(): Zeilen und Bild nachführen
   function nach(d=0){const f=save.free,P=PLANES[f.plane],i=L.indexOf(P);if(!P)return;
-    if(zuletzt!==f.plane){zuletzt=f.plane;const b=h.querySelector('.hfb'),u=!!BILD[f.plane]&&daBild(BILD[f.plane]);bild(f.plane,a=>{if(zuletzt===P.id)b.style.backgroundImage=`url("${a}")`;});b.className='hfb'+(u?' foto':'')+(d>0?' vr':d<0?' vl':'');if(!u)b.style.backgroundImage='';b.innerHTML=u?'':thumbImg(f.plane);void b.offsetWidth;b.classList.add('da');
+    const ke=f.plane+'|'+eigen(f.plane);if(zuletzt!==ke){zuletzt=ke;const b=h.querySelector('.hfb'),u=!eigen(f.plane)&&daFlug(f.plane);b.dataset.id=f.plane;b.style.backgroundImage='';b.className='hfb'+(u?' frei':'')+(d>0?' vr':d<0?' vl':'');b.innerHTML=u?'':thumbImg(f.plane);if(u)flugBild(P.id,a=>{if(zuletzt===ke)b.style.backgroundImage=`url("${a}")`;});void b.offsetWidth;b.classList.add('da');
       h.querySelector('.hft b').textContent=P.name;h.querySelector('.hft span').textContent=P.type;}
     h.querySelector('.hfa span').textContent=`${i+1} / ${L.length}`;
     const V={ap:txt('fAP'),rw:[...$('fRwy').querySelectorAll('button.chip.sel')].map(e=>e.childNodes[0].textContent.trim()).slice(0,2).join(' · ')||txt('fRwy'),zeit:txt('fTime')+' · '+txt('fSeason'),wx:(f.live?'Echtwetter':txt('fWx').replace('Schönwetterwolken','Schönwetter').replace(/ \(.*/,''))+' · Wind '+txt('fWind').toLowerCase(),mehr:[txt('fLivQ')||'Feste Lackierung',$('fLoad').style.display==='none'?'':txt('fLoad')].filter(Boolean).join(' · ')};

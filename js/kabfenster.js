@@ -3,14 +3,15 @@
 // was man durch das Fenster sähe: innere Verkleidung, Blende (zum Teil heruntergezogen), Sitzlehnen, Fluggäste, Kabinendecke mit Licht und die Fenster gegenüber.
 // Lage und Grösse kommen aus den bisherigen Fenstern: Löcher der FlightGear-Modelle (userData.fw=1) oder Streifen aus cabinGlass (userData.fw={…}).
 import * as THREE from 'three';
+import {LEUTE} from './insassen.js';
 const V=THREE.Vector3,SEG=28;
 let MAT=null;
 function stoff(){// ein Stoff je Flugzeug (das Kabinenlicht wird einzeln geregelt)
   const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.06,metalness:0,envMapIntensity:0.85,emissive:new THREE.Color(1,0.80,0.56),emissiveIntensity:0,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-4});
-  m.name='kabFenster';m.onBeforeCompile=sh=>{
+  m.name='kabFenster';m.onBeforeCompile=sh=>{sh.uniforms.kfLeute=LEUTE;// Fluggäste abschaltbar (17.5)
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aQ;attribute vec4 aS;attribute vec3 aU;varying vec2 vQ;flat varying vec4 vS;varying vec3 vU;').replace('#include <fog_vertex>','#include <fog_vertex>\nvQ=aQ;vS=aS;vU=normalMatrix*aU;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying vec2 vQ;flat varying vec4 vS;varying vec3 vU;
+varying vec2 vQ;flat varying vec4 vS;varying vec3 vU;uniform float kfLeute;
 float kfZ(float n){return fract(sin(n*78.233+11.7)*43758.5453);}
 float kfD(vec2 q,vec2 r,float p){q=abs(q)/r;return pow(pow(q.x,p)+pow(q.y,p),1.0/p);}
 float kfK(vec2 q,vec2 r,float rd){vec2 d=abs(q)-r+rd;return length(max(d,0.0))+min(max(d.x,d.y),0.0)-rd;}
@@ -28,7 +29,7 @@ float kfRauh=0.06,kfLicht=0.0,kfGlas=0.0;`).replace('#include <color_fragment>',
   // Sitzreihe am Fenster: Lehnen alle 81 cm, Kopfstütze, bei zwei von drei Plätzen ein Fluggast
   vec2 ps=vQ+st*0.42;float ab=mix(0.81,1.22,priv);float lz=ps.x+sd*ab,k=floor(lz/ab),lx=(fract(lz/ab)-0.5)*ab;float zs=kfZ(k+floor(sd*97.0));
   float lehne=1.0-smoothstep(-0.012,0.012,kfK(vec2(lx+0.20,ps.y+0.33),vec2(0.062,0.44),0.05)),stz=1.0-smoothstep(-0.01,0.01,kfK(vec2(lx+0.20,ps.y-0.03),vec2(0.068,0.075),0.04));
-  float kopf=zs<0.66?1.0-smoothstep(-0.012,0.012,length(vec2((lx+0.065)*1.12,ps.y+0.025+zs*0.05))-0.098):0.0,rumpf=zs<0.66?1.0-smoothstep(-0.02,0.02,kfK(vec2(lx+0.04,ps.y+0.42),vec2(0.13,0.27),0.10)):0.0;
+  float kopf=zs<0.66*kfLeute?1.0-smoothstep(-0.012,0.012,length(vec2((lx+0.065)*1.12,ps.y+0.025+zs*0.05))-0.098):0.0,rumpf=zs<0.66*kfLeute?1.0-smoothstep(-0.02,0.02,kfK(vec2(lx+0.04,ps.y+0.42),vec2(0.13,0.27),0.10)):0.0;
   vec3 kleid=mix(vec3(0.09,0.12,0.20),mix(vec3(0.30,0.28,0.26),vec3(0.24,0.07,0.06),step(0.5,kfZ(k*3.1))),step(0.35,kfZ(k*1.7)));
   c=mix(c,mix(vec3(0.030,0.045,0.095),vec3(0.36,0.27,0.18),priv),lehne);licht=mix(licht,0.35,lehne);c=mix(c,vec3(0.30,0.30,0.31),stz*0.8);
   c=mix(c,kleid*0.7,rumpf);c=mix(c,mix(vec3(0.33,0.21,0.15),vec3(0.055,0.036,0.026),smoothstep(-0.02,0.045,ps.y+0.02+zs*0.05-lx*0.35)),kopf);licht=mix(licht,0.55,max(kopf,rumpf));

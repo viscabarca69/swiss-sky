@@ -13,6 +13,7 @@ import {setAtcLang} from './atc.js';
 import {appSettings} from './device.js';
 import {loadP,LOADS} from './loadout.js';
 import {THUMBS} from './thumbs.js';
+import {zeigLeute} from './insassen.js';
 import {createLogbook,SPECIAL_LIV,logGet} from './logbook.js';
 export function createMenus(ctx){const ZS=ctx.ZS;
 // ---------- Karriere-Menü ----------
@@ -132,7 +133,7 @@ async function thumbMake(id,key){const {DEG,myLivery,renderer,scene}=ctx;
     TH.cam.position.copy(tg).addScaledVector(dir,dist);TH.cam.lookAt(tg);
     // Shader im Hintergrund übersetzen (KHR_parallel_shader_compile) statt das Bild 1–2 s anzuhalten
     try{await renderer.compileAsync(TH.sc,TH.cam);}catch(e){}if(ctx.state!=='menu'){TH.sc.remove(m);m.traverse(q=>{if(q.geometry)q.geometry.dispose();});TH.q.unshift(id);return;}
-    const W=320,H=200,pr=renderer.getPixelRatio(),cvs=renderer.domElement,ex=renderer.toneMappingExposure;
+    const W=MOBILE?640:320,H=W*.625,pr=renderer.getPixelRatio(),cvs=renderer.domElement,ex=renderer.toneMappingExposure;
     renderer.setRenderTarget(null);renderer.setScissorTest(true);renderer.setViewport(0,0,W/pr,H/pr);renderer.setScissor(0,0,W/pr,H/pr);renderer.toneMappingExposure=0.82;
     renderer.render(TH.sc,TH.cam);const o=document.createElement('canvas');o.width=W;o.height=H;o.getContext('2d').drawImage(cvs,0,cvs.height-H,W,H,0,0,W,H);
     renderer.setScissorTest(false);const v=renderer.getSize(new THREE.Vector2());renderer.setViewport(0,0,v.x,v.y);renderer.toneMappingExposure=ex;
@@ -238,6 +239,7 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   opt('sCall',[[true,'Callouts & Kabinenansagen an'],[false,'aus']],'callouts');
   opt('sDia',[[false,'Kabine: Hochdeutsch'],[true,'Schweizerdeutsch']],'dialekt');
   opt('sGuide',[[true,'Rundflug-Führer: Namen & Infos'],['name','nur Namen'],['voice','mit Stimme'],[false,'aus']],'guide');
+  opt('sLeute',[[true,'Leute zeigen'],[false,'Leute ausblenden']],'leute');$('sLeute').querySelectorAll('.chip').forEach(e=>e.addEventListener('click',()=>zeigLeute(st.leute!==false)));// 17.5
   opt('sVib',[['0','Vibration aus'],['0.5','schwach'],['1','normal'],['1.6','stark']],'vib');
   opt('sVoll',[['auto','beim Losfliegen'],['aus','nur mit dem Knopf']],'voll');opt('sTouch',[['auto','Touch: automatisch'],['on','immer'],['off','aus']],'touch');
   opt('sTraffic',[[true,'KI-Verkehr an'],[false,'Kein Verkehr']],'traffic');
