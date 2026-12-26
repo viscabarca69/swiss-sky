@@ -41,7 +41,7 @@ export function createWeather(scene){
     Wx.wind.set(-Math.sin(d)*sp+M.vx+leeH*Math.cos(d),c.turb*1.6*Math.sin(t*0.9+ph[4])*Math.sin(t*2.3)+leeV+M.lift,Math.cos(d)*sp+M.vz+leeH*Math.sin(d));
     Wx.cur={dir:(dirv+360)%360,spd:sp,base:c.spd*bl};return Wx.wind;};
   // Turbulenz-Stösse auf die Drehraten
-  Wx.kick=(F,dt)=>{const k=Wx.cfg.turb+Wx.mtn.lee*(Wx.cfg.spd>=14?1.6:1.1);if(!k||F.onGround)return;const s=Math.min(1,F.vel.length()/60);
+  Wx.kick=(F,dt)=>{const k=Wx.cfg.turb+(Wx.wolke||0)*0.38+Wx.mtn.lee*(Wx.cfg.spd>=14?1.6:1.1);if(!k||F.onGround)return;const s=Math.min(1,F.vel.length()/60);
     F.w.x+=(Math.random()-0.5)*k*0.9*dt*s+Math.sin(Wx.t*2.7+ph[1])*k*0.25*dt;F.w.z+=(Math.random()-0.5)*k*1.4*dt*s+Math.sin(Wx.t*1.9+ph[2])*k*0.4*dt;};
   Wx.updateRain=(dt,cam)=>{if(!rain.visible)return;const cp=cam.position;let cv=new THREE.Vector3();if(lastCam&&dt>0)cv.copy(cp).sub(lastCam).divideScalar(dt);lastCam=cp.clone();
     const fall=new THREE.Vector3(Wx.wind.x,Wx.snow?-1.7:-11,Wx.wind.z),rel=fall.clone().sub(cv),sl=Wx.snow?Math.min(0.012,0.12/Math.max(rel.length(),1)):Math.min(0.06,3/Math.max(rel.length(),1));

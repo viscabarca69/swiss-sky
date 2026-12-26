@@ -7,7 +7,8 @@ import {buildExtras,windowShader} from './gfx.js';
 import {loadRealCity,coverTest,buildRealCity,realCityJob} from './realcity.js';
 import {dataStart,startData} from './dataload.js';
 import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
-import {toXZ,WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineD,fineForest,rwObstacle,rwCells,flatCells,shoreFix,shoreFrom,shoreNodes,makeWet} from './worldgen.js';
+import {toXZ,WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineD,fineForest,rwObstacle,rwCells,flatCells,shoreFix,shoreFrom,shoreNodes,makeWet,TROCKEN} from './worldgen.js';
+import {amDamm} from './damm.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
 import {spiegelung} from './himmel3d.js';
 import {inOsmHall} from './airports3d.js';
@@ -20,7 +21,7 @@ const tick=()=>new Promise(r=>setTimeout(r,0));
 const SF=makeSimplex(71),SV=makeSimplex(97);
 
 export async function buildWorld(scene,H,LK,S,Q,progress){
-  const W={uWin:{value:0},uEco:{value:0},uSun:{value:new THREE.Vector3(0.3,0.8,0.3)}};
+  const W={uWin:{value:0},eis:{value:new THREE.Vector2(0,9000)},uEco:{value:0},uSun:{value:new THREE.Vector3(0.3,0.8,0.3)}};
   progress(0.01,'Echte Gebäude von swisstopo werden geladen');await tick();
   // 15.44 (Punkt 13): mit den Startdaten (Abdeckung, Ufer) geht es ohne die Hausdaten los; diese kommen nach dem Start (W.late)
   const EXP=typeof location!=='undefined'&&/[?&]exportstart/.test(location.search),ST=EXP||Q.house===0?null:await startData();if(!ST)dataStart(true);
@@ -267,10 +268,10 @@ if(o4P.a<0.998-uEco*0.6){
  {float scree=smoothstep(0.1,0.16,slope)*(1.0-smoothstep(0.24,0.32,slope))*smoothstep(1500.0,1900.0,vWP.y)*smoothstep(0.45,0.6,vn(vWP.xz*0.003));
   vec3 sc=pow(vec3(0.58,0.56,0.52),vec3(2.2))*(0.75+0.5*h21(floor(vWP.xz*0.7)))*(0.9+0.2*n);base=mix(base,sc,scree*0.7*(1.0-0.5*smoothstep(3.0,12.0,mpp)));}
  // Nordhänge halten den Schnee länger: Schneegrenze dort bis 300 m tiefer, Südhänge etwas höher
- float asp=clamp(-vWN.z/max(0.05,length(vWN.xz))*smoothstep(0.08,0.25,slope),-1.0,1.0);float sl0=mix(2750.0-900.0*orSea.z-150.0*orSea.y,120.0,uWin)-(1.0-uWin)*(asp>0.0?300.0*asp:120.0*asp);float snow=smoothstep(sl0,sl0+(uWin>0.5?120.0:300.0),vWP.y+(n-0.5)*260.0)*(1.0-smoothstep(0.22+0.3*uWin,0.37+0.42*uWin,slope+(n2-0.5)*0.08));
+ float asp=clamp(-vWN.z/max(0.05,length(vWN.xz))*smoothstep(0.08,0.25,slope),-1.0,1.0);float sl0=orMo.x-(1.0-uWin)*(asp>0.0?300.0*asp:120.0*asp);float snow=smoothstep(sl0,sl0+(uWin>0.5?120.0:300.0),vWP.y+(n-0.5)*260.0)*(1.0-smoothstep(0.22+0.3*uWin,0.37+0.42*uWin,slope+(n2-0.5)*0.08));
  snow*=1.0-(1.0-uWin)*0.55*smoothstep(0.62,0.8,n)*smoothstep(0.16,0.3,slope);
  snow*=1.0-0.12*uWin*cl.b;
- if(uWin>0.5)snow*=mix(0.88+0.1*n,1.0,smoothstep(700.0,1100.0,vWP.y))*(1.0-0.72*cl.g);// Waldboden unter den Kronen bleibt dunkel
+ if(uWin>0.5)snow*=mix(0.88+0.1*n,1.0,smoothstep(700.0,1100.0,vWP.y))*(1.0-mix(0.62,0.26,smoothstep(orMo.x+100.0,orMo.x+700.0,vWP.y))*cl.g);// Waldboden: knapp über der Schneegrenze noch dunkel, weiter oben geschlossene Schneedecke
  base=mix(base,vec3(0.82,0.86,0.92)*(0.9+0.12*n2)*(1.0-0.16*smoothstep(0.08,0.38,slope))*(1.0-0.14*uWin*(1.0-smoothstep(600.0,1200.0,vWP.y))),snow);
  // Gletscher: flache Firn-/Eisflächen hoch oben leicht bläulich, mit Spaltenmustern
  {float gl=snow*smoothstep(2500.0,2900.0,vWP.y)*(1.0-smoothstep(0.12,0.22,slope))*(1.0-uWin*0.6);
@@ -406,11 +407,11 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   // 16.42 (Punkt 102): Seenetz mit genauem Ufer. Vorher kannte die Fläche die Wassertiefe nur alle 120 m und wurde am Ufer viel zu früh durchsichtig – man sah den Seegrund als dunkle Zacken.
   // Uferzellen sind jetzt so fein wie das Gelände (30 m), Teile ganz an Land fallen weg; tiefe Zellen werden zu Blöcken von 480 m zusammengefasst (weniger Punkte als früher).
   const LV=new Uint8Array(N1*N1);
-  W.seeNetz=liste=>{const P=[],I=[],D=[],Y=[],BL=new Set(),F=!!FINE.T,nh=S.nodeH,quad=(x,z,c,id,d)=>{const n=P.length/2;P.push(x,z,x+c,z,x,z+c,x+c,z+c);D.push(...d);Y.push(id,id,id,id);I.push(n,n+2,n+1,n+1,n+2,n+3);},ix=new Int32Array(25),zelle=(i,j)=>{const k=j*N1+i,id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)return;const lv=LAKES[id-1].level,x=-HALF+i*CELL,z=-HALF+j*CELL,d=[];for(const q of[k,k+1,k+N1,k+N1+1])d.push(lv-(F?nh((q%N1)*FF,Math.floor(q/N1)*FF):H[q]));
+  W.seeNetz=liste=>{const P=[],I=[],D=[],Y=[],BL=new Set(),F=!!FINE.T,nh=S.nodeH,quad=(x,z,c,id,d)=>{const n=P.length/2;P.push(x,z,x+c,z,x,z+c,x+c,z+c);D.push(...d);Y.push(id,id,id,id);I.push(n,n+2,n+1,n+1,n+2,n+3);},ix=new Int32Array(25),zelle=(i,j)=>{const k=j*N1+i,id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)return;const lv=LAKES[id-1].level,x=-HALF+i*CELL,z=-HALF+j*CELL,d=[];for(const q of[k,k+1,k+N1,k+N1+1])d.push(lv-(F?nh((q%N1)*FF,Math.floor(q/N1)*FF):H[q]));if(!F&&id>27)for(let q=0;q<4;q++)if(d[q]>25&&!LK[k+[0,1,N1,N1+1][q]])return;/* 17.2: kein Wasser über dem Tal hinter einer Mauer */
       let fein=false;if(F){fein=!(LK[k]&&LK[k+1]&&LK[k+N1]&&LK[k+N1+1]);for(let b=0;b<=FF&&!fein;b++)for(let a=0;a<=FF;a++)if(fineD(i*FF+a,j*FF+b)>.5){fein=true;break;}}
       if(!fein){if(Math.min(...d)>14){LV[k]=id;BL.add((j>>2)*G+(i>>2));}else quad(x,z,CELL,id,d);return;}
-      const T=[];for(let b=0;b<=FF;b++)for(let a=0;a<=FF;a++)T.push(lv-nh(i*FF+a,j*FF+b));ix.fill(-1);const v=(a,b)=>{const q=b*(FF+1)+a;if(ix[q]<0){ix[q]=P.length/2;P.push(x+a*CF,z+b*CF);D.push(T[q]);Y.push(id);}return ix[q];};
-      for(let b=0;b<FF;b++)for(let a=0;a<FF;a++){const q=b*(FF+1)+a;if(Math.max(T[q],T[q+1],T[q+FF+1],T[q+FF+2])<-.4)continue;const n0=v(a,b),n1=v(a+1,b),n2=v(a,b+1),n3=v(a+1,b+1);I.push(n0,n2,n1,n1,n2,n3);}};
+      const T=[],TR=[];let tr=0;for(let b=0;b<=FF;b++)for(let a=0;a<=FF;a++){T.push(lv-nh(i*FF+a,j*FF+b));const t=id>27&&TROCKEN.has((j*FF+b)*(NF+1)+i*FF+a)?1:0;TR.push(t);tr+=t;}ix.fill(-1);const v=(a,b)=>{const q=b*(FF+1)+a;if(ix[q]<0){ix[q]=P.length/2;let px=x+a*CF,pz=z+b*CF;if(TR[q]){const e=amDamm(id,px,pz,75);if(e){px=e[0];pz=e[1];}}P.push(px,pz);D.push(TR[q]?Math.max(8,T[q]):T[q]);Y.push(id);}return ix[q];};
+      for(let b=0;b<FF;b++)for(let a=0;a<FF;a++){const q=b*(FF+1)+a;if(Math.max(T[q],T[q+1],T[q+FF+1],T[q+FF+2])<-.4)continue;if(tr){const s=TR[q]+TR[q+1]+TR[q+FF+1]+TR[q+FF+2];if(s===4||s&&![0,1,FF+1,FF+2].some(e=>!TR[q+e]&&T[q+e]>.3))continue;}const n0=v(a,b),n1=v(a+1,b),n2=v(a,b+1),n3=v(a+1,b+1);I.push(n0,n2,n1,n1,n2,n3);}};
     if(liste)for(let o=0;o<liste.length;o+=2)zelle(liste[o],liste[o+1]);else for(let j=0;j<G;j++)for(let i=0;i<G;i++)zelle(i,j);
     const t=[20,20,20,20];for(const q of BL){const i=q%G*4,j=Math.floor(q/G)*4,id=LV[j*N1+i];let g=id>0&&i+4<=G&&j+4<=G;for(let b=0;b<4&&g;b++)for(let a=0;a<4;a++)if(LV[(j+b)*N1+i+a]!==id){g=false;break;}
       if(g)quad(-HALF+i*CELL,-HALF+j*CELL,CELL*4,id,t);for(let b=0;b<4;b++)for(let a=0;a<4;a++){const w=(j+b)*N1+i+a,e=LV[w];if(e&&!g)quad(-HALF+(i+a)*CELL,-HALF+(j+b)*CELL,CELL,e,t);LV[w]=0;}}
@@ -422,14 +423,16 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   // Seefarbe nach Tiefe: türkis im Flachwasser, dunkel in der Tiefe, weicher Uferrand
   const wmat=new THREE.MeshStandardMaterial({color:0x174450,roughness:0.06,metalness:0.05,normalMap:wnt,normalScale:new THREE.Vector2(0.28,0.28),envMapIntensity:1.15,transparent:true,opacity:0.94});
   W.uWd={value:0};W.uWt={value:0};/* 15.46: Wind (0…1) und Zeit für Schaumkronen */
-  wmat.onBeforeCompile=sh=>{sh.uniforms.uWd=W.uWd;sh.uniforms.uWt=W.uWt;sh.uniforms.uWn={value:wnt};sh.vertexShader='attribute float aD;varying float vD;varying vec2 vWx;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvD=aD;vWx=position.xz;').replace('#include <project_vertex>','#include <project_vertex>\n'+W.LAKEZ);
-    sh.fragmentShader='varying float vD;varying vec2 vWx;uniform float uWd,uWt;uniform sampler2D uWn;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  wmat.onBeforeCompile=sh=>{sh.uniforms.uWd=W.uWd;sh.uniforms.uWt=W.uWt;sh.uniforms.uWn={value:wnt};sh.uniforms.uEis=W.eis;sh.vertexShader='uniform vec2 uEis;varying float vEis;attribute float aD;varying float vD;varying vec2 vWx;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvD=aD;vWx=position.xz;vEis=uEis.x*step(uEis.y,(modelMatrix*vec4(position,1.0)).y);').replace('#include <project_vertex>','#include <project_vertex>\n'+W.LAKEZ);
+    sh.fragmentShader='varying float vEis;varying float vD;varying vec2 vWx;uniform float uWd,uWt;uniform sampler2D uWn;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  {float sh=1.0-smoothstep(0.0,14.0,vD);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.07,0.2,0.19),sh*0.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.22,0.32,0.27),(1.0-smoothstep(0.0,3.0,vD))*0.6);
-  /* 16.42: weicher Rand nur aus der Nähe – in der Ferne ist das Gelände gröber als die Tiefe im Netz */diffuseColor.a*=mix(smoothstep(-0.35,0.9,vD),1.0,smoothstep(1300.0,2600.0,length(vViewPosition)));}`);};
+  /* 16.42: weicher Rand nur aus der Nähe – in der Ferne ist das Gelände gröber als die Tiefe im Netz */diffuseColor.a*=mix(smoothstep(-0.35,0.9,vD),1.0,smoothstep(1300.0,2600.0,length(vViewPosition)));
+  if(vEis>0.5){/* 17.2: zugefroren – Schnee auf dem Eis, dazwischen freigewehte dunkle Stellen und Risse */vec2 e=vWx;float a=texture2D(uWn,e/310.0).x*0.6+texture2D(uWn,e/97.0+0.3).y*0.4,b=texture2D(uWn,e/41.0).x,fr=smoothstep(0.555,0.60,a+(b-0.5)*0.12),ri=smoothstep(0.012,0.0,abs(texture2D(uWn,e/170.0+0.7).x-0.5))*0.5;diffuseColor.rgb=mix(vec3(0.80,0.835,0.88)*(0.94+0.12*b),vec3(0.30,0.40,0.45),fr*0.75);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.62,0.72,0.78),ri*fr);diffuseColor.a=smoothstep(-0.35,0.2,vD);}}`);};
   // Schaumkronen ab etwa 6 m/s: wo mehrere Wellenzüge zusammentreffen
   const FOAM=`{float dw=length(vViewPosition);if(uWd>0.35&&dw<5000.0){vec2 p=vWx;vec2 w=texture2D(uWn,p/47.0+vec2(uWt*0.013,uWt*0.009)).xy+texture2D(uWn,mat2(0.6,-0.8,0.8,0.6)*p/113.0+vec2(uWt*0.008,-uWt*0.004)).yx-1.0;
  float br=texture2D(uWn,p/vec2(9.0,5.0)+uWt*0.02).x,cr=w.x*0.62+w.y*0.38+(br-0.5)*0.5,th=mix(0.80,0.17,uWd),fo=smoothstep(th,th+0.16,cr)*smoothstep(0.42,0.62,br)*(1.0-smoothstep(1500.0,5000.0,dw))*0.8;
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.62,0.66,0.68),fo);roughnessFactor=mix(roughnessFactor,0.9,fo);normal=normalize(mix(normal,n0w,fo));}}`;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.62,0.66,0.68),fo);roughnessFactor=mix(roughnessFactor,0.9,fo);normal=normalize(mix(normal,n0w,fo));}
+ if(vEis>0.5){normal=n0w;roughnessFactor=0.82;metalnessFactor=0.0;}}`;
   // Wellen mit der Entfernung glätten: sonst funkeln einzelne Pixel im Gegenlicht
   {const o=wmat.onBeforeCompile;wmat.onBeforeCompile=(sh,r)=>{o(sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','vec3 n0w=normal;\n#include <normal_fragment_maps>\n{float dw=length(vViewPosition);normal=normalize(mix(normal,n0w,smoothstep(250.0,5000.0,dw)*0.9));\n// 15.46: Wellen, die nach unten spiegeln würden, gerade so weit aufrichten, dass sie den Horizont spiegeln – sie zeigten scharf umrandete dunkle Flecken\nvec3 up=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);for(int i=0;i<5;i++){float ry=dot(reflect(-normalize(vViewPosition),normal),up);normal=normalize(normal+up*max(0.0,0.06-ry)*0.9);}}\n'+FOAM).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.17,smoothstep(250.0,6000.0,length(vViewPosition)));');};}
   const water=new THREE.Mesh(wg,wmat);water.renderOrder=-1;
@@ -525,13 +528,14 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   const crown=(y0,y1)=>(x,y)=>{const t=Math.min(1,Math.max(0,(y-y0)/(y1-y0))),k=0.62+0.48*t;return [k,k,k];},bark=()=>[0.42,0.3,0.24];
   const con=mergeGeometries([shade(NI(new THREE.ConeGeometry(2.3,6.2,8,1,true).translate(0,5.4,0)),crown(2,14)),shade(NI(new THREE.ConeGeometry(1.75,5.2,8,1,true).translate(0,8.6,0)),crown(2,14)),
     shade(NI(new THREE.ConeGeometry(1.1,4.2,7,1,true).translate(0,11.6,0)),crown(2,14)),shade(NI(new THREE.CylinderGeometry(0.2,0.3,3,5,1,true).translate(0,1.5,0)),bark)]);
-  const lobe=(r,x,y,z,sy,rot)=>NI(new THREE.IcosahedronGeometry(r,0).rotateY(rot).scale(1,sy,1).translate(x,y,z));
+  // 17.2 (Punkt 90): runde Normalen (Kugel statt Facetten) – zusammen mit dem Blattrauschen im Shader sieht die Krone auch auf 100–400 m nach Laub aus
+  const lobe=(r,x,y,z,sy,rot)=>{const g=NI(new THREE.IcosahedronGeometry(r,0).rotateY(rot).scale(1,sy,1).translate(x,y,z)),P=g.attributes.position,N=g.attributes.normal,v=new THREE.Vector3(),w=new THREE.Vector3();for(let i=0;i<P.count;i++){v.set(P.getX(i)-x,(P.getY(i)-y)/sy,P.getZ(i)-z).normalize();w.fromBufferAttribute(N,i).lerp(v,.8).normalize();N.setXYZ(i,w.x,w.y,w.z);}return g;};
   const dec=mergeGeometries([shade(lobe(3.2,0,5.8,0,0.8,0),crown(3,9.5)),shade(lobe(2.6,1.7,6.9,0.7,0.85,0.7),crown(3,9.5)),shade(lobe(2.4,-1.5,6.6,-1.1,0.8,1.9),crown(3,9.5)),
     shade(NI(new THREE.CylinderGeometry(0.26,0.38,3.6,5,1,true).translate(0,1.8,0)),bark)]);
   const tmatT=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});
   // 15.26 (28v): Detail nach Entfernung je Baum: uNr = Umkreis (m) um die Kamera uTc mit vollen Bäumen; das ferne Netz blendet dort aus, das nahe ausserhalb
   const uTr=W.uTr={value:1},uTc={value:new THREE.Vector2()},uNr={value:450},uCn={value:0};const tmatN=tmatT.clone();
-  const treeSh=near=>sh=>{Object.assign(sh.uniforms,{uWin:W.uWin,uTr,uTc,uNr,uCn});sh.vertexShader='uniform float uTr,uNr,uCn;uniform vec2 uTc;varying vec2 vSn;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vSn=vec2(smoothstep(-0.25,0.95,normal.y),smoothstep(700.0,1500.0,instanceMatrix[3].y));transformed*=uTr*'+(near?'smoothstep(uCn-14.0,uCn,distance(instanceMatrix[3].xz,uTc)+0.01)*step(distance(instanceMatrix[3].xz,uTc),uNr);':'step(uNr,distance(instanceMatrix[3].xz,uTc));'));sh.fragmentShader='uniform float uWin;varying vec2 vSn;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.80,0.84,0.89),uWin*min(0.75,vSn.x*(0.42+0.3*vSn.y)+0.03));/* 15.45: Schnee liegt oben auf den Ästen, unten bleibt der Baum dunkel – vorher alles gleichmässig halb weiss (cremefarben) */');};
+  const treeSh=near=>sh=>{Object.assign(sh.uniforms,{uWin:W.uWin,uTr,uTc,uNr,uCn});sh.uniforms.orMo=ORU.orMo;sh.vertexShader='uniform vec4 orMo;uniform float uTr,uNr,uCn;uniform vec2 uTc;varying vec2 vSn;varying vec4 vLp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLp=vec4(position*vec3(1.0,1.15,1.0)+vec3(fract(instanceMatrix[3].x*0.137)*31.0,fract(instanceMatrix[3].z*0.171)*17.0,0.0),step(3.05,position.y));vSn=vec2(smoothstep(-0.25,0.95,normal.y),smoothstep(700.0,1500.0,instanceMatrix[3].y))*smoothstep(orMo.x-80.0,orMo.x+120.0,instanceMatrix[3].y);transformed*=uTr*'+(near?'smoothstep(uCn-14.0,uCn,distance(instanceMatrix[3].xz,uTc)+0.01)*step(distance(instanceMatrix[3].xz,uTc),uNr);':'step(uNr,distance(instanceMatrix[3].xz,uTc));'));sh.fragmentShader='uniform float uWin;varying vec2 vSn;varying vec4 vLp;\nvec3 bH(vec3 p){p=fract(p*vec3(0.1031,0.1030,0.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}\nvec4 bLaub(vec3 p){vec3 i=floor(p),f=fract(p);float d=9.0,s=0.0;vec3 g=vec3(0.0);for(int k=0;k<8;k++){vec3 o=vec3(float(k&1),float((k>>1)&1),float((k>>2)&1)),h=bH(i+o),r=o+h*0.7-0.35-f;float q=dot(r,r);if(q<d){d=q;g=-r;s=h.x;}}return vec4(g,s);}\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n{float bw=length(fwidth(vLp.xyz));bK=(1.0-smoothstep(0.35,1.1,bw))*vLp.w;if(bK>0.01){bL=bLaub(vLp.xyz*1.35);vec3 bn=(viewMatrix*vec4(bL.xyz,0.0)).xyz;float fr=abs(dot(normalize(vViewPosition),normal));if(fr<0.36*bK*bL.w+0.10*bK)discard;normal=normalize(normal+bn*1.5*bK);diffuseColor.rgb*=mix(1.0,0.60+0.80*bL.w,bK*0.75);}}').replace('void main() {','float bK=0.0;vec4 bL=vec4(0.0);\nvoid main() {').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.80,0.84,0.89),uWin*min(0.86,vSn.x*(0.42+0.42*vSn.y)+0.03+0.10*vSn.y));/* 15.45: Schnee liegt oben auf den Ästen, unten bleibt der Baum dunkel – vorher alles gleichmässig halb weiss (cremefarben) */');};
   // 15.36 (Punkt 19): Hangneigung je Baum in zwei freien Feldern der Instanzmatrix (Zeile 4): der Baum wird wie der Hang beleuchtet, auf dem er steht –
   // vorher leuchteten die Kronen auf Schattenhängen hell vor fast schwarzem Boden
   const slopeSh=(f,sk=0.62)=>sh=>{f(sh);sh.vertexShader=sh.vertexShader.replace('void main() {','mat4 imF;vec2 tSl;void loadIM(){imF=instanceMatrix;tSl=vec2(imF[0][3],imF[1][3]);imF[0][3]=0.0;imF[1][3]=0.0;}\n#define instanceMatrix imF\nvoid main() {loadIM();')
@@ -544,7 +548,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   const SP=Q.treeSpacing,RAD=Q.treeRadius,TC=900,TG=new THREE.Group(),TKA=new Map();TG.name='baeume';scene.add(TG);
   const NCAP=Math.ceil(Math.PI*680*680/SP/SP*1.1),NEAR=[con,dec].map(g=>{const t=new THREE.InstancedMesh(g,tmatN,NCAP);t.count=0;t.userData.noAO=1;t.frustumCulled=false;t.setColorAt(0,col.set(0x335522));t.instanceMatrix.setUsage(THREE.DynamicDrawUsage);t.instanceColor.setUsage(THREE.DynamicDrawUsage);TG.add(t);return t;});
   // 16.26 (Punkt 27): ganz nah Bäume mit Zweigen und Blättern (baeume.js), je nach Grafikstufe bis 260 m
-  const KR=Q.treeCards||0,KU={uWin:W.uWin,uCn};let KB=null;if(KR){try{const B=nahBaeume(uTr,uTc,KU),kc=Math.ceil(Math.PI*(KR+70)*(KR+70)/SP/SP*1.1);KB=B.geo.map((g,k)=>{const mt=B.mat[k],sh=mt.userData.sh;mt.onBeforeCompile=slopeSh(sh,0.30);mt.customProgramCacheKey=()=>'baum-karte'+k;const t=new THREE.InstancedMesh(g,mt,kc);t.count=0;t.userData.noAO=1;t.frustumCulled=false;t.setColorAt(0,col.set(0x335522));t.instanceMatrix.setUsage(THREE.DynamicDrawUsage);t.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  const KR=Q.treeCards||0,KU={uWin:W.uWin,uCn,orMo:ORU.orMo};let KB=null;if(KR){try{const B=nahBaeume(uTr,uTc,KU),kc=Math.ceil(Math.PI*(KR+70)*(KR+70)/SP/SP*1.1);KB=B.geo.map((g,k)=>{const mt=B.mat[k],sh=mt.userData.sh;mt.onBeforeCompile=slopeSh(sh,0.30);mt.customProgramCacheKey=()=>'baum-karte'+k;const t=new THREE.InstancedMesh(g,mt,kc);t.count=0;t.userData.noAO=1;t.frustumCulled=false;t.setColorAt(0,col.set(0x335522));t.instanceMatrix.setUsage(THREE.DynamicDrawUsage);t.instanceColor.setUsage(THREE.DynamicDrawUsage);
       if(Q.shadows){t.castShadow=true;t.customDepthMaterial=B.tiefe[k];B.tiefe[k].onBeforeCompile=slopeSh(B.tiefe[k].userData.sh,0);}TG.add(t);return t;});}catch(e){console.warn('Nahe Bäume abgeschaltet:',e);KB=null;}}
   W.heavy=[TG,...wallMs,...roofMs,...(real?real.meshes:[])];W.blockers=[...wallMs,...roofMs];
   let gen=null,treeVer=0,nearDirty=true;const nearC=new THREE.Vector2(1e9,1e9),kartC=new THREE.Vector2(1e9,1e9);
@@ -563,12 +567,16 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
     if(!free(x,z))continue;const t=crownKind(x,z);if(!t)continue;if(S.isLake(x,z)||W.wetAt(x,z)/* 15.45: auch Flüsse – in Aare und Inn standen Bäume im Wasser */||airportNear(x,z,30)||!rwFree(x,z)||inOsmHall(x,z,8)||inOrtho(x,z,-150)&&rwNear(x,z,180))return;
     if(Math.hypot(S.heightAt(x+12,z)-S.heightAt(x-12,z),S.heightAt(x,z+12)-S.heightAt(x,z-12))>30)return;// Felswand (steiler als ~51°): kein Baum
     const hv=hash2(i+11,j-7),pc=t===2?0.85:t===1?0.35:t===11?0.93:t===12?0.5:0.08,wald=t<10||forestFrac(x,z)>0.4;
-    out[hv<pc?0:1].push([x,S.heightAt(x,z)-0.3,z,(wald?0.8:0.6)+hash2(i-3,j+9)*(wald?0.65:0.45),hv,hash2(i*7+3,j*5-9),(PH?0.68:1)*(wald?0.62:0.8)/* Kronen im Ton des Waldbodens */,wald]);return;}}
-  const treeCol=(k,hv)=>{const sea=W.season;
+    const yb=S.heightAt(x,z)-0.3;/* 17.2: über rund 1400 m keine Laubbäume mehr */out[hv<pc||yb>1200+hash2(i*3+1,j+5)*330?0:1].push([x,yb,z,(wald?0.8:0.6)+hash2(i-3,j+9)*(wald?0.65:0.45),hv,hash2(i*7+3,j*5-9),(PH?0.68:1)*(wald?0.62:0.8)/* Kronen im Ton des Waldbodens */,wald]);return;}}
+  const LGRUEN=new THREE.Color(0.16,0.27,0.10),LE=toXZ(46.50,9.90),LW=toXZ(46.15,7.70),LT=toXZ(46.42,8.75);W.laerche=0;
+  const laerchen=(x,y,z)=>{const f=(P,rx,rz)=>Math.max(0,1-Math.hypot((x-P.x)/rx,(z-P.z)/rz));return Math.min(.78,1.5*Math.max(f(LE,52000,38000),f(LW,62000,26000),f(LT,30000,30000)*.8))*Math.min(1,(y-1250)/350);};
+  const treeCol=(k,hv,a)=>{const sea=W.season;
+    // 17.2: Lärchen – im Engadin, Wallis und Tessin oberhalb von 1300 m steht zwischen den Fichten viel Lärche: im Oktober golden, im Winter kahl
+    if(k===0&&a&&a[1]>1250&&W.laerche>0){const g=laerchen(a[0],a[1],a[2]);if((hv*13.7)%1<g){const q=(hv*5.3)%1;if(W.laerche>1.5)return col.setRGB(0.20+q*0.04,0.155+q*0.03,0.115);return col.setRGB(0.66+q*0.12,0.40+q*0.10,0.055+q*0.03).lerp(LGRUEN,Math.max(0,1-W.laerche));}}
     if(k===0){col.setRGB(0.12+hv*0.05,0.2+hv*0.07,0.11);if(sea==='spring')col.setRGB(0.13+hv*0.05,0.23+hv*0.07,0.11);}
     else if(sea==='autumn'){const q=(hv*7.31)%1;if(q<0.3)col.setRGB(0.62,0.22+q*0.3,0.06);else if(q<0.62)col.setRGB(0.70,0.52,0.10);else if(q<0.85)col.setRGB(0.48,0.32,0.12);else col.setRGB(0.22,0.30,0.10);}
     else if(sea==='winter')col.setRGB(0.135+hv*0.05,0.118+hv*0.042,0.108+hv*0.03);// kahle Laubbäume (Schnee kommt im Shader dazu)
-    else if(sea==='spring'){const q=(hv*5.17)%1;if(q<0.12)col.setRGB(0.86,0.84,0.80);else col.setRGB(0.24+hv*0.08,0.36+hv*0.08,0.10);}// Obstblüten
+    else if(sea==='spring'){const q=(hv*5.17)%1;if(q<(a&&a[7]?0.035:0.16))col.setRGB(0.86,0.84,0.80);else col.setRGB(0.24+hv*0.08,0.36+hv*0.08,0.10);}// Obstblüten
     else col.setRGB(0.115+hv*0.07,0.2+hv*0.08,0.075+hv*0.03);return col;};
   const dropCell=c=>{for(const m of c.ms){TG.remove(m);m.dispose();}};
   function* cellGen(ci,cj){const out=[[],[]],n0=Math.ceil(ci*TC/SP),n1=Math.ceil((ci+1)*TC/SP),m0=Math.ceil(cj*TC/SP),m1=Math.ceil((cj+1)*TC/SP),v=treeVer,free=yield* freeMap(LD,HD,ci*TC-SP,cj*TC-SP,TC+3*SP);yield;const str=Q.dorf===false?null:yield* freeMap(LD,null,ci*TC-SP,cj*TC-SP,TC+3*SP);/* nur Strassen und Bahnen, für dorf.js */yield;
@@ -576,7 +584,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
     const c={ci,cj,v,x:(ci+0.5)*TC,z:(cj+0.5)*TC,ms:[],str};
     for(let k=0;k<2;k++){const L=out[k],N=L.length;if(!N)continue;yield;L.sort((a,b)=>a[5]-b[5]);yield;// zufällige Reihenfolge: count kürzen dünnt gleichmässig aus
       const M=new THREE.InstancedMesh(k?decL:conL,tmatT,N);let y0=1e9,y1=-1e9;
-      for(let n=0;n<N;n++){if(n%250===249)yield;const a=L[n],s2=a[3];q.setFromAxisAngle(UP,a[4]*6.28);const br=a[7]?1.28:1;/* im Wald breitere Kronen: geschlossenes Dach statt einzelner Kugeln */m4.compose(p.set(a[0],a[1],a[2]),q,sc.set(s2*br,s2*(0.85+a[4]*0.4),s2*br));{const gx=(S.heightAt(a[0]+20,a[2])-S.heightAt(a[0]-20,a[2]))/40,gz=(S.heightAt(a[0],a[2]+20)-S.heightAt(a[0],a[2]-20))/40,l=Math.hypot(gx,1,gz);m4.elements[3]=-gx/l;m4.elements[7]=-gz/l;}M.setMatrixAt(n,m4);M.setColorAt(n,treeCol(k,a[4]).multiplyScalar(a[6]));y0=Math.min(y0,a[1]);y1=Math.max(y1,a[1]);}
+      for(let n=0;n<N;n++){if(n%250===249)yield;const a=L[n],s2=a[3];q.setFromAxisAngle(UP,a[4]*6.28);const br=a[7]?1.28:1;/* im Wald breitere Kronen: geschlossenes Dach statt einzelner Kugeln */m4.compose(p.set(a[0],a[1],a[2]),q,sc.set(s2*br,s2*(0.85+a[4]*0.4),s2*br));{const gx=(S.heightAt(a[0]+20,a[2])-S.heightAt(a[0]-20,a[2]))/40,gz=(S.heightAt(a[0],a[2]+20)-S.heightAt(a[0],a[2]-20))/40,l=Math.hypot(gx,1,gz);m4.elements[3]=-gx/l;m4.elements[7]=-gz/l;}M.setMatrixAt(n,m4);M.setColorAt(n,treeCol(k,a[4],a).multiplyScalar(a[6]));y0=Math.min(y0,a[1]);y1=Math.max(y1,a[1]);}
       M.userData={k,n:N,noAO:1};M.boundingSphere=new THREE.Sphere(new THREE.Vector3(c.x,(y0+y1)/2+8,c.z),Math.hypot(TC*0.72,(y1-y0)/2+22));c.ms.push(M);}
     for(const M of c.ms)TG.add(M);const key=ci*4096+cj,o=TKA.get(key);if(o)dropCell(o);TKA.set(key,c);nearDirty=true;}
   // nächste fehlende oder veraltete Kachel; was weit hinter dem Umkreis liegt, fliegt raus
@@ -592,7 +600,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   function kartFill(cp){kartC.set(cp.x,cp.z);const R2=(KR+60)*(KR+60);KB.forEach((T,k)=>{const N=NEAR[k],A=N.instanceMatrix.array,C=N.instanceColor.array,TA=T.instanceMatrix.array,TK=T.instanceColor.array,cap=T.instanceMatrix.count;let n=0;
     for(let i=0;i<N.count&&n<cap;i++){const dx=A[i*16+12]-cp.x,dz=A[i*16+14]-cp.z;if(dx*dx+dz*dz>R2)continue;for(let e=0;e<16;e++)TA[n*16+e]=A[i*16+e];for(let e=0;e<3;e++)TK[n*3+e]=C[i*3+e];n++;}
     T.count=n;for(const [a,w] of [[T.instanceMatrix,16],[T.instanceColor,3]]){a.clearUpdateRanges();a.addUpdateRange(0,Math.max(1,n)*w);a.needsUpdate=true;}});}
-  W.treeLod=(agl,cp)=>{uTr.value=Math.max(0,Math.min(1,(2600-agl)/700));TG.visible=uTr.value>0.01;uNr.value=agl<430?Math.sqrt(450*450-agl*agl):0;if(!cp||!TG.visible)return;uTc.value.set(cp.x,cp.z);
+  W.treeLod=(agl,cp)=>{if(cp&&agl<1500){/* 17.2: am Hang zählt der Abstand zum nächsten Gelände, nicht die Höhe über dem Talboden – sonst standen dort grobe Kugelbäume direkt neben dem Flugzeug */for(let i=0;i<16;i++){const r=i<8?90:200,a=i*Math.PI/4,g=S.heightAt(cp.x+Math.cos(a)*r,cp.z+Math.sin(a)*r);agl=Math.min(agl,Math.hypot(r*.8,Math.max(0,cp.y-g)));}}uTr.value=Math.max(0,Math.min(1,(2600-agl)/700));TG.visible=uTr.value>0.01;uNr.value=agl<430?Math.sqrt(450*450-agl*agl):0;if(!cp||!TG.visible)return;uTc.value.set(cp.x,cp.z);
     const nr=uNr.value>0;NEAR.forEach(t=>t.visible=nr&&t.count>0);if(nr&&(nearDirty||Math.hypot(cp.x-nearC.x,cp.z-nearC.y)>180)){nearFill(cp);NEAR.forEach(t=>t.visible=t.count>0);kartC.x=1e9;}
     if(KB){const kr=KR*Math.min(1,FERN.k),an=nr&&agl<kr*0.8;uCn.value=an?Math.sqrt(kr*kr-agl*agl):0;if(an&&Math.hypot(cp.x-kartC.x,cp.z-kartC.y)>50)kartFill(cp);KB.forEach(t=>t.visible=an&&t.count>0);KU.uZ.value=performance.now()/1000%3600;KU.uWd.value=0.35+Math.min(3,(W.windS||0)/7);KU.uKahl.value=W.season==='winter'?1:0;}
     for(const c of TKA.values()){const d=Math.hypot(Math.max(0,Math.abs(c.x-cp.x)-TC/2),Math.max(0,Math.abs(c.z-cp.z)-TC/2),agl),f=(d<700?1:d<1500?0.55:d<2400?0.38:0.25)*(d<700?0.5+0.5*FERN.k:FERN.k);for(const m of c.ms)m.count=Math.ceil(m.userData.n*f);}};
@@ -612,7 +620,16 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   W.LK=LK;W.extras=buildExtras(scene,S,Q,W,airportNear);
   W.setWinter=on=>W.setSeason(on?'winter':'summer');
   // Jahreszeit: Gelände/Luftbild (ORU.orSea), Bäume werden neu eingefärbt
-  W.season='summer';W.setSeason=s=>{s=s||'summer';const v=ORU.orSea.value;v.set(s==='winter'?1:0,s==='autumn'?1:0,s==='spring'?1:0,0);W.uWin.value=s==='winter'?1:0;
-    if(W.season!==s){W.season=s;W.treesDirty();}};
+  // 17.2 (Punkt 87): Das Jahr als Kurven statt vier fester Bilder. Je Monat (Mitte): Schneegrenze m, Schnee bis ins Tal, Herbst, Frühling, Winterruhe, Blumen, Stoppeln, Lärchen (1 = golden, 2 = kahl)
+  const JAHR=[[520,1,0,0,1,0,0,2],[560,1,0,0,1,0,0,2],[1050,0,0,.15,.75,0,0,2],[1550,0,0,.75,.25,.45,0,0],[2050,0,0,1,0,1,0,0],[2550,0,0,.35,0,.75,0,0],[2900,0,0,0,0,.25,.45,0],[3050,0,0,0,0,0,1,0],[2950,0,.18,0,0,0,.7,.25],[2550,0,1,0,.05,0,.25,1],[1500,0,.6,0,.65,0,0,1.3],[720,1,0,0,1,0,0,2]];
+  // ohne Datum (Missionen, Schnellwahl): die bisherigen vier Bilder
+  const FEST={summer:[2750,0,0,0,0,0,0,0],spring:[1850,0,0,1,0,.6,0,0],autumn:[2600,0,1,0,0,0,0,1],winter:[120,1,0,0,0,0,0,2]};
+  W.season='summer';W.tag=null;
+  W.schneeBei=y=>W.uWin.value>0&&y>ORU.orMo.value.x+40;
+  W.setSeason=(s,tag=null)=>{let J;if(tag!=null){const m=((tag/30.44-.5)%12+12)%12,i=Math.floor(m)%12,f=m-Math.floor(m),a=JAHR[i],b=JAHR[(i+1)%12];J=a.map((v,k)=>k===1?(f<.5?a[1]:b[1]):v+(b[k]-v)*f);const mo=Math.floor(((tag%365.25)/30.44)%12);s=J[1]?'winter':J[2]>.3?'autumn':J[3]>.3?'spring':'summer';void mo;}else{s=s||'summer';J=FEST[s]||FEST.summer;}
+    ORU.orSea.value.set(J[0]<2700?1:0,J[2],J[3],0);if(tag==null&&s!=='winter')ORU.orSea.value.x=0;ORU.orMo.value.set(J[0],J[4],J[5],J[6]);W.uWin.value=J[1];
+    // Bergseen über 1450 m sind von Januar bis April zugefroren und verschneit
+    const eis=tag!=null?(tag<112||tag>358?1:0):s==='winter'?1:0;W.eis.value.set(eis,tag!=null&&tag>85?1750:1450);
+    const lk=J[7]>1.6?2:Math.round(J[7]*4)/4,neu=W.season!==s||W.laerche!==lk;W.tag=tag;if(neu){W.season=s;W.laerche=lk;W.treesDirty();}};
   return W;
 }

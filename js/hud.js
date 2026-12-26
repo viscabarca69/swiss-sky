@@ -176,7 +176,7 @@ export function createHUD(){
     for(const Tn of H._townSorted){const big=Tn.city||Tn.r>=900;if(!(Tn.city&&Wkm>200)&&Tn.r<minR)continue;const x=X(Tn.x),y=Y(Tn.z);c.font=big?F(700,14):F(600,12);
       if(!free(x-4*fs,y-(big?11:9)*fs,c.measureText(Tn.name).width+12*fs,(big?18:15)*fs))continue;c.fillStyle='rgba(0,0,0,0.55)';c.fillText(Tn.name,x+7*fs,y+5*fs);c.fillStyle='#fff';c.fillText(Tn.name,x+6*fs,y+4*fs);c.beginPath();c.arc(x,y,(big?3.5:2.2)*fs,0,7);c.fill();}
     // Seenamen erst jetzt und nur, wo Platz ist – vorher lagen sie in der Übersicht kreuz und quer über Orten und Flugplätzen
-    for(const L of EXTRA.lakes){const px=(11+Math.min(4,z*0.5))*fs;c.font=`italic 600 ${Math.round(px)}px Inter`;const w=c.measureText(L.name).width,x=X(L.cx),y=Y(L.cz);if(!free(x-w/2-3*fs,y-px,w+6*fs,px*1.35))continue;c.fillStyle='rgba(190,225,255,0.95)';c.textAlign='center';c.fillText(L.name,x,y);}
+    for(const L of EXTRA.lakes){if(L.k&&(Wkm>130||Wkm>45&&L.cells<70||/^(See|Stausee|Bergsee)$/.test(L.name)))continue;const px=(11+Math.min(4,z*0.5))*fs;c.font=`italic 600 ${Math.round(px)}px Inter`;const w=c.measureText(L.name).width,x=X(L.cx),y=Y(L.cz);if(!free(x-w/2-3*fs,y-px,w+6*fs,px*1.35))continue;c.fillStyle='rgba(190,225,255,0.95)';c.textAlign='center';c.fillText(L.name,x,y);}
     c.textAlign='left';
     const seen={};
     for(const A of AIR){c.strokeStyle='#fff';c.lineWidth=(A.small?3:5)*Math.min(2,Math.sqrt(z));c.beginPath();c.moveTo(X(A.x-A.sin*A.len/2),Y(A.z+A.cos*A.len/2));c.lineTo(X(A.x+A.sin*A.len/2),Y(A.z-A.cos*A.len/2));c.stroke();

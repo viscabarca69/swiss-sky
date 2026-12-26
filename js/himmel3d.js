@@ -3,14 +3,15 @@
 // (Gelände und Flugzeuge verdecken sie dadurch mit scharfer Kante). Die Schattenkarte «tWelt» liegt um die Kamera, nahe fein und fern grob.
 import * as THREE from 'three';
 import {mulberry,clamp,sstep} from './noise.js';
+import {ORU} from './ortho.js';
 
 // ---------- gemeinsame Werte für alle beleuchteten Materialien ----------
 // uWelt: Mitte x,z der Schattenkarte, Massstab, Stärke Bergschatten; uSchat: Stärke Wolkenschatten, Höhe Wolkenbasis, Obergrenze, Weichheit Bergschatten
 export const GU={tWelt:{value:null},uWelt:{value:new THREE.Vector4(0,0,9000,0)},uSchat:{value:new THREE.Vector4(0,2000,3000,30)},uSoD:{value:new THREE.Vector3(0,1,0)},uSoG:{value:new THREE.Color(0,0,0)},uSoS:{value:new THREE.Color(0,0,0)},uTn:{value:new THREE.Vector4(450,0.018,0,0)},uAlp:{value:new THREE.Vector4(0,0,0,9000)}};// 16.28: uTn = Talnebel (Grundhöhe, 1/Dicke, Stärke), uAlp = Alpenglühen (Farbe, Höhe der Erdschattengrenze)
 // Berge und Wolken im Wasser spiegeln, ohne die Szene ein zweites Mal zu zeichnen: Strahl durch das Höhenraster, Farbe aus der Geländetextur
 export const SPU={tHoch:{value:null},uHalf:{value:1},tSat:{value:null},tKarte:{value:null},uW1:{value:new THREE.Vector4(0,0.3,2000,3000)},uOff:{value:new THREE.Vector3()},uSp:{value:0},uSpS:{value:new THREE.Color()},uSpA:{value:new THREE.Color()},uSpW:{value:new THREE.Color()},uSpZ:{value:new THREE.Color()},uSpH:{value:new THREE.Color()}};
-export function spiegelung(m){const o=m.onBeforeCompile,k=m.customProgramCacheKey();m.customProgramCacheKey=()=>k+'|spiegel';m.onBeforeCompile=(sh,r)=>{o.call(m,sh,r);Object.assign(sh.uniforms,SPU);
-  sh.fragmentShader='uniform sampler2D tHoch,tSat,tKarte;uniform float uHalf,uSp;uniform vec4 uW1;uniform vec3 uOff,uSpS,uSpA,uSpW,uSpZ,uSpH;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`if(uSp>0.0){vec3 V=normalize(vViewPosition)*mat3(viewMatrix),wp=cameraPosition-vViewPosition*mat3(viewMatrix),Nw=normal*mat3(viewMatrix),R=reflect(-V,normalize(mix(vec3(0.0,1.0,0.0),Nw,0.16)));R.y=max(R.y,0.012);R=normalize(R);
+export function spiegelung(m){const o=m.onBeforeCompile,k=m.customProgramCacheKey();m.customProgramCacheKey=()=>k+'|spiegel';m.onBeforeCompile=(sh,r)=>{o.call(m,sh,r);Object.assign(sh.uniforms,SPU,{uSn:ORU.orMo,uSe:ORU.orSea});const eis=sh.fragmentShader.includes('varying float vEis;')?'&&vEis<0.5':'';// 17.2: Eis spiegelt nicht, und die Berge spiegeln sich so verschneit, wie sie sind
+  sh.fragmentShader='uniform sampler2D tHoch,tSat,tKarte;uniform float uHalf,uSp;uniform vec4 uW1,uSn,uSe;uniform vec3 uOff,uSpS,uSpA,uSpW,uSpZ,uSpH;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','if(uSp>0.0'+eis+`){vec3 V=normalize(vViewPosition)*mat3(viewMatrix),wp=cameraPosition-vViewPosition*mat3(viewMatrix),Nw=normal*mat3(viewMatrix),R=reflect(-V,normalize(mix(vec3(0.0,1.0,0.0),Nw,0.16)));R.y=max(R.y,0.012);R=normalize(R);
  float f=0.03+0.97*pow(1.0-clamp(dot(V,normalize(mix(vec3(0.0,1.0,0.0),Nw,0.6))),0.0,1.0),5.0),s=70.0,s0=0.0,hit=0.0;
  for(int i=0;i<26;i++){vec3 p=wp+R*s;if(textureLod(tHoch,(p.xz+uHalf)/(2.0*uHalf),0.0).r>p.y){hit=1.0;break;}s0=s;s*=1.215;}
  f=clamp(f*1.25+0.10,0.0,1.0);vec3 c=mix(uSpZ,uSpH,pow(1.0-R.y,4.0));
@@ -19,7 +20,7 @@ export function spiegelung(m){const o=m.onBeforeCompile,k=m.customProgramCacheKe
 #ifdef USE_FOG
   fr=sonneFrei((p-cameraPosition)*transpose(mat3(viewMatrix)));
 #endif
-  c=textureLod(tSat,vec2(u.x,1.0-u.y),1.5).rgb*(uSpS*max(dot(n,uSoD),0.0)*fr+uSpA)*0.8;
+  c=mix(textureLod(tSat,vec2(u.x,1.0-u.y),1.5).rgb,vec3(0.74,0.78,0.84),smoothstep(uSn.x-60.0,uSn.x+180.0,p.y)*smoothstep(0.55,0.8,n.y)*(uSe.x>0.5?0.88:0.75))*(uSpS*max(dot(n,uSoD),0.0)*fr+uSpA)*0.8;
 #ifdef USE_FOG
   c=mix(c,uSpA*1.6,1.0-exp(-s*fogDensity*0.9));
 #endif
@@ -66,18 +67,21 @@ async function karte(n){const p=perlin(23),R=new Float32Array(n*n),D=new Uint8Ar
   const o=new Uint32Array(n*n).map((_,i)=>i).sort((a,b)=>R[a]-R[b]);for(let i=0;i<o.length;i++)D[o[i]*4]=255*i/(o.length-1);return D;}
 
 // Wetter: Bedeckung, Weichheit, Basis, Obergrenze, Dichte, Stärke des Schattens, waagrechte Grösse
-const WET={clear:[0.15,0.20,2300,3200,1,0.8,1],fair:[0.42,0.34,2100,4200,1,0.85,1],cloudy:[1.12,0.40,1700,3000,1,0.42,1.1],rain:[1.35,0.45,1300,3500,1.2,0.12,1.2],snow:[1.3,0.45,1250,3200,0.9,0.12,1.2],storm:[1.22,0.5,1200,7600,1.4,0.15,1.7],foehn:[0.22,0.22,4300,5000,0.6,0.5,2.6],fog:[1.5,0.3,740,1120,1.2,0,0.62]};
+const WET={clear:[0.15,0.20,2300,3200,1,0.8,1],fair:[0.42,0.34,2100,4200,1,0.85,1],cloudy:[1.12,0.40,1700,3000,1,0.42,1.1],rain:[1.35,0.45,1300,3500,1.2,0.12,1.2],snow:[1.3,0.45,1250,3200,0.9,0.12,1.2],storm:[1.30,0.50,1250,9800,1.5,0.12,1.5],schauer:[0.62,0.34,1500,6200,1.25,0.62,1.25],foehn:[0.22,0.22,4300,5000,0.6,0.5,2.6],fog:[1.5,0.3,740,1120,1.2,0,0.62]};
 
 const VS='varying vec2 vU;void main(){vU=position.xy*0.5+0.5;gl_Position=vec4(position.xy,0.0,1.0);}';
 const HOCH=`uniform sampler2D tHoch;uniform float uHalf;float boden(vec2 p){return textureLod(tHoch,(p+uHalf)/(2.0*uHalf),0.0).r;}`;
 const DICHTE=`precision highp sampler3D;
-uniform sampler2D tKarte;uniform sampler3D tForm,tDet;uniform vec4 uW1;uniform vec4 uW2;uniform vec3 uOff;
+uniform sampler2D tKarte;uniform sampler3D tForm,tDet;uniform vec4 uW1;uniform vec4 uW2;uniform vec3 uOff;uniform float uAm;
 // uW1: Bedeckung, Weichheit, Basis, Obergrenze; uW2: Dichte, Grösse, Schicht, Nahbereich ohne Wolken
 float dichte(vec3 p,bool fein){float h=(p.y-uW1.z)/(uW1.w-uW1.z);if(h<=0.0||h>=1.0)return 0.0;
- vec2 xz=(p.xz+uOff.xz)/uW2.y;vec4 w=textureLod(tKarte,xz/42000.0,0.0);float c=smoothstep(1.0-uW1.x,1.0-uW1.x+uW1.y,w.r);if(c<=0.0)return -1.0;if(uW1.x<0.2){c*=smoothstep(0.34,0.60,textureLod(tKarte,xz/19000.0+0.37,0.0).b);if(c<=0.0)return -1.0;}/* 16.28: bei klarem Wetter kleine Haufen statt einzelner glatter Eier */float kl=smoothstep(0.0,0.30,c);
- float top=mix(mix(0.30,1.0,w.g)*mix(0.30,1.0,c),0.72+0.28*w.b,uW2.z),pr=smoothstep(0.0,mix(0.05,0.12,uW2.z),h)*(1.0-smoothstep(top*0.5,top,h));if(pr<=0.0)return 0.0;
- vec3 q=vec3(xz.x,p.y/uW2.y+uOff.y,xz.y);float s=textureLod(tForm,q/vec3(3600.0,3000.0,3600.0),0.0).r,cp=c*pr;float d=(s-(1.0-cp)-0.05)/max(cp,1e-3);if(d<=0.0)return 0.0;
- if(fein){float e=textureLod(tDet,q/640.0,0.0).r;if(uW2.w>0.5)e=e*0.62+0.38*textureLod(tDet,q.zxy/173.0,0.0).r;e=mix(1.0-e,e,clamp(h*7.0,0.0,1.0))*0.62;d=(d-e*(1.0-d*0.7))/(1.0-e);d=min(1.0,d*1.7);}return max(d,0.0)*uW2.x*kl;}`;
+ vec2 xz=(p.xz+uOff.xz)/uW2.y;vec4 w=textureLod(tKarte,xz/42000.0,0.0);
+ // 17.2 (Punkt 88): Gewittertürme – über den kräftigsten Zellen breitet sich ganz oben ein Amboss aus
+ float am=0.0;if(uAm>0.0&&h>0.60){float gr=(w.r*2.0+textureLod(tKarte,(xz+vec2(1300.0,0.0))/42000.0,0.0).r+textureLod(tKarte,(xz-vec2(900.0,900.0))/42000.0,0.0).r)*0.25;am=uAm*smoothstep(0.62,0.76,h)*(1.0-smoothstep(0.86,0.97,h))*smoothstep(0.72,0.86,gr)*(0.35+0.65*textureLod(tForm,vec3(xz.x,p.y*2.6,xz.y)/7600.0,0.0).r)*0.55;}
+ float c=smoothstep(1.0-uW1.x,1.0-uW1.x+uW1.y,w.r);if(c<=0.0)return am>0.0?am:-1.0;if(uW1.x<0.2){c*=smoothstep(0.34,0.60,textureLod(tKarte,xz/19000.0+0.37,0.0).b);if(c<=0.0)return -1.0;}/* 16.28: bei klarem Wetter kleine Haufen statt einzelner glatter Eier */float kl=smoothstep(0.0,0.30,c);
+ float top=mix(mix(0.30,1.0,w.g)*mix(0.30,1.0,c),0.72+0.28*w.b,uW2.z),pr=smoothstep(0.0,min(mix(0.05,0.12,uW2.z),240.0/(uW1.w-uW1.z)),h)*(1.0-smoothstep(top*0.5,top,h));if(pr<=0.0)return am;
+ vec3 q=vec3(xz.x,p.y/uW2.y+uOff.y,xz.y);float s=textureLod(tForm,q/vec3(3600.0,3000.0,3600.0),0.0).r,cp=c*pr;float d=(s-(1.0-cp)-0.05)/max(cp,1e-3);if(d<=0.0)return am;
+ if(fein){float e=textureLod(tDet,q/640.0,0.0).r;if(uW2.w>0.5)e=e*0.62+0.38*textureLod(tDet,q.zxy/173.0,0.0).r;e=mix(1.0-e,e,clamp(h*7.0,0.0,1.0))*0.62;d=(d-e*(1.0-d*0.7))/(1.0-e);d=min(1.0,d*1.7);}return max(max(d,0.0)*uW2.x*kl,am);}`;
 
 export function createHimmel(renderer,scene,env,H,N1,HALF,o={}){
   const X={an:false,bereit:false,licht:o.licht!==false,skala:o.skala||0.5,schritte:o.schritte||72};
@@ -96,31 +100,35 @@ export function createHimmel(renderer,scene,env,H,N1,HALF,o={}){
 void main(){vec2 p=(vU*2.0-1.0)*uHalf,d=normalize(uSun.xz+1e-6);float tn=max(uSun.y,0.012)/max(length(uSun.xz),1e-4),h=-1000.0,s=170.0,m=5200.0/tn;for(int i=0;i<80;i++){if(s>m||s>90000.0)break;h=max(h,boden(p+d*s)-s*tn);s*=1.083;}o=vec4(h,0.0,0.0,1.0);}`,{...uH,uSun:GU.uSoD});
   // ---------- Schattenkarte um die Kamera ----------
   const wn=o.wn||768,wRT=[RT(wn,wn),RT(wn,wn)];let wI=0,wT=-9,wJob=-1;const wC=new THREE.Vector3(1e9,0,0),wN=new THREE.Vector3();
-  const N={tKarte:{value:null},tForm:{value:null},tDet:{value:null},uW1:{value:new THREE.Vector4(0,0.3,2000,3000)},uW2:{value:new THREE.Vector4(1,1,0,0)},uOff:{value:new THREE.Vector3()}};
+  const N={tKarte:{value:null},tForm:{value:null},tDet:{value:null},uW1:{value:new THREE.Vector4(0,0.3,2000,3000)},uW2:{value:new THREE.Vector4(1,1,0,0)},uOff:{value:new THREE.Vector3()},uAm:{value:0}};
   const wM=mat(`precision highp float;in vec2 vU;out vec4 o;uniform vec4 uWelt;uniform vec3 uSoD;uniform sampler2D tBerg;uniform float uWo;${HOCH}${DICHTE}
 void main(){vec2 q=vU*2.0-1.0;float l=min(length(q),0.985);q=normalize(q+1e-6)*l;vec2 p=uWelt.xy+q/(1.0-l)*uWelt.z;float hs=textureLod(tBerg,(p+uHalf)/(2.0*uHalf),0.0).r,T=1.0;
  if(uWo>0.5){float y=boden(p),e=max(uSoD.y,0.12);vec3 dir=normalize(vec3(uSoD.x,e,uSoD.z)),a=vec3(p.x,y,p.y);float t0=max(0.0,(uW1.z-y)/dir.y),t1=max(0.0,(uW1.w-y)/dir.y),dt=min(t1-t0,5200.0)/8.0,s=0.0;for(int i=0;i<8;i++)s+=max(0.0,dichte(a+dir*(t0+dt*(float(i)+0.5)),false));T=exp(-s*dt*0.0065);}
  o=vec4(T,hs,0.0,1.0);}`,{...uH,...N,uWelt:{value:new THREE.Vector4()},uSoD:GU.uSoD,tBerg:{value:null},uWo:{value:0}});
   // ---------- Wolken ----------
-  const U={...uH,...N,uCam:{value:new THREE.Vector3()},uIV:{value:new THREE.Matrix4()},uSun:GU.uSoD,uSunC:{value:new THREE.Color()},uObn:{value:new THREE.Color()},uUnt:{value:new THREE.Color()},uFog:{value:new THREE.Color()},uFD:{value:2e-5},uGl:GU.uSoG,uGs:GU.uSoS,uJit:{value:0},uN:{value:72},uRes:{value:new THREE.Vector2()},uFl:{value:0},tBerg:{value:null},uBerg:{value:0}};
+  const U={...uH,...N,uCam:{value:new THREE.Vector3()},uIV:{value:new THREE.Matrix4()},uSun:GU.uSoD,uSunC:{value:new THREE.Color()},uObn:{value:new THREE.Color()},uUnt:{value:new THREE.Color()},uFog:{value:new THREE.Color()},uFD:{value:2e-5},uGl:GU.uSoG,uGs:GU.uSoS,uJit:{value:0},uN:{value:72},uRes:{value:new THREE.Vector2()},uFl:{value:0},uFlP:{value:new THREE.Vector3(0,0,2600)},uRe:{value:new THREE.Vector2()},tBerg:{value:null},uBerg:{value:0}};
   const cM=mat(`precision highp float;in vec2 vU;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
-uniform vec3 uCam,uSun,uSunC,uObn,uUnt,uFog,uGl,uGs;uniform mat4 uIV;uniform float uFD,uJit,uFl,uBerg;uniform int uN;uniform vec2 uRes;uniform sampler2D tBerg;${HOCH}${DICHTE}
+uniform vec3 uCam,uSun,uSunC,uObn,uUnt,uFog,uGl,uGs;uniform mat4 uIV;uniform float uFD,uJit,uFl,uBerg;uniform vec3 uFlP;uniform vec2 uRe;uniform int uN;uniform vec2 uRes;uniform sampler2D tBerg;${HOCH}${DICHTE}
 float hg(float m,float g){float k=1.0-g*g;return k/pow(1.0+g*g-2.0*g*m,1.5);}
 float dunst(float d,float y0,float dy){float fq=uFD*d,ya=max(y0-450.0,0.0)/1300.0,yb=max(y0+dy-450.0,0.0)/1300.0,q=yb-ya,av=abs(q)<0.02?exp(-ya):(exp(-ya)-exp(-yb))/q;return 1.0-exp(-(fq*fq+(1.0-smoothstep(5e-5,1.1e-4,uFD))*fq*av*0.78));}
+// Regenvorhang unter den kräftigen Zellen: schräge Streifen, nach unten dünner
+float vorhang(vec3 p,float b){float q=(b-p.y);vec2 x=(p.xz+uOff.xz+vec2(q*0.32,q*0.12))/uW2.y;float r=textureLod(tKarte,x/42000.0,0.0).r,c=smoothstep(0.80,0.93,r);if(c<=0.0)return 0.0;float st=textureLod(tForm,vec3(x.x,q*0.05,x.y)/1500.0,0.0).r;return c*smoothstep(0.30,0.72,st)*(1.0-0.45*q/uRe.y)*uRe.x;}
 void main(){vec4 f=uIV*vec4(vU*2.0-1.0,1.0,1.0);vec3 d=normalize(f.xyz/f.w-uCam);o0=vec4(0.0);o1=vec4(0.0);
- float lo=uW1.z,hi=uW1.w,t0=0.0,t1;if(uCam.y<lo){if(d.y<=0.0005)return;t0=(lo-uCam.y)/d.y;t1=(hi-uCam.y)/d.y;}else if(uCam.y>hi){if(d.y>=-0.0005)return;t0=(hi-uCam.y)/d.y;t1=(lo-uCam.y)/d.y;}else t1=d.y>0.0?(hi-uCam.y)/max(d.y,1e-5):(lo-uCam.y)/min(d.y,-1e-5);
+ float lo0=uW1.z,lo=uRe.x>0.0?lo0-uRe.y:lo0,hi=uW1.w,t0=0.0,t1;if(uCam.y<lo){if(d.y<=0.0005)return;t0=(lo-uCam.y)/d.y;t1=(hi-uCam.y)/d.y;}else if(uCam.y>hi){if(d.y>=-0.0005)return;t0=(hi-uCam.y)/d.y;t1=(lo-uCam.y)/d.y;}else t1=d.y>0.0?(hi-uCam.y)/max(d.y,1e-5):(lo-uCam.y)/min(d.y,-1e-5);
  const float WEIT=78000.0;t1=min(t1,WEIT);if(t0>=t1)return;
  // Gelände beendet den Strahl (grob abgetastet); genauer macht es die Tiefe beim Einzeichnen
  float mu=dot(d,uSun),ph0=mix(hg(mu,0.62),hg(mu,-0.18),0.45),ph1=mix(hg(mu,0.31),1.0,0.5);
  float T=1.0,tz=0.0,tw=0.0,j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(uJit*64.0)*5.588238,vec2(0.06711056,0.00583715))));vec3 col=vec3(0.0);
  float lang=t1-t0,dt=max(38.0,min(t0*0.02+38.0,lang/24.0)),t=t0+dt*j;int leer=0;
- for(int i=0;i<uN;i++){if(t>t1||T<0.012)break;vec3 p=uCam+d*t;float s=dichte(p,true);dt=clamp(t*0.0135,42.0,900.0)*(72.0/float(uN));
+ for(int i=0;i<uN;i++){if(t>t1||T<0.012)break;vec3 p=uCam+d*t;dt=clamp(t*0.0135,42.0,900.0)*(72.0/float(uN));
+  if(p.y<lo0){float r=p.y<boden(p.xz)?-1.0:vorhang(p,lo0);if(r<0.0)break;dt=max(dt,160.0);if(r<=0.002){t+=dt*1.25;continue;}float a=1.0-exp(-r*0.0011*dt),fo=dunst(t,uCam.y,p.y-uCam.y);vec3 L=uUnt*1.25+uSunC*0.05*ph1+vec3(0.8,0.87,1.0)*uFl*0.5*exp(-dot(p.xz-uFlP.xy,p.xz-uFlP.xy)/(uFlP.z*uFlP.z));col+=T*a*mix(L,uFog,fo);tz+=T*a*t;tw+=T*a;T*=1.0-a;t+=dt;continue;}
+  float s=dichte(p,true);
   if(s<=0.0){t+=dt*(s<0.0?2.4:1.35);continue;}
   float g=boden(p.xz);if(p.y<g-60.0)break;s*=smoothstep(20.0,190.0,p.y-g)*(1.0-smoothstep(WEIT*0.72,WEIT,t));if(s<=0.003){t+=dt;continue;}
   float od=0.0,l=45.0,ls=0.0;for(int k=0;k<5;k++){vec3 q=p+uSun*(ls+l*0.5);od+=max(0.0,dichte(q,k<2))*l;ls+=l;l*=1.9;}od*=0.040;
-  float h=clamp((p.y-lo)/(hi-lo),0.0,1.0),be=mix(1.0,smoothstep(-60.0,60.0,p.y-textureLod(tBerg,(p.xz+uHalf)/(2.0*uHalf),0.0).r),uBerg);
+  float h=clamp((p.y-lo0)/(hi-lo0),0.0,1.0),be=mix(1.0,smoothstep(-60.0,60.0,p.y-textureLod(tBerg,(p.xz+uHalf)/(2.0*uHalf),0.0).r),uBerg);
   vec3 L=uSunC*be*(exp(-od)*ph0*0.62+exp(-od*0.30)*ph1*0.34+exp(-od*0.08)*0.12)*(0.55+0.45*(1.0-exp(-s*22.0)));
-  L+=mix(uUnt,uObn,0.25+0.75*h)*(0.55+0.45*exp(-s*2.0))+vec3(0.85,0.9,1.0)*uFl;
+  L+=mix(uUnt,uObn,0.25+0.75*h)*(0.55+0.45*exp(-s*2.0))+vec3(0.80,0.87,1.0)*uFl*(0.10+3.2*exp(-dot(p.xz-uFlP.xy,p.xz-uFlP.xy)/(uFlP.z*uFlP.z)));/* 17.2: der Blitz leuchtet von innen, rund um seine Zelle */
   float a=1.0-exp(-s*0.060*dt);
   float fo=dunst(t,uCam.y,p.y-uCam.y);vec3 fc=uFog+uGl*pow(clamp(0.5+0.5*dot(normalize(d.xz),normalize(uSun.xz+1e-5)),0.0,1.0),5.0)*exp(-max(d.y,0.0)*7.0)+uGs*pow(max(mu,0.0),12.0);
   col+=T*a*mix(L,fc,fo);tz+=T*a*t;tw+=T*a;T*=1.0-a;t+=dt;}
@@ -147,7 +155,7 @@ void main(){vec4 f=uIV*vec4(vU*2.0-1.0,1.0,1.0);vec3 di=normalize(f.xyz/f.w-uCam
   dMesh.onBeforeRender=(r,s,c)=>{dU.uAn.value=c===haupt?1:0;};X.mesh=dMesh;X.dU=dU;
   // ---------- Wetter und Licht ----------
   let wet='fair',deck=1;const ziel={};
-  function setze(w,sofort){wet=WET[w]?w:'fair';const q=WET[wet],W=N.uW1.value,V=N.uW2.value;ziel.w=[q[0],q[1],q[2],q[3]];ziel.v=[q[4],q[6],wet==='rain'||wet==='snow'||wet==='fog'||wet==='foehn'?1:wet==='cloudy'?0.6:wet==='storm'?0.35:0];ziel.s=q[5];if(sofort){W.set(...ziel.w);V.set(...ziel.v,1);X.sch=q[5];deck=1;}else deck=-1;}
+  function setze(w,sofort){wet=WET[w]?w:'fair';const q=WET[wet],W=N.uW1.value,V=N.uW2.value;ziel.w=[q[0],q[1],q[2],q[3]];ziel.v=[q[4],q[6],wet==='rain'||wet==='snow'||wet==='fog'||wet==='foehn'?1:wet==='cloudy'?0.6:wet==='storm'?0.62:0];ziel.am=wet==='storm'?1:wet==='schauer'?.55:0;ziel.re=wet==='storm'?[1.25,1150]:wet==='schauer'?[1,1450]:[0,0];ziel.s=q[5];if(sofort){N.uAm.value=ziel.am;U.uRe.value.set(...ziel.re);W.set(...ziel.w);V.set(...ziel.v,1);X.sch=q[5];deck=1;}else deck=-1;}
   function licht(sofort){const f=env.fogColor;const da=Math.exp(-Math.pow((env.elev-3)/8,2));U.uSunC.value.copy(env.sun.color).lerp(new THREE.Color(1.3,0.55,0.22),0.65*da).multiplyScalar((1+0.5*da)*env.sun.intensity/Math.PI*2.0*(wet==='storm'?2:wet==='rain'||wet==='snow'?2.1:wet==='cloudy'?1.5:wet==='fog'?0.72:1));
     U.uObn.value.copy(env.hemi.color).multiplyScalar((wet==='fog'?0.42:0.72)*env.hemi.intensity);U.uUnt.value.copy(env.hemi.color).lerp(new THREE.Color(0.55,0.56,0.52),0.45*(1-env.night)).multiplyScalar((wet==='storm'?0.22:wet==='rain'?0.36:0.46)*env.hemi.intensity);if(wet==='storm')U.uObn.value.multiplyScalar(0.6);
     SPU.uSpS.value.copy(env.sun.color).multiplyScalar(env.sun.intensity/Math.PI);SPU.uSpA.value.copy(env.hemi.color).multiplyScalar(env.hemi.intensity*0.42);SPU.uSpW.value.copy(U.uSunC.value).multiplyScalar(0.42).add(U.uObn.value);
@@ -165,13 +173,13 @@ void main(){vec4 f=uIV*vec4(vU*2.0-1.0,1.0,1.0);vec3 di=normalize(f.xyz/f.w-uCam
   X.bildVor=(c,t)=>{haupt=c;const dt=clamp(t-tL,0,0.1);tL=t;c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();
     // Licht: Sonnenrichtung, Dunstfarbe zur Sonne hin
     const el=env.elev;X.bk=sstep(-1.5,2,el)*(1-0.85*(wet==='rain'||wet==='storm'||wet==='snow'?1:wet==='cloudy'?0.5:0));if(!X.licht&&!X.an)return;
-    const W=N.uW1.value,V=N.uW2.value;if(ziel.w){if(deck<0){deck=Math.min(0,deck+dt/2.2);if(deck>=0){W.set(...ziel.w);V.set(...ziel.v,1);X.sch=ziel.s;deck=0.001;wT=-9;}}else if(deck<1)deck=Math.min(1,deck+dt/2.5);}
+    const W=N.uW1.value,V=N.uW2.value;if(ziel.w){if(deck<0){deck=Math.min(0,deck+dt/2.2);if(deck>=0){N.uAm.value=ziel.am;U.uRe.value.set(...ziel.re);W.set(...ziel.w);V.set(...ziel.v,1);X.sch=ziel.s;deck=0.001;wT=-9;}}else if(deck<1)deck=Math.min(1,deck+dt/2.5);}
     N.uOff.value.x+=dt*7;N.uOff.value.z+=dt*4;N.uOff.value.y+=dt*0.6;
     GU.uSchat.value.set(X.wolken&&X.licht?(X.sch||0)*Math.abs(deck)*sstep(1,9,el):0,W.z,W.w,26);
     if(X.licht){const s=!bOk;berg(s||X.schnell);welt(c.position,t,s||X.schnell);}
     dMesh.visible=false;X.zeigt=false;WKU.uWa.value.z=0;if(!X.bereit||!X.an||!X.wolken)return;
     groesse();const w=cRT.width,h=cRT.height;U.uCam.value.setFromMatrixPosition(c.matrixWorld);vm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);U.uIV.value.copy(vm).invert();U.uJit.value=(bild++*0.61803399)%1;U.uN.value=X.schritte;U.uRes.value.set(w,h);
-    U.uFog.value.copy(scene.fog.color);U.uFD.value=scene.fog.density;U.uFl.value=(env.fl||0)*1.6;U.uBerg.value=bOk&&X.licht?X.bk:0;if(!U.tBerg.value)U.tBerg.value=hT;
+    U.uFog.value.copy(scene.fog.color);U.uFD.value=scene.fog.density;U.uFl.value=(env.fl||0)*1.6;if(env.flP)U.uFlP.value.copy(env.flP);U.uBerg.value=bOk&&X.licht?X.bk:0;if(!U.tBerg.value)U.tBerg.value=hT;
     const sprung=lp.distanceToSquared(U.uCam.value)>600*600;if((X.takt||1)>1&&bild%X.takt&&!frisch&&!sprung){dU.uTk.value=1;zeige(c);return;}dU.uTk.value=0;
     pass(cM,cRT);const A=hRT[hi],B=hRT[1-hi],u=tM.uniforms;u.tA.value=cRT.texture[0];u.tB.value=cRT.texture[1];u.tHA.value=A.texture[0];u.tHB.value=A.texture[1];u.uPx.value.set(1/w,1/h);u.uPV.value.copy(pv);
     lp.copy(U.uCam.value);u.uMix.value=frisch||sprung?1:X.mix??0.13;frisch=false;pass(tM,B);hi=1-hi;pv.copy(vm);dU.uPH.value.copy(vm);
@@ -179,7 +187,13 @@ void main(){vec4 f=uIV*vec4(vU*2.0-1.0,1.0,1.0);vec3 di=normalize(f.xyz/f.w-uCam
   function zeige(c){const e=c.projectionMatrix.elements;dU.uZ.value.set(e[10],e[14],260,0)/* mitten in der Wolke: Flugzeuge bis 260 m bleiben ganz sichtbar (sonst zerschneidet das Rauschen die Flügel) */;c.getWorldDirection(dU.uF.value);dU.uDeck.value=Math.abs(deck);dMesh.visible=true;X.zeigt=true;WKU.tWk.value=dU.tC.value;WKU.tWz.value=dU.tZ.value;WKU.uWa.value.set(1/gr.x,1/gr.y,1);}
   // Rauschen im Hintergrund erzeugen, danach Umschalten von den einfachen Wolken
   X.laden=async()=>{if(X.lad)return X.lad;return X.lad=(async()=>{const n=o.fn||72,m=32,[A,B,K]=[await form3D(n),await detail3D(m),await karte(512)];const t3=(D,s)=>{const t=new THREE.Data3DTexture(D,s,s,s);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;return t;};
-    N.tForm.value=t3(A,n);N.tDet.value=t3(B,m);const k=new THREE.DataTexture(K,512,512);k.wrapS=k.wrapT=THREE.RepeatWrapping;k.minFilter=k.magFilter=THREE.LinearFilter;k.needsUpdate=true;N.tKarte.value=k;SPU.tKarte.value=k;X.bereit=true;wT=-9;frisch=true;})();};
+    roh={A,n,K};N.tForm.value=t3(A,n);N.tDet.value=t3(B,m);const k=new THREE.DataTexture(K,512,512);k.wrapS=k.wrapT=THREE.RepeatWrapping;k.minFilter=k.magFilter=THREE.LinearFilter;k.needsUpdate=true;N.tKarte.value=k;SPU.tKarte.value=k;X.bereit=true;wT=-9;frisch=true;})();};
+  // 17.2 (Punkt 88): Dichte der Wolke an einem Ort, auf dem Prozessor gerechnet (gleiche Formel, ohne feine Fetzen) – für Durchflug, Tropfen und Rütteln
+  let roh=null;X.hier=p=>{if(!roh||!X.wolken||!X.an)return 0;const W=N.uW1.value,V=N.uW2.value,O=N.uOff.value,h=(p.y-W.z)/(W.w-W.z);if(h<=0||h>=1)return 0;const xz=(p.x+O.x)/V.y,zz=(p.z+O.z)/V.y,fr=v=>v-Math.floor(v),K=roh.K,mk=(x,z,c)=>{const i=fr(x/42000)*512-.5,j=fr(z/42000)*512-.5,a=Math.floor(i),b=Math.floor(j),u=i-a,v=j-b,g=(q,w)=>K[(((w+512)%512)*512+(q+512)%512)*4+c];return((g(a,b)*(1-u)+g(a+1,b)*u)*(1-v)+(g(a,b+1)*(1-u)+g(a+1,b+1)*u)*v)/255;};
+    const r=mk(xz,zz,0),c=sstep(1-W.x,1-W.x+W.y,r);if(c<=0)return 0;const g=mk(xz,zz,1),b=mk(xz,zz,2),L=(a,b2,t)=>a+(b2-a)*t,top=L(L(.3,1,g)*L(.3,1,c),.72+.28*b,V.z),pr=sstep(0,L(.05,.12,V.z),h)*(1-sstep(top*.5,top,h));if(pr<=0)return 0;
+    const n=roh.n,A=roh.A,q=[fr(xz/3600)*n-.5,fr((p.y/V.y+O.y)/3000)*n-.5,fr(zz/3600)*n-.5],i=q.map(Math.floor),f=q.map((v,k)=>v-i[k]),a=(x,y,z)=>A[(((i[2]+z+n)%n)*n+(i[1]+y+n)%n)*n+(i[0]+x+n)%n];let s=0;for(let k=0;k<8;k++){const x=k&1,y=k>>1&1,z=k>>2;s+=a(x,y,z)*(x?f[0]:1-f[0])*(y?f[1]:1-f[1])*(z?f[2]:1-f[2]);}s/=255;
+    const cp=c*pr;return Math.max(0,Math.min(1,(s-(1-cp)-.05)/Math.max(cp,1e-3)*1.6-.12))*Math.abs(deck);};
+  X.wolkenFarbe=t=>t.copy(U.uSunC.value).multiplyScalar(.22).add(U.uObn.value);
   X.setzeWolken=v=>{X.wolken=v;X.an=v;if(env.fogSheet)env.fogSheet.renderOrder=v?0.5:2;/* Nebeldecke unter die räumlichen Wolken */if(v)X.laden();if(!v)dMesh.visible=false;wT=-9;};
   X.weg=()=>{X.setzeWolken(false);};
   X.neu=()=>{frisch=true;};

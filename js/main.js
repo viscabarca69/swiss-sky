@@ -48,7 +48,7 @@ import {createVorfeld} from './vorfeld.js';
 import {createGras,schneewall} from './gras.js';
 import {createSpiegel} from './spiegel.js';
 import {tempo,huellen,bildNeu,bildZeichnen} from './tempo.js';
-import {createWarte} from './warte.js';import {createSicht} from './sicht.js';
+import {createWarte} from './warte.js';import {createFetzen} from './fetzen.js';import {createFront} from './front.js';import {createSicht} from './sicht.js';
 import {createBild} from './bild.js';
 import {createAnordnen} from './anordnen.js';
 import {createFlug} from './flug.js';
@@ -73,7 +73,7 @@ import {initStream} from './stream.js';
 
 const _el={},$=id=>_el[id]&&_el[id].isConnected?_el[id]:(_el[id]=document.getElementById(id)),DEG=Math.PI/180;
 // gemeinsamer Zustand für die ausgelagerten Module (Getter liefern immer den aktuellen Wert, z. B. den laufenden Flug G)
-const CTX={get HANDY(){return HANDY;},brueckeWeg:F=>ABF.brueckeWeg(G,F),abfBlick:()=>ABF.blick(G),get GESCH(){return GESCH;},album:()=>inhalt(),get G(){return G;},get S(){return S;},get AP(){return AP;},get atc(){return atc;},get audio(){return audio;},get scene(){return scene;},get hud(){return hud;},get career(){return career;},get save(){return save;},get attr(){return attr;},get renderer(){return renderer;},get MISSIONS(){return MISSIONS;},buildComposer:(...a)=>buildComposer(...a),wolkenWahl:()=>wolkenWahl(),checkBadges:(...a)=>checkBadges(...a),ewIds:(...a)=>ewIds(...a),fmtH:(...a)=>fmtH(...a),hourName:(...a)=>hourName(...a),liveWeather:(...a)=>liveWeather(...a),myLivery:(...a)=>myLivery(...a),renderLog:(...a)=>renderLog(...a),showBrief:(...a)=>showBrief(...a),starsHtml:(...a)=>starsHtml(...a),totalStars:(...a)=>totalStars(...a),get cam(){return cam;},get drag(){return drag;},get lastDrag(){return lastDrag;},get SHOW(){return SHOW;},get wx(){return wx;},get clamp(){return clamp;},get state(){return state;},get env(){return env;},get pad(){return pad;},get K(){return K;},get T(){return T;},ZS,applyShake:(...a)=>applyShake(...a),rpClear:(...a)=>rpClear(...a),showroomOn:(...a)=>showroomOn(...a),get world(){return world;},$,DEG,esc:(...a)=>esc(...a),
+const CTX={jahr:f=>world&&world.setSeason(f.season||'summer',tagVon(f.monat)),get HANDY(){return HANDY;},brueckeWeg:F=>ABF.brueckeWeg(G,F),abfBlick:()=>ABF.blick(G),get GESCH(){return GESCH;},album:()=>inhalt(),get G(){return G;},get S(){return S;},get AP(){return AP;},get atc(){return atc;},get audio(){return audio;},get scene(){return scene;},get hud(){return hud;},get career(){return career;},get save(){return save;},get attr(){return attr;},get renderer(){return renderer;},get MISSIONS(){return MISSIONS;},buildComposer:(...a)=>buildComposer(...a),wolkenWahl:()=>wolkenWahl(),checkBadges:(...a)=>checkBadges(...a),ewIds:(...a)=>ewIds(...a),fmtH:(...a)=>fmtH(...a),hourName:(...a)=>hourName(...a),liveWeather:(...a)=>liveWeather(...a),myLivery:(...a)=>myLivery(...a),renderLog:(...a)=>renderLog(...a),showBrief:(...a)=>showBrief(...a),starsHtml:(...a)=>starsHtml(...a),totalStars:(...a)=>totalStars(...a),get cam(){return cam;},get drag(){return drag;},get lastDrag(){return lastDrag;},get SHOW(){return SHOW;},get wx(){return wx;},get clamp(){return clamp;},get state(){return state;},get env(){return env;},get pad(){return pad;},get K(){return K;},get T(){return T;},ZS,applyShake:(...a)=>applyShake(...a),rpClear:(...a)=>rpClear(...a),showroomOn:(...a)=>showroomOn(...a),get world(){return world;},$,DEG,esc:(...a)=>esc(...a),
   award:(...a)=>award(...a),fmtT:(...a)=>fmtT(...a),nearestAP:(...a)=>nearestAP(...a),persist:(...a)=>persist(...a),toast:(...a)=>toast(...a),setTxt:(...a)=>setTxt(...a)};
 const {setupGate,noseDist,placeTug,startPushback,pushTick,planTaxi,buildTaxiDots,routeToRunway}=createGroundOps(CTX);
 const {buildCockpit,updateCockpit}=createCockpit(CTX);
@@ -363,6 +363,8 @@ function holdStart(A,s,P){const net=taxiNet(A.icao),h=net&&holdFor(net,A,s);if(!
   for(const k of net.adj[h.n]){const e=net.edges[k],m=e.a===h.n?e.b:e.a,d=Math.abs(toLocal(A,net.X[m],net.Z[m]).across);if(!best||d>best.d)best={m,d,len:e.len};}
   const ux=net.X[best.m]-net.X[h.n],uz=net.Z[best.m]-net.Z[h.n],ul=Math.hypot(ux,uz)||1,back=Math.min(best.len,P.prop?12:30);
   return{x:net.X[h.n]+ux/ul*back,z:net.Z[h.n]+uz/ul*back,yaw:Math.atan2(ux/ul,uz/ul)};}
+// 17.2 (Punkt 87): Tag im Jahr aus der Wahl im Menü (null = nur Jahreszeit, 'heute' oder Monat 1–12)
+const tagVon=m=>m==='heute'?Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/864e5):+m>=1&&+m<=12?(+m-.5)*30.44:null,zeitVon=t=>{const m=Math.floor(((t%365.25)/30.44)%12)+1;return m===12||m<=2?'winter':m<=5?'spring':m<=8?'summer':'autumn';};
 function startFlight(cfg){
   stelle('Flug wird vorbereitet – '+(PLANES[cfg.plane]?PLANES[cfg.plane].name:cfg.mission||'Mission'));
   VB.flug();RU.neu(`${cfg.plane||cfg.mission||'Mission'}${cfg.ap?' ab '+cfg.ap:''}`);
@@ -371,11 +373,11 @@ function startFlight(cfg){
   const lesson=cfg.lesson?LESSONS.find(l=>l.id===cfg.lesson):null;
   FUELCFG.on=!!(mission||lesson)||save.settings.fuel!=='off';
   const planeId=mission?mission.plane:lesson?lesson.plane:cfg.plane,P=loadP(PLANES[planeId],mission||lesson?'n':save.settings.load||'n');
-  const hour=mission?mission.hour:lesson?lesson.hour:cfg.hour,season0=lesson?null:(mission&&mission.season)||cfg.season||(save.free&&save.free.season);
+  const hour=mission?mission.hour:lesson?lesson.hour:cfg.hour,tagF=mission||lesson?null:tagVon(cfg.monat),season0=lesson?null:tagF!=null?zeitVon(tagF):(mission&&mission.season)||cfg.season||(save.free&&save.free.season);
   // im Winter fällt Niederschlag als Schnee (kein Regen auf verschneitem Boden)
-  let weather=mission?mission.weather:lesson?lesson.weather:cfg.weather;if(season0==='winter'&&(weather==='rain'||weather==='storm'))weather='snow';
+  let weather=mission?mission.weather:lesson?lesson.weather:cfg.weather;const mitFront=weather==='front'&&season0!=='winter';if(weather==='front')weather=mitFront?'fair':'snow';if(season0==='winter'&&(weather==='rain'||weather==='storm'))weather='snow';
   const seasonF=weather==='snow'?'winter':season0||'summer';
-  env.setTime(hour,weather);
+  env.tag=tagF;env.setTime(hour,weather);
   let pos,yaw,air=!mission&&(lesson?lesson.air:cfg.air);/* Segler am Boden: Schleppstart (tow.js) */
   const at=mission?mission.air:lesson&&lesson.pos;if(at){const p=toXZ(at.lat,at.lon);pos=new THREE.Vector3(p.x,at.alt,p.z);yaw=-at.hdg*DEG;air=true;}
   else{const [apId,rev,mAir]=mission?mission.start:lesson?[lesson.ap,lesson.rev]:[cfg.ap,cfg.rev];const A=AP[apId],s=rev?-1:1;yaw=-A.a+(rev?Math.PI:0);if(mAir)air=true;
@@ -429,8 +431,8 @@ function startFlight(cfg){
   // Wetter, Wind, Funk, Verkehr
   let wk=mission?(mission.wind||'light'):lesson?'calm':(cfg.wind||'light');if(weather==='storm'&&(wk==='light'||wk==='calm'))wk='storm';const wp=typeof wk==='string'?WIND_PRESETS[wk]||WIND_PRESETS.light:wk;
   const wdir=(typeof wk==='object'&&wk.dir!=null)?wk.dir:wk==='foehn'?195:(mission&&mission.windDir)||(cfg.windDir??(240+Math.round((Math.random()-0.5)*60)));
-  const wet=weather==='rain'||weather==='storm'||weather==='snow';wx.set({...wp,dir:wdir},wet?1:0,weather==='snow');audio.setRain&&audio.setRain(weather==='rain'||weather==='storm'?1:0);G.windDir=wdir;
-  world.setSeason(seasonF);// Jahreszeit aus dem Freiflug-Menü gilt auch für Aufträge/Missionen ohne eigene
+  const wet=weather==='rain'||weather==='storm'||weather==='snow';wx.set({...wp,dir:wdir},wet?1:0,weather==='snow');audio.setRain&&audio.setRain(weather==='rain'||weather==='storm'?1:0);G.windDir=wdir;if(mitFront)G.front=createFront({env,wx,setRain:r=>audio.setRain&&audio.setRain(r),toast:(m,d)=>toast(m,d),G,basis:{dir:wdir,spd:wp.spd,gust:wp.gust,turb:wp.turb}});
+  world.setSeason(seasonF,tagF!=null&&(weather!=='snow'||zeitVon(tagF)==='winter')?tagF:null);// Jahreszeit aus dem Freiflug-Menü gilt auch für Aufträge/Missionen ohne eigene
   G.ltT=4+Math.random()*6;
   G.hour=hour;G.season=seasonF;G.wxName=weather;if(!mission&&!lesson&&cfg.liveCH&&LIVE){G.live=true;try{applyLive(true);}catch(e){}}
   const dest=G.obj.find(o=>o.type==='land')?.ap||null;
@@ -781,7 +783,7 @@ const rankName=n=>n>=16?'Flugkapitän':n>=11?'Erster Offizier':n>=6?'Linienpilot
 const hourName=h=>h>=21.5||h<5.5?'Nacht':h>=19?'Abend':h>=16?'Nachmittag':h>=11?'Mittag':'Morgen';
 const fmtH=h=>`${Math.floor(h)}:${String(Math.round((h%1)*60)).padStart(2,'0')}`;
 function showMenu(){EW.weg();
-  state='menu';cleanup();env.setTime(20.0,'fair');world.setSeason(save.free&&save.free.season||'summer');SHOW.on=false;
+  state='menu';cleanup();env.tag=null;env.setTime(20.0,'fair');world.setSeason(save.free&&save.free.season||'summer',tagVon(save.free&&save.free.monat));SHOW.on=false;
   ['hud','brief','result','pause','mapov'].forEach(id=>$(id).classList.add('hidden'));$('menu').classList.remove('hidden');
   const n=totalStars();$('rank').innerHTML=`<b>${rankName(n)}</b><span>${n} / ${ALL_MISSIONS.length*3} Sterne</span>`;
   $('mlist').innerHTML=MISSIONS.map((m,i)=>`<div class="mis" data-id="${m.id}"><div class="num">${i+1}</div><div class="mi"><b>${m.name}</b><span>${PLANES[m.plane].name} · ${hourName(m.hour)} · ${m.air?'Luftstart':m.start[2]?'Anflug '+AP[m.start[0]].name:AP[m.start[0]].name}</span></div><div class="mr">${starsHtml(save.stars[m.id]||0)}${save.grades[m.id]?`<em>${save.grades[m.id]}</em>`:''}</div></div>`).join('');
@@ -837,7 +839,7 @@ function mapHint(){$('mapHint').innerHTML=TOUCH.on&&!pad.connected?'<b>Tippen</b
 function poiNear(x,z,rad){let best=null,bd=rad;const tryP=(n,px,pz,vor)=>{const d=Math.hypot(px-x,pz-z);if(d<bd){bd=d;best={name:n,x:px,z:pz,vor};}};
   for(const V of VORS)tryP('VOR '+V.id+' '+V.n,V.x,V.z,V);
   const seen={};for(const A of AIRPORTS){if(seen[A.icao])continue;seen[A.icao]=1;tryP(A.name,A.x,A.z);}
-  for(const P of PEAKS)tryP(P.name,P.x,P.z);for(const T of TOWNS)tryP(T.name,T.x,T.z);for(const L of LAKES)tryP(L.name,L.cx,L.cz);
+  for(const P of PEAKS)tryP(P.name,P.x,P.z);for(const T of TOWNS)tryP(T.name,T.x,T.z);for(const L of LAKES)if(!/^(See|Stausee|Bergsee)$/.test(L.name))tryP(L.name,L.cx,L.cz);
   if(G&&G.obj)G.obj.forEach((o,i)=>{if(i>=G.oi&&o.name)tryP(o.name,o.x,o.z);});return best;}
 function setWp(x,z){if(!G)return;const p=poiNear(x,z,26/mapXf().k);const h=HALF-1500;const w=p?{x:p.x,z:p.z,name:p.name,vor:p.vor}:{x:clamp(x,-h,h),z:clamp(z,-h,h),name:null};
   // Flugplan-Modus: Punkte anhängen (VOR, Flugplätze, Orte, Kartenpunkte), aktiv ist immer der erste
@@ -1425,7 +1427,7 @@ async function liveWeather(){const f=save.free;toast('Echtwetter der ganzen Schw
   try{await fetchLiveCH(true);const tt=new Date(LIVE.time),hour=tt.getHours()+tt.getMinutes()/60;
     const A=AP[f.ap],lw=A?liveAt(A.x,A.z):liveAt(LIVE.pts[21].x,LIVE.pts[21].z);
     f.liveCH=true;f.weather=lw.cls;f.hour=hour;f.wind={spd:lw.spd,gust:lw.gust*0.7,turb:Math.min(0.9,0.08+lw.gust/14),dir:lw.dir};
-    {const mo=tt.getMonth()+1;f.season=(lw.cls==='snow'||(lw.T<3&&[11,12,1,2,3].includes(mo)))?'winter':mo>=3&&mo<=5?'spring':mo>=9||mo<=2?'autumn':'summer';/* milder Winter: Regen auf kahlem Boden statt auf Schnee */}
+    {const mo=tt.getMonth()+1;f.monat=lw.cls==='snow'?null:'heute';f.season=(lw.cls==='snow'||(lw.T<3&&[11,12,1,2,3].includes(mo)))?'winter':mo>=3&&mo<=5?'spring':mo>=9||mo<=2?'autumn':'summer';/* milder Winter: Regen auf kahlem Boden statt auf Schnee */}
     f.live=`${fmtH(hour)} · ${liveText(lw)} · unterwegs gilt das Wetter der jeweiligen Gegend`;persist();renderFree();toast('Echtwetter Schweiz aktiv · '+liveText(lw),4000);}
   catch(e){toast('Wetterdienst nicht erreichbar. Im claude.ai-Fenster sperrt der Browser Internet-Abfragen – Echtwetter funktioniert in der Desktop-Datei «Swiss Sky.html» und auf viscabarca69.github.io/swiss-sky.',7000);}}
 // ---------- Helikopter-Autopilot (16.29) ----------
@@ -1511,12 +1513,13 @@ function winchTick(F,dt){const o=G.obj[G.oi],on=o&&o.type==='hover'&&G.model&&G.
   const f=clamp((G.hw||0)/o.wait,0,1),down=f<0.5?f*2:2-f*2,L=Math.max(0.6,L0*down);W.g.visible=true;W.g.position.copy(hp);
   W.rope.scale.y=L;W.m1.position.y=-L;W.m2.visible=f>0.5;W.m2.position.y=-L-0.1;}
 // ---------- Gewitter ----------
+let FETZ=null,wkT=0,wkD=0;const WKF=new THREE.Color();
 const boltMat=new THREE.MeshBasicMaterial({color:0xe8f0ff,toneMapped:false,transparent:true,opacity:1});
 function lightning(dt){G.ltT-=dt;if(G.bolt){G.bolt.t+=dt;G.bolt.m.visible=G.bolt.t<0.09||(G.bolt.t>0.16&&G.bolt.t<0.24);if(G.bolt.t>0.4){scene.remove(G.bolt.m);G.bolt.m.geometry.dispose();G.bolt=null;}}
   if(G.ltT>0)return;G.ltT=5+Math.random()*9;const F=G.F,a=Math.random()*Math.PI*2,d=1500+Math.random()*7000,x=F.pos.x+Math.cos(a)*d,z=F.pos.z+Math.sin(a)*d,gy=S.groundAt(x,z),top=Math.max(gy+900,1900);
   const pts=[];let px=x,pz=z;for(let y=top;y>gy;y-=60+Math.random()*80){pts.push(new THREE.Vector3(px,y,pz));px+=(Math.random()-0.5)*90;pz+=(Math.random()-0.5)*90;}pts.push(new THREE.Vector3(px,gy,pz));
   const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',0),pts.length*3,2.2+d/2500,5,false);const m=new THREE.Mesh(geo,boltMat);scene.add(m);G.dyn.push(m);G.bolt={m,t:0};
-  env.flash(1-d/10000);audio.thunder(d);if(d<3500)pad.rumble(0.3,0.5,300);}
+  (env.flP||(env.flP=new THREE.Vector3())).set(x,z,2200+Math.random()*1400);env.flash(1-d/14000);if(Math.random()<.6)setTimeout(()=>env.flash(.55*(1-d/14000)),120+Math.random()*160);audio.thunder(d);if(d<3500)pad.rumble(0.3,0.5,300);}
 // ---------- Etappe 3: Notfälle, Löschflüge, Thermik ----------
 const THERMALS=[[46.957,8.268,290,3.4,2650],[46.973,8.243,300,3.8,2800],[46.988,8.300,250,2.8,2350],[46.93,8.335,270,3.1,2500],[46.946,8.292,230,2.6,2250],
   [47.056,8.482,290,3.1,2450],[47.0,8.392,240,2.6,2050],[47.03,8.668,280,3.3,2550],[47.35,8.487,240,2.3,1650],[47.12,8.3,260,2.4,1750],
@@ -1837,11 +1840,15 @@ function loop(now){
     SPI.tick(state==='pause'?0:dt||0.016,cam,nah?ap.elev+0.05:null,reg,Q.shadows&&!LOWMEM,env,!!wx.snow,F?WF.wind:null,neu);});
   safe('Wächten',()=>{if(!WAE)WAE=createWaechten({scene,terrain:()=>S,saison:()=>G?G.season||'summer':'summer'});WAE.tick(cam,LOWMEM?.6:1.2);});
   safe('Gras',()=>{const p=cam.position;if(!GRAS){GRAS=createGras(scene,S,{budget:()=>FB.left()>1.2,belegt:(x,z)=>{for(const A of grasAP){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.w/2+(A.small?1.5:5)&&Math.abs(l.along)<A.len/2+(A.small?6:42))return true;if(airports.osm.paved(A.icao,x,z,1.2)||airports.flach(A,l.along,l.across))return true;if(FLU&&FLU.orte.some(o=>Math.abs(o[0]-x)<48&&Math.abs(o[1]-z)<48))return true;const N=airports.osm.nets[A.icao];if(N&&N.stands&&N.stands.length>12&&N.stands.some(s=>Math.abs(s.x-x)<42&&Math.abs(s.z-z)<42))return true;}return S.isLake(x,z)||world.wetAt(x,z)||world.strasseBei&&world.strasseBei(x,z)||orthoPaved(x,z,12)===1||world.hitHaus(x,z,S.heightAt(x,z)+1,1.2);}});}
-    const agl=p.y-S.groundAt(p.x,p.z),W0=world.season==='winter'||wx.snow;if(agl<40&&(T-grasT>1.5||T<grasT||Math.hypot(p.x-grasO[0],p.z-grasO[1])>150)){grasT=T;grasO[0]=p.x;grasO[1]=p.z;const L=AIRPORTS.filter(A=>Math.hypot(A.x-p.x,A.z-p.z)<A.len/2+900);if(L.length!==grasAP.length||L.some((A,i)=>A!==grasAP[i])){grasAP=L;GRAS.aus();}}/* 16.29: nach einem Sprung sofort neu – sonst wuchs beim Start eines Flugs Gras auf der Piste */
+    const agl=p.y-S.groundAt(p.x,p.z),W0=world.season==='winter'&&world.schneeBei(p.y-agl)||wx.snow;if(agl<40&&(T-grasT>1.5||T<grasT||Math.hypot(p.x-grasO[0],p.z-grasO[1])>150)){grasT=T;grasO[0]=p.x;grasO[1]=p.z;const L=AIRPORTS.filter(A=>Math.hypot(A.x-p.x,A.z-p.z)<A.len/2+900);if(L.length!==grasAP.length||L.some((A,i)=>A!==grasAP[i])){grasAP=L;GRAS.aus();}}/* 16.29: nach einem Sprung sofort neu – sonst wuchs beim Start eines Flugs Gras auf der Piste */
     GRAS.tick(p,agl,wx.cfg.spd||0,T,!W0&&!LOWMEM&&!MOBILE&&(Q.treeCards||0)>0&&state!=='menu',Q.treeCards>=260?58:Q.treeCards>=200?48:34);
     // Schneewälle an den geräumten Pisten (Winter)
     const A=W0&&G&&G.F?nearestAP(G.F.pos):null,ic=A&&Math.hypot(A.x-p.x,A.z-p.z)<A.len/2+5000?A.icao:null;if(ic!==wallIC){wallIC=ic;for(const m of WALL){scene.remove(m);m.geometry.dispose();}WALL.length=0;if(ic)for(const B of AIRPORTS)if(B.icao===ic){const m=new THREE.Mesh(schneewall(B,fromLocal,(x,z)=>S.heightAt(x,z),(x,z)=>airports.osm.paved(ic,x,z,2)||AIRPORTS.some(C=>{if(C===B||C.icao!==ic)return false;const l=toLocal(C,x,z);return Math.abs(l.across)<C.w/2+8&&Math.abs(l.along)<C.len/2+60;})),wallM);m.receiveShadow=true;m.userData.noAO=1;scene.add(m);WALL.push(m);}}});
-  bildZeichnen();gtBegin();if(env)safe('Himmel',()=>env.vorBild(cam,T));if(BILD.bloom)BILD.bloom.strength=0.22+0.5*env.night;{const ci=ckOn&&G&&G.F&&(G.cam===1||G.cam===5),nass=ci&&wx.rain>0&&!wx.snow,kalt=ci&&env.tempC!=null&&env.tempC<-2;G&&(G.regS=(G.regS||0)+((nass?wx.rain:0)-(G.regS||0))*Math.min(1,dt*0.8));const R=ci&&(G.regS||0)>0.02?G.regS:0,V=ci?G.F.vel.length():0;BILD.scheibe&&BILD.scheibe(R,T,V,R>0.05&&V<130&&(G.P.cls==='jet'||G.P.cls==='regional')?1:0,ci&&(wx.snow&&wx.rain>0?0.8:world.season==='winter'?0.45:kalt?0.3:0)||0,ci?G.model.quaternion:cam.quaternion,ci&&G.cam===1?schleier():null);}
+  if(G&&state==='fly'&&G.front)safe('Front',()=>G.front.tick(dt*(G.warp||1)));
+  // 17.2 (Punkt 88): in der Wolke – Fetzen, Tropfen auf der Scheibe, Rütteln
+  safe('Wolke',()=>{const h=env&&env.h3,an=h&&h.hier&&G&&state!=='menu';if(!FETZ){if(!an)return;FETZ=createFetzen(scene);}if((wkT-=dt)<0){wkT=.12;wkD=an?h.hier(cam.position):0;}wx.wolke=wkD;if(G)G.inWk=wkD;FETZ.tick(dt||.016,cam,state==='pause'?0:wkD,an&&h.wolkenFarbe?h.wolkenFarbe(WKF):null);});
+  safe('Himmelslicht',()=>{if(!BILD.himmelslicht||!env.sunDir)return;const dr=(Q.reflect||Q.bloom||save.settings.quality==='high')&&!LOWMEM,s=env.sun.intensity/3.4,w=env.weather,k=dr&&G&&state!=='menu'?Math.min(1,s*1.4)*(w==='fog'?1:w==='schauer'?1:w==='fair'?.62:w==='cloudy'?.8:w==='foehn'?.45:.4)*(env.elev<14?1.25:1):0;BILD.himmelslicht(env.sunDir,wkD>.3?0:k,G&&G.front?G.front.bogen*Math.min(1,s*2):G&&G.liveWet&&(w==='fair'||w==='schauer')?.6:0);});
+  bildZeichnen();gtBegin();if(env)safe('Himmel',()=>env.vorBild(cam,T));if(BILD.bloom)BILD.bloom.strength=0.22+0.5*env.night;{const ci=ckOn&&G&&G.F&&(G.cam===1||G.cam===5),nass=ci&&(wx.rain>0&&!wx.snow||wkD>.12),kalt=ci&&env.tempC!=null&&env.tempC<-2;G&&(G.regS=(G.regS||0)+((nass?Math.max(wx.snow?0:wx.rain,wkD*.42):0)-(G.regS||0))*Math.min(1,dt*0.8));const R=ci&&(G.regS||0)>0.02?G.regS:0,V=ci?G.F.vel.length():0;BILD.scheibe&&BILD.scheibe(R,T,V,R>0.05&&V<130&&(G.P.cls==='jet'||G.P.cls==='regional')?1:0,ci&&(wx.snow&&wx.rain>0?0.8:world.season==='winter'?0.45:kalt?0.3:0)||0,ci?G.model.quaternion:cam.quaternion,ci&&G.cam===1?schleier():null);}
   if(ANL.an&&!ANL.bild()){/* noch nichts zu zeichnen */}else if(state!=='map'||mapN++%4===0){warteTick();if(SICHT&&G)pf('Verdeckt',()=>SICHT.tick(cam.position,!!G.camSnap));pf('Rendern',()=>BILD.zeichne(ckOn,G&&G.model));WARTE.nach();}if(SCHNAPP)schnappTick();if(FILM.an())FILM.bild(renderer.domElement,Math.min(0.1,T-(FILM.lt??T)));FILM.lt=T;
   gtEnd();
 }

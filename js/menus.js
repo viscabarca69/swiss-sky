@@ -208,7 +208,7 @@ function renderFree(){const {$,AP,fmtH,liveWeather,persist,save}=ctx;
   {const P=PLANES[f.plane];$('fSum').textContent=`${P?P.name:''} · ${cur?cur.name:''} · ${f.air?'im Anflug':PLANES[f.plane]&&PLANES[f.plane].glider?(f.hold?'Windenstart':'Schleppstart'):f.hold?'am Rollhalt':f.gate?(cur&&cur.icao==='LSZH'?'am Gate':'am Standplatz'):'auf der Piste'}`;}
   $('fTime').innerHTML=[[7.2,'Morgen'],[12.5,'Mittag'],[17,'Nachmittag'],[20.1,'Abendrot'],[22.8,'Nacht']].map(([h,n])=>`<button class="chip ${Math.abs(f.hour-h)<0.01?'sel':''}" data-h="${h}">${n}<small>${fmtH(h)}</small></button>`).join('');
   $('fTime').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{f.hour=+el.dataset.h;persist();renderFree();});
-  $('fWx').innerHTML=[['clear','Klar'],['fair','Schönwetterwolken'],['cloudy','Bewölkt'],['rain','Regen'],['storm','Gewitter'],['snow','Schneefall'],['fog','Nebelmeer'],['cat3','Dichter Nebel (CAT III)'],['foehn','Föhn (klar)']].map(([k,n])=>`<button class="chip ${f.weather===k?'sel':''}" data-w="${k}">${n}</button>`).join('');
+  $('fWx').innerHTML=[['clear','Klar'],['fair','Schönwetterwolken'],['front','Wetterwechsel (Front)'],['cloudy','Bewölkt'],['rain','Regen'],['storm','Gewitter'],['snow','Schneefall'],['fog','Nebelmeer'],['cat3','Dichter Nebel (CAT III)'],['foehn','Föhn (klar)']].map(([k,n])=>`<button class="chip ${f.weather===k?'sel':''}" data-w="${k}">${n}</button>`).join('');
   $('fWx').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{f.weather=el.dataset.w;f.live=null;f.liveCH=false;if(f.weather==='foehn'&&f.wind!=='foehn')f.wind='foehn';persist();renderFree();});
   $('fLive').innerHTML=`<button class="chip ${f.live?'sel':''}" id="fLiveB">☁ Echtwetter Schweiz${f.liveCH&&f.live?' ✓':' laden'}<small>${f.live?esc(f.live):'aktuelles Wetter an 40 Orten – unterwegs immer das Wetter der Gegend'}</small></button>`;$('fLiveB').onclick=liveWeather;
   {const P0=PLANES[f.plane],lk=save.settings.load||'n',ok=P0&&!P0.heli&&!P0.glider;$('fLoadH').style.display=$('fLoad').style.display=$('fLoadI').style.display=ok?'':'none';
@@ -218,8 +218,10 @@ function renderFree(){const {$,AP,fmtH,liveWeather,persist,save}=ctx;
       $('fLoad').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{save.settings.load=el.dataset.l;persist();renderFree();});}
     $('fFuelW').style.display=ok?'':'none';const fo=save.settings.fuel!=='off';$('fFuel').checked=fo;$('fFuelS').textContent=fo?'An – Tank leert sich, leer = Triebwerke aus':'Aus – Tank bleibt voll';
     $('fFuel').onchange=e=>{save.settings.fuel=e.target.checked?'on':'off';persist();renderFree();};}
-  f.season=f.season||'summer';$('fSeason').innerHTML=[['spring','Frühling'],['summer','Sommer'],['autumn','Herbst'],['winter','Winter (Schnee)']].map(([k,n])=>`<button class="chip ${f.season===k?'sel':''}" data-s="${k}">${n}</button>`).join('');
-  $('fSeason').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{f.season=el.dataset.s;persist();renderFree();if(ctx.world)ctx.world.setSeason(f.season);});// Vorschau im Menü-Hintergrund
+  // 17.2: Jahreszeit, Monat oder das heutige Datum
+  f.season=f.season||'summer';{const MO=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],h=new Date();
+    $('fSeason').innerHTML=`<button class="chip ${f.monat==='heute'?'sel':''}" data-m="heute">Heute<small>${h.getDate()}. ${MO[h.getMonth()]}</small></button>`+[['spring','Frühling'],['summer','Sommer'],['autumn','Herbst'],['winter','Winter']].map(([k,n])=>`<button class="chip ${!f.monat&&f.season===k?'sel':''}" data-s="${k}">${n}</button>`).join('')+MO.map((n,i)=>`<button class="chip mon ${f.monat===i+1?'sel':''}" data-m="${i+1}">${n}</button>`).join('');}
+  $('fSeason').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{if(el.dataset.m){f.monat=el.dataset.m==='heute'?'heute':+el.dataset.m;}else{f.monat=null;f.season=el.dataset.s;}persist();renderFree();if(ctx.world)ctx.jahr(f);});// Vorschau im Menü-Hintergrund
   f.wind=f.wind||'light';$('fWind').innerHTML=[['calm','Windstill'],['light','Leicht'],['mid','Mässig'],['strong','Stark, böig'],['foehn','Föhnsturm']].map(([k,n])=>`<button class="chip ${f.wind===k?'sel':''}" data-k="${k}">${n}</button>`).join('');
   $('fWind').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{f.wind=el.dataset.k;f.live=null;f.liveCH=false;persist();renderFree();});
 }

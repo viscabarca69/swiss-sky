@@ -59,7 +59,7 @@ function gearTick(F,dt,Vg){const P=F.P,ret=!P.fixedGear&&!P.heli;
   G.gpPrev=gp;
   // Gischt auf nasser Piste, Pulverschnee im Winter hinter den Hauptfahrwerken
   // Pisten und Rollwege sind im Winter geräumt: Schnee wirbelt nur bei Schneefall auf, Gischt nur auf nasser Piste – und erst bei Startlauf-/Landetempo
-  const wet=['rain','storm'].includes(env.weather)||(G.live&&G.liveWet),snow=G.season==='winter'&&env.weather==='snow';
+  const wet=['rain','storm'].includes(env.weather)||((G.live||G.front)&&G.liveWet),snow=G.season==='winter'&&env.weather==='snow';
   if(!GI)GI=createGischt(scene);
   if(F.onGround&&Vg>22&&(wet||snow)&&dt>0&&!F.water){const ws=G.model.userData.parts.wheels||[];if(ws.length){const c=snow&&!wet?[1.15,1.17,1.2]:[0.95,0.99,1.03],fw=new THREE.Vector3(0,0,-1).applyQuaternion(F.q),ri=new THREE.Vector3(1,0,0).applyQuaternion(F.q);
       const pos=ws.map((w,i)=>({i,q:w.getWorldPosition(new THREE.Vector3())}));let lo=1e9;for(const p of pos)lo=Math.min(lo,p.q.y);const gy=S.groundAt(F.pos.x,F.pos.z),k=clamp((Vg-22)/45,0,1),R=clamp(P.wingTip*0.045,0.35,1.5);

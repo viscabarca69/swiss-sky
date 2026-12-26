@@ -173,7 +173,11 @@ export function createEnv(renderer,scene,Q){
     const m=new THREE.Mesh(g,cmat2),lp=new THREE.Vector3(1e9,0,0);m.frustumCulled=false;m.renderOrder=2;m.userData.sortiere=cp=>{CU.uCam.value.copy(cp);if(lp.distanceToSquared(cp)<900)return;lp.copy(cp);const D=p=>(p[0]-cp.x)**2+(p[1]-cp.y)**2+(p[2]-cp.z)**2;P.sort((p,q)=>D(q)-D(p));P.forEach((c,i)=>{M[0].array.set(c.slice(0,3),i*3);M[1].array.set(c.slice(3,5),i*2);M[2].array.set(c.slice(5,7),i*2);M[3].array[i]=c[7];});for(const a of M)a.needsUpdate=true;};m.userData.sortiere(new THREE.Vector3());return m;};
   E.gy=430;const catDens=a=>{const h=a-(E.gy??430),k=h<=55?1:h>=190?0:1-(h-55)/135;return 0.0016+0.0042*k*k;};/* Bodensicht rund 300 m */
   E.setTime=(hour,weather,smooth)=>{const prevW=E.weather;E.cat3=weather==='cat3';if(E.cat3)weather='fog';/* 15.48: dichter Bodennebel, sonst wie Nebelmeer */
-    const el=Math.sin(Math.PI*(hour-6)/14.5)*62,az=(90+180*(hour-6)/14.5)*Math.PI/180,er=el*Math.PI/180;
+    let el=Math.sin(Math.PI*(hour-6)/14.5)*62,az=(90+180*(hour-6)/14.5)*Math.PI/180;
+    // 17.2 (Punkt 87): mit Datum der echte Sonnenstand für die Schweiz (46,8° N, 8,2° O, Sommerzeit April–Oktober): kurze Wintertage, tiefe Wintersonne
+    if(E.tag!=null){const D=Math.PI/180,g=2*Math.PI*(E.tag-1)/365.25,de=23.44*D*Math.sin(2*Math.PI*(E.tag-80.5)/365.25),zg=9.87*Math.sin(2*g-2.8)-7.53*Math.cos(g-.06)-1.5*Math.sin(g-.06),so=E.tag>88&&E.tag<300?2:1,h=(hour-so+8.2/15+zg/60-12)*15*D,la=46.8*D,s=Math.sin(la)*Math.sin(de)+Math.cos(la)*Math.cos(de)*Math.cos(h);
+      el=Math.asin(s)/D;az=Math.atan2(-Math.cos(de)*Math.sin(h),Math.sin(de)*Math.cos(la)-Math.cos(de)*Math.sin(la)*Math.cos(h));if(az<0)az+=2*Math.PI;}
+    const er=el*Math.PI/180;
     const d=new THREE.Vector3(Math.sin(az)*Math.cos(er),Math.sin(er),-Math.cos(az)*Math.cos(er));E.sunDir.copy(d);E.elev=el;
     U.uSun.value.copy(d);if(E.onSun)E.onSun(d,el);
     const st=weather==='storm',sn=weather==='snow',cl=weather==='cloudy'||weather==='rain'||weather==='fog'||st||sn,wet=weather==='rain'||st,fog=weather==='fog',fo=weather==='foehn';E.weather=weather;E.sheetT=fog?1:0;if(!smooth){E.sheetA=E.sheetT;}fogSheet.visible=E.sheetA>0.002;

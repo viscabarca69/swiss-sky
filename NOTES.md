@@ -1135,6 +1135,19 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Autopilot am Handy: HAP (main.js) + apBau/apTick (handy.js). AUTOLAND gilt am Handy auch für Kleinflugzeuge (Test am Computer: window.__apAlle=1). ECHTL = echte Pistenlängen für den Vorschlag. Wer im Feld einen Knopf baut: innerHTML wird bei jeder Änderung neu gesetzt, darum pointerdown/pointerup am Rahmen statt click am Knopf.
 - Prüfen: tw/hand5.mjs (Autopilot am Handy), tw/aplan.sh (Autoland mit Zahlen), tw/sicht3.sh (Bildvergleich mit/ohne Verdecktes), tw/upl2.sh (Rechenteile im Tiefflug).
 
+## Version 17.1 (25.12.2026) – Flugzeuge bis ins Detail, 228 neue Seen, Wetter zum Zuschauen
+- Seen (tools/pipeline/seen.py): swissTLMRegio (Umriss, Name, Pegel) + swissALTIRegio (Höhe) → LAKES 28–255 mit k:1, data/shore.bin erweitert. V = 255 in shore.bin = «trocken»: Land hinter Mauern unter dem Pegel, Höhe steht im Anhang (TROCKEN in worldgen.js); dort zeichnet seeNetz kein Wasser und waterLevel gibt keinen Pegel. Nach Änderungen: node tools/mkdata.mjs . und node tools/mkstart.mjs .
+- Kleine Seen werden gebietsweise zusammen gezeichnet (gfx.js geb), ihre Spiegelfläche entsteht erst, wenn sie der nächste See sind (geoVon).
+- js/damm.js + js/dammdaten.js: Mauern. Das Höhenmodell enthält viele Mauern schon als Geländeform, darum wird das Profil talwärts abgetastet (PR) und die Betonfläche 4 m davor gelegt. A.daemme.hit = Zusammenstoss.
+- Datum: ORU.orMo = (Schneegrenze m, Winterruhe, Blumen, Stoppeln), W.setSeason(s,tag), W.eis (Seen über 1450 m zugefroren), laerchen(); cfg.monat 'heute'|1–12.
+- GLSL: orSea/orMo immer über ORSEA (ortho.js) einbinden, nie von Hand deklarieren (sonst doppelt oder zu spät).
+- Wolken: Untergrenze hat jetzt höchstens 240 m Übergang, unabhängig von der Dicke der Schicht. uAm Amboss, uRe Regenvorhang, uFlP Blitzort.
+- Lichtstrahlen und Regenbogen: BILD.himmelslicht(Sonnenrichtung, Strahlen, Bogen) in js/bild.js (Ausgabe).
+- js/front.js: PHASEN = Drehbuch der Kaltfront, Wetter «front».
+- Flugzeuge: js/kabfenster.js (Fenster mit Innenraum, an die Haut angepasst), js/nahhaut.js (Blechstösse, Nieten), js/fwdetail.js (Leitungen), js/rund.js.
+- Bäume: bLaub im Baum-Shader (world3d.js), runde Normalen; W.treeLod nimmt den Abstand zum nächsten Hang statt der Höhe über dem Talboden.
+- Prüfen: tw/jahr.sh (Monat), tw/wj.sh (Wetter), tw/progs.sh (Shaderfehler).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

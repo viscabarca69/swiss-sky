@@ -5,6 +5,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Rumpf,runde} from './rumpf.js';
 import {einlauf,TW} from './triebwerk.js';
 import {blattGeo} from './helis.js';
+import {kabFenster} from './kabfenster.js';
 import {glas,glasZu,stoffe,leiste,scheibe as pane} from './glas.js';
 TW.fj={rh:.84,th:.735,la:.15,li:.2,fd:.92,n:18,cd:.3,sw:.34,sp:[.27,.46],ring:'#5a5f64',lin:'#4a4e52',bl:0x757b82,wirbel:1};
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,S=78.5,zc=c=>(1525-c)/S-8.05,yc=c=>(715-c)/S-1.85;
@@ -52,7 +53,7 @@ export function baueM24(C){const {body,parts,LV,paintMat,canvasTex,navLights,win
     const vorne=new THREE.Mesh(R.netz({zA:zA(826),zB:zA(560),nz:46,na:72,off:ai?.002:-.018}),ai?gz:gm);vorne.renderOrder=2;body.add(vorne);
     for(const s of [1,-1]){for(const F of s>0?FR:FL){const z=F-ZF,L=runde([[z-.145,yF-.20],[z+.145,yF-.20],[z+.145,yF+.205],[z-.145,yF+.205]],.105).map(([u,v])=>[u,s*R.aVon(u,v)]),[P,N]=auf(L,s);zu.push(pane(P,N,-.022));la.push(leiste(P,N,[[0,.001],[-.004,-.026]]));gu.push(leiste(P,N,[[-.006,-.012],[.010,.003]]));ra.push(leiste(P,N,[[.007,.002],[.011,.0055],[.028,.0055],[.032,.0005]]));}
       for(const L of [scheibe(s),sf.map(([z,y])=>[z,s*R.aVon(z,y)])]){const [P,N]=auf(eng(L,.06),s);la.push(leiste(P,N,[[0,.001],[-.004,-.03]]));gu.push(leiste(P,N,[[-.010,-.008],[-.004,.003],[.020,.0035],[.024,0]]));}}
-    const add=(L,m,n)=>{const g=mergeGeometries(L,false),o=new THREE.Mesh(g,m);o.receiveShadow=true;o.name=n;body.add(o);return o;};add(zu,gz,'fensterGlas');add(ra,S_.rahmen,'fensterRahmen');add(gu,S_.gummi,'fensterDichtung');add(la,S_.laibung,'fensterLaibung');}
+    const add=(L,m,n)=>{const g=mergeGeometries(L,false),o=new THREE.Mesh(g,m);o.receiveShadow=true;o.name=n;body.add(o);return o;};if(ai)add(zu,gz,'fensterGlas');else{const o=add(zu,gz,'fensterGlas');o.userData.fw=1;}add(ra,S_.rahmen,'fensterRahmen');add(gu,S_.gummi,'fensterDichtung');add(la,S_.laibung,'fensterLaibung');if(!ai)kabFenster(body,parts,'kfM24',{r:.85,tief:1.5,k:.93,privat:1});/* 17.1: Blick in die Kabine */}
   const mH=loch(paintMat({color:new THREE.Color(haupt),roughness:.22,metalness:met}),-.93),mU=loch(paintMat({color:new THREE.Color(istF||LV.tpl==='voll'||LV.tpl==='clean'?haupt:unten),roughness:.22,metalness:met})),dk=new THREE.MeshStandardMaterial({color:0x111317,roughness:.55,metalness:.25}),alu=new THREE.MeshStandardMaterial({color:0xa4aab0,roughness:.32,metalness:.78}),chrom=new THREE.MeshStandardMaterial({color:0xdfe3e7,roughness:.12,metalness:1});
   // Flügel-Rumpf-Verkleidung
   const Bv=new Rumpf({z0:zA(372),z1:zB(420),oben:[...A([[372,366],[330,352],[250,340],[0,335]]),...B([[600,360],[420,390]])],unten:[...A([[372,371],[330,380],[290,386],[220,397],[130,413],[60,426],[0,437]]),...B([[930,484],[850,486],[770,471],[680,455],[600,440],[500,419],[420,398]])],breit:[...wz(zA,[[372,.30],[330,.62],[260,.88],[150,1.02],[0,1.08]]),...wz(zB,[[800,1.09],[650,1.03],[540,.92],[420,.70]])],mitte:[...A([[372,369],[250,368],[0,378]]),...B([[800,400],[600,398],[420,394]])],eo:2.2,eu:2.7});

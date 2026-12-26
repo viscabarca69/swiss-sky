@@ -22,7 +22,7 @@ function renderLog(){const {$,career,fmtT,esc}=ctx;const L=logGet(),C=career.C,v
   const cv=$('logMap'),x=cv.getContext('2d'),W=cv.width,H=cv.height;let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9;for(const A of AIRPORTS){mnx=Math.min(mnx,A.x);mxx=Math.max(mxx,A.x);mnz=Math.min(mnz,A.z);mxz=Math.max(mxz,A.z);}
   mnx-=15000;mxx+=15000;mnz-=15000;mxz+=15000;const k=Math.min(W/(mxx-mnx),H/(mxz-mnz)),ox=(W-(mxx-mnx)*k)/2,oz=(H-(mxz-mnz)*k)/2,X=v=>ox+(v-mnx)*k,Y=v=>oz+(v-mnz)*k;
   x.fillStyle='#0f1a24';x.fillRect(0,0,W,H);
-  x.fillStyle='#1d4f7a';for(const lk of LAKES||[]){if(lk.cx==null)continue;const r=Math.sqrt((lk.cells||1)*6724/Math.PI)*k;x.beginPath();x.arc(X(lk.cx),Y(lk.cz),Math.max(1.5,r),0,7);x.fill();}
+  x.fillStyle='#1d4f7a';for(const lk of LAKES||[]){if(lk.cx==null||lk.k&&lk.cells<120)continue;const r=Math.sqrt((lk.cells||1)*6724/Math.PI)*k;x.beginPath();x.arc(X(lk.cx),Y(lk.cz),Math.max(1.5,r),0,7);x.fill();}
   const col=['#ffd23f','#41d2ff','#ff6b6b','#7dff9b','#c79bff','#ffa24f'];L.slice(0,60).reverse().forEach((e,i)=>{x.strokeStyle=col[i%col.length];x.globalAlpha=0.75;x.lineWidth=2;x.beginPath();e.pts.forEach(([a,b],j)=>j?x.lineTo(X(a*10),Y(b*10)):x.moveTo(X(a*10),Y(b*10)));x.stroke();});
   x.globalAlpha=1;for(const A of AIRPORTS){const v=vis[A.icao];x.fillStyle=v?'#3dff8a':'#8a939e';x.beginPath();x.arc(X(A.x),Y(A.z),v?4.5:3,0,7);x.fill();}
   x.fillStyle='#cfd6de';x.font='600 12px Inter,sans-serif';const done=new Set();for(const A of AIRPORTS){if(done.has(A.icao))continue;done.add(A.icao);x.fillText(A.name,X(A.x)+6,Y(A.z)-6);}}

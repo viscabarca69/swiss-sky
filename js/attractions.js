@@ -1,4 +1,5 @@
 // Attraktionen: Wahrzeichen, Seilbahnen, Ballone, Gleitschirme, Kunstflugstaffel, Zeppelin, Feuerwerk, Edelweiss-Sammelobjekte
+import {createDaemme} from './damm.js';
 import * as THREE from 'three';
 import {toXZ} from './worldgen.js';
 import {mulberry} from './noise.js';
@@ -128,22 +129,7 @@ export function createAttractions(scene,S,opts){
     add(new THREE.BoxGeometry(80,18,22),std(0xd8d2c4),new THREE.Vector3(-90,-30,60),0.6,g);}
   }
   function buildBO(){
-    if(opts.area==='ch'){// 15.47: Staumauer Grande Dixence (Krone 2365 m, 700 m lang, 15 m breit) – leicht geknickt, mit Fugen, Kontrollgängen und Kronenstrasse
-      const c=toXZ(46.0806,7.4040),LV=2362,cr=LV+3,P=[],U=[],I=[],N=56,V=12,tex=ctex(1024,512,(g,w,h)=>{g.fillStyle='#a9a69d';g.fillRect(0,0,w,h);const q=mulberry(7);for(let i=0;i<2600;i++){g.fillStyle=q()<0.5?'rgba(70,68,62,.05)':'rgba(240,238,230,.06)';g.fillRect(q()*w,q()*h,3+q()*26,2+q()*5);}for(let i=0;i<150;i++){const x=q()*w,l=60+q()*300;const k=g.createLinearGradient(0,0,0,l);k.addColorStop(0,'rgba(48,46,42,.22)');k.addColorStop(1,'rgba(48,46,42,0)');g.fillStyle=k;g.fillRect(x,0,2+q()*7,l);}g.fillStyle='rgba(50,48,44,.45)';for(let x=0;x<w;x+=w/44)g.fillRect(x,0,1.6,h);g.fillStyle='rgba(50,48,44,.22)';for(let y=0;y<h;y+=h/18)g.fillRect(0,y,w,1.2);});
-      const X=u=>c.x-430+u*790,Z=u=>c.z-52-26*Math.sin(Math.PI*u);// Unterwasserseite nach Norden, Neigung 0,75
-      for(let i=0;i<=N;i++)for(let j=0;j<=V;j++){const u=i/N,x=X(u),y0=j/V*290,z=Z(u)-(y0<14?0:(y0-14)*0.75);P.push(x,cr-y0,z);U.push(u*1.0,1-j/V);}
-      for(let i=0;i<N;i++)for(let j=0;j<V;j++){const a=i*(V+1)+j,b=a+V+1;I.push(a,b,a+1,b,b+1,a+1);}
-      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();add(geo,new THREE.MeshStandardMaterial({map:tex,roughness:0.92,side:THREE.DoubleSide}));
-      const con=std(0xb4b1a8,{roughness:0.9}),road=std(0x55565a,{roughness:0.95}),strip=(o1,o2,y,mat)=>{const p=[],ix=[];for(let i=0;i<=N;i++){const u=i/N;p.push(X(u),y,Z(u)+o1,X(u),y,Z(u)+o2);}for(let i=0;i<N;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return add(g,mat);};
-      strip(0,15,cr,road);for(let i=0;i<N;i++){const a=i/N,b=(i+1)/N,x0=X(a),x1=X(b),z0=Z(a),z1=Z(b),L=Math.hypot(x1-x0,z1-z0),ry=-Math.atan2(z1-z0,x1-x0);for(const o of [0.3,14.7])add(new THREE.BoxGeometry(L+0.1,1.3,0.6),con,new THREE.Vector3((x0+x1)/2,cr+0.6,(z0+z1)/2+o),ry);add(new THREE.BoxGeometry(L+0.2,40,0.8),con,new THREE.Vector3((x0+x1)/2,cr-20,(z0+z1)/2+15),ry);}
-      // Wasser zwischen Mauer und See (das Gelände ist dort gröber als die Mauer)
-      const wat=std(0x4a6663,{roughness:0.3,metalness:0,envMapIntensity:0.55,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});strip(15,60,LV+0.9,wat).castShadow=false;
-      {// Lac des Dix: ebene Fläche auf 2362 m im Gelände suchen und mit Wasser füllen (der See fehlte in den Seedaten)
-        const s=40,x0=c.x-1600,z0=c.z-20,nx=100,nz=165,low=new Uint8Array((nx+1)*(nz+1)),hs=(i,j)=>S.heightAt(x0+i*s,z0+j*s);for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)low[j*(nx+1)+i]=hs(i,j)<LV+0.7?1:0;
-        const on=new Uint8Array(low.length),q=[8*(nx+1)+40];on[q[0]]=1;while(q.length){const k=q.pop(),i=k%(nx+1),j=(k/(nx+1))|0;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,m=v*(nx+1)+u;if(u<0||v<0||u>nx||v>nz||on[m]||!low[m])continue;on[m]=1;q.push(m);}}
-        const p=[],ix=[],id=new Int32Array(low.length).fill(-1),V=(i,j)=>{const k=j*(nx+1)+i;if(id[k]<0){id[k]=p.length/3;p.push(x0+i*s,LV+1,z0+j*s);}return id[k];};for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*(nx+1)+i;if(!(on[k]||on[k+1]||on[k+nx+1]||on[k+nx+2]))continue;const a=V(i,j),b=V(i,j+1),d=V(i+1,j),e=V(i+1,j+1);ix.push(a,b,d,b,e,d);}
-        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();add(g,wat).castShadow=false;A.dix=ix.length/6*s*s/1e6;}
-      A.dam={x0:X(0),x1:X(1),z:u=>Z(u),cr};}
+    if(opts.area==='ch')A.daemme=createDaemme(grp,S);// 17.2: alle Staumauern nach swisstopo (vorher nur Grande Dixence, von Hand gebaut)
     {// Sphinx-Observatorium auf dem Jungfraujoch
       const p=PH(46.5475,7.9853,-3),g=new THREE.Group();g.position.copy(p);grp.add(g);const rock=std(0x6d6a66),st=std(0xd6d9dc,{metalness:0.5,roughness:0.3});
       add(new THREE.CylinderGeometry(9,12,22,10),rock,new THREE.Vector3(0,8,0),0,g);add(new THREE.CylinderGeometry(9,9,10,20),st,new THREE.Vector3(0,24,0),0,g);
@@ -278,7 +264,7 @@ export function createAttractions(scene,S,opts){
     for(const e of ew){e.m.rotation.y=t*1.5;e.m.position.y=e.p.y+Math.sin(t*2+e.i)*1.5;}
   };
   // Kollision mit Attraktionen (nur grobe Kugeln)
-  A.hit=(pos)=>{const M=A.dam;if(M){const a=pos,u=(a.x-M.x0)/(M.x1-M.x0);if(u>0&&u<1&&a.y<M.cr+1){const z=M.z(u),d=M.cr-a.y;if(a.z<z+15&&a.z>z-2-Math.max(0,d-14)*0.75)return'der Staumauer Grande Dixence';if(d>3&&a.z>=z+15&&a.z<z+60)return'dem Lac des Dix';}}for(const J of team)if(J.m.position.distanceTo(pos)<9)return'Kunstflugstaffel';if(zep.position.distanceTo(pos)<20)return'Zeppelin';for(const b of balloons)if(b.g.position.distanceTo(pos)<20)return'Heissluftballon';return null;};
+  A.hit=(pos)=>{const hd=A.daemme&&A.daemme.hit(pos);if(hd)return hd;for(const J of team)if(J.m.position.distanceTo(pos)<9)return'Kunstflugstaffel';if(zep.position.distanceTo(pos)<20)return'Zeppelin';for(const b of balloons)if(b.g.position.distanceTo(pos)<20)return'Heissluftballon';return null;};
   return A;
 }
 // ---------- 15.47 (Punkt 51): Rundflug-Führer – nennt Gipfel, Seen, Orte und Wahrzeichen, an denen man vorbeifliegt ----------
@@ -287,16 +273,17 @@ const INFO={Pilatus:'Zahnradbahn ab Alpnachstad – mit 48 % die steilste der We
   'Piz Bernina':'Einziger Viertausender der Ostalpen','Säntis':'Wetterstation seit 1882',Uetliberg:'Zürichs Hausberg',Stanserhorn:'Seilbahn mit offenem Oberdeck','Brienzer Rothorn':'Dampf-Zahnradbahn seit 1892',Napf:'In den Bächen ringsum wird Gold gewaschen',Gurten:'Berns Hausberg','Mont Tendre':'Höchster Berg im Schweizer Jura',
   'Tödi':'Höchster Berg der Glarner Alpen',Rheinwaldhorn:'Höchster Berg des Tessins',Dammastock:'Höchster Berg von Uri, über dem Rhonegletscher','Dents du Midi':'Sieben Gipfel in einer Reihe',Rossberg:'Goldauer Bergsturz von 1806',Fronalpstock:'Blick auf Urnersee und Stoos','Monte Generoso':'Zahnradbahn seit 1890','Blüemlisalp':'Darunter liegt der Oeschinensee',
   'Vierwaldstättersee':'114 km², bis 214 m tief','Zürichsee':'88 km², bis 136 m tief',Thunersee:'48 km², bis 217 m tief',Brienzersee:'30 km², bis 260 m tief','Lac Léman':'580 km², bis 310 m tief – grösster See der Schweiz',Bodensee:'536 km², drei Länder am Ufer','Lac de Neuchâtel':'Grösster See, der ganz in der Schweiz liegt',
-  'Lago Maggiore':'Mit 193 m ü. M. der tiefste Punkt der Schweiz','Lago di Lugano':'Bis 288 m tief',Walensee:'Unter den Churfirsten, bis 150 m tief',Sihlsee:'Stausee seit 1937','Murtensee':'Schlacht bei Murten 1476',Bielersee:'Mit der St. Petersinsel',Sempachersee:'Schlacht bei Sempach 1386',Hallwilersee:'Mit dem Wasserschloss Hallwyl','Lago di Garda':'Grösster See Italiens','Lac de la Gruyère':'Stausee seit 1948',
+  'Lago Maggiore':'Mit 193 m ü. M. der tiefste Punkt der Schweiz','Lago di Lugano':'Bis 288 m tief',Walensee:'Unter den Churfirsten, bis 150 m tief',Sihlsee:'Stausee seit 1937','Murtensee':'Schlacht bei Murten 1476',Bielersee:'Mit der St. Petersinsel',Sempachersee:'Schlacht bei Sempach 1386',Hallwilersee:'Mit dem Wasserschloss Hallwyl','Lago di Garda':'Grösster See Italiens','Lac de la Gruyère':'Stausee seit 1948',Silsersee:'Grösster See im Kanton Graubünden, im Winter Bahn für den Engadiner Skimarathon',Silvaplanersee:'Der Malojawind macht ihn zum Surfrevier','St. Moritzersee':'Im Februar Pferderennen auf dem Eis','Lac des Dix':'Gestaut von der 285 m hohen Grande Dixence','Lago di Vogorno':'Verzasca-Staumauer, 220 m hoch','Lac de Mauvoisin':'Bogenmauer, 250 m hoch','Klöntalersee':'Durch einen Bergsturz gestaut',Oeschinensee:'UNESCO-Welterbe, bis 56 m tief',Grimselsee:'Stausee seit 1932','Lac d\'Emosson':'Grenzsee zu Frankreich',Lauerzersee:'Mit der Insel Schwanau',Rotsee:'Der «Göttersee» der Ruderer','Seealpsee':'Am Fuss des Säntis',Limmerensee:'Pumpspeicherwerk Linth-Limmern','Muttsee':'Höchste Staumauer Europas auf 2474 m',
   'Zürich':'Grösste Stadt der Schweiz',Bern:'Bundesstadt, Altstadt ist UNESCO-Welterbe',Luzern:'Kapellbrücke aus dem 14. Jahrhundert',Basel:'Älteste Universität der Schweiz (1460)','Genève':'Europäischer Sitz der UNO',Lausanne:'Sitz des Olympischen Komitees','St. Gallen':'Stiftsbezirk ist UNESCO-Welterbe',Chur:'Älteste Stadt der Schweiz','La Chaux-de-Fonds':'Uhrenstadt, UNESCO-Welterbe',
   Zermatt:'Autofreies Dorf am Matterhorn',Locarno:'Filmfestival auf der Piazza Grande',Montreux:'Jazz Festival seit 1967',Bellinzona:'Drei Burgen, UNESCO-Welterbe','St. Moritz':'Winterspiele 1928 und 1948',Olten:'Bahnknoten des Mittellands',Zofingen:'Altstadt mit dem Thutplatz',Einsiedeln:'Barockes Benediktinerkloster',Altdorf:'Telldenkmal auf dem Rathausplatz',Vaduz:'Hauptort von Liechtenstein',
   Wengen:'Lauberhornrennen',Solothurn:'Barockstadt','Stein am Rhein':'Bemalte Häuser am Rathausplatz','Grande Dixence':'Höchste Gewichtsstaumauer der Welt: 285 m',Rheinfall:'150 m breit, 23 m hoch','Jet d’Eau':'140 m hohe Fontäne',Landwasserviadukt:'65 m hoch, seit 1902',Aletschgletscher:'Längster Gletscher der Alpen','Staubbachfall':'Fast 300 m freier Fall','Château de Chillon':'Wasserburg am Genfersee','Hammetschwand-Lift':'Höchster Freiluft-Lift Europas'};
 export function createGuide(el,S,D,speak){
-  const C=[],seen=new Map(),lk=D.lakes.map(l=>({n:l.name.split('/')[0].trim(),k:'See',h:l.level}));let cur=null,until=0,next=6,T=0,chk=0;
+  const C=[],seen=new Map(),lk=D.lakes.map(l=>({n:l.name.split('/')[0].trim(),k:'See',h:l.level}));let cur=null,until=0,next=6,T=0,chk=0;// Seen ohne eigenen Namen nennt der Führer nicht
+  for(const l of lk)if(/^(See|Stausee|Bergsee|Seeli|Laghetto|Stauweiher|Seewli)$/.test(l.n))seen.set(l.n,1e12);
   for(const p of D.peaks)C.push({n:p.name,k:'Berg',x:p.x,z:p.z,h:p.h,r:7000});for(const t of D.towns)C.push({n:t.name,k:t.city?'Stadt':'Ort',x:t.x,z:t.z,r:t.city?4500:2600});
   const have=new Set([...C.map(c=>c.n),...lk.map(l=>l.n)]);for(const [la,lo,,n] of [...EDELWEISS,...EDELWEISS_BO,...EDELWEISS_CH,[46.0806,7.404,0,'Grande Dixence']]){if(have.has(n)||/Kulm$|see$|Seebecken|^Lago|^Mythen$/.test(n))continue;have.add(n);const p=toXZ(la,lo);C.push({n,k:'Sehenswert',x:p.x,z:p.z,r:3200,w:1});}
   const hide=()=>{el.classList.remove('on');cur=null;},A={};
-  A.reset=()=>{seen.clear();hide();T=0;next=6;until=0;};
+  A.reset=()=>{for(const k of [...seen.keys()])if(seen.get(k)<1e11)seen.delete(k);hide();T=0;next=6;until=0;};
   A.pick=(F,agl)=>{const V=F.vel,sp=Math.hypot(V.x,V.z)||1,ux=V.x/sp,uz=V.z/sp;let b=null,bs=1e9;
     for(const c of C){const dx=c.x-F.pos.x,dz=c.z-F.pos.z,d=Math.hypot(dx,dz);if(d>c.r||(seen.get(c.n)??-1e9)>T-900)continue;const a=(dx*ux+dz*uz)/(d||1);if(d>1200&&a<0.15)continue;const s=d/c.r-(INFO[c.n]?0.35:0)-(c.k==='Berg'||c.w?0.15:0)-(c.k==='Stadt'?0.2:0);if(s<bs){bs=s;b=c;b.d=d;b.a=Math.atan2(ux*dz-uz*dx,dx*ux+dz*uz);}}
     const id=S.isLake(F.pos.x,F.pos.z)?S.lakeId(F.pos.x,F.pos.z):0;if(id){const l=lk[id-1];if((seen.get(l.n)??-1e9)<T-900&&bs>-0.45)b=Object.assign(l,{d:0,a:0});}

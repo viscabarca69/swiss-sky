@@ -94,10 +94,14 @@ export function fineForest(x,z){const W=FINE.W;if(!W)return -1;const fi=Math.rou
 // Vorher fehlten in Zellen mit Seemaske die Feinhöhen, das Ufer lag bis 100 m daneben und im Luftbild lief Wasser den Hang hinauf.
 const SHORE=typeof window!=='undefined'&&window.__OFF&&window.__OFF.shore||'data/shore.bin';
 async function loadShore(){const u=await bytesOf(SHORE,1),b=await gunzip(u),dv=new DataView(b.buffer,b.byteOffset,b.byteLength),n=dv.getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)));let o=4+n;
-  const vi=k=>{const L=new Uint32Array(k);let p=0;for(let i=0;i<k;i++){let v=0,s=1,e;do{e=b[o++];v+=(e&127)*s;s*=128;}while(e&128);p+=v;L[i]=p;}return L;},by=k=>b.subarray(o,o+=k),mk=vi(h.nm),mv=by(h.nm),K=vi(h.n),V=by(h.n),I=by(h.n);return{mk,mv,K,V,I};}
+  const vi=k=>{const L=new Uint32Array(k);let p=0;for(let i=0;i<k;i++){let v=0,s=1,e;do{e=b[o++];v+=(e&127)*s;s*=128;}while(e&128);p+=v;L[i]=p;}return L;},by=k=>b.subarray(o,o+=k),mk=vi(h.nm),mv=by(h.nm),K=vi(h.n),V=by(h.n),I=by(h.n);
+  // 17.2: Land hinter Staumauern liegt tief unter dem Seespiegel – dort gilt die echte Höhe, und es wird kein Wasser gezeichnet
+  if(h.nt){const T=vi(h.nt);for(let i=0;i<h.nt;i++)TROCKEN.set(T[i],(b[o+i*2]|b[o+i*2+1]<<8)/2);}return{mk,mv,K,V,I};}
+export const TROCKEN=new Map();// Feinknoten → Höhe
+const trockenBei=(x,z)=>TROCKEN.has(Math.round((z+HALF)/CF)*(NF+1)+Math.round((x+HALF)/CF));
 const uferH=(v,lv)=>v===0?lv-1.2:v===1?lv-3:lv+(v-1)*0.5;
 function shoreBase(U,H,LK){for(let i=0;i<U.mk.length;i++){const k=U.mk[i],v=U.mv[i];LK[k]=v;if(v)H[k]=Math.min(H[k],LAKES[v-1].level-3);}
-  const W1=NF+1;for(let i=0;i<U.K.length;i++){const q=U.K[i],a=q%W1,c=(q-a)/W1;if(a%FF||c%FF)continue;const k=(c/FF)*N1+a/FF;if(!LK[k]&&U.V[i]>1)H[k]=uferH(U.V[i],LAKES[U.I[i]-1].level);}}
+  const W1=NF+1;for(let i=0;i<U.K.length;i++){const q=U.K[i],a=q%W1,c=(q-a)/W1;if(a%FF||c%FF)continue;const k=(c/FF)*N1+a/FF,v=U.V[i];if(v===255){H[k]=TROCKEN.get(q);continue;}if(U.I[i]>27&&H[k]>LAKES[U.I[i]-1].level+.4)continue;if(!LK[k]&&v>1)H[k]=uferH(U.V[i],LAKES[U.I[i]-1].level);}}
 // 16.42 (Punkt 102): glatte Uferlinie. Der Rand Wasser/Land springt von Knoten zu Knoten; steht daneben eine hohe Böschung, wird die Schnittlinie mit dem Wasser gezackt. Darum bekommen die Knoten am
 // Ufer Höhen nach ihrer Umgebung (Anteil Land im Umkreis, gewichtet 1-2-1): die Schnittlinie läuft dann mitten zwischen Wasser und Land durch. m = Anteil Land 0…1, K = Höhe je halbem Anteil
 const uferM=(land,w)=>{let a=0,n=0;for(let i=0;i<9;i++){const g=w[i];n+=g;a+=land[i]*g;}return a/n;},UW=[1,2,1,2,4,2,1,2,1],glatt=(m,l,K)=>l?Math.max(.4,(m-.5)*2*K):-Math.max(.4,(.5-m)*2*K);
@@ -109,7 +113,7 @@ function uferGrob(H,LK){const l=new Uint8Array(9),D=[-N1-1,-N1,-N1+1,-1,0,1,N1-1
     const lv=LAKES[id-1].level,h=lv+glatt(uferM(l,UW),s,14);H[k]=s?Math.min(H[k],h):Math.min(h,lv-.4);}}
 function shoreFine(U,H,LK){const T=FINE.T,W1=NF+1,S=makeSampler(H,LK),lut=T.lut,MU=uferGlatt(U);for(let i=0;i<U.K.length;i++){const q=U.K[i],a=q%W1,c=(q-a)/W1,x=-HALF+a*CF,z=-HALF+c*CF;let flach=false;
     for(const A of flatCells(x,z,0)){const dx=x-A.x,dz=z-A.z,ex=Math.max(0,Math.abs(dx*A.cos+dz*A.sin)-A.flatW),ez=Math.max(0,Math.abs(dx*A.sin-dz*A.cos)-A.flatL);if(ex*ex+ez*ez<A.blend*A.blend){flach=true;break;}}if(flach)continue;
-    const lv=LAKES[U.I[i]-1].level,v=U.V[i],b=S.baseAt(x,z);const m=MU[i],h=v<2?lv+glatt(m,0,7):m<.995?Math.min(uferH(v,lv),lv+glatt(m,1,7)):uferH(v,lv);let e=T.enc(h-b);if(v<2)while(e>1&&b+lut[e]>lv-0.3)e--;else while(e<254&&b+lut[e]<lv+0.25)e++;
+    const lv=LAKES[U.I[i]-1].level,v=U.V[i],b=S.baseAt(x,z);const m=MU[i],h=v===255?TROCKEN.get(q):v<2?lv+glatt(m,0,7):m<.995?Math.min(uferH(v,lv),lv+glatt(m,1,7)):uferH(v,lv);let e=T.enc(h-b);if(v===255);else if(v<2)while(e>1&&b+lut[e]>lv-0.3)e--;else while(e<254&&b+lut[e]<lv+0.25)e++;
     const ti=(c>>8)*T.NT+(a>>8);let t=T.tiles[ti];if(!t){if(e===T.zero||!e&&!T.zero)continue;t=T.tiles[ti]=new Uint8Array(65536);if(T.zero)t.fill(T.zero);}t[((c&255)<<8)|(a&255)]=e;}}
 export function applyFlats(H,LK){
   for(const A of FLATS){
@@ -136,7 +140,7 @@ export function makeSampler(H,LK){
   const heightAt=FINE.T?(x,z)=>baseAt(x,z)+detailAt(x,z):baseAt;
   // wie die gezeichnete Wasserfläche (15.37): eine Zelle hat Wasser, wenn eine ihrer vier Ecken zum See gehört – vorher zählte nur die nächste Ecke, am Ufer fehlte ein Streifen
   function lakeId(x,z){const gx=clamp((x+HALF)/CELL,0,G-0.0001),gz=clamp((z+HALF)/CELL,0,G-0.0001),i=gx|0,j=gz|0,k=j*N1+i;return LK[k+(gx-i>0.5?1:0)+(gz-j>0.5?N1:0)]||LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];}
-  function waterLevel(x,z){const id=lakeId(x,z);return id?LAKES[id-1].level:-1e9;}
+  function waterLevel(x,z){const id=lakeId(x,z);return id&&!(id>27&&TROCKEN.size&&trockenBei(x,z))?LAKES[id-1].level:-1e9;}
   function slopeAt(x,z){const e=CELL;const hx=heightAt(x+e,z)-heightAt(x-e,z),hz=heightAt(x,z+e)-heightAt(x,z-e);return Math.hypot(hx,hz)/(2*e);}
   function isLake(x,z){const w=waterLevel(x,z);return w>-1e8&&heightAt(x,z)<w;}
   function groundAt(x,z){return Math.max(heightAt(x,z),waterLevel(x,z));}

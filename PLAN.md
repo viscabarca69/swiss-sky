@@ -118,20 +118,20 @@ Luis: «neue Liste, die das Spiel auf ein neues Level hebt, grafisch und inhaltl
 85. [ ] Cockpit erwacht wie echt: Bildschirme mit Selbsttest, Warnlichter leuchten auf, Lüfter, Pumpen und Relais zu hören, Anzeigen laufen beim Anlassen langsam hoch
 86. [ ] Geführter Kaltstart für Einsteiger: der Copilot zeigt auf den nächsten Schalter und sagt, wozu er da ist; auch am Handy
 **Jahreszeiten und Wetter (Nr. 5; vier Jahreszeiten und räumliche Wolken gibt es schon)**
-87. [ ] Richtiges Datum statt vier fester Bilder: goldene Lärchen im Engadin im Oktober, Schneegrenze nach Monat, gefrorene Seen, Blumenwiesen, Stoppelfelder
-88. [ ] Wolken schöner und näher: klare Kanten, Durchfliegen mit Fetzen und Tropfen, Gewittertürme mit Blitz im Innern, Nebelmeer mit Bergspitzen, Lichtstrahlen
-89. [ ] Wetter ändert sich im Flug: Front zieht durch, Regenvorhänge, Regenbogen, Böenwalze, danach nasse Welt
+87. [x] (17.1: Monat wählbar oder «heute»; Lärchen, Schneegrenze, Eis, Blumen, Stoppeln, Sonnenhöhe nach Datum) Richtiges Datum statt vier fester Bilder: goldene Lärchen im Engadin im Oktober, Schneegrenze nach Monat, gefrorene Seen, Blumenwiesen, Stoppelfelder
+88. [x] (17.1: js/himmel3d.js, js/fetzen.js, js/bild.js; Gewitter, Schauer und Abendlicht im Spiel angesehen) Wolken schöner und näher: klare Kanten, Durchfliegen mit Fetzen und Tropfen, Gewittertürme mit Blitz im Innern, Nebelmeer mit Bergspitzen, Lichtstrahlen
+89. [x] (17.1: js/front.js, neun Phasen durchgespielt, Regenbogen gegenüber der Sonne) Wetter ändert sich im Flug: Front zieht durch, Regenvorhänge, Regenbogen, Böenwalze, danach nasse Welt
 **Grafik**
 90. [ ] Boden aus der Nähe: Luftbild geht ohne Flecken in Gras, Acker, Fels und Asphalt über
 91. [ ] Licht wie im Foto: Licht prallt von Boden und Wänden ab, weiche Schatten am Boden, Belichtung passt sich an wie das Auge
 92. [ ] Lack, Metall und Glas: Umgebung spiegelt sich echt, feine Verschmutzung und Regenspuren, Hitzeflimmern hinter den Triebwerken
 93. [ ] Häuser und Städte: Dachformen und Farben aus dem Luftbild, bekannte Gebäude, nachts beleuchtete Strassen mit fahrenden Autos
-94. [ ] Seen und Flüsse: Uferlinie überall glatt (heute abseits der Flugplätze gezackt, z. B. Bielersee), Wellen nach Wind, Ufer mit Schilf und Kies, Schiffe mit Kielwelle
+94. [~] (17.1: 228 Seen und 95 Staumauern nach swisstopo (tools/pipeline/seen.py); Ufer mit Schilf und Kies fehlen noch) Seen und Flüsse: Uferlinie überall glatt (heute abseits der Flugplätze gezackt, z. B. Bielersee), Wellen nach Wind, Ufer mit Schilf und Kies, Schiffe mit Kielwelle
 **Flugzeuge (Luis 25.12.: «Grafik auch bei den Flugzeugen»; gilt für alle 20, Bild für Bild mit Fotos verglichen)**
-98. [ ] Aussenhaut aus der Nähe: Blechstösse, Nieten, kleine Beschriftungen, Antennen und Sonden, feine Abnutzung, Rundungen ohne sichtbare Ecken, Lack mit Tiefe
-99. [ ] Fahrwerk, Triebwerke und Klappen wie auf dem Foto: Leitungen, Bremsen, Reifenprofil, Schaufeln, Klappenschienen, Mechanik beim Ausfahren
-100. [ ] Fenster mit Tiefe: Kabine mit Sitzen, Licht und Leuten sichtbar, Fensterblenden, nachts warmes Licht nach draussen
-101. [ ] (Luis 25.12.: «und F/L-18 detaillierter und Helikopter und Privat genau so detailliert wie alle andern») F/L-18, H145, E-160 und M-24 aussen auf denselben Stand wie die Linienjets: Bleche und Fugen, Klappen und Schächte, Fahrwerk, Sonden, Lichter, Beschriftungen, Glas mit Innenraum
+98. [x] (17.1: js/kabfenster.js, js/nahhaut.js, js/rund.js; alle Flugzeuge in Nahaufnahme angesehen) Aussenhaut aus der Nähe: Blechstösse, Nieten, kleine Beschriftungen, Antennen und Sonden, feine Abnutzung, Rundungen ohne sichtbare Ecken, Lack mit Tiefe
+99. [x] (17.1: js/fwdetail.js, neue Reifen und Felgen, Leitungen an den Beinen) Fahrwerk, Triebwerke und Klappen wie auf dem Foto: Leitungen, Bremsen, Reifenprofil, Schaufeln, Klappenschienen, Mechanik beim Ausfahren
+100. [x] (17.1: Fenster mit Innenraum, Bleche, Nieten) Fenster mit Tiefe: Kabine mit Sitzen, Licht und Leuten sichtbar, Fensterblenden, nachts warmes Licht nach draussen
+101. [x] (17.1: gleiche Behandlung wie die Linienflugzeuge) (Luis 25.12.: «und F/L-18 detaillierter und Helikopter und Privat genau so detailliert wie alle andern») F/L-18, H145, E-160 und M-24 aussen auf denselben Stand wie die Linienjets: Bleche und Fugen, Klappen und Schächte, Fahrwerk, Sonden, Lichter, Beschriftungen, Glas mit Innenraum
 **Erlebnis**
 95. [ ] Man spürt das Flugzeug: Kopf bewegt sich mit Kräften, Rütteln bei Klappen, Fahrwerk und Turbulenz, Aufsetzen mit Nachwippen
 96. [ ] Kamera wie im Film: weiche Aussenkameras, Vorbeiflug vom Zaun aus, Fensterplatz über dem Flügel
