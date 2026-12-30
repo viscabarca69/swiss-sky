@@ -397,11 +397,11 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
    Bauen: Startgewicht nach Strecke und Beladung, reduzierter Startschub, Vr und Klappen je Gewicht, Rollwiderstand; danach Steigen, Reiseflug und Landung nachmessen. Zielwerte aus den Herstellerunterlagen
 ### 4. Jedes Flugzeug einzeln (Prüfkarte 134)
 134. [ ] Prüfkarte je Flugzeug, gilt für alle 20: Form, Lack und Fugen, Scheiben aussen und innen (123), Türen, Klappen und Spoiler (124), Fahrwerk mit Schächten und Klappen in Bewegung (124), Räder am Boden, Triebwerke oder Propeller, Lichter, Cockpit, Schatten, Klang, Flugverhalten
-152. [ ] L-320neo: Verkleidung über der Flügelwurzel gewellt, 173–176
-153. [ ] L-321neo: Fensterreihe mit unregelmässigen Lücken beim Logo, gewellte Verkleidung, 173–176
-154. [ ] L-330: Bauchverkleidung gezackt, Fahrwerksklappe als weisses Rechteck, 173–177
+152. [~] (17.15 gebaut, Luis prüft: js/linien.js streifen) L-320neo: Verkleidung über der Flügelwurzel gewellt, 173–176
+153. [~] (17.15 gebaut, Luis prüft: streifen, Fensterreihe aus LAYOUT.l320.win.seg) L-321neo: Fensterreihe mit unregelmässigen Lücken beim Logo, gewellte Verkleidung, 173–176
+154. [~] (17.15 gebaut, Luis prüft: js/linien.js platte, js/kabfenster.js) L-330: Bauchverkleidung gezackt, Fahrwerksklappe als weisses Rechteck, 173–177
 155. [~] (17.14 gebaut, Luis prüft: vordere Türe gerade, Seitenleitwerk; Cockpitscheiben mit Fotos verglichen und passend) L-340: Cockpitscheiben zu klein und ohne Rahmen, Bauchverkleidung gezackt, 173–177
-156. [ ] L-340 Stretch: wie L-340, Farbstufe am Rumpf, Logo vorne statt mittig prüfen, Punkt auf der Scheibe (121), Cockpit 11 FPS (129)
+156. [~] (17.15 gebaut, Luis prüft: Farbstufe weg, Klappe, Strich neben Türe 3; Logo zwischen Türe 1 und 2 bleibt; offen: FPS im Cockpit (129)) L-340 Stretch: wie L-340, Farbstufe am Rumpf, Logo vorne statt mittig prüfen, Punkt auf der Scheibe (121), Cockpit 11 FPS (129)
 157. [~] (17.13 gebaut, Luis prüft: tuerS, lippe am Türblatt) L-350: Flügel wackeln (149), schwarze Punkte an der Nase, dunkles Loch an der inneren Flügelkante, Türe vorne schief, Triebwerksrand gezackt
 158. [~] (17.14 gebaut, Luis prüft: js/tueren.js fensterNetz, beule, randSteil) L-380: vordere Türe schief, beide Fensterreihen sinken gegen die Nase ab, violette Kegel, Flügelwurzel gezackt
 159. [~] (17.14 gebaut, Luis prüft: js/tueren.js wurzel747, LAYOUT.l747) L-747: hintere Türe schief, Flügel ohne Verkleidung einfach in den Rumpf gesteckt, Fensterreihe mit Lücken, Cockpitscheiben klein

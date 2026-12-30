@@ -1242,6 +1242,15 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - fgFinUV: Seite je Dreieck statt je Ecke, sonst Muster am Seitenruder der L-330/L-340 links verzerrt.
 - Vorsicht: js/rumpf.js gibt es schon (Rumpf der eigenen Flugzeuge).
 
+## Version 17.15 (30.12.2026) – L-320neo, L-321neo, L-330, L-340 Stretch
+- L-320neo/L-321neo (152, 153): Die Verkleidung der Vorlage liegt oben nur 2–3 cm über dem Rumpf, darum war ihre Schnittlinie gewellt. linien.js streifen() legt einen eigenen Streifen auf regelmässigem Netz darüber (RAND320 oben/unten in z,y der Vorlage), F.pt drückt die Vorlage darunter weg. Kragen in auflegen() geht dort zur Achse statt entlang der Normalen.
+- L-321neo: Fensterlöcher der Vorlage werden in fgFix geschlossen (near ohne win), Reihe neu aus LAYOUT.l320.win.seg. ergaenzen() ruft dafür fgFix zuerst auf.
+- L-330/L-340 (154, 156): platte() macht aus dem ausgeschnittenen Hautstück eine glatte Klappe (kleinste Quadrate, unten schmaler, runde Ecken), geschlossen liegt weiter das Hautstück (doors {m}), offen die Platte (auf:1). sl schiebt sie 38 cm nach aussen, sonst steckt der Zylinder des Beins darin.
+- hautNormalen() gilt nicht mehr für L-330/L-340 (die Haut aus haut.js ist schon glatt) und bei der L-320-Familie nur noch im geraden Rumpf: am Übergang zum Bug sprangen die Normalen stückweise um.
+- ueberdecken(): umgeklappte Dreiecke und Stirnflächen des Türblatts weglassen (schwarzer Strich).
+- Vorfeld: legen() rechnet den Höhenunterschied zwischen Flugzeug und Fahrzeug in hub ein.
+- Werkzeuge: tw/tri.py (Dreiecke mit falscher Normale an einer Stelle suchen), tw/hx.py (Rumpfschnitt).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
