@@ -360,28 +360,84 @@ Alle oben eingeordnet (Punkte 7–53).
 132. [ ] (Luis 26.12., Bild ref/luis-bugs/2026-12-26-schatten-ziehen-nach.jpg: «die schatten ziehen extremst hinterher») T-12 beim Abheben in der Nacht: dunkle Schlieren von den Rädern bis zu den Pistenstreifen. Von Luis bestätigt: mit Kantenglättung «Vierfach» sind die Schlieren weg. Ursache: zeitliche Kantenglättung (zeit in bild.js, Auto = an auf Laptop-Grafik) nimmt bewegte Schatten aus dem alten Bild mit; auch Scheinwerferschatten prüfen
 133. [ ] (selbst bemerkt, gleiches Bild) Lichter an der Piste sind unten gerade abgeschnitten (halbe Kugeln)
 
-## Version 18: Perfektion (Luis 26.12.: «zuerst das, was wir haben, so gut wie nur möglich», keine neuen Ideen, bis das hier fertig ist)
-Regeln: Vorbild ist der E-160 aus 17.5. Ein Flugzeug nach dem anderen, zuerst Fotos des Vorbilds, dann bauen. Prüfen in Bewegung (Bildfolge), nicht nur im Standbild. Abgehakt wird erst, wenn Luis es im Spiel gesehen hat.
-Dazu gehören die offenen Punkte 10, 62, 79, 117, 119 bis 133.
-134. [ ] Prüfkarte je Flugzeug, gilt für alle 20: Form, Lack und Fugen, Scheiben aussen und innen (123), Türen, Klappen und Spoiler (124), Fahrwerk mit Schächten und Klappen in Bewegung (124), Räder am Boden, Triebwerke oder Propeller, Lichter, Cockpit, Schatten, Klang, Flugverhalten
-135. [ ] Linienjets einzeln nach Prüfkarte: L-320neo, L-321neo, L-330, L-340, L-340 Stretch, L-350, L-380, L-747
-136. [ ] Geschäfts- und Propellerflugzeuge einzeln nach Prüfkarte: M-24 (mit 122), Föhn, T-12, Porter
-137. [ ] Kleine und alte Flugzeuge einzeln nach Prüfkarte: Tante Ju, Alpina, Säntis, Segler
-138. [ ] Rega-Helikopter auf den Stand des E-160 bringen, E-160 fertig prüfen (Türen, Cockpit)
-139. [ ] Türen (Luis: «Türen, die nicht richtig aufgehen»): die 11 Flugzeuge mit beweglicher Türe prüfen (Scharnier, Weg, Spalt, Innenraum); bei den anderen 9 (Alpina, Säntis, Segler, Porter, Tante Ju, Feuerwehr, F/L-18, Rega, E-160) Türe oder Haube neu bauen
-140. [ ] Helikopter-Steuerung neu (Luis: «lässt sich schlecht steuern, zieht immer auf eine Seite, sobald man einmal die Seite steuert»): Ursache suchen; loslassen heisst gerade und ruhig, Schweben und Landen einfach, Tastatur, Maus, Gamepad und Handy
-141. [ ] Helikopter verständlich machen (Luis: «man kommt nicht raus, wie man fliegen kann»): Anzeige der Tasten beim Start, kurzer Übungsflug Schritt für Schritt
-142. [ ] Geräuschkulisse (mit 126, 128): jedes Triebwerk einzeln nach Aufnahmen, Fahrwerk, Klappen, Wind, Rollen, Aufsetzen, Cockpit, Helikopter, Flughafen; Lautstärken und Übergänge
-143. [ ] Abfertigung am Boden neu umsetzen (Luis: «gute Idee, aber noch nicht super umgesetzt»): richtiger Ablauf und Takt; Tankschlauch am Flügel, Förderband und Lader an der Frachttüre, Catering an der hinteren Türe, Treppe oder Brücke genau an der Türe, Keile, Stromkabel, Zurückstossen; mit 127
-144. [ ] Menschen am Flughafen: Aussehen, Gang, Wege (nicht durch Dinge hindurch), Treppensteigen
-145. [ ] Alle anderen Fahrzeuge nach dem gleichen Massstab: Flughafenfahrzeuge, Autos, Züge, Schiffe, Seilbahnen
-146. [ ] Cockpits aller Flugzeuge nach Fotos prüfen: Schalter, Anzeigen, Schrift, Licht bei Nacht, Blick durch die Scheiben
-147. [ ] Welt aus der Nähe (mit 117, 133): Fels, Eis, Pisten, Gebäude, Bäume, Wasser
-148. [ ] Anzeige und Menüs auf Laptop und Handy: nichts überlappt, nichts bleibt hängen (mit 119, 130)
+## Version 18: Perfektion (neue Liste 30.12.2026; ersetzt die Fassung vom 26.12.)
+Luis: «zuerst das, was wir haben, so gut wie nur möglich», keine neuen Ideen, bis das hier fertig ist. **Bauen erst auf «jetzt machen».**
+Grundlage: alle Flugzeuge aus 6 Richtungen angesehen (tw/audit.sh, E-160 nicht, der wurde für 17.5 geprüft), Fensterreihen genau von der Seite (tw/fenster.py), Abfertigung und 7 Orte der Welt (tw/welt18.sh), Helikopter nachgerechnet (tw/helisim.mjs). Cockpits und Klang sind noch nicht einzeln geprüft.
+Regeln: Vorbild ist der E-160. Ein Flugzeug nach dem anderen, zuerst Fotos, dann bauen. Prüfen in Bewegung, nicht nur im Standbild. Abgehakt wird erst, wenn Luis es im Spiel gesehen hat.
+
+### 1. Kleine Fehler, die beim Spielen stören
+Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schatten ziehen nach; Ursache bekannt, mit «Vierfach» weg), 128 (Menschen ohne Geräusche), 130 (Leiste verdeckt Text), 120 (heller Bogen nachts), 121 (rot-weisser Punkt auf der Scheibe), 133 (Pistenlichter abgeschnitten)
 149. [ ] (Luis 27.12.: «L350 wobbled zu fest») Vermutlich die Flügel: js/biegung.js, L-350 hat mit 2,6 m den grössten Ausschlag aller Flugzeuge und nur 11 % Dämpfung; auch prüfen, ob das ganze Flugzeug schaukelt
+172. [ ] Positionslichter sind am Tag riesige weisse Kugeln (alle Flugzeuge ausser Ju und F/L-18; der Segler hat in echt gar keine) – kleiner, am Tag kaum sichtbar
+
+### 2. Helikopter fliegen
+140. [ ] Helikopter-Steuerung neu (Luis: «lässt sich schlecht steuern, zieht immer auf eine Seite, sobald man einmal die Seite steuert»): Ursache suchen; loslassen heisst gerade und ruhig, Schweben und Landen einfach, Tastatur, Maus, Gamepad und Handy
+   Gefunden: Ohne Flughilfe bleibt er nach 1 s Seitwärts für immer in voller Schräglage und dreht weg. Mit Flughilfe kippt er nach dem Loslassen auf die Gegenseite (14° links, dann 10° rechts), pendelt rund 10 s und zieht an den alten Ort zurück. Im Vorwärtsflug ändert 1 s Schräglage die Richtung nur um 7°.
+141. [ ] Helikopter verständlich machen (Luis: «man kommt nicht raus, wie man fliegen kann»): Anzeige der Tasten beim Start, kurzer Übungsflug Schritt für Schritt
+   Im Tutorial gibt es bis jetzt keinen Helikopter.
+
+### 3. Bei allen Linienjets gleich falsch (einmal lösen, dann überall)
+173. [ ] Übergang Flügel–Rumpf: gezackter Rand, Beule, spitzer Kegel vorne, harte dunkle Kante am Bauch
+174. [ ] Rumpf: grosse leere weisse Flächen, graue Streifen unter den Türen, harte Farbstufe vor dem Flügel; es fehlen Blechfugen, Klappen, Sonden, feine Beschriftung
+175. [ ] Fahrwerk (124): Klappen hängen als lose Platten, Bugschacht ohne Tiefe, Ein- und Ausfahren ohne Reihenfolge
+176. [ ] Landeklappen (124): von vorne kaum ausgefahren, kein Spalt, keine sichtbare Mechanik; Vorflügel fehlen im Bild
+177. [ ] Triebwerke hinten: gezackter schwarzer Rand (L-350, L-380), violette Kegel, kein Blick ins Innere
+
+### 4. Jedes Flugzeug einzeln (Prüfkarte 134)
+134. [ ] Prüfkarte je Flugzeug, gilt für alle 20: Form, Lack und Fugen, Scheiben aussen und innen (123), Türen, Klappen und Spoiler (124), Fahrwerk mit Schächten und Klappen in Bewegung (124), Räder am Boden, Triebwerke oder Propeller, Lichter, Cockpit, Schatten, Klang, Flugverhalten
+152. [ ] L-320neo: Verkleidung über der Flügelwurzel gewellt, 173–176
+153. [ ] L-321neo: Fensterreihe mit unregelmässigen Lücken beim Logo, gewellte Verkleidung, 173–176
+154. [ ] L-330: Bauchverkleidung gezackt, Fahrwerksklappe als weisses Rechteck, 173–177
+155. [ ] L-340: Cockpitscheiben zu klein und ohne Rahmen, Bauchverkleidung gezackt, 173–177
+156. [ ] L-340 Stretch: wie L-340, Farbstufe am Rumpf, Logo vorne statt mittig prüfen, Punkt auf der Scheibe (121), Cockpit 11 FPS (129)
+157. [ ] L-350: Flügel wackeln (149), schwarze Punkte an der Nase, dunkles Loch an der inneren Flügelkante, Türe vorne schief, Triebwerksrand gezackt
+158. [ ] L-380: vordere Türe schief, beide Fensterreihen sinken gegen die Nase ab, violette Kegel, Flügelwurzel gezackt
+159. [ ] L-747: hintere Türe schief, Flügel ohne Verkleidung einfach in den Rumpf gesteckt, Fensterreihe mit Lücken, Cockpitscheiben klein
+160. [ ] Föhn: Logo halb vom Flügel verdeckt, Nase zu spitz, Fahrwerksklappen als weisse Platten, Flügel ohne Details, Scheiben
+161. [ ] M-24: weisse Dreiecke unter Bauch und Flügel, Lücken im Flügel mit Fahrwerk draussen (122), Bauch blau statt schwarz, Farbkanten passen nicht zusammen
+162. [ ] T-12: Verkleidungen unter dem Flügel zu dick und doppelt, Bugklappe als Platte, Fensterabstand ungleich, Nase ohne Details
+163. [ ] Porter: Rumpf und Flügel glatt ohne Blech und Nieten, Lufteinlass nur schwarze Fläche, keine Türe zum Öffnen
+164. [ ] Tante Ju: Wellblech fehlt am Bauch, verschmierte dunkle Stelle am Rumpf neben den Fenstern, keine Türe zum Öffnen
+165. [ ] Feuerwehrflugzeug komplett neu (131): Bug mit Delle wie ein Kinn, Rumpf kantig und leer, Fahrwerk in einem offenen Loch, Fahrwerk verdeckt die Schrift, Wassereinlässe und Bootsstufe fehlen, Flügel wie Bretter
+166. [ ] F/L-18 (125): Düsen nur schwarze Rohre ohne Lamellen, Flammen neu, lose Platten zwischen den Rädern, Piloten wie Puppen, leere Flügel ohne Träger, Haube zum Öffnen
+167. [ ] Segler: Pilot mit Uniformmütze und schwarzem Balken statt Brille, keine Bremsklappen und Ruder sichtbar, Haube zum Öffnen
+168. [ ] Alpina: Radverkleidungen hinten abgeschnitten, Lufteinlässe als schwarze Löcher, dicke schwarze Fensterrahmen, Haube und Blech ohne Details, Türe zum Öffnen
+169. [ ] Säntis: wie Alpina, dazu Flügelübergang und Türe zum Öffnen
+170. [ ] Rega (138): Grundform gut; Scheiben unten an der Nase gezackt, Kabine und Rotorkopf einfacher als beim E-160, Türen zum Öffnen
+171. [ ] E-160: Türen zum Öffnen, sonst Schlusskontrolle
+139. [ ] Türen (Luis: «Türen, die nicht richtig aufgehen»): die 11 Flugzeuge mit beweglicher Türe prüfen (Scharnier, Weg, Spalt, Innenraum); bei den anderen 9 (Alpina, Säntis, Segler, Porter, Tante Ju, Feuerwehr, F/L-18, Rega, E-160) Türe oder Haube neu bauen
 150. [ ] (Luis 26.12.: «bei manchen Flugzeugen sind die Fenster auch schräg») Fensterreihen aller Flugzeuge gerade und in richtiger Form
+123. (oben) Alle Scheiben aussen und innen: Form, Rahmen, Tönung
+146. [ ] Cockpits aller Flugzeuge nach Fotos prüfen: Schalter, Anzeigen, Schrift, Licht bei Nacht, Blick durch die Scheiben
+
+### 5. Am Flughafen
+143. [ ] Abfertigung am Boden neu umsetzen (Luis: «gute Idee, aber noch nicht super umgesetzt»): richtiger Ablauf und Takt; Tankschlauch am Flügel, Förderband und Lader an der Frachttüre, Catering an der hinteren Türe, Treppe oder Brücke genau an der Türe, Keile, Stromkabel, Zurückstossen; mit 127
+   Gesehen: Tanklaster ohne Schlauch, Bodenstrom ohne Kabel, Treppe und Bus aus weissen Kisten, nach dem Einsteigen steht alles leer da.
+144. [ ] Menschen am Flughafen: Aussehen, Gang, Wege (nicht durch Dinge hindurch), Treppensteigen
+   Gesehen: Arme kleben am Körper, Köpfe und Kleider sind Klötze, vor der Treppe steht niemand an.
+127. (oben) Fahrzeuge fahren durch Flugzeuge oder kommen aus dem Nichts
+145. [ ] Alle anderen Fahrzeuge nach dem gleichen Massstab: Flughafenfahrzeuge, Autos, Züge, Schiffe, Seilbahnen
+178. [ ] Vorfeld und Hallen: Riesenhalle in Genf als leere graue Wand, Fenster der Gebäude ausgefranst, Belag mit dunklen Flecken, gelbe Linien brechen in der Ferne ab
+
+### 6. Klang
+142. [ ] Geräuschkulisse (mit 126, 128): jedes Triebwerk einzeln nach Aufnahmen, Fahrwerk, Klappen, Wind, Rollen, Aufsetzen, Cockpit, Helikopter, Flughafen; Lautstärken und Übergänge
+   Stand: alle Triebwerke werden berechnet, keine einzige echte Aufnahme. Wege: bessere Berechnung oder freie Aufnahmen (Lizenz GPL-kompatibel).
+
+### 7. Welt
 151. [ ] (Luis 26.12.: «auch die Welt sonst soll mehr Details erhalten») Mehr Details in der ganzen Welt, mit 147
-Luis 26.12.: Liste überzeugt noch nicht, zu viele Mängel; alles soll komplett überarbeitet und geprüft werden. Dafür zuerst jedes Flugzeug von allen Seiten ansehen (tw/audit.sh) und die Mängel einzeln aufschreiben. Luis 30.12.: «die neue Liste bitte noch nicht anfangen» – warten, bis er es sagt.
+179. [ ] Boden zwischen Häusern ist verwaschenes Luftbild (Zofingen, Langnau): Strassen, Trottoirs, Plätze, Zäune, Hecken, parkierte Autos
+180. [ ] Häuser: Fenster nur aufgemalt, viele weisse Blöcke, nachts alle Fenster gleich beige; Rahmen, Läden, Vordächer, Kamine, Innenlicht verschieden
+181. [ ] Bäume aus der Nähe: runde Kugeln mit grossem Blattmuster, zu dunkle Schatten; mehr Arten und Formen
+182. [ ] Fels (117) sieht aus der Nähe aus wie eine Ziegelmauer, Grat mit eckigen Zacken, zu dunkel, kaum Schnee
+183. [ ] Seeufer: harte Kante und flacher braun-grüner Streifen; Schilf, Steine, Stege, Mauern
+184. [ ] Luzern: Kapellbrücke steht zum grossen Teil auf Land und kreuzt ein Gebäude, Boden grell rot; die Reuss fehlt darunter
+147. [ ] Welt aus der Nähe (mit 117, 133): Fels, Eis, Pisten, Gebäude, Bäume, Wasser
+
+### 8. Tempo und Anzeige
+Punkte 62, 79, 10, 129: Laptop am Flughafen 25 FPS, L-340 Stretch im Cockpit 11 FPS; Ziel 60, am Flughafen mindestens 40. Braucht «Bericht vom letzten Flug».
+148. [ ] Anzeige und Menüs auf Laptop und Handy: nichts überlappt, nichts bleibt hängen (mit 119, 130)
+
+Reihenfolge: 1 → 2 → 3 → 4 (zuerst Feuerwehr, F/L-18, M-24, L-350) → 5 und 6 → 7. Teil 8 läuft bei jedem Schritt mit.
 
 ## Später / offen
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)
