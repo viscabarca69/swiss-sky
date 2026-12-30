@@ -389,6 +389,9 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 176. [ ] Landeklappen (124): von vorne kaum ausgefahren, kein Spalt, keine sichtbare Mechanik; Vorflügel fehlen im Bild
 177. [ ] Triebwerke hinten: gezackter schwarzer Rand (L-350, L-380), violette Kegel, kein Blick ins Innere
 
+191. [ ] (Luis 30.12.: «ich habe das gefühl, dass die flugzeuge zu schnell abheben zum teil? es soll real sein wie im echten leben auch die beschleunigung etc») Startlauf und Beschleunigung wie in echt, alle Flugzeuge
+   Gemessen (tools/start.sh, volle Leistung, Klappen 1): alle Linienjets heben fast gleich nach 32–36 s und 1120–1360 m ab, egal ob L-320neo (66 t) oder L-380 (420 t). Ursache: Grossraum viel zu leicht beladen (L-380 420 statt bis 560 t, L-340 Stretch 250 statt bis 380 t), darum zu viel Schub je Tonne.
+   Bauen: Startgewicht nach Strecke und Beladung, reduzierter Startschub, Vr und Klappen je Gewicht, Rollwiderstand; danach Steigen, Reiseflug und Landung nachmessen. Zielwerte aus den Herstellerunterlagen
 ### 4. Jedes Flugzeug einzeln (Prüfkarte 134)
 134. [ ] Prüfkarte je Flugzeug, gilt für alle 20: Form, Lack und Fugen, Scheiben aussen und innen (123), Türen, Klappen und Spoiler (124), Fahrwerk mit Schächten und Klappen in Bewegung (124), Räder am Boden, Triebwerke oder Propeller, Lichter, Cockpit, Schatten, Klang, Flugverhalten
 152. [ ] L-320neo: Verkleidung über der Flügelwurzel gewellt, 173–176
@@ -425,6 +428,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 145. [ ] Alle anderen Fahrzeuge nach dem gleichen Massstab: Flughafenfahrzeuge, Autos, Züge, Schiffe, Seilbahnen
 178. [ ] Vorfeld und Hallen: Riesenhalle in Genf als leere graue Wand, Fenster der Gebäude ausgefranst, Belag mit dunklen Flecken, gelbe Linien brechen in der Ferne ab
 190. [ ] (Luis 30.12.: «militär flughäfen auch machen auf die liste») Militärflugplätze nach Fotos und Karten: Payerne, Emmen, Meiringen (Kaverne im Fels), Alpnach, Dübendorf, dazu Sitten und Locarno mit ihrem Militärteil. Flugzeugunterstände, Rollwege, Kampfjets und Helikopter der Armee, Tarnanstrich
+   Im Spiel schon als Piste vorhanden: Payerne, Emmen, Meiringen, Alpnach. Es fehlen Dübendorf und Locarno.
 
 ### 6. Klang
 142. [ ] Geräuschkulisse (mit 126, 128): jedes Triebwerk einzeln nach Aufnahmen, Fahrwerk, Klappen, Wind, Rollen, Aufsetzen, Cockpit, Helikopter, Flughafen; Lautstärken und Übergänge
