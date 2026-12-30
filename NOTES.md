@@ -1200,6 +1200,10 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Flügel (149, 185): halber Weg, Last über 1 g nur 45 %, Dämpfung 0,55, Luftkraft träge. L-350 in Kurven und beim Ziehen 0,2–0,8 m (vorher bis 4,9 m möglich).
 - Leute (128): Aufnahme «kabine» weg; Ansagen über settings.kabArt (aus/hd/ch).
 
+## Version 17.8 (30.12.2026) – Luzern neu
+- Luzern (184): js/luzern_geo.js enthält Ufer und Lage der Bauwerke, abgelesen aus dem swisstopo-Luftbild (WMS ch.swisstopo.swissimage im Cloud-Browser, 0,7 m je Bildpunkt; Umrechnung tools/luz_geo.py). reussFein setzt die Feinknoten (30 m) rund um die Reuss auf Seespiegel + 0,2 × Abstand zum Ufer: Die Wasserlinie ist dadurch auf wenige Meter genau, obwohl das Raster grob ist. Wird zweimal gerufen: nach shoreFine und nach shoreFrom (world3d.js), weil die Ufernachbesserung unter dem Haus-Grundriss der Kapellbrücke Land aufschüttete – daher kam das Land unter der Brücke. luzernFrei hält Häuser aus den Kartendaten fern (die echte Kapellbrücke stand als Haus da). Im groben Gelände (sehr schwache Handys) bleibt die Reuss weg.
+- js/luzern.js: band() zieht Profile längs eines Wegs mit Gehrung an den Knicken, gedeckt() baut gedeckte Holzbrücken, platte() Strassenbrücken; je Stoff ein Netz (22 Netze, 27 000 Dreiecke), sichtbar bis 14 km. Prüfen: tools/luz.sh.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

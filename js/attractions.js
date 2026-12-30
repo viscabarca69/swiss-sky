@@ -1,5 +1,6 @@
 // Attraktionen: Wahrzeichen, Seilbahnen, Ballone, Gleitschirme, Kunstflugstaffel, Zeppelin, Feuerwerk, Edelweiss-Sammelobjekte
 import {createDaemme} from './damm.js';
+import {baueLuzern} from './luzern.js';
 import * as THREE from 'three';
 import {toXZ} from './worldgen.js';
 import {mulberry} from './noise.js';
@@ -100,18 +101,8 @@ export function createAttractions(scene,S,opts){
     const p=PH(47.3495,8.4915,-1),g=new THREE.Group();g.position.copy(p);grp.add(g);
     for(let i=0;i<9;i++)add(new THREE.CylinderGeometry(2.6-i*0.2,2.8-i*0.2,20,10),std(i%2?0xd92b2b:0xf2f2f2),new THREE.Vector3(0,10+i*20,0),0,g);
     add(new THREE.CylinderGeometry(0.4,0.4,12,6),std(0xd0d0d0),new THREE.Vector3(0,186,0),0,g);}
-  {// Kapellbrücke mit Wasserturm, KKL
-    const a=P(47.0522,8.3053,0),b=P(47.0512,8.3098,0);a.y=b.y=Math.max(a.y,b.y);const len=a.distanceTo(b),mid=a.clone().lerp(b,0.5),ang=Math.atan2(b.x-a.x,b.z-a.z);
-    const g=new THREE.Group();g.position.copy(mid);g.rotation.y=ang;grp.add(g);const wood=std(0x7a4a2a),roof=std(0x8c3b2a);
-    add(new THREE.BoxGeometry(5,0.6,len),wood,new THREE.Vector3(0,2.5,0),0,g);add(new THREE.BoxGeometry(6,0.4,len),roof,new THREE.Vector3(0,6.2,0),0,g);
-    for(let z=-len/2;z<len/2;z+=8)for(const s of [-1,1])add(new THREE.BoxGeometry(0.3,3.5,0.3),wood,new THREE.Vector3(s*2.4,4.3,z),0,g);
-    for(let z=-len/2;z<len/2;z+=6)add(new THREE.BoxGeometry(0.4,0.4,0.4).scale(6,1,1),wood,new THREE.Vector3(0,2.0,z),0,g);
-    const flowers=std(0xd7263d);add(new THREE.BoxGeometry(5.4,0.5,len),flowers,new THREE.Vector3(0,2.9,0),0,g).scale.set(1.05,1,1);
-    const wt=add(new THREE.CylinderGeometry(6,6.5,34,8),std(0xb9a27c),new THREE.Vector3(5,17,len*0.12),0,g);add(new THREE.ConeGeometry(7.2,9,8),roof,new THREE.Vector3(5,38.5,len*0.12),0,g);
-    const k=P(47.0505,8.3125,0),g2=new THREE.Group();g2.position.copy(k);g2.rotation.y=0.35;grp.add(g2);
-    add(new THREE.BoxGeometry(70,22,90),std(0x9aa3ab,{metalness:0.4,roughness:0.3}),new THREE.Vector3(0,11,0),0,g2);
-    add(new THREE.BoxGeometry(110,2,128),std(0xb8c0c6,{metalness:0.6,roughness:0.25}),new THREE.Vector3(-10,24,-8),0,g2);
-    A.bridge=mid.clone().add(new THREE.Vector3(0,12,0));}
+  {// 17.8: Luzern (Kapellbrücke, Wasserturm, KKL, Museggmauer …) in luzern.js
+    const L=baueLuzern(S,nightM);if(L){grp.add(L);A.luz=L;A.bridge=L.userData.mitte;}else A.bridge=P(47.0517,8.3073,12);}
   {// Rigi Kulm: Sendeturm und Hotel
     const p=PH(47.0567,8.4853,-2),g=new THREE.Group();g.position.copy(p);grp.add(g);
     for(let i=0;i<6;i++)add(new THREE.CylinderGeometry(2.4-i*0.25,2.6-i*0.25,12,10),std(i%2?0xd92b2b:0xf2f2f2),new THREE.Vector3(0,6+i*12,0),0,g);
@@ -239,6 +230,7 @@ export function createAttractions(scene,S,opts){
   let cullT=0;A._cull=CULL;
   A.update=(dt,t,cam,night,glowS,wind)=>{
     cullT-=dt;if(cullT<=0||dt===0){cullT=0.5;const cp=cam.position,far=20000+Math.max(0,cp.y-1500)*4;for(const o of CULL)o.c.visible=o.p.distanceTo(cp)-o.r<Math.min(far,1500+o.r*900);/* 16.22: kleiner als rund ein Pixel */}
+    if(A.luz){const q=A.luz.userData.mitte;A.luz.visible=Math.hypot(cam.position.x-q.x,cam.position.z-q.z)<14000;}
     for(const m of nightM)m.emissiveIntensity=night*0.9;nightM.forEach(m=>m.emissive.setScalar(night>0.3?0.8:0));
     if(A.liftCab)A.liftCab.position.y=5+(0.5-0.5*Math.cos(t*0.12))*143;
     for(const L of lifts){L.cabs.forEach((c,i)=>{const u=0.5-0.5*Math.cos(t*L.sp/L.len*Math.PI+L.ph*6+i*Math.PI);c.position.copy(i%2?L.pb:L.pa).lerp(i%2?L.pa:L.pb,u);});}

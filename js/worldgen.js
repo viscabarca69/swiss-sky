@@ -1,5 +1,6 @@
 // Welt: Zürich – Mittelland – Bern – Oberland – Wallis aus echten Höhendaten
 import {dfetch,bytesOf,gunzip} from './dataload.js';
+import {reussFein} from './luzern_geo.js';
 import {GEO,LAKES,AIRPORTS_RAW,TOWNS,PEAKS,ROADS,RIVERS,TERRAIN,AREA_ID,AREA_NAME,BORDER} from './swissdata.js';
 import {sstep,clamp} from './noise.js';
 import {loadFine} from './finedata.js';
@@ -68,7 +69,7 @@ export async function buildGrid(progress){
   const grob=LOWMEM||typeof location!=='undefined'&&/[?&]coarse/.test(location.search);if(grob)uferGrob(H,LK);
   applyFlats(H,LK);
   // feines Höhenmodell (30 m) – nicht im Sparmodus; fehlt es, bleibt das 120-m-Raster
-  if(!grob){try{FINE.T=await loadFine('terrain');prepFine(FINE.T);if(UF)shoreFine(UF,H,LK);}catch(e){console.warn('Feines Höhenmodell nicht geladen:',e.message);FINE.T=null;}}
+  if(!grob){try{FINE.T=await loadFine('terrain');prepFine(FINE.T);if(UF)shoreFine(UF,H,LK);reussEin(H,LK);}catch(e){console.warn('Feines Höhenmodell nicht geladen:',e.message);FINE.T=null;}}
   try{FINE.W=await loadFine('forest');}catch(e){FINE.W=null;}
   progress&&progress(1);
   return{H,LK};
@@ -115,6 +116,8 @@ function shoreFine(U,H,LK){const T=FINE.T,W1=NF+1,S=makeSampler(H,LK),lut=T.lut,
     for(const A of flatCells(x,z,0)){const dx=x-A.x,dz=z-A.z,ex=Math.max(0,Math.abs(dx*A.cos+dz*A.sin)-A.flatW),ez=Math.max(0,Math.abs(dx*A.sin-dz*A.cos)-A.flatL);if(ex*ex+ez*ez<A.blend*A.blend){flach=true;break;}}if(flach)continue;
     const lv=LAKES[U.I[i]-1].level,v=U.V[i],b=S.baseAt(x,z);const m=MU[i],h=v===255?TROCKEN.get(q):v<2?lv+glatt(m,0,7):m<.995?Math.min(uferH(v,lv),lv+glatt(m,1,7)):uferH(v,lv);let e=T.enc(h-b);if(v===255);else if(v<2)while(e>1&&b+lut[e]>lv-0.3)e--;else while(e<254&&b+lut[e]<lv+0.25)e++;
     const ti=(c>>8)*T.NT+(a>>8);let t=T.tiles[ti];if(!t){if(e===T.zero||!e&&!T.zero)continue;t=T.tiles[ti]=new Uint8Array(65536);if(T.zero)t.fill(T.zero);}t[((c&255)<<8)|(a&255)]=e;}}
+// 17.8 (184): die Reuss in Luzern – im Höhenmodell war von ihr nur ein Tümpel übrig
+export function reussEin(H,LK){const T=FINE.T;if(!T)return;const S=makeSampler(H,LK);reussFein({H,LK,HALF,CELL,CF,FF,N1,LAKES,hol:(i,j)=>S.nodeH(i,j),setz:(i,j,h)=>{const b=S.baseAt(-HALF+i*CF,-HALF+j*CF),ti=(j>>8)*T.NT+(i>>8);let t=T.tiles[ti];if(!t){t=T.tiles[ti]=new Uint8Array(65536);if(T.zero)t.fill(T.zero);}t[((j&255)<<8)|(i&255)]=T.enc(h-b);}});}
 export function applyFlats(H,LK){
   for(const A of FLATS){
     const R=Math.hypot(A.flatW,A.flatL)+A.blend;const i0=Math.max(0,Math.floor((A.x-R+HALF)/CELL)),i1=Math.min(G,Math.ceil((A.x+R+HALF)/CELL)),j0=Math.max(0,Math.floor((A.z-R+HALF)/CELL)),j1=Math.min(G,Math.ceil((A.z+R+HALF)/CELL));

@@ -7,7 +7,8 @@ import {buildExtras,windowShader,nightU} from './gfx.js';
 import {loadRealCity,coverTest,buildRealCity,realCityJob} from './realcity.js';
 import {dataStart,startData} from './dataload.js';
 import {makeSimplex,fbm,hash2,clamp,sstep,mulberry} from './noise.js';
-import {toXZ,WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineD,fineForest,rwObstacle,rwCells,flatCells,shoreFix,shoreFrom,shoreNodes,makeWet,TROCKEN} from './worldgen.js';
+import {toXZ,WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER,toLocal,FINE,FF,NF,CF,fineD,fineForest,rwObstacle,rwCells,flatCells,shoreFix,shoreFrom,shoreNodes,makeWet,TROCKEN,reussEin} from './worldgen.js';
+import {luzernFrei} from './luzern_geo.js';
 import {bytesOf} from './dataload.js';
 import {amDamm} from './damm.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
@@ -33,7 +34,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   let HD=null;if(!ST&&!(Q.house===0)){try{HD=await loadHouses();}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}}
   const inHouses=housesCover(ST?{H:{cov:ST.H.cov,half:ST.H.half},cov:ST.cov}:HD);W.inHouses=inHouses;
   progress(0.018,'Ufer werden angepasst');try{if(EXP){const M=await shoreNodes(HD,H,LK,S,tick);window.__START={cover:RC.H.cover,cov:{n:HD.H.cov.n,res:HD.H.cov.res},half:HD.H.half,covBytes:HD.cov,nodes:[...M].map(([q,o])=>[q,o.lv])};}
-    W.shoreN=ST?shoreFrom(ST,H,S):await shoreFix(HD,H,LK,S,tick);}catch(e){console.warn('Ufer:',e);}W.wetAt=makeWet(S);
+    W.shoreN=ST?shoreFrom(ST,H,S):await shoreFix(HD,H,LK,S,tick);}catch(e){console.warn('Ufer:',e);}try{reussEin(H,LK);}catch(e){console.warn('Reuss:',e);}W.wetAt=makeWet(S);
   // Strassen, Bahn, Leitungen, Seilbahnen (OpenStreetMap)
   let LD=null;if(!(Q.house===0)){try{LD=await loadLines();W.railChains=LD.chains;W.hasLines=true;}catch(e){console.warn('Linien (OSM) nicht geladen:',e.message);}}
   const RWS=AIRPORTS.filter(a=>inOrtho(a.x,a.z,-2000)).map(a=>({x:a.x,z:a.z,dx:Math.sin(a.a),dz:-Math.cos(a.a),h:a.len/2}));
@@ -531,7 +532,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
     const apFootHit=(x,z,r)=>{const F=W.apFoot;for(let i=0;i<F.length;i+=4)if(x>F[i]-r-6&&x<F[i+2]+r+6&&z>F[i+1]-r-6&&z<F[i+3]+r+6)return true;return false;};
     const rwStrip=(x,z,r)=>{for(const A of AIRPORTS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.w/2+75+r&&Math.abs(l.along)<A.len/2+150+r)return true;}return false;};
     const apSkip=(x,z,r)=>{if(!airportNear(x,z,12+r))return false;if(!W.apFoot)return true;return rwStrip(x,z,r)||apFootHit(x,z,r);};
-    osm=createHouses(scene,HD,{S,sued:(x,z)=>x>SUED.x0&&x<SUED.x1&&z>SUED.z0,wet:W.wetAt,radius:Q.houseR,near:apNear,skip:(x,z,r)=>inReal(x,z)||apSkip(x,z,r)||inOsmHall(x,z,4),
+    osm=createHouses(scene,HD,{S,sued:(x,z)=>x>SUED.x0&&x<SUED.x1&&z>SUED.z0,wet:W.wetAt,radius:Q.houseR,near:apNear,skip:(x,z,r)=>inReal(x,z)||apSkip(x,z,r)||inOsmHall(x,z,4)||luzernFrei(x,z,r),
       obstacle:(x0,z0,x1,z1,top)=>!!rwObstacle(x0,z0,x1,z1,top,true)});
     osm.lights(L,LOWMEM?40:10,(x,z)=>inReal(x,z)||!!airportNear(x,z,0));W.osmHouses=osm;}catch(e){console.warn('Gebäude (OSM):',e);}};if(HD)mkOsm(HD,lightsPos);
   // nach dem Start: zuerst die Häuser der ganzen Schweiz (bauen sich um die Kamera selbst auf), dann die Stadtgebäude in kleinen Schritten. Rückgabe: Nachtlichter
