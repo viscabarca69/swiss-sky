@@ -159,7 +159,7 @@ export function planApproach(F,P,opt,S,fast){const TB=(fast?0.45:1)*(globalThis.
   // der Gleitpfad beginnt tief im Tal): grosse Abbauschlaufe auf dem Endanflugkurs dort, wo unter dem ganzen Kreis am wenigsten Gelände ist
   if(best&&best.vex>40&&performance.now()-t0<1100*TB){const c0=best.c,k0=best.score,vex0=best.vex,circ=(cx0,cz0,r)=>{let m=-1e9;for(let k=0;k<16;k++){const t=k*Math.PI/8;m=Math.max(m,S.groundAt(cx0+Math.sin(t)*r*1.12,cz0+Math.cos(t)*r*1.12));}return m;};
     const cand=[];
-    for(const [vk,bk] of jet?[[1.4,24],[1.28,26],[1.2,28],[1.1,28]]:[[1.35,25],[1.2,30],[1.12,35]]){/* Jets: höchstens 28°, sonst trägt es die Maschine aus dem Kreis */const vO=P.Vref*vk,R2=clamp(vO*vO/(G*Math.tan(bk*DEG)),200,3000),n=Math.min(8,Math.ceil(vex0/(GDX*0.8*2*Math.PI*R2)+0.15));
+    for(const [vk,bk] of jet?[[1.4,24],[1.28,26],[1.2,28],[1.1,28]]:[[1.35,25],[1.25,27],[1.2,29]]){/* 17.14: Propeller bis 29°, der Autopilot fliegt höchstens 30° (vorher 35° geplant, das Flugzeug lief aus dem Kreis) *//* Jets: höchstens 28°, sonst trägt es die Maschine aus dem Kreis */const vO=P.Vref*vk,R2=clamp(vO*vO/(G*Math.tan(bk*DEG)),200,3000),n=Math.min(8,Math.ceil(vex0/(GDX*0.8*2*Math.PI*R2)+0.15));
       // a) am Beginn des Endanflugs (Eindrehpunkt auf der Achse)
       const J0=c0.W.find((p,i)=>i>0&&(()=>{const l=toLocal(A,p.x,p.z);return Math.abs(l.across)<5&&-s*l.along>A.len/2-1;})())||c0.IF;
       for(const dir of [1,-1])cand.push({fo:{atJ:1,n,dir,r:R2},m:circ(J0.x+dir*R2*cz,J0.z-dir*R2*cx,R2)});

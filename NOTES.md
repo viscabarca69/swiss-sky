@@ -1233,6 +1233,15 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Rufzeichen in atc.js = Aufschrift; Feuervogel hatte gar keines (HB-XYZ).
 - Bilder im Spiel: /tmp/sp.sh (Flugzeug an Ort setzen, Kamera daneben).
 
+## Version 17.14 (30.12.2026) – L-747, L-380, L-340 und Testrunde
+- Testrunde über alles aus 17.12 und 17.13: 20 Flugzeuge auf Übersichtsbildern, klappen.sh, Startstrecken, Autopilot-Anflüge (tw/ap.sh), Wiederholung (wdh.sh). Fehler: Alpina stürzte im Autopilot-Anflug LSMM ab, Säntis 800 m daneben. Ursache: Höhenabbau-Kreis mit bis 35° Querlage und zu träges Gas. approach.js plant Propeller jetzt mit 25/27/29°, main.js gibt bei Untertempo und im Kurvenflug mehr Gas.
+- Wiederholung «Flügel»: Kamera hängt an den Flugzeugachsen statt am Flugweg.
+- js/tueren.js (neu): haut() = Strahl auf die Rumpfhaut (nur rechte Seite, Liste [Netz, dz]); tuerGitter() misst je Türe ein Gitter von Winkeln, sodass die Türe in der Seitenansicht ein echtes Rechteck ist; livery() zeichnet über tuerPunkt/rundPfad. Gilt für alle Linienjets ausser L-350 (eigenes Türblatt). FUGE in tuer.js neu gemessen (tw/tuerlinie.py).
+- Fensterreihen L-747 und L-380 kommen aus LAYOUT (seg = Abschnitte) und liegen genau waagrecht auf der Haut (fensterNetz). Türen und Fenster der L-747 nach ref/b748/0_dreiseiten.jpg.
+- wurzel747(): Flügelverkleidung als Aufsatz auf der Haut, in Winkeln um (0,-1,5). beule(): 10-cm-Falte im Rumpf der L-380-Vorlage. randSteil(): Rand der Bauchverkleidung taucht steiler ein, Schnittlinie nicht mehr gezackt.
+- fgFinUV: Seite je Dreieck statt je Ecke, sonst Muster am Seitenruder der L-330/L-340 links verzerrt.
+- Vorsicht: js/rumpf.js gibt es schon (Rumpf der eigenen Flugzeuge).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

@@ -400,11 +400,11 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 152. [ ] L-320neo: Verkleidung über der Flügelwurzel gewellt, 173–176
 153. [ ] L-321neo: Fensterreihe mit unregelmässigen Lücken beim Logo, gewellte Verkleidung, 173–176
 154. [ ] L-330: Bauchverkleidung gezackt, Fahrwerksklappe als weisses Rechteck, 173–177
-155. [ ] L-340: Cockpitscheiben zu klein und ohne Rahmen, Bauchverkleidung gezackt, 173–177
+155. [~] (17.14 gebaut, Luis prüft: vordere Türe gerade, Seitenleitwerk; Cockpitscheiben mit Fotos verglichen und passend) L-340: Cockpitscheiben zu klein und ohne Rahmen, Bauchverkleidung gezackt, 173–177
 156. [ ] L-340 Stretch: wie L-340, Farbstufe am Rumpf, Logo vorne statt mittig prüfen, Punkt auf der Scheibe (121), Cockpit 11 FPS (129)
 157. [~] (17.13 gebaut, Luis prüft: tuerS, lippe am Türblatt) L-350: Flügel wackeln (149), schwarze Punkte an der Nase, dunkles Loch an der inneren Flügelkante, Türe vorne schief, Triebwerksrand gezackt
-158. [ ] L-380: vordere Türe schief, beide Fensterreihen sinken gegen die Nase ab, violette Kegel, Flügelwurzel gezackt
-159. [ ] L-747: hintere Türe schief, Flügel ohne Verkleidung einfach in den Rumpf gesteckt, Fensterreihe mit Lücken, Cockpitscheiben klein
+158. [~] (17.14 gebaut, Luis prüft: js/tueren.js fensterNetz, beule, randSteil) L-380: vordere Türe schief, beide Fensterreihen sinken gegen die Nase ab, violette Kegel, Flügelwurzel gezackt
+159. [~] (17.14 gebaut, Luis prüft: js/tueren.js wurzel747, LAYOUT.l747) L-747: hintere Türe schief, Flügel ohne Verkleidung einfach in den Rumpf gesteckt, Fensterreihe mit Lücken, Cockpitscheiben klein
 160. [ ] Föhn: Logo halb vom Flügel verdeckt, Nase zu spitz, Fahrwerksklappen als weisse Platten, Flügel ohne Details, Scheiben
 161. [~] (17.13 gebaut, Luis prüft: js/m24.js) M-24: weisse Dreiecke unter Bauch und Flügel, Lücken im Flügel mit Fahrwerk draussen (122), Bauch blau statt schwarz, Farbkanten passen nicht zusammen
 162. [ ] T-12: Verkleidungen unter dem Flügel zu dick und doppelt, Bugklappe als Platte, Fensterabstand ungleich, Nase ohne Details
@@ -422,6 +422,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 123. (oben) Alle Scheiben aussen und innen: Form, Rahmen, Tönung
 146. [ ] Cockpits aller Flugzeuge nach Fotos prüfen: Schalter, Anzeigen, Schrift, Licht bei Nacht, Blick durch die Scheiben
 193. [ ] (Luis 30.12.: «noch eine aufgabe für die liste füge die b777 und b787 hinzu genau so detailliert wie alle andren flugzeuge») Zwei neue Flugzeuge: L-777 (Vorbild 777-300ER) und L-787 (Vorbild 787-9). Gleich gründlich wie die anderen: Aussenmodell nach Fotos und Massen, LUIS-Lackierung, Fahrwerk mit Klappen (777: Dreiachs-Hauptfahrwerk), Landeklappen, Triebwerke (GE90 gross, 787 mit gezackter Düse), stark gebogene Flügel beim 787, Cockpit, Kabine, Klang, Flugwerte, abgestellt und im Verkehr, Bilder. Zuerst prüfen: freie Vorlage mit GPL-kompatibler Lizenz; Speicherplatz im Artifact (nur rund 1,3 MB frei, vorher Platz schaffen)
+195. [ ] (Luis 30.12.: «linien entfernen die fenster oder türen sein sollen und durch echte ersetzen») Alle nur gemalten Tür- und Fensterlinien suchen und durch echte Bauteile ersetzen: Türblatt mit Fuge, Rahmen, Scheibe und Griff, Fenster mit Rahmen und Glas. Alle Türen, nicht nur die vordere linke (js/tuer.js), auch Notausstiege, Frachttüren und die kleinen Flugzeuge
 
 ### 5. Am Flughafen
 143. [ ] Abfertigung am Boden neu umsetzen (Luis: «gute Idee, aber noch nicht super umgesetzt»): richtiger Ablauf und Takt; Tankschlauch am Flügel, Förderband und Lader an der Frachttüre, Catering an der hinteren Türe, Treppe oder Brücke genau an der Türe, Keile, Stromkabel, Zurückstossen; mit 127

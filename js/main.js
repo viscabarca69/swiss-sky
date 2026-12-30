@@ -1102,7 +1102,7 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
     else if((F.flaps|0)>0){if(G.t-(A.flT||-99)>4&&v>P.Vref*(1.2+0.1*((F.flaps|0)-1))){F.flaps--;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}}else A.kon=false;}
   const vT=Math.max(stallSpeed(F)*1.25,landing?P.Vref*1.06:0,pull?P.Vref*1.45:0,Math.min(A.spd,cap,vfe));A.vT=vT;A.mode=mode;
   A.why=vT<A.spd-1?(vT>=vfe-0.5?'Klappen':cap<=ZONE_AP+0.5?'Tempolimit Nahbereich':cap<A.spd?(landing?'Anflug':'Kurve/Anflug voraus'):''):A.max?apMaxWhy(F,P):'';/* warum begrenzt */
-  const er=vT-v;if(A.ti==null)A.ti=F.thr;A.ti=clamp(A.ti+er*0.012*dt,0,1);F.thr=pull&&er>-15?1:clamp(A.ti+er*0.045+Math.sin(F.gammaT)*2.2,0,1);
+  const er=vT-v;if(A.ti==null)A.ti=F.thr;A.ti=clamp(A.ti+er*0.012*dt,0,1);const kP=P.prop&&er>1?0.045+Math.min(1,(er-1)/3)*0.07:0.045/* 17.14: Propellerflugzeuge fielen im steilen Sinkflug und in Kurven unter das Solltempo und pendelten */,kr=P.prop?(1/Math.cos(Math.min(Math.abs(bk),0.7))-1)*0.8:0;F.thr=pull&&er>-15?1:clamp(A.ti+er*kP+kr+Math.sin(F.gammaT)*2.2,0,1);
   if(er<-4&&F.thr<0.04&&!F.onGround&&agl>250){F.apSb=true;A.spl=true;}else if(A.spl&&(er>-1.5||agl<250)){F.apSb=false;A.spl=false;}}
 function speedWarn(F,P,V){if(F.onGround||!G||G.lesson&&G.lesson.noWarn)return null;const u=save.settings.units==='metric',f=v=>u?`${Math.round(v*3.6/10)*10} km/h`:`${Math.round(v*1.944/5)*5} kt`;
   const VM=vmoAt(P,F.pos.y),vmo=VM.tas,n=(P.flapNames||[]).length,k=F.flaps|0,vfe=k>0&&n>1?P.Vref*(1.75-0.45*k/(n-1)):Infinity,z=atc.zone;let w=null;
@@ -1715,7 +1715,7 @@ function replayTick(dt){const R=G.rec,dur=(R.length-1)*0.1;if(!RP.pause)RP.t+=dt
   // mitfliegende Kameras: über Hügel und Häuser heben, bis das Flugzeug zu sehen ist
   const frei=c=>{const y0=c.y;for(const h of [0,4,12,30,70]){c.y=y0+h;if(rpClear(c,p,true))return c;}c.y=y0;return c;};
   if(RP.mode===0){const want=p.clone().addScaledVector(dir,-P.camDist*1.3).add(new THREE.Vector3(0,P.camH*0.6+P.camDist*0.18,0));const gh=S.groundAt(want.x,want.z)+2;if(want.y<gh)want.y=gh;frei(want);if(RP.neu||cam.position.distanceTo(p)>P.camDist*8+sp)cam.position.copy(want);else cam.position.lerp(want,1-Math.exp(-dt*4));if(cam.position.y<S.groundAt(cam.position.x,cam.position.z)+1.5)cam.position.y=S.groundAt(cam.position.x,cam.position.z)+1.5;cam.lookAt(p);}
-  else if(RP.mode===3){const off=new THREE.Vector3(P.wingTip*0.75,P.camH*0.25,P.camDist*0.05).applyQuaternion(q);cam.position.copy(p).add(off);cam.lookAt(p.clone().addScaledVector(dir,-P.camDist*0.2).add(new THREE.Vector3(0,P.camH*0.2,0)));cam.up.set(0,1,0).applyQuaternion(q);fov=68;}
+  else if(RP.mode===3){const off=new THREE.Vector3(P.wingTip*0.75,P.camH*0.25,P.camDist*0.05).applyQuaternion(q);cam.position.copy(p).add(off);cam.up.set(0,1,0).applyQuaternion(q);cam.lookAt(new THREE.Vector3(0,P.camH*0.08,P.camDist*0.10).applyQuaternion(q).add(p));/* 17.14: fest am Flugzeug statt an der Flugbahn, sonst rutschte der Rumpf aus dem Bild */fov=68;}
   else if(RP.mode===5){// Kino: langsam kreisende Kamera, die mitfliegt
     const an=(RP.ang||0)+RP.t*0.13,D=P.camDist*1.05+P.wingTip*0.7;cam.position.copy(p).add(new THREE.Vector3(Math.cos(an)*D,P.camH*0.35+D*(0.12+0.16*Math.sin(RP.t*0.21)),Math.sin(an)*D));const gh=S.groundAt(cam.position.x,cam.position.z)+1.6;if(cam.position.y<gh)cam.position.y=gh;frei(cam.position);cam.lookAt(p);fov=42;}
   else if(RP.mode===6){// Fahrwerk: unter dem Rumpf, Blick nach vorne auf Räder und Piste
