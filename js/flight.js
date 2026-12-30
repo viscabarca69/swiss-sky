@@ -30,16 +30,20 @@ function crash(F,reason){F.crashed=true;F.events.push({type:'crash',reason});}
 
 // 16.27: normaler Start mit reduziertem Schub («FLEX»): so viel, dass Piste und Gewicht passen (Laufzeit wie beim Vorbild), nicht immer alles.
 // F.toga = voller Schub auf Wunsch. Nach dem Abheben bleibt der Startschub bis etwa 450 m über Grund und geht dann weich in den normalen Schub über.
-const STARTZEIT={saentis:14,alpina:14.5,titlis:15.5,porter:7.5,ju52:19,feuer:17,foehn:24,m24:16.5};// Sekunden vom Lösen der Bremse bis zum Abheben, wie beim Vorbild
+// 17.12 (191, Luis: «dass die flugzeuge zu schnell abheben … es soll real sein wie im echten leben auch die beschleunigung»): vorher brauchten alle Linienjets gleich viel (25,5 s), egal ob L-320neo oder L-380.
+// Jetzt je Flugzeug die Zeit vom Schubgeben bis Vr bei normaler Beladung, schwerer beladen entsprechend länger
+const STARTZEIT={saentis:16,alpina:16.5,titlis:17,porter:8,ju52:20.5,feuer:19,foehn:23.5,m24:17.5,l32n:28,l320:31,l330:34,l340:43,l346:38,l350:34,l747:39,l380:41};
 function startschub(F,T,dt,W,fwd){const P=F.P,tz=STARTZEIT[P.id];if(P.fighter||P.heli||F.water||P.prop&&!tz)return 1;
-  if(F.onGround){const V=F.vel.length();if(F.thr<0.5||F.reversing)F.flex=0;else if(!F.flex&&V<25&&F.eng>0.02){let L=0;while(L<4200&&W.runwayAt(F.pos.x+fwd.x*L,F.pos.z+fwd.z*L))L+=100;F.bahn=L;const vr=P.Vr||70,a=Math.max(vr/(tz||25.5),vr*vr/(2*(P.prop?0.42:0.50)*Math.max(P.prop?250:500,L))),T0=T/Math.max(0.02,F.eng);F.flex=clamp((a*(P.prop?1.2:1.12)+0.32)*F.m/T0,0.24,1);F.flexZ=F.flex;}
+  if(F.onGround){const V=F.vel.length();if(F.thr<0.5||F.reversing)F.flex=0;else if(!F.flex&&V<25&&F.eng>0.02){let L=0;while(L<4200&&W.runwayAt(F.pos.x+fwd.x*L,F.pos.z+fwd.z*L))L+=100;F.bahn=L;const vr=P.Vr||70,sw=P.base?P.mass/P.base.mass:1,a=Math.max(vr/((tz||30)*sw),vr*vr/(2*(P.prop?0.42:0.50)*Math.max(P.prop?250:500,L))),T0=T/Math.max(0.02,F.eng);F.flex=clamp((a*(P.prop?1.2:1.12)+0.32)*F.m/T0,0.24,1);F.flexZ=F.flex;}
     return F.flex&&!F.toga?F.flex:1;}
-  if(!F.flex||F.flex>=1)return 1;if(P.prop){if(F.airTime>3)F.flex=Math.min(1,F.flex+dt*0.03);}else if(F.toga)F.flex=Math.min(1,F.flex+dt*0.25);else if(F.airTime>45||F.pos.y-W.heightAt(F.pos.x,F.pos.z)>450+(P.gearH||0))F.flex=Math.min(1,F.flex+dt*0.022);return F.flex;}
+  // 17.12: Steigschub (CLB) bei eingefahrenen Klappen, unten rund 88 %, mit der Höhe bis 100 % – wie im Airbus nach «THR CLB». TOGA gibt wieder alles
+  const clb=P.cls==='jet'&&!F.toga&&F.flapPos<0.02&&F.gearPos<0.5?clamp(0.87+0.13*F.pos.y/8500,0.87,1):1;
+  if(!F.flex||F.flex>=1)return F.cl=Math.min(1,(F.cl??1)+clamp(clb-(F.cl??1),-dt*0.05,dt*0.1));if(P.prop){if(F.airTime>3)F.flex=Math.min(1,F.flex+dt*0.03);}else if(F.toga)F.flex=Math.min(1,F.flex+dt*0.25);else if(F.airTime>45||F.pos.y-W.heightAt(F.pos.x,F.pos.z)>450+(P.gearH||0))F.flex=Math.min(1,F.flex+dt*0.022);return F.cl=Math.min(F.flex,clb);}
 export function stepFlight(F,ctl,dt,W){
   const P=F.P;if(F.crashed)return;
   // Ausschlag folgt der Eingabe, beim Loslassen schneller zurück (kein Nachrollen)
   const sm=(c,v)=>Math.min(1,dt*(Math.abs(c)<Math.abs(v)?14:7));F.elev+=(ctl.pitch-F.elev)*(P.fighter?Math.min(1,dt*13):sm(ctl.pitch,F.elev));F.ail+=(ctl.roll-F.ail)*(P.fighter?Math.min(1,dt*18):sm(ctl.roll,F.ail));F.rud+=(ctl.yaw-F.rud)*sm(ctl.yaw,F.rud);
-  const TM=1.22,SP=P.prop?1.3:1.7;if(F.cold&&!F.cold.ok)F.eng+=(F.cold.spin-F.eng)*Math.min(1,dt*(F.cold.zu?.32:1.5));// Kaltstart: nur Anlasser-Drehzahl, kein Schub
+  const TM=P.prop||P.fighter?1.22:1/* 17.12: Strahltriebwerke mit dem wirklichen Standschub (vorher 22 % zu viel: L-320neo stieg mit 6000 ft/min) */,SP=P.prop?1.3:1.7;if(F.cold&&!F.cold.ok)F.eng+=(F.cold.spin-F.eng)*Math.min(1,dt*(F.cold.zu?.32:1.5));// Kaltstart: nur Anlasser-Drehzahl, kein Schub
   else{// 16.27: Strahltriebwerke laufen aus dem Leerlauf träge an und ziehen erst ab etwa einem Drittel zügig durch. Beim Start zuerst auf rund 40 % stabilisieren, dann Startschub
     let zi=F.thr,g=1;if(!P.prop&&F.thr>F.eng){const q=clamp((F.eng-0.08)/0.3,0,1);g=P.fighter?0.7+0.5*q:0.42+0.8*q*q*(3-2*q);
       if(!P.fighter&&F.onGround&&F.thr>0.55&&F.vel.lengthSq()<144){if(F.stab==null)F.stab=1;if(F.stab>0){zi=Math.min(zi,0.44);if(F.eng>0.4)F.stab-=dt;}}else if(F.vel.lengthSq()>144)F.stab=0;}else if(F.thr<0.5)F.stab=null;
@@ -64,7 +68,7 @@ export function stepFlight(F,ctl,dt,W){
   if(F.spoiler)CL*=F.airbrake?0.9:0.5;
   const idle=Math.max(0,1-F.eng/0.3)*(P.prop?0.03:0.02);
   // Bodeneffekt: unter etwa einer halben Spannweite trägt der Flügel mehr und der induzierte Widerstand sinkt – das Flugzeug «schwebt» beim Abfangen
-  let kInd=1;if(!F.onGround&&!P.heli){const span=(P.wingTip||10)*2,h=F.pos.y-P.gearH-W.heightAt(F.pos.x,F.pos.z);if(h<span*0.5&&h>-1){const r=Math.pow(16*Math.max(h,0.3)/span,2);kInd=0.4+0.6*r/(1+r);CL*=1+0.04*(1-Math.max(h,0)/(span*0.5));}F.gEff=1-kInd;}
+  let kInd=1;if(!F.onGround&&!P.heli){const span=(P.wingTip||10)*2,h=F.pos.y-P.gearH-W.heightAt(F.pos.x,F.pos.z);if(h<span*0.5&&h>-1){const r=Math.pow(16*Math.max(h,0.3)/span,2);kInd=0.4+0.6*r/(1+r);CL*=1+0.04*(1-Math.max(h,0)/(span*0.5));}F.gEff=1-kInd;}else if(F.onGround&&!P.heli&&!F.spoiler&&!F.water)CL*=P.cls==='jet'?1.09:1.05;/* 17.12: Bodeneffekt auch beim Rotieren */
   F.CL=CL;
   // Kampfjet: Wellenwiderstand ab Mach 0,85 (Spitze knapp über Mach 1, darüber wieder etwas kleiner)
   let CDw=0;if(P.wave){const a=Math.max(295,340.3-0.0041*Math.max(0,F.pos.y)),M=Vs/a;F.mach=M;const s1=clamp((M-0.85)/0.2,0,1);CDw=P.wave*s1*s1*(3-2*s1)*(1-0.3*clamp((M-1.05)/0.75,0,1.3));}
@@ -84,7 +88,7 @@ export function stepFlight(F,ctl,dt,W){
     // Bugradsteuerung: beim Rollen kräftig (enge Kurven auf dem Vorfeld), bei Startgeschwindigkeit nur noch fein
     const sr=P.steer*1.9*clamp(Math.abs(vl0)/2,0,1)/(1+Math.abs(vl0)/9+(vl0/25)*(vl0/25));
     yaw+=(F.rud+F.ail*0.4)*sr*dt*(vl0<0?-1:1);
-    const rotOK=Vs>P.Vr*0.82;let dnR=0;
+    const rotOK=Vs>P.Vr*(P.prop?0.82:0.92);let dnR=0;
     if(F.elev>0.12&&rotOK){F.rotT=(F.rotT||0)+dt;pitch+=F.elev*P.rotRate*dt*(P.tail?1:Math.min(1,0.3+F.rotT*0.8));/* 16.27: weich anziehen statt ruckartig */}
     else if(F.tow&&F.assist&&Vs>P.Vr*1.05&&F.elev>-0.1)pitch+=0.05*dt;/* im Schlepp hebt der Segler mit Flughilfe von selbst leicht ab */
     // 15.18 (Arbeitsliste 28c): Bugrad senken wie im Video – mit neutralem Höhenruder sinkt die Nase zuerst langsam (Höhenruder trägt noch),

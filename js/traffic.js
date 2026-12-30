@@ -221,7 +221,7 @@ export function createTraffic(scene,S,buildModel0,animateModel0,PLANES,HP,FLUG){
         else if(a.phase==='goaround'){a.v=Math.min(P.Vref*1.6,a.v+dt*2);a.s+=a.v*dt;a.y+=a.v*Math.sin(6*DEG)*dt;a.pitch=9*DEG;a.gear=Math.max(0,a.gear-dt/6);if(a.t>200||a.y>A.elev+1800){drop(i);continue;}}
       }else if(a.kind==='dep'){
         if(a.phase==='roll'){if(playerOn(A,F)&&a.t<3){drop(i);continue;}
-          a.v+=dt*(a.P.cls==='jet'?2.1:2.6);a.s+=a.v*dt;if(a.v>P.Vr*1.05){a.pitch=Math.min(8*DEG,a.pitch+dt*2.5*DEG);if(a.pitch>6*DEG)a.phase='climb';}}
+          a.v+=dt*(a.P.cls==='jet'?a.P.mass>150000?1.75:2.1:2.4);a.s+=a.v*dt;if(a.v>P.Vr*1.05){a.pitch=Math.min(8*DEG,a.pitch+dt*2.5*DEG);if(a.pitch>6*DEG)a.phase='climb';}}
         else{a.v=Math.min(P.Vr*1.7,a.v+dt*1.2);a.s+=a.v*Math.cos(7*DEG)*dt;a.y+=a.v*Math.sin(7*DEG)*dt;a.pitch=9*DEG;if(a.t>12)a.gear=Math.max(0,a.gear-dt/7);a.flap=Math.max(0,a.flap-dt/25);
           if(a.s>A.len/2+a.lim){drop(i);continue;}}
         if(a.phase==='roll')a.y=A.elev+P.gearH;}

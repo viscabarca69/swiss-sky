@@ -1216,6 +1216,15 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Abgestellte Flugzeuge (188): mkflug warf Dreiecke weg, die aus sechs Richtungen verdeckt sind – der Rumpf hinter dem Flügel gehörte dazu. Jetzt 40 Prüfrichtungen (SI) und je ein Zusatzbild der Rumpfseiten mit abgeschnittenen Flügeln (V R2/L2, Leuchtfenster e2). Grossraum auf 2,5 cm vereinfacht: 38 % weniger Dreiecke, flug.bin 1,1 MB kleiner. Schattenkarte 72 m, wenn ein grosses Flugzeug näher als 35 m steht (PK.grossNah). Frachttore: FRACHT in vorfeld.js. Prüfen: tw/pbild.sh.
 - Ton (187): Wächter in audio.js (Uhr steht, ungültiger Wert, 8 s kein Signal, anderes Ausgabegerät) baut den AudioContext neu auf (A.neu). decodeAudioData wird bis dreimal wiederholt.
 
+## Version 17.12 (30.12.2026) – Linienjets aussen, Landeklappen, Startlauf
+- Klappen (192): Das A320-Cockpit rechnet flaps-input jeden Schritt aus controls/flight/flaps – der Hebel wurde sofort zurückgesetzt. ck_airbus.js schreibt jetzt controls/flight/flaps. Prüfen: tools/klappen.sh (alle 18 Typen OK).
+- Startlauf (191): Ursache war NICHT die Beladung, sondern eine gemeinsame Zielzeit von 25,5 s für alle Linienjets plus 22 % zu viel Schub (Jets) und zu starke Propeller. Jetzt STARTZEIT je Typ (skaliert mit der Masse), Steigschub begrenzt (clb), Rotation ab 0,92 Vr. TOGA erst nach Loslassen und neuem Drücken. Prüfen: tools/startsim.mjs (Sekunden, Meter, Knoten), tools/start.sh.
+- js/linien.js (neu, 173/175/176): feld/auflegen glätten die Bauchverkleidung als Höhenfeld, weich nur die Normalen (L-350), aussen lässt von FG-Klappen nur die Aussenhaut, innen baut Rückseite mit Spanten und Rand, zipfel trennt schmale Lappen ab (nur geschlossen sichtbar), lippe und scharnierBlech schliessen Spalte, vorfluegel (feste Nase o ist eingefahren unsichtbar; L-350 hat im Vorflügel auch Innenflächen, darum heb statt Schrumpfen), kanu und klappenLauf für Schienen und Spalt. Bilder: tw/fwk.sh, nah.sh, wurz.sh, kls.sh, tws.sh, im Spiel tor2.sh.
+- Triebwerke hinten (177): triebwerk.js hinten() mit Leitschaufeln im Nebenstrom und Turbinenstufe, kegelM(stahl|dunkel|braun|gold).
+- Rumpf (174): Deckel, statische Öffnungen, Auslassventil, Beschriftung in livery() ab L>30. Keine senkrechten Linien (Wunsch Luis).
+- mkflug: bei 14 Typen in einem Lauf stürzt der Browser ab (Speicher). In zwei Gruppen backen, /tmp/flug behält die ersten.
+- Bekannt, schon vorher so: Alpina im Autopilot-Anflug auf Meiringen schwankt im Tempo und schaltet den Autopiloten ab.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

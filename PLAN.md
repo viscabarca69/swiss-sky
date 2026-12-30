@@ -374,7 +374,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 187. [~] (17.11 gebaut, Luis prüft: js/audio.js) (Luis 30.12.: «der sound ist im spiel generell ausgeschalten») Im Test immer Ton. Taste N schaltet stumm, ohne dass man es nachher sieht: Anzeige «TON AUS · N». Wächter startet den Ton neu, wenn der Browser ihn abwürgt
 188. [~] (17.11 gebaut, Luis prüft: tools/flugbake.js, tools/mkflug.mjs, js/parkiert.js, js/vorfeld.js) (Luis 30.12., Bild ref/luis-bugs/2026-12-30-l380-am-boden.png: «der a380 am boden sieht glitchi aus») Abgestellte Flugzeuge: Löcher im Rumpf und in den Triebwerken, kein Schatten, Lader im Flügel
 189. [~] (17.11 gebaut) (Luis 30.12.: «die tante ju soll nicht das erste bild im spiel sein») Startbild am Tag und am Handy: L-350 über dem Nebelmeer
-192. [ ] (Luis 30.12., Bild ref/luis-bugs/2026-12-30-klappen-klemmen.png: «die klappen klemmen») L-320neo nach dem Start in Meiringen: Meldung «Klappen 0», Anzeige und Klappen bleiben auf 1
+192. [~] (17.12 gebaut, Luis prüft: js/ck_airbus.js, js/main.js) (Luis 30.12., Bild ref/luis-bugs/2026-12-30-klappen-klemmen.png: «die klappen klemmen») L-320neo nach dem Start in Meiringen: Meldung «Klappen 0», Anzeige und Klappen bleiben auf 1
    Vermutung (nur Code gelesen): F.flaps wird nach Taste V wieder auf 1 gesetzt, wahrscheinlich vom Abgleich mit dem Cockpit (js/ck_basis.js Zeile 67, js/ck_airbus.js Zeile 24). Zuerst nachstellen
    Sicher falsch: Die Warnung «zu schnell für Klappen» nennt zum Einfahren Taste F, richtig ist V (js/main.js Zeile 1109)
 
@@ -385,14 +385,14 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
    Im Tutorial gibt es bis jetzt keinen Helikopter.
 
 ### 3. Bei allen Linienjets gleich falsch (einmal lösen, dann überall)
-173. [ ] Übergang Flügel–Rumpf: gezackter Rand, Beule, spitzer Kegel vorne, harte dunkle Kante am Bauch
-174. [ ] Rumpf: grosse leere weisse Flächen, graue Streifen unter den Türen, harte Farbstufe vor dem Flügel; es fehlen Blechfugen, Klappen, Sonden, feine Beschriftung
-175. [ ] Fahrwerk (124): Klappen hängen als lose Platten, Bugschacht ohne Tiefe, Ein- und Ausfahren ohne Reihenfolge
+173. [~] (17.12 gebaut, Luis prüft: js/linien.js feld, auflegen, weich; L-747 hat noch keine eigene Flügelverkleidung, kommt mit 159) Übergang Flügel–Rumpf: gezackter Rand, Beule, spitzer Kegel vorne, harte dunkle Kante am Bauch
+174. [~] (17.12 gebaut, Luis prüft: js/aircraft.js livery) Rumpf: grosse leere weisse Flächen, graue Streifen unter den Türen, harte Farbstufe vor dem Flügel; es fehlen Blechfugen, Klappen, Sonden, feine Beschriftung
+175. [~] (17.12 gebaut, Luis prüft: js/linien.js aussen, innen, zipfel, lippe) Fahrwerk (124): Klappen hängen als lose Platten, Bugschacht ohne Tiefe, Ein- und Ausfahren ohne Reihenfolge
    (Luis 30.12., Bild ref/luis-bugs/2026-12-30-l350-fahrwerkklappen.png: «was zur hölle ist mit den fahrwerkklappen los») L-350 in 17.9, Fahrwerk fährt ein: Klappen sehen im Spiel zerfetzt und gesprenkelt aus. Im Modell allein (tools/acview.mjs) sind sie ganz und der Ablauf stimmt; Verdacht: zeitliche Kantenglättung bei bewegten Teilen am eigenen Flugzeug, nachstellen mit tw/tor.sh
-176. [ ] Landeklappen (124): von vorne kaum ausgefahren, kein Spalt, keine sichtbare Mechanik; Vorflügel fehlen im Bild
-177. [ ] Triebwerke hinten: gezackter schwarzer Rand (L-350, L-380), violette Kegel, kein Blick ins Innere
+176. [~] (17.12 gebaut, Luis prüft: js/linien.js vorfluegel, kanu, klappenLauf) Landeklappen (124): von vorne kaum ausgefahren, kein Spalt, keine sichtbare Mechanik; Vorflügel fehlen im Bild
+177. [~] (17.12 gebaut, Luis prüft: js/triebwerk.js hinten, kegelM) Triebwerke hinten: gezackter schwarzer Rand (L-350, L-380), violette Kegel, kein Blick ins Innere
 
-191. [ ] (Luis 30.12.: «ich habe das gefühl, dass die flugzeuge zu schnell abheben zum teil? es soll real sein wie im echten leben auch die beschleunigung etc») Startlauf und Beschleunigung wie in echt, alle Flugzeuge
+191. [~] (17.12 gebaut, Luis prüft: js/flight.js STARTZEIT, tools/startsim.mjs) (Luis 30.12.: «ich habe das gefühl, dass die flugzeuge zu schnell abheben zum teil? es soll real sein wie im echten leben auch die beschleunigung etc») Startlauf und Beschleunigung wie in echt, alle Flugzeuge
    Gemessen (tools/start.sh, volle Leistung, Klappen 1): alle Linienjets heben fast gleich nach 32–36 s und 1120–1360 m ab, egal ob L-320neo (66 t) oder L-380 (420 t). Ursache: Grossraum viel zu leicht beladen (L-380 420 statt bis 560 t, L-340 Stretch 250 statt bis 380 t), darum zu viel Schub je Tonne.
    Bauen: Startgewicht nach Strecke und Beladung, reduzierter Startschub, Vr und Klappen je Gewicht, Rollwiderstand; danach Steigen, Reiseflug und Landung nachmessen. Zielwerte aus den Herstellerunterlagen
 ### 4. Jedes Flugzeug einzeln (Prüfkarte 134)

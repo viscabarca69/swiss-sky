@@ -586,10 +586,11 @@ function step(dt){
     if(Math.abs(ctl.pitch)>0.15||Math.abs(ctl.roll)>0.15){apOff('Autopilot AUS (Steuereingabe)');}
     else apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR);
   }
+  if(!thrUp&&F.thr>=0.995)G.togaB=1;else if(F.thr<0.9)G.togaB=0;/* 17.12: TOGA erst, wenn man die Schubtaste loslässt und nochmals drückt – vorher gab gehaltenes W immer vollen Schub */
   if(!G.ap&&thrUp){F.thr=Math.min(1,F.thr+dt*0.6*thrUp);
-    // 16.27: voller Startschub (TOGA), wenn man den Schubknopf am Anschlag weiter hält
-    if(F.thr>=1&&F.flex>0&&F.flex<0.995&&!F.toga&&(G.togaT=(G.togaT||0)+dt)>0.8){F.toga=true;toast('TOGA – voller Startschub',1800);}}else G.togaT=0;if(F.thr<0.5)F.toga=false;
-  if(F.onGround&&F.flex>0&&F.flex<0.93&&!G.flexT&&F.vel.length()>4){G.flexT=1;if(!HANDY)toast(`Startschub reduziert auf ${Math.round(F.flex*100)} % – reicht für Piste und Gewicht. Voller Schub: Schubtaste am Anschlag weiter halten.`,4200);}
+    // 16.27: voller Startschub (TOGA)
+    if(F.thr>=1&&G.togaB&&(F.flex>0&&F.flex<0.995||F.cl<0.985)&&!F.toga&&(G.togaT=(G.togaT||0)+dt)>0.12){F.toga=true;toast('TOGA – voller Startschub',1800);}}else G.togaT=0;if(F.thr<0.5)F.toga=false;
+  if(F.onGround&&F.flex>0&&F.flex<0.93&&!G.flexT&&F.vel.length()>4){G.flexT=1;if(!HANDY)toast(`Startschub reduziert auf ${Math.round(F.flex*100)} % – reicht für Piste und Gewicht. Voller Schub (TOGA): Schubtaste loslassen und nochmals drücken.`,4200);}
   if(!G.ap&&gp&&pad.ax&&pad.ax.thr!=null&&!F.P.heli){const v=pad.ax.thr<0.03?0:pad.ax.thr>0.97?1:pad.ax.thr;if(G.axT==null)G.axT=v;else if(Math.abs(v-G.axT)>0.012){G.axT=v;F.thr=v;}}
   if(!G.ap&&thrDn)F.thr=Math.max(0,F.thr-dt*0.6*thrDn);
   F.brake=K.has('KeyB')||(gp&&pad.down.has(BTN.X))||!!(G.ap&&G.ap.abrk)||!!(G.pbrk&&F.onGround);F.sbL=F.onGround?0:G.sbrk||0;
@@ -1090,10 +1091,10 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
   const n=(P.flapNames||[]).length,fk=F.flaps|0,vfe=fk>0&&n>1?P.Vref*(1.75-0.45*fk/(n-1))*0.95:Infinity;
   // Klappen und Fahrwerk wie ein Copilot: nach dem Start einfahren, vor dem Anflug schrittweise ausfahren
   if((mode==='ROUTE'||mode==='ANFLUG')&&!P.heli){const nf=(P.flapNames||[]).length;
-    const vfeK0=k=>P.Vref*(1.75-0.45*k/(nf-1));if(nf>1&&G.t-(A.flT||-99)>4){const vc=Math.min(A.spd,A.capA??Infinity,mode==='ANFLUG'?cap:Infinity),stz=mode==='ANFLUG'&&G.apprG&&G.appr&&(G.apprG.phase==='if'||G.appr.sS<G.appr.sIF-500&&G.apprG.p.s>G.appr.sS-1500),st=stz&&ff<-0.062/* steiler Zwischenanflug: früh ganz konfigurieren */,fd=(landing&&agl<1500)||(st&&v<vfeK0(nf-1))?nf-1:vc<P.Vref*(P.prop?1.14:1.24)?nf-1:vc<P.Vref*(P.prop?1.28:1.42)?Math.min(2,nf-1):vc<P.Vref*(P.prop?1.42:1.58)?1:0,fk=F.flaps|0;/* 16.33: Propellerflugzeuge später – sonst flog der Autopilot dauernd knapp über dem Klappenlimit */
+    const vfeK0=k=>P.Vref*(1.75-0.45*k/(nf-1));if(nf>1&&G.t-(A.flT||-99)>4){const vc=Math.min(A.spd,A.capA??Infinity,mode==='ANFLUG'?cap:Infinity),stz=mode==='ANFLUG'&&G.apprG&&G.appr&&(G.apprG.phase==='if'||G.appr.sS<G.appr.sIF-500&&G.apprG.p.s>G.appr.sS-1500),st=stz&&ff<-0.062/* steiler Zwischenanflug: früh ganz konfigurieren */,fd=dH>300&&agl>500&&!landing&&!st?0:(landing&&agl<1500)||(st&&v<vfeK0(nf-1))?nf-1:vc<P.Vref*(P.prop?1.14:1.24)?nf-1:vc<P.Vref*(P.prop?1.28:1.42)?Math.min(2,nf-1):vc<P.Vref*(P.prop?1.42:1.58)?1:0,fk=F.flaps|0;/* 16.33: Propellerflugzeuge später – sonst flog der Autopilot dauernd knapp über dem Klappenlimit */
       const vfeK=vfeK0;
       if(fk<fd&&v<vfeK(fk+1)){F.flaps=fk+1;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}
-      else if(fk>fd&&!landing&&v>P.Vref*(1.2+0.1*(fk-1))){F.flaps=fk-1;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}}
+      else if(fk>fd&&!landing&&v>P.Vref*((dH>250&&F.thr>0.96?1.07:1.2)+0.1*(fk-1))/* 17.12: beim langen Steigen mit vollem Schub früher einfahren, sonst fehlt der Schub zum Beschleunigen */){F.flaps=fk-1;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}}
     if(!G.gearStuck&&!P.fixedGear){if((landing&&agl<1200||mode==='ANFLUG'&&G.apprG&&G.appr&&(G.apprG.phase==='if'||G.appr.sS<G.appr.sIF-500&&G.apprG.p.s>G.appr.sS-1500)&&ff<-0.062&&v<P.Vref*1.75)&&!F.gear){F.gear=true;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk aus',1600);}
       else if(!landing&&F.gear&&agl>120&&F.vel.y>1.5&&mode!=='ANFLUG'&&(G.oi===0||mode==='ROUTE')&&!(G.obj[G.oi]&&G.obj[G.oi].final)){F.gear=false;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk ein',1600);}}}
   else if(A.kon&&!P.heli&&agl>90&&F.vel.y>-1&&(mode==='HDG'||mode==='ZIEL')){/* 17.0: am Handy räumt der Copilot nach dem Start auf (einmal; danach gehören Klappen und Fahrwerk wieder dem Piloten) */
@@ -1106,7 +1107,7 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
 function speedWarn(F,P,V){if(F.onGround||!G||G.lesson&&G.lesson.noWarn)return null;const u=save.settings.units==='metric',f=v=>u?`${Math.round(v*3.6/10)*10} km/h`:`${Math.round(v*1.944/5)*5} kt`;
   const VM=vmoAt(P,F.pos.y),vmo=VM.tas,n=(P.flapNames||[]).length,k=F.flaps|0,vfe=k>0&&n>1?P.Vref*(1.75-0.45*k/(n-1)):Infinity,z=atc.zone;let w=null;
   if(V>vmo)w={k:'vmo',lbl:'MAX '+f(vmo).replace(' km/h','').replace(' kt',''),msg:`Tempo rot = zu schnell! Die Höchstgeschwindigkeit der ${P.name} ist ${VM.kt?`${VM.kt} kt angezeigte Fahrt bzw. Mach ${VM.mmo.toFixed(2).replace('.',',')} – in dieser Höhe ${f(vmo)}`:f(vmo)}. Schub reduzieren (S), Nase etwas hoch oder Luftbremse (B).`};
-  else if(V>vfe&&!P.heli)w={k:'vfe',lbl:'KLAPPEN',msg:`Tempo rot = zu schnell für Klappen ${P.flapNames[k]}: höchstens ${f(vfe)}. Klappen einfahren (F) oder langsamer werden.`};
+  else if(V>vfe&&!P.heli)w={k:'vfe',lbl:'KLAPPEN',msg:`Tempo rot = zu schnell für Klappen ${P.flapNames[k]}: höchstens ${f(vfe)}. Klappen einfahren (${TOUCH.on?'Klappen −':'V'}) oder langsamer werden.`};
   else if(z&&V>z.limit)w={k:'zone',lbl:'LIMIT '+f(z.limit).replace(' km/h','').replace(' kt',''),msg:''};
   if(w&&w.msg){G.spdMsg=G.spdMsg||{};const t=G.t;if(!(G.spdMsg[w.k]>t-25)){G.spdMsg[w.k]=t;toast(w.msg,6000);}}
   // Folgen einer grossen Überschreitung: über 110 % länger als 3 s → Punktabzug; über 118 % länger als 3 s → Strukturschaden (Inspektion, Ruder weicher)

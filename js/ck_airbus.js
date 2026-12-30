@@ -21,7 +21,8 @@ export function koppeln(S,T){const {set,get,p,X}=S,FM=X.fmgc,I=FM.ITAF,ev=[],L={
     const auto=!!(A||G.athr),lv=F.reversing?0:auto?0.625:F.thr<0.008?0:Math.min(1,F.thr);
     for(const i of ['','[1]'])sy('controls/engines/engine'+i+'/throttle',lv,v=>{if(auto){if(v>0.62||v<0.6){T.toast('Schubhebel bewegt – Autothrust AUS',1600);if(G.athr)G.athr=null;F.thr=clamp(v,0,1);}}else F.thr=clamp(v,0,1);if(i==='')L['controls/engines/engine[1]/throttle']=undefined,set('controls/engines/engine[1]/throttle',v),L['controls/engines/engine[1]/throttle']=v;});
     {const g0=get('controls/gear/lever-cockpit');if(g0<=0||g0>=3)sy('controls/gear/lever-cockpit',F.gear?3:0,v=>{const d=v>1;if(d===!!F.gear)return;if(gnd||G.gearStuck)return false;T.key('KeyG');});}
-    const FL=[0,1,2,4];sy('controls/flight/flaps-input',FL[F.flaps|0]===2&&Z.k3?3:FL[F.flaps|0],v=>{Z.k3=v===3;const n=v>=4?3:v>=2?2:v;if(n!==(F.flaps|0)){F.flaps=n;T.klick();}});
+    /* 17.12 (192, Luis: «die klappen klemmen»): Der Hebel ist «flaps» (0, .2, .4, .6, .8), «flaps-input» rechnet das Cockpit in jedem Schritt daraus neu – vorher stellte es die Klappen nach Taste V oder F sofort zurück */
+    const FL=[0,.2,.4,.8];sy('controls/flight/flaps',FL[F.flaps|0]===.4&&Z.k3?.6:FL[F.flaps|0],v=>{Z.k3=v>.5&&v<.7;const n=v>=.7?3:v>=.3?2:v>=.1?1:0;if(n!==(F.flaps|0)){F.flaps=n;T.klick();}});
     sy('controls/gear/brake-parking',G.pbrk?1:0,v=>{G.pbrk=v>0.5;T.toast(G.pbrk?'Parkbremse gesetzt':'Parkbremse gelöst',1300);});
     sy('controls/flight/speedbrake',gnd?(F.spoiler?get('controls/flight/speedbrake'):G.sbrk||0):F.brake||F.apSb?1:G.sbrk||0,v=>{G.sbrk=v;});
     sy('controls/autobrake/mode',F.autobrake|0,v=>{F.autobrake=v|0;});
