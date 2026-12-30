@@ -1257,6 +1257,15 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - blech in nahhaut.js: feine Stösse bis px 0,045 (vorher ab 0,014 weg).
 - Kamera von nah.sh/acview rechnet im Rumpfrahmen (body), nicht im Wurzelrahmen.
 
+## Version 17.17 (30.12.2026) – Tante Ju, Segler, Alpina, Säntis
+- Lufteinlässe (168, 169): bugteile.js einlass() tastet die Haube mit Strahlen ab, legt Lippe, Kanal und Rippen hinein; das Loch in der Haut schneidet nahhaut.js aus (material.userData.loch, abs(x), Superellipse). Verkehr und Abgestellte (AI) behalten dunkle Scheiben (einlassAlt), weil hautNah dort nicht läuft.
+- pant(): Schnitte jetzt mit begrenzter Hermite-Kurve verbunden, Enden geschlossen.
+- Scheibendichtung: op.di in K.glass (Breite in m), Rahmen deckt 11 mm nach innen – vorher blitzte die helle Haut durch.
+- uebergang(body,rumpf,WG,afU,…): Hohlkehle zwischen Rumpf und Flügeloberseite. Klappen müssen ausserhalb des Radius beginnen (Säntis ab 0,80 m).
+- Segler: parts.sh/bremsenBewegen, gesteuert durch airbrake oder spoiler.
+- Ju 52: Textur und Relief im Atlas geändert (Bauchstreifen aus dem Dach gekachelt, eingebackene Schatten der Seiten ausgeglichen).
+- nahhaut fluegel: Raster einstellbar (rs, l1, l2, tk).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
