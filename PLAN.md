@@ -405,10 +405,10 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 157. [~] (17.13 gebaut, Luis prüft: tuerS, lippe am Türblatt) L-350: Flügel wackeln (149), schwarze Punkte an der Nase, dunkles Loch an der inneren Flügelkante, Türe vorne schief, Triebwerksrand gezackt
 158. [~] (17.14 gebaut, Luis prüft: js/tueren.js fensterNetz, beule, randSteil) L-380: vordere Türe schief, beide Fensterreihen sinken gegen die Nase ab, violette Kegel, Flügelwurzel gezackt
 159. [~] (17.14 gebaut, Luis prüft: js/tueren.js wurzel747, LAYOUT.l747) L-747: hintere Türe schief, Flügel ohne Verkleidung einfach in den Rumpf gesteckt, Fensterreihe mit Lücken, Cockpitscheiben klein
-160. [ ] Föhn: Logo halb vom Flügel verdeckt, Nase zu spitz, Fahrwerksklappen als weisse Platten, Flügel ohne Details, Scheiben
+160. [~] (17.16 gebaut, Luis prüft: nahhaut.js fluegel, spoilerPlatten, Klappen D/A) Föhn: Logo halb vom Flügel verdeckt, Nase zu spitz, Fahrwerksklappen als weisse Platten, Flügel ohne Details, Scheiben
 161. [~] (17.13 gebaut, Luis prüft: js/m24.js) M-24: weisse Dreiecke unter Bauch und Flügel, Lücken im Flügel mit Fahrwerk draussen (122), Bauch blau statt schwarz, Farbkanten passen nicht zusammen
-162. [ ] T-12: Verkleidungen unter dem Flügel zu dick und doppelt, Bugklappe als Platte, Fensterabstand ungleich, Nase ohne Details
-163. [ ] Porter: Rumpf und Flügel glatt ohne Blech und Nieten, Lufteinlass nur schwarze Fläche, keine Türe zum Öffnen
+162. [~] (17.16 gebaut, Luis prüft: js/bugteile.js bugT12) T-12: Verkleidungen unter dem Flügel zu dick und doppelt, Bugklappe als Platte, Fensterabstand ungleich, Nase ohne Details
+163. [~] (17.16 gebaut, Luis prüft: js/bugteile.js bugPorter; offen: Türe zum Öffnen (zusammen mit 139/195)) Porter: Rumpf und Flügel glatt ohne Blech und Nieten, Lufteinlass nur schwarze Fläche, keine Türe zum Öffnen
 164. [ ] Tante Ju: Wellblech fehlt am Bauch, verschmierte dunkle Stelle am Rumpf neben den Fenstern, keine Türe zum Öffnen
 165. [~] (17.13 gebaut, Luis prüft: js/fv515.js) Feuerwehrflugzeug komplett neu (131): Bug mit Delle wie ein Kinn, Rumpf kantig und leer, Fahrwerk in einem offenen Loch, Fahrwerk verdeckt die Schrift, Wassereinlässe und Bootsstufe fehlen, Flügel wie Bretter
 166. [~] (17.13 gebaut, Luis prüft: js/jaeger.js, js/kabine.js; offen: Haube zum Öffnen (mit den Türen der kleinen Flugzeuge)) F/L-18 (125): Düsen nur schwarze Rohre ohne Lamellen, Flammen neu, lose Platten zwischen den Rädern, Piloten wie Puppen, leere Flügel ohne Träger, Haube zum Öffnen

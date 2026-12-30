@@ -1251,6 +1251,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Vorfeld: legen() rechnet den Höhenunterschied zwischen Flugzeug und Fahrzeug in hub ein.
 - Werkzeuge: tw/tri.py (Dreiecke mit falscher Normale an einer Stelle suchen), tw/hx.py (Rumpfschnitt).
 
+## Version 17.16 (30.12.2026) – Föhn, T-12, Porter
+- Föhn (160): wing() liefert jetzt über spoilerPlatten() Störklappen (vorher nur bei den Linienjets). Neue Kunst 'fluegel' in nahhaut.js: Material mit userData.nahart/nahopt {T Pfeilung, z0 Vorderkante, mt Breite der blanken Kante}. Bugklappen geteilt: vorne Art D (nur unterwegs offen), hinten Art A. innen()/innenStoff() aus linien.js für Spanten, dafür Klappen als nicht indizierte Geometrie.
+- T-12/Porter (162, 163): js/bugteile.js. Beim T-12 löscht fgSmall alles vorher Gebaute ausser Propeller, Fahrwerk und Lichter – Zusatzteile deshalb erst dort anhängen. prop(...,{og:1}) = Spitzbogen-Spinner, bp = Dicke der Grundplatte.
+- blech in nahhaut.js: feine Stösse bis px 0,045 (vorher ab 0,014 weg).
+- Kamera von nah.sh/acview rechnet im Rumpfrahmen (body), nicht im Wurzelrahmen.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

@@ -26,6 +26,7 @@ import {kabFenster,hautNormalen} from './kabfenster.js';
 import {nahhaut} from './nahhaut.js';
 import {rund} from './rund.js';
 import {leitungen} from './fwdetail.js';
+import {bugT12,bugPorter} from './bugteile.js';
 import {feld,auflegen,vorfluegel,kanu,klappenLauf,aussen,innen,innenStoff,weich,wurzelLampe,zipfel,lippe,scharnierBlech,platte,streifen} from './linien.js';
 import {haut,mitte,tuerGitter,tuerPunkt,rundPfad,fensterNetz,wurzel747,randSteil,beule,weicheNormalen} from './tueren.js';
 const LINIE=new Set(['a20n','a21n','a339','a343','a346','a350','b748','a380']);// 17.10: Flugzeuge mit Vorflügeln, Fowlerklappen und beweglichen Schienenverkleidungen aus linien.js
@@ -726,9 +727,9 @@ function prop(parent,x,y,z,R,blades,col,spn){
   for(let i=0;i<blades;i++){const b=new THREE.Mesh(bladeGeo(R),spn&&spn.tip?bladeMatW():bladeMat());b.rotation.z=i*Math.PI*2/blades;bl.add(b);}
   g.add(bl);const sm=col?col:paintMat({color:0xf3f4f5,roughness:0.3});
   // Spinner: Standard-Halbkugel oder vermessene Form (spn={r,f,b}: Radius, Länge vor und hinter der Blattebene)
-  const spG=spn?(()=>{const pts=[];for(let i=0;i<=16;i++){const u=i/16,zz=-spn.f+(spn.f+spn.b)*u,q=(zz+spn.f)/(spn.f+spn.b);pts.push(new THREE.Vector2(Math.max(0.001,spn.r*(i===0?0:(spn.r0||0)+(1-(spn.r0||0))*Math.pow(q,spn.p||0.62))),zz));}return new THREE.LatheGeometry(pts,24).rotateX(Math.PI/2);})():new THREE.SphereGeometry(R*0.16,20,12,0,Math.PI*2,0,Math.PI/2).scale(1,1.9,1).rotateX(-Math.PI/2);
+  const spG=spn?(()=>{const pts=[];if(spn.og){/* 17.16: Spitzbogen mit runder Spitze (vorher kantiger Kegel, hinten in die Haube gesteckt) */for(let i=0;i<=30;i++){const q=(i/30)**1.8;pts.push(new THREE.Vector2(Math.max(.001,spn.r*Math.pow(1-(1-q)**1.75,.6)),-spn.f+(spn.f+spn.b)*q));}return new THREE.LatheGeometry(pts,48).rotateX(Math.PI/2);}for(let i=0;i<=16;i++){const u=i/16,zz=-spn.f+(spn.f+spn.b)*u,q=(zz+spn.f)/(spn.f+spn.b);pts.push(new THREE.Vector2(Math.max(0.001,spn.r*(i===0?0:(spn.r0||0)+(1-(spn.r0||0))*Math.pow(q,spn.p||0.62))),zz));}return new THREE.LatheGeometry(pts,24).rotateX(Math.PI/2);})():new THREE.SphereGeometry(R*0.16,20,12,0,Math.PI*2,0,Math.PI/2).scale(1,1.9,1).rotateX(-Math.PI/2);
   const sp=new THREE.Mesh(spG,sm);g.add(sp);
-  const bp=new THREE.Mesh(new THREE.CylinderGeometry(spn?spn.r*1.01:R*0.162,spn?spn.r*1.03:R*0.17,R*0.05,20).rotateX(Math.PI/2),M.metal);bp.position.z=spn?spn.b:R*0.02;g.add(bp);
+  const bp=new THREE.Mesh(new THREE.CylinderGeometry(spn?spn.r*1.01:R*0.162,spn?spn.r*1.03:R*0.17,spn&&spn.bp||R*0.05,spn&&spn.og?48:20).rotateX(Math.PI/2),M.metal);bp.position.z=spn?spn.b:R*0.02;g.add(bp);
   const disc=new THREE.Mesh(new THREE.CircleGeometry(R*1.02,40),M.disc);disc.visible=false;g.add(disc);
   parent.add(g);return{g,bl,disc};
 }
@@ -1156,10 +1157,10 @@ function foehnGear(K,F,S,body,parts,P,kf){gearMats();const V3=THREE.Vector3,Fg=p
   const cyl=(a,b,r,m,par)=>{const d=b.clone().sub(a),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),14),m);o.position.copy(a).add(b).multiplyScalar(0.5);o.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());o.castShadow=true;par.add(o);return o;};
   const leg=(id,c,ax,d,o)=>{const g=new THREE.Group(),lo=new THREE.Group();g.position.copy(c);body.add(g);g.add(lo);const base=-P.gearH-(c.y+ax.y-o.r),G={id,g,lo,bg:null,c,a:o.a,d:d*Math.PI/180,bt:0,bz:0,arms:[],bl:0,dy:base,oa:new V3(0,1,0),oleo:o.r*0.45,off:o.off||0,q:new THREE.Quaternion(),q0:new THREE.Quaternion().setFromAxisAngle(o.a,d*Math.PI/180).invert(),nose:!!o.nose,sl:null};Fg.legs.push(G);return G;};
   const door=(poly,d,k,wx)=>{const L=[];for(const m of [fm,...(wx?[kf]:[])]){const g=cutSkin(m.geometry,poly.map(([x,z])=>[x,z-m.position.z]),m===kf?9:wx?-0.05:-0.9);if(!g)continue;
-      if(m===kf){const n=g.attributes.normal,I=[];for(let t=0;t<n.count;t+=3)if(n.getY(t)+n.getY(t+1)+n.getY(t+2)<0)I.push(t,t+1,t+2);g.setIndex(I);}/* obere Hälfte der Beule liegt im Schacht: weg */L.push([g,m]);}if(!L.length)return;const sd=poly.reduce((a,q)=>a+q[0],0)<0?-1:1,Q=[];
+      if(m===kf){const n=g.attributes.normal,I=[];for(let t=0;t<n.count;t+=3)if(n.getY(t)+n.getY(t+1)+n.getY(t+2)<0)I.push(t,t+1,t+2);g.setIndex(I);}/* obere Hälfte der Beule liegt im Schacht: weg */L.push([g.index?g.toNonIndexed():g,m]);}if(!L.length)return;const KL=innenStoff(),sd=poly.reduce((a,q)=>a+q[0],0)<0?-1:1,Q=[];
     for(const [g,m] of L){const p=g.attributes.position;for(let i=0;i<p.count;i++)Q.push(new V3(p.getX(i),p.getY(i),p.getZ(i)+m.position.z));}
     const xm=Math.max(...Q.map(q=>q.x*sd)),E=Q.filter(q=>q.x*sd>xm-0.03).sort((a,b)=>a.z-b.z),A=E[0],B=E[E.length-1],h=new THREE.Group();h.position.copy(A);body.add(h);const sm=[[],[]];
-    for(const [g,m] of L){const o=new THREE.Mesh(g,m.material);o.castShadow=true;o.receiveShadow=false;/* 15.34: wie der Rumpf – sonst liegt der Flügelschatten nur auf der Klappe (grauer, eckiger Fleck) */o.position.set(0,0,m.position.z).sub(A);h.add(o);const bk=klBack(g);[[seam,0],[inM,1]].forEach(([mt,k])=>{const u=new THREE.Mesh(bk,mt);u.position.copy(o.position);u.userData.nc=true;h.add(u);sm[k].push(u);});}
+    for(const [g,m] of L){const o=new THREE.Mesh(g,m.material);o.castShadow=true;o.receiveShadow=false;/* 15.34: wie der Rumpf – sonst liegt der Flügelschatten nur auf der Klappe (grauer, eckiger Fleck) */o.position.set(0,0,m.position.z).sub(A);h.add(o);const bk=klBack(g),I=innen(g,bk);/* 17.16 (160): innen Spanten und Rand wie bei den Linienjets statt weisser Platte */for(const[ge,mt,k]of[[bk,seam,0],[I.f,KL.f,1],[I.r,KL.r,1]]){const u=new THREE.Mesh(ge,mt);u.position.copy(o.position);u.userData.nc=true;h.add(u);sm[k].push(u);}}
     const vis=k=>({set visible(v){for(const u of sm[k])u.visible=v;}});Fg.doors.push({g:h,ax:B.clone().sub(A).normalize(),d:d*Math.PI/180*sd,k,r:sd>0,sm:[vis(0),vis(1)]});return Q;};
   const well=(Q,x0,x1,z0,z1,dep)=>{const bot=(z,x)=>{let e=1e9,y=0;for(const q of Q){const k=(q.x-x)**2+(q.z-z)**2;if(k<e){e=k;y=q.y;}}return y+0.02;};const m=wellBox(body,x0,x1,z0,z1,bot,dep,M.wellIn);m.visible=false;Fg.wells.push(m);};
   for(const sd of [-1,1]){const c=F(sd*1.3,12.6,-2.5),ax=F(sd*2.04,12.71,-3.573).sub(c),r=0.495,G=leg(sd<0?'L':'R',c,ax,-sd*114,{r,a:new V3(0,0,1),off:sd>0?0.05:0.02}),n=ax.clone().normalize(),mid=n.clone().multiplyScalar(ax.length()*0.52);
@@ -1169,7 +1170,7 @@ function foehnGear(K,F,S,body,parts,P,kf){gearMats();const V3=THREE.Vector3,Fg=p
     const z0=F(0,11.72,0).z,z1=F(0,13.5,0).z,Q=door([[sd*0.03*S,z0],[sd*1.5*S,z0],[sd*1.5*S,z1],[sd*0.03*S,z1]],105,'L',1);if(Q)well(Q,Math.min(sd*0.03,sd*1.5)*S,Math.max(sd*0.03,sd*1.5)*S,z0,z1,0.35);}
   {const c=F(0,2.55,-3.0),ax=F(0,2.45,-3.712).sub(c),r=0.305,G=leg('N',c,ax,105,{r,a:new V3(1,0,0),nose:1});cyl(new V3(),ax.clone().multiplyScalar(0.6),0.075,M.gearPaint,G.g);cyl(ax.clone().multiplyScalar(0.5),ax,0.05,M.chrome,G.lo);cyl(new V3(0,-0.05,-0.42),ax.clone().multiplyScalar(0.42),0.035,M.gearPaint,G.g);
     cyl(ax.clone().add(new V3(-0.16*S,0,0)),ax.clone().add(new V3(0.16*S,0,0)),0.04,M.gearDark,G.lo);for(const o of [-0.15,0.15])parts.wheels.push(wheel(r,0.196,G.lo,o*S+ax.x,ax.y,ax.z,0.42));/* 24x7.7-10 */
-    const z0=F(0,1.5,0).z,z1=F(0,2.72,0).z,A=[];for(const sd of [-1,1]){const Q=door([[0,z0],[sd*0.32*S,z0],[sd*0.32*S,z1],[0,z1]],92,'A',0);if(Q)A.push(...Q);}if(A.length)well(A,-0.31*S,0.31*S,z0+0.01,z1-0.01,0.85);}}
+    const z0=F(0,1.5,0).z,zt=F(0,2.24,0).z,z1=F(0,2.72,0).z,A=[];/* 17.16: die langen vorderen Klappen gehen bei ausgefahrenem Rad wieder zu, nur die kleinen am Bein bleiben offen (ref/rj100/3_oben_unten.jpg) */for(const sd of [-1,1])for(const[a,b,k]of[[z0,zt,'D'],[zt,z1,'A']]){const Q=door([[0,a],[sd*0.32*S,a],[sd*0.32*S,b],[0,b]],92,k,0);if(Q)A.push(...Q);}if(A.length)well(A,-0.31*S,0.31*S,z0+0.01,z1-0.01,0.85);}}
 // 15.43 (Punkt 56): Fahrwerk an der Flügeloberseite begrenzen. Die Beine der Vorlagen passen eingefahren nicht ganz in den Flügel (L-320 0,35 m, L-330/340 bis 1 m zu hoch) und stachen oben heraus.
 // Höhenfeld der Oberseite je Modell (Rumpfrahmen, |x| × z); 99 = kein Flügel darüber. Im Shader wird jeder Punkt darüber verworfen; abgestellte Flugzeuge (bakeModel) verlieren die Dreiecke ganz.
 const CLIPN=[56,128];function fgTop(D,F){if(D.topF)return D.topF;let x1=0,z0=1e9,z1=-1e9;for(const L of F.legs){if(L.nose||Math.abs(L.c.x)<0.5)continue;x1=Math.max(x1,Math.abs(L.c.x)+1.6);z0=Math.min(z0,L.zW-4.2);z1=Math.max(z1,L.zW+4.8);}/* zW = Lage der Räder; der Drehpunkt c liegt bei L-330/340 mehrere Meter dahinter */if(!x1)return D.topF={t:null};
@@ -1464,7 +1465,7 @@ function fgSmall(did,body,parts,PT,P0){const keep=new Set([...(parts.props||[]).
   const CK=parts.fgCk;delete parts.fgCk;if(CK){body.updateMatrixWorld(true);}
   for(const c of [...body.children])if(!keep.has(c))body.remove(c);parts.cabin=[];
   const D=fgData(did);const nb=LV&&LV.tpl==='schwarz';fgModel(D,body,parts,skin.material,PT&&PT.fin,nb?'#141518':LV&&LV.base);
-  if(did==='pc12'){let wm=null;const g0=fgGeo(D.parts.find(r=>r.n==='ailes'),D,D.X);body.traverse(q=>{if(q.isMesh&&q.geometry===g0)wm=q.material;});
+  if(did==='pc12'){bugT12(body);let wm=null;const g0=fgGeo(D.parts.find(r=>r.n==='ailes'),D,D.X);body.traverse(q=>{if(q.isMesh&&q.geometry===g0)wm=q.material;});
     const x0=7.475,WP=fgWingProf(D,7.43),c=WP.zB-WP.zA,hm=WP.at(WP.zA+c*0.3),t=(hm[1]-hm[0])/c*1.04;if(wm){const g=wingletGeo({x:x0,y:(hm[0]+hm[1])/2-0.012,z:WP.zA},{h:0.8,cant:20,rb:0.52,sw:47,c0:c,c1:c*0.34,t0:t,t1:0.09,tp:0.85,le:0.62});for(const gg of [g,mirror(g)]){const m=new THREE.Mesh(gg,wm);m.castShadow=true;body.add(m);}}}
   if(FGKL[did]){for(const g of parts.gear)body.remove(g.g);parts.gear=[];parts.wheels=[];fgGearBuild(D,body,parts,P0,FGKL[did].small,()=>0);}
   fgOpenGlass(D,body,parts);const W=null;if(W)fgWindows(body,parts,W.rows,W.L,W.PR,D,'fw'+did,W.dz);
@@ -1548,7 +1549,7 @@ function fgModel(D,body,parts,skinMat,FS,base){if(D.rig&&D.rig.flaps&&D.parts.so
   if(!FGM){FGM={grey:new THREE.MeshStandardMaterial({color:0xb7bcc2,roughness:0.5,metalness:0.3,vertexColors:true}),
     mask:new THREE.MeshStandardMaterial({color:0x050607,roughness:0.5,metalness:0,vertexColors:true}),glass:new THREE.MeshStandardMaterial({color:0x17191b,roughness:0.06,metalness:0.15,envMapIntensity:1,vertexColors:true})/* 15.12: Scheiben heller als die schwarze Maske */};}
   // Flügel: L-350 mit Blechfeld-Textur aus dem Modell, sonst glatt (FG-A340 hat nur Materialfarben)
-  const wk=D.wingTex?'wingT':'wingP';if(!FGM[wk]){let t=null;if(D.wingTex){t=new THREE.TextureLoader().load(D.wingTex);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;}
+  const wk=D.wingTex?'wingT':D.id==='pc12'?'wingK':'wingP';if(!FGM[wk]){let t=null;if(D.wingTex){t=new THREE.TextureLoader().load(D.wingTex);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;}
     FGM[wk]=new THREE.MeshStandardMaterial({map:t,color:t?0xf2f4f6:0xd7dbe0,roughness:t?0.4:0.42,metalness:0.22,vertexColors:true,side:THREE.DoubleSide});}
   const dk=new THREE.Color(base||'#ffffff').getHSL({}).l<0.2,WG=dk?(FGM[wk+'Dk']||(FGM[wk+'Dk']=Object.assign(FGM[wk].clone(),{color:new THREE.Color(0x2a2d33),roughness:0.32}))):FGM[wk];
   parts.fgWG=WG;const add=(n,m,sh=true)=>{const o=new THREE.Mesh(G(n),m);o.castShadow=sh;o.receiveShadow=true;body.add(o);return o;};/* Eigenschatten: Flügel/Triebwerk auf Rumpf */
@@ -1585,6 +1586,12 @@ function fgModel(D,body,parts,skinMat,FS,base){if(D.rig&&D.rig.flaps&&D.parts.so
   /* Fans/Umkehrer/Hitzeflimmern kommen von den eigenen Triebwerken */
   parts.surfX=null;parts.flapR=parts.flaps[0].R;parts.flapL=parts.flaps[0].L;}
 // Platten je Seite von innen nach aussen ordnen: in der Luft (Luftbremse) fahren nur die mittleren, am Boden alle
+// Spoiler auf der Oberseite eigener Flügel (wing()): N Platten zwischen sa und sb der Spannweite, von xa bis xb der Tiefe
+function spoilerPlatten(WG,body,parts,{N,sa,sb,xa,xb,col=0xd5d9de}){parts.spoilers=[];const mt=new THREE.MeshStandardMaterial({color:col,roughness:0.55,metalness:0.2,side:THREE.DoubleSide});
+  for(let i=0;i<N;i++){const s0=sa+(sb-sa)*i/N+0.004,s1=sa+(sb-sa)*(i+1)/N-0.004,e0=WG.sec(s0),e1=WG.sec(s1),up=(e,xc)=>new THREE.Vector3(e.x,e.y+afU(xc)*e.t*e.c+0.012-xc*e.c*Math.sin(e.inc||0),e.z+xc*e.c),A=up(e0,xa),B=up(e1,xa),C2=up(e1,xb),D2=up(e0,xb);
+    for(const sg of [1,-1]){const m=v=>new THREE.Vector3(v.x*sg,v.y,v.z),a=m(A),b=m(B),c=m(C2),d=m(D2),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,b.x-a.x,b.y-a.y,b.z-a.z,c.x-a.x,c.y-a.y,c.z-a.z,d.x-a.x,d.y-a.y,d.z-a.z],3));
+      g.setIndex(sg>0?[0,2,1,0,3,2]:[0,1,2,0,2,3]);g.computeVertexNormals();const sp=new THREE.Mesh(g,mt);sp.position.copy(a);body.add(sp);parts.spoilers.push({m:sp,ax:b.clone().sub(a).normalize(),sg,x:Math.abs(a.x+b.x)/2});}}
+  spRank(parts.spoilers);}
 function spRank(S){for(const sd of [1,-1]){const L=S.filter(q=>(q.m.position.x<0?-1:1)===sd).sort((a,b)=>a.x-b.x);L.forEach((q,i)=>{q.air=L.length<4||(i>0&&i<L.length-1);});}}
 function finMats(spec){const [style,c1,c2,letter,base]=spec||['stripe','#0b2545','#d7263d','','#f8f8f7'],key=spec?spec.join('|'):'d';if(FINM[key])return FINM[key];
   const lc=style==='swoosh'?onCol('#ffffff',c1):onCol('#ffffff',c1);
@@ -1796,16 +1803,7 @@ function buildAirliner(C,body,parts,root,P){
   const kS=W.kink||0.34,WG=wing({...W,dih:D,rootIn:Math.min(W.x0,R*0.35),surfaces:[[0.0,kS,'flap'],[kS,0.74,'flap'],[0.76,0.94,'ail']]},wm,wm,body,parts);
   const yW=x=>W.y0+(x-W.x0)*Math.tan(D),zLE=x=>W.z0+(x-W.x0)/W.span*W.sweep,cW=x=>WG.chord(Math.max(0,Math.min(1,(x-W.x0)/W.span)));
   // Spoiler: 5 Platten je Flügel auf der Oberseite vor den Klappen; Drehachse an der Vorderkante, kippen beim Aufsetzen bis 45° hoch (in der Luft als Bremse 25°)
-  {parts.spoilers=[];const N=5,sa=0.1,sb=0.72,xa=0.56,xb=0.69;
-   for(let i=0;i<N;i++){const s0=sa+(sb-sa)*i/N+0.004,s1=sa+(sb-sa)*(i+1)/N-0.004,e0=WG.sec(s0),e1=WG.sec(s1);
-     const up=(e,xc)=>new THREE.Vector3(e.x,e.y+afU(xc)*e.t*e.c+0.012,e.z+xc*e.c);
-     const A=up(e0,xa),B=up(e1,xa),C2=up(e1,xb),D2=up(e0,xb);
-     for(const sg of [1,-1]){const m=v=>new THREE.Vector3(v.x*sg,v.y,v.z),a=m(A),b=m(B),c=m(C2),d=m(D2);
-       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,b.x-a.x,b.y-a.y,b.z-a.z,c.x-a.x,c.y-a.y,c.z-a.z,d.x-a.x,d.y-a.y,d.z-a.z],3));
-       g.setIndex(sg>0?[0,2,1,0,3,2]:[0,1,2,0,2,3]);g.computeVertexNormals();
-       const sp=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xd5d9de,roughness:0.55,metalness:0.2,side:THREE.DoubleSide}));sp.position.copy(a);body.add(sp);
-       parts.spoilers.push({m:sp,ax:b.clone().sub(a).normalize(),sg,x:Math.abs(a.x+b.x)/2});}}
-   spRank(parts.spoilers);}
+  spoilerPlatten(WG,body,parts,{N:5,sa:.1,sb:.72,xa:.56,xb:.69});
   // Klappenschienen-Verkleidungen (Kanus): hängen an den Klappen und kippen mit ihnen nach unten
   {const kk=Math.min(R,2.6),canoe=(prof)=>{const pts=prof.map(([z,r])=>new THREE.Vector2(Math.max(0.001,r),z));const g=new THREE.LatheGeometry(pts,14);g.rotateX(Math.PI/2);g.scale(0.05*kk,0.07*kk,1);g.translate(0,-0.045*kk,0);return g;};
    // vorne stumpf ansetzend, dann gleich dick; hinten schlank zur Spitze auslaufend – zusammen ein «Kanu»
@@ -2141,7 +2139,7 @@ function buildOld(id,body,parts,root,L){const ju=id==='ju52',D=ju?JU52FG:PC6FG;D
   parts.gear.push({g:gr,fixed:true});
   // Propeller
   if(ju)for(const [x,y,z] of [[0,0,0.12],[3.73,-0.80,2.18],[-3.73,-0.80,2.18]])parts.props.push(prop(body,x,y,z,1.45,2,M.metal,{r:0.13,f:0.16,b:0.16,p:0.7}));
-  else parts.props.push(prop(body,0,0.005,0.30,1.28,4,M.metal,{r:0.225,f:0.32,b:0.14,p:0.62,tip:1}));
+  else parts.props.push(prop(body,0,0.005,0.30,1.28,4,M.metal,{r:0.228,f:0.33,b:0.12,bp:0.02,og:1,tip:1}));if(!ju)bugPorter(body,L&&L.base);
   parts.body=body;parts.eye=ju?V(-0.36,3.05,0.93):V(-0.3,3.62,0.55);
   const w=ju?[14.45,5.6,0.36,18.85,3.0]:[8.42,4.4,1.04,10.68,0.5];
   parts.lights=navLights(body,[{p:[-w[0],w[2],w[1]],c:[1,0.05,0.05],s:0.8},{p:[w[0],w[2],w[1]],c:[0.05,1,0.2],s:0.8},{p:[0,w[4],w[3]],c:[1,1,1],s:0.7},{p:ju?[0,1.45,8]:[0,1.02,4.3],c:[1,0.1,0.05],beacon:1,s:0.7},...(ju?[]:[{p:[-w[0],w[2],w[1]+0.1],c:[0,0,0],strobe:1,s:1.2},{p:[w[0],w[2],w[1]+0.1],c:[0,0,0],strobe:1,s:1.2}])]);
@@ -2222,7 +2220,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     const S=1.1224,sc=r=>[r[0]*S,r[1]*S,r[2]*S,r[3]*S,r[4],null,sC(r[0])],
       /* 16.42: Bug über der Mitte schmaler (Fotos ref/rj100 2_front, 1_seiteb): die Frontscheiben stehen dicht nebeneinander, die Seitenscheiben schräg nach hinten */
       SC=[[0,1],[.9,1],[1.35,.92],[1.8,.80],[2.05,.74],[2.35,.71],[2.8,.73],[3.05,.80],[3.2,.82],[3.45,.86],[3.7,.88],[4.1,.95],[4.5,1],[99,1]],sC=X=>{for(let i=0;i<SC.length-1;i++)if(X<=SC[i+1][0])return SC[i][1]+(SC[i+1][1]-SC[i][1])*(X-SC[i][0])/(SC[i+1][0]-SC[i][0]);return 1;};
-    const RW=[[0,-2.566,-2.592,0.02,1],[0.04,-2.482,-2.676,0.094,1],[0.12,-2.412,-2.738,0.158,1],[0.25,-2.324,-2.804,0.225,1],[0.5,-2.159,-2.904,0.35,1],[0.75,-2.014,-2.984,0.46,1],[1.0,-1.889,-3.049,0.57,1],[1.25,-1.774,-3.075,0.67,1],[1.5,-1.655,-3.099,0.77,1],
+    const RW=[[0,-2.578,-2.580,0.001,1],[0.004,-2.549,-2.609,0.03,1],[0.04,-2.482,-2.676,0.094,1],[0.12,-2.412,-2.738,0.158,1],[0.25,-2.324,-2.804,0.225,1],[0.5,-2.159,-2.904,0.35,1],[0.75,-2.014,-2.984,0.46,1],[1.0,-1.889,-3.049,0.57,1],[1.25,-1.774,-3.075,0.67,1],[1.5,-1.655,-3.099,0.77,1],
       [1.75,-1.50,-3.154,0.86,1],[2.0,-1.285,-3.194,0.945,1],[2.25,-1.065,-3.229,1.015,1],[2.5,-0.875,-3.259,1.075,1],[2.75,-0.73,-3.3,1.135,1],[3.0,-0.62,-3.33,1.19,1],[3.25,-0.53,-3.36,1.24,1],
       [3.5,-0.462,-3.39,1.29,1],[3.75,-0.404,-3.415,1.34,1],[4.0,-0.359,-3.43,1.39,1],[4.25,-0.329,-3.44,1.435,1],[4.5,-0.309,-3.447,1.47,1],[4.75,-0.294,-3.449,1.5,1],[5.0,-0.284,-3.449,1.525,1],
       [5.5,-0.279,-3.449,1.54,1],[7.0,-0.269,-3.449,1.55,1],[7.5,-0.264,-3.449,1.555,1],[8.5,-0.264,-3.449,1.56,1],[11.5,-0.264,-3.444,1.56,1],[13.0,-0.264,-3.434,1.55,1],[14.0,-0.264,-3.424,1.54,1],
@@ -2234,7 +2232,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     // Fugen: Radom, Heckkonus mit Luftbremse
     const lines=[/* 16.42: Türfugen malt doors – hier standen sie ein zweites Mal, 45 cm tiefer; Notausstiege über dem Flügel hat der Jumbolino keine */
       K.ln(fl([[23.86,-0.53],[23.86,-1.0],[23.86,-1.83]]),{closed:false,col:'rgba(40,46,56,0.45)'}),K.ln(fl([[0.95,-1.85],[1.0,-2.6],[1.05,-3.03]]),{closed:false,col:'rgba(40,46,56,0.3)'})];
-    PT=K.fus(body,{bandAdj:{x:0.22,cap:0.55},R:1.78,a0:0.22,st:{a:0.3,t1:0.3,t2:0.1,da:0.03,x0:0.06,x1:0.97},tip:1.2,wb:0.6,nm:{a:K.aOf(10*S,-0.74*S)[1],x:0.34,size:0.9,max:0.36},reg:{str:'HB-IXS',a:0.205,x:0.86,size:0.36},
+    PT=K.fus(body,{bandAdj:{x:0.22,cap:0.55},R:1.78,a0:0.22,st:{a:0.3,t1:0.3,t2:0.1,da:0.03,x0:0.06,x1:0.97},tip:1.2,wb:0.6,nm:{a:K.aOf(8*S,-0.84*S)[1],x:0.266,size:0.62,max:0.13}/* 17.16 (160): zwischen Türe und Flügel wie beim Vorbild – vorher halb unter dem Flügel */,reg:{str:'HB-IXS',a:0.205,x:0.86,size:0.36},
       belly:{col:'#e3e5e8',w:0.07,x0:0.05},swT:0.42,lines,af:K.af(()=>-2.05*S),doors:[{x:4.68/25.58,t:'I',a:0.25},{x:20.45/25.58,t:'I',a:0.25}]/* 16.42: Lage aus drei Seitenfotos (Anteil der Rumpflänge 0,183 und 0,80); vorher 0,6 und 1,0 m zu weit vorn */},LV,1.78,{roughness:0.28,metalness:0.12});parts.body=body;
     // Cockpit: zweiteilige Frontscheibe mit Mittelpfosten, zwei Seitenfenster
     // 15.34: vier einzelne Scheiben mit weissen Rahmen nach ref/rj100/2_front.jpg (vorher eine schwarze Brille mit weissen Löchern)
@@ -2242,11 +2240,11 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     // Kabinenfenster (29 je Seite, Abstand 56 cm nach Foto); nachts beleuchtet
     {const xs=[];for(let i=0;i<29;i++)xs.push(6.35+i*.5607);
       const n0=body.children.length;cabinGlass(K.L,K.PR,{list:xs,pitch:0.56,ww:0.235,wh:0.345,y:YY(-1.47*S),dph:0.3,pw:3,fr:1.15,dk:1},'cwFoehn',parts);/* 16.34: Fensterreihe sass 1,15 m zu weit vorn, das erste Fenster lag in der Tür */for(let i=n0;i<body.children.length;i++)body.children[i].position.z+=K.zc;if(!AI)kabFenster(body,parts,'kfFoehn',{r:1.6,tief:2.9});}
-    const wm=wingMat(0xeef0f2,{smooth:1});
+    const wm=wingMat(0xeef0f2,{smooth:1});wm.userData.nahart='fluegel';wm.userData.nahopt={T:.3413,z0:ZX(9.41*S),mt:.13};/* 17.16: Blechfelder, Nieten, Tankdeckel, blanke Vorderkante (nahhaut.js) */
     // Schulterflügel: Pfeilung 15°, Anhedral 3,9°, grosse Fowler-Klappen fast über die ganze Spannweite
     {const sp=13.17,kz=sp/(11.85*S),P=[[0,9.41,13.435],[11.6,13.33,14.95],[11.75,13.5,14.94],[11.85,13.85,14.88]].map(([z,le,te])=>[z*S*kz/sp,(le-9.41)*S,(te-le)*S]);
-      wing({x0:0,span:sp,root:1,tip:1,plan:P,sweep:0,dih:-3.9*Math.PI/180,y0:YY(-0.33*S),z0:ZX(9.41*S),tr:0.15,tt:0.13,inc:1.5*Math.PI/180,incT:0.5*Math.PI/180,split:0.72,
-        surfaces:[[0.08,0.78,'flap'],[0.78,0.96,'ail']]},wm,wm,body,parts);}
+      const WF=wing({x0:0,span:sp,root:1,tip:1,plan:P,sweep:0,dih:-3.9*Math.PI/180,y0:YY(-0.33*S),z0:ZX(9.41*S),tr:0.15,tt:0.13,inc:1.5*Math.PI/180,incT:0.5*Math.PI/180,split:0.72,
+        surfaces:[[0.08,0.78,'flap'],[0.78,0.96,'ail']]},wm,wm,body,parts);spoilerPlatten(WF,body,parts,{N:4,sa:.13,sb:.74,xa:.57,xb:.70,col:0xdfe2e6});}
     // Klappenschienen-Verkleidungen (drei je Seite, wie auf den Fotos von unten): spitz vorne unter dem Flügel, ragen hinter die Hinterkante
     {const an=Math.tan(3.9*Math.PI/180),cg=new THREE.LatheGeometry([[0,0.002],[0.12,0.07],[0.45,0.14],[1.05,0.16],[1.6,0.13],[2.0,0.06],[2.15,0.004]].map(([d,r])=>new THREE.Vector2(r*S,d*S)),12).rotateX(Math.PI/2);
       for(const sd of [1,-1])for(const lat of [2.55,5.0,7.55]){const f=lat/11.6,le=9.41+(13.33-9.41)*f,te=13.435+(14.95-13.435)*f,c=te-le,X0=le+c*0.52,Yw=-0.33-lat*an-0.075*c;
@@ -2402,7 +2400,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     {const g=new THREE.Group();g.position.copy(V(0,2.63,-1.008));body.add(g);strut(g,new THREE.Vector3(0,0,0),new THREE.Vector3(0,-0.83,-0.135),0.055);
       parts.wheels.push(wheel(0.2225,0.159,g,0,-0.8825,-0.116,0.36));/* 17.5x6.25-6 */parts.gear.push({g,axis:'x',dir:1});}
     // Fünfblatt-Verbundpropeller (2,67 m), Spinner wie gemessen
-    parts.props.push(prop(body,0,YY(-0.401),ZX(0.47),1.335,5,M.chromeSp||(M.chromeSp=new THREE.MeshStandardMaterial({color:0xc3c8ce,roughness:0.14,metalness:0.92,envMapIntensity:1.3})),{r:0.243,f:0.47,b:0.14,p:0.65,r0:0.23,tip:1}));
+    parts.props.push(prop(body,0,YY(-0.401),ZX(0.47),1.335,5,M.chromeSp||(M.chromeSp=new THREE.MeshStandardMaterial({color:0xc3c8ce,roughness:0.14,metalness:0.92,envMapIntensity:1.3})),{r:0.24,f:0.49,b:0.105,bp:0.02,og:1,tip:1}));
     parts.eye=V(-0.38,3.85,0.25);
     parts.lights=navLights(body,[{p:V(-8.05,6.55,0.36).toArray(),c:[1,0.05,0.05],s:0.8},{p:V(8.05,6.55,0.36).toArray(),c:[0.05,1,0.2],s:0.8},{p:V(0,14.4,2.0).toArray(),c:[1,1,1],s:0.7},
       {p:V(0,13.3,2.1).toArray(),c:[1,0.1,0.05],beacon:1,s:0.7},{p:V(0,6.5,-1.2).toArray(),c:[1,0.1,0.05],beacon:1,s:0.7},{p:V(-8.08,6.75,0.36).toArray(),c:[0,0,0],strobe:1,s:1.3},{p:V(8.08,6.75,0.36).toArray(),c:[0,0,0],strobe:1,s:1.3}]);
@@ -2527,7 +2525,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
 // 17.1 (Punkt 98): Bleche, Nieten und Wellen aus der Nähe (nahhaut.js) auf alle Lackflächen
 const NAHART={fl18:'jagd',alpina:'blech',titlis:'blech',m24:'blech',porter:'blech',feuer:'blech',rega:'heli',e160:'heli',saentis:'glatt',segler:'glatt',ju52:'glatt'};
 function hautNah(id,body,P){const C=AIRLINER[id],art=C||id==='foehn'?'linie':NAHART[id];if(!art)return;const R=C?C.R:id==='foehn'?1.78:1,M=new Set(),LW=new Set();body.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))if(m){M.add(m);if(art==='linie'&&Array.isArray(o.material)&&m.map)LW.add(m);}});
-  for(const m of M){if(m.__nah||m.transparent&&m.opacity<1)continue;const k=typeof m.customProgramCacheKey==='function'?m.customProgramCacheKey():'';if(/^fighter/.test(k))nahhaut(m,'jagd',{pos:'vBp',nor:'vBn'});else if(LW.has(m)&&!(m.clearcoat>0))nahhaut(m,'fin',{R});else if(/^fgskin/.test(k)||m.isMeshPhysicalMaterial&&m.clearcoat>0||m.userData.lack)nahhaut(m,art,{R});}}
+  for(const m of M){if(m.__nah||m.transparent&&m.opacity<1)continue;const k=typeof m.customProgramCacheKey==='function'?m.customProgramCacheKey():'';if(/^fighter/.test(k))nahhaut(m,'jagd',{pos:'vBp',nor:'vBn'});else if(LW.has(m)&&!(m.clearcoat>0))nahhaut(m,'fin',{R});else if(m.userData.nahart)nahhaut(m,m.userData.nahart,m.userData.nahopt||{R});else if(/^fgskin/.test(k)||m.isMeshPhysicalMaterial&&m.clearcoat>0||m.userData.lack)nahhaut(m,art,{R});}}
 
 // Abgestellte Flugzeuge: alle starren Teile je Material zu einem Mesh zusammenfassen (viel weniger Draw-Calls)
 // 15.0: eigenes Flugzeug – unbewegliche Teile gleicher Materialien zusammenfassen (vorher ~300 Zeichenaufrufe inkl. Schatten nur fürs eigene Flugzeug).
