@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 const U={bi:{value:new THREE.Vector4(1,1,0,0)},inv:{value:new THREE.Matrix4()},auf:{value:new THREE.Vector3(0,1,0)}};
 // Weg der Flügelspitze je Lastvielfaches (m) und Eigenschwingung (Hz)
-// 17.7 (Punkte 149, 185, Luis: «L350 wobbled zu fest», «zum Teil biegen sich die Flügel auch zu fest»): rund halb so viel Weg, über 1 g nur noch gebremst mehr, stark gedämpft und mit träger Luftkraft – kein Nachwippen
-const D={l320:[0.42,1.5],l32n:[0.40,1.5],l330:[0.95,1.0],l340:[0.95,1.0],l346:[1.0,0.95],l350:[1.3,0.9],l747:[0.9,0.95],l380:[1.05,0.8],foehn:[0.10,2.4],segler:[0.55,1.2],feuer:[0.09,2.4],titlis:[0.05,3],m24:[0.07,2.8],saentis:[0.03,3.5]};
+// 17.7 (Punkte 149, 185, Luis: «L350 wobbled zu fest», «zum Teil biegen sich die Flügel auch zu fest»), 17.10 (Luis: «und die Flügel bewegen sich gar nicht mehr»): Mitte zwischen beiden – der Flügel hebt sich
+// beim Start deutlich, gibt in Kurven und beim Ziehen sichtbar nach, federt einmal weich nach und lebt in unruhiger Luft und beim Rollen ein wenig; aufschaukeln kann er nicht
+const D={l320:[0.68,1.5],l32n:[0.65,1.5],l330:[1.55,0.95],l340:[1.55,0.95],l346:[1.65,0.9],l350:[2.0,0.8],l747:[1.5,0.85],l380:[1.7,0.75],foehn:[0.18,2.2],segler:[0.9,1.1],feuer:[0.15,2.2],titlis:[0.08,2.8],m24:[0.12,2.6],saentis:[0.05,3.4]};
 let A=null;
 function huelle(m){if(m.userData.bieg||m.isShaderMaterial||m.isRawShaderMaterial||m.isPointsMaterial||m.isSpriteMaterial)return;m.userData.bieg=1;const eigen=Object.prototype.hasOwnProperty.call(m,'onBeforeCompile')?m.onBeforeCompile:null,k=m.customProgramCacheKey();
   m.onBeforeCompile=function(sh,r){if(eigen)eigen.call(this,sh,r);if(sh.vertexShader.includes('uBiI'))return;sh.uniforms.uBi=U.bi;sh.uniforms.uBiI=U.inv;sh.uniforms.uBiU=U.auf;
@@ -15,9 +16,12 @@ export function biegeAn(model,P){A=null;U.bi.value.z=0;const d=D[P.id];if(!d)ret
   // Positionslichter und Randwirbel sitzen an der Flügelspitze und gehen mit
   const pl=model.userData.parts&&model.userData.parts.lights;A.l=pl&&pl.P&&pl.P.geometry?{a:pl.P.geometry.attributes.position,q:pl.pts.map((t,i)=>({i,t,y:t.p[1],k:Math.pow(Math.max(0,Math.abs(t.p[0])-r0)/(w-r0),2)})).filter(t=>t.k>0.02)}:null;}
 export function biege(F,dt,G){if(!A||!G||A.model!==G.model){U.bi.value.z=0;return;}
-  const n0=F.crashed?0:Math.max(-1,Math.min(3,(F.qbar||0)*F.P.S*(F.CL||0)*(F.spoiler&&F.onGround?0.6:1)/(F.m*9.81))),n1=n0>1?1+(n0-1)*0.45:n0;A.n=A.n==null?n1:A.n+(n1-A.n)*Math.min(1,dt*2.5);const z=A.c*(A.n-0.5)*0.72;let t=Math.min(0.1,dt);
-  while(t>0){const h=Math.min(t,0.012);A.v+=((z-A.y)*A.om*A.om-2*0.55*A.om*A.v)*h;A.y+=A.v*h;t-=h;}
-  A.y=Math.max(-A.c*0.8,Math.min(A.c*1.1,A.y));U.bi.value.z=A.y;U.inv.value.copy(A.model.matrixWorld).invert();U.auf.value.set(0,1,0).transformDirection(A.model.matrixWorld);
+  const n0=F.crashed?0:Math.max(-1,Math.min(3,(F.qbar||0)*F.P.S*(F.CL||0)*(F.spoiler&&F.onGround?0.6:1)/(F.m*9.81))),n1=n0>1?1+(n0-1)*0.75:n0;A.n=A.n==null?n1:A.n+(n1-A.n)*Math.min(1,dt*5);
+  // kleine Unruhe: Luft (mit dem Tempo und dem Wind) oder Stösse der Piste beim Rollen
+  A.t=(A.t||0)+dt;const V=F.vel?F.vel.length():0,wi=G.windV||0,un=(F.onGround?Math.min(1,V/45)*0.05:Math.min(1,V/90)*(0.016+Math.min(0.05,wi*0.004)))*(Math.sin(A.t*A.om*0.83)+0.6*Math.sin(A.t*A.om*0.41+1.3)+0.4*Math.sin(A.t*A.om*1.31+4));
+  const z=A.c*((A.n-0.5)*0.72+(F.crashed?0:un));let t=Math.min(0.1,dt);
+  while(t>0){const h=Math.min(t,0.012);A.v+=((z-A.y)*A.om*A.om-2*0.3*A.om*A.v)*h;A.y+=A.v*h;t-=h;}
+  A.y=Math.max(-A.c*0.8,Math.min(A.c*1.3,A.y));U.bi.value.z=A.y;U.inv.value.copy(A.model.matrixWorld).invert();U.auf.value.set(0,1,0).transformDirection(A.model.matrixWorld);
   if(A.l&&A.l.q.length){for(const t of A.l.q){t.t.p[1]=t.y+A.y*t.k;A.l.a.setY(t.i,t.t.p[1]);}A.l.a.needsUpdate=true;}}
-export const stoss=v=>{if(A)A.v-=Math.min(3,v)*A.om*A.c*0.22;};// Aufsetzen: Spitzen federn nach unten
+export const stoss=v=>{if(A)A.v-=Math.min(3,v)*A.om*A.c*0.26;};// Aufsetzen: Spitzen federn nach unten
 export const biegeWeg=()=>A?A.y:0;

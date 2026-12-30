@@ -1208,6 +1208,9 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Nachprüfung von 17.7/17.8 (tools/pruef178.sh, pruef179.sh): «Vor dem Start» schliesst in der Luft und mit × direkt nach «Mach du». Propellerscheibe nachts im Cockpit noch schwach sichtbar → Farbe bis 0,004, Deckkraft 45 %.
 - Flussband (js/gfx.js ribbon): Der Pegel fällt nur bergab und nahm im See den Seegrund. Nach jedem Seeauslauf lag der Fluss darum metertief im Boden, bis das Gelände tief genug war. Jetzt zählt im See der Spiegel, und das Band reicht ein Stück in den See hinein. Geprüft in Luzern, Zürich, Genf. In Luzern zeichnet der See die Reuss (reussImSee).
 
+## Version 17.10 (30.12.2026) – Flügel bewegen sich wieder
+- Flügel (149, 185): 17.7 war zu steif (Luis: «bewegen sich gar nicht mehr»). Weg rund drei Viertel von früher, Dämpfung 0,3, dazu kleine Unruhe durch Luft und Piste. L-350: Start −0,7 → +0,7 m, Kurve bis 0,9 m, hartes Ziehen bis 2,1 m (vor 17.7 bis 4,9 m). Messen: tools/flw.sh.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
