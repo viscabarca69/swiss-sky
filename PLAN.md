@@ -374,6 +374,9 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 187. [~] (17.11 gebaut, Luis prüft: js/audio.js) (Luis 30.12.: «der sound ist im spiel generell ausgeschalten») Im Test immer Ton. Taste N schaltet stumm, ohne dass man es nachher sieht: Anzeige «TON AUS · N». Wächter startet den Ton neu, wenn der Browser ihn abwürgt
 188. [~] (17.11 gebaut, Luis prüft: tools/flugbake.js, tools/mkflug.mjs, js/parkiert.js, js/vorfeld.js) (Luis 30.12., Bild ref/luis-bugs/2026-12-30-l380-am-boden.png: «der a380 am boden sieht glitchi aus») Abgestellte Flugzeuge: Löcher im Rumpf und in den Triebwerken, kein Schatten, Lader im Flügel
 189. [~] (17.11 gebaut) (Luis 30.12.: «die tante ju soll nicht das erste bild im spiel sein») Startbild am Tag und am Handy: L-350 über dem Nebelmeer
+192. [ ] (Luis 30.12., Bild ref/luis-bugs/2026-12-30-klappen-klemmen.png: «die klappen klemmen») L-320neo nach dem Start in Meiringen: Meldung «Klappen 0», Anzeige und Klappen bleiben auf 1
+   Vermutung (nur Code gelesen): F.flaps wird nach Taste V wieder auf 1 gesetzt, wahrscheinlich vom Abgleich mit dem Cockpit (js/ck_basis.js Zeile 67, js/ck_airbus.js Zeile 24). Zuerst nachstellen
+   Sicher falsch: Die Warnung «zu schnell für Klappen» nennt zum Einfahren Taste F, richtig ist V (js/main.js Zeile 1109)
 
 ### 2. Helikopter fliegen
 140. [x] (17.7, Luis 30.12.: «helikopter gut») (17.7 gebaut, Luis prüft: js/heli.js) Helikopter-Steuerung neu (Luis: «lässt sich schlecht steuern, zieht immer auf eine Seite, sobald man einmal die Seite steuert»): Ursache suchen; loslassen heisst gerade und ruhig, Schweben und Landen einfach, Tastatur, Maus, Gamepad und Handy
