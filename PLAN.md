@@ -378,6 +378,10 @@ Dazu gehören die offenen Punkte 10, 62, 79, 117, 119 bis 133.
 146. [ ] Cockpits aller Flugzeuge nach Fotos prüfen: Schalter, Anzeigen, Schrift, Licht bei Nacht, Blick durch die Scheiben
 147. [ ] Welt aus der Nähe (mit 117, 133): Fels, Eis, Pisten, Gebäude, Bäume, Wasser
 148. [ ] Anzeige und Menüs auf Laptop und Handy: nichts überlappt, nichts bleibt hängen (mit 119, 130)
+149. [ ] (Luis 27.12.: «L350 wobbled zu fest») Vermutlich die Flügel: js/biegung.js, L-350 hat mit 2,6 m den grössten Ausschlag aller Flugzeuge und nur 11 % Dämpfung; auch prüfen, ob das ganze Flugzeug schaukelt
+150. [ ] (Luis 26.12.: «bei manchen Flugzeugen sind die Fenster auch schräg») Fensterreihen aller Flugzeuge gerade und in richtiger Form
+151. [ ] (Luis 26.12.: «auch die Welt sonst soll mehr Details erhalten») Mehr Details in der ganzen Welt, mit 147
+Luis 26.12.: Liste überzeugt noch nicht, zu viele Mängel; alles soll komplett überarbeitet und geprüft werden. Dafür zuerst jedes Flugzeug von allen Seiten ansehen (tw/audit.sh) und die Mängel einzeln aufschreiben. Luis 30.12.: «die neue Liste bitte noch nicht anfangen» – warten, bis er es sagt.
 
 ## Später / offen
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)
