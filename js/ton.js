@@ -80,7 +80,7 @@ export function tonwerk(ctx,ziel,lade){
       const bv=cl(s.bvi||0,0,1);S('hBvi',inn?bv*.12*on:G*bv*.55,f,t);S('ihIn',inn?on*z*(.45+.45*m):0,Math.max(.1,r)*g,t);S('ihInB',inn?on*z*(.30+.45*m):0,Math.max(.1,r)*g,t);S('ihTi',inn?on*cl(r*3,0,1)*.34:0,.55+.45*r,t);}
     // Wind, Kabine, Rollen, Klappen, Regen
     const w2=sp*sp,gl2=akt==='segler';S('windC',inn&&!F?w2*(big?.5:gl2?.12:.42)*(1+(s.fw||0)*.35):0,.75+sp*.45,t,.2);S('windK',F?w2*.62:0,.8+sp*.35,t,.2);S('windX',inn?0:w2*.20*(D<200?1:.2),.8+sp*.5,t,.2);S('sWind',gl2?(inn?1:.6)*(.02+w2*.55):0,.62+sp*.62,t,.2);
-    S('kabine',inn&&big&&on?(F?.4:.2):0,1,t,.6);S('klima',inn&&big&&on?.42:0,1,t,.6);S('sBr',gl2&&s.brems?w2*.7:0,.8+sp*.3,t,.2);
+    /* 17.7 (128): keine Aufnahme mit Leuten mehr («kabine» = A320 mit Passagieren), nur Lüftung und Wind */S('klima',inn&&big&&on?.42:0,1,t,.6);S('sBr',gl2&&s.brems?w2*.7:0,.8+sp*.3,t,.2);
     const ro=s.roll?Math.min(1,s.roll/65):0,rs=ro**.75;S('rollC',inn?rs*(s.gras?.5:.62):0,.55+ro*.75,t,.12);S('rollX',inn?0:rs*.4*(D<150?1:.15),.55+ro*.7,t,.12);S('kies',s.gras&&ro>.01?rs*(inn?.9:2.2):0,.7+ro*.5,t,.12);
     S('klM',inn&&s.flapMove&&(big||akt==='foehn'||akt==='m24')?(F?.42:.13):0,1,t,.12);S('klK',inn&&s.flapMove&&!big&&akt!=='foehn'&&akt!=='m24'?.5:0,1,t,.06);S('regen',inn?W.nass*1.2*(.5+.5*sp):0,.9+.25*sp,t,.4);S('regenX',inn?0:W.nass*.8,1,t,.4);S('apu',!inn&&s.apu?.45*att:0,1,t,.5);S('winde',inn&&s.schlepp?.5:0,1,t,.3);return true;};
   // 16.31: Vorbeiflug fremder Flugzeuge – zwei Plätze, je Pfeifen und Strahl (Jet) oder Propeller, mit Doppler, Richtung und Luftdämpfung

@@ -42,10 +42,10 @@ export function stepHeli(F,ctl,dt,W){
   if(F.engAus){// Autorotation: der Fahrtwind hält den Rotor in Schwung, kurz über dem Boden wird die Drehzahl in Auftrieb umgesetzt
     const fk=clamp(pitch/(16*DEG),0,1)*clamp((vh-7)/9,0,1),vs0=-(9+clamp(Math.abs(vh-32)-4,0,25)*0.28*(1-fk))*(1-0.72*fk),fl=h<(F.assist?11:9)&&(F.assist||F.thr>0.55),vz=fl?-Math.max(0.7,h*0.42):vs0;F.rotor=clamp(F.rotor+dt*(fl?-0.05-0.11*clamp((vz-vs0)/8,0,1)+fk*0.08:(1.02+fk*0.04-F.rotor)*0.5-(F.assist?0:clamp(F.thr-0.35,0,1)*0.5)),0.15,1.06);
     T=clamp(mass*(G+(vz-F.vel.y)*1.6)/cosT,0,Tmax*1.05*ge);}
-  else if(F.assist){if(Math.abs(ctl.coll||0)<0.05&&!F.onGround)F.thr+=(0.5-F.thr)*Math.min(1,dt*2.6);
-    let vsCmd=(F.thr-0.5)*2*(F.thr>0.5?9:8);if(h<30&&vsCmd<0)vsCmd=Math.max(vsCmd,-(0.8+h*0.24));F.vsT=(F.vsT??F.vel.y)+clamp(vsCmd-(F.vsT??F.vel.y),-dt*5,dt*5);
+  else if(F.assist){if(Math.abs(ctl.coll||0)<0.05&&!F.onGround)F.thr+=(0.5-F.thr)*Math.min(1,dt*5);
+    let vsCmd=(F.thr-0.5)*2*(F.thr>0.5?9:8);if(h<30&&vsCmd<0)vsCmd=Math.max(vsCmd,-(0.8+h*0.24));F.vsT=(F.vsT??F.vel.y)+clamp(vsCmd-(F.vsT??F.vel.y),-dt*7,dt*6);
     const need=mass*(G+(F.vsT-F.vel.y)*2.4)/cosT;T=F.onGround&&F.thr<0.52?F.thr*Tmax*0.9:clamp(need,0,Tmax*ge*tl);if(F.onGround&&F.thr>0.52){T=Math.max(T,mass*G*1.08/cosT);F.vsT=0.2;}}
-  else{T=F.thr*Tmax*ge*tl;// Wirbelring: steil und langsam in den eigenen Abwind sinken kostet Auftrieb
+  else{T=(Math.min(F.thr*2*mass*G*F.rotor*F.rotor,Tmax)*ge*tl-mass*0.4*F.vel.y)/Math.max(0.82,_up.y);T=Math.max(0,T);/* 17.7: Hebel in der Mitte = schweben, auf jeder Höhe; der Rotor dämpft Steigen und Sinken */// (in Schräglage gleicht der Regler den verlorenen Auftrieb aus) Wirbelring: steil und langsam in den eigenen Abwind sinken kostet Auftrieb
     const wr=clamp((-_va.y-4.5)/4,0,1)*clamp((8-vh)/5,0,1);T*=1-0.42*wr;if(wr>0.5&&!(F.wrT>0)){F.wrT=8;F.events.push({type:'wirbelring'});}if(F.wrT>0)F.wrT-=dt;}
   T=Math.min(T,Tmax*ge*tl*1.05);F.eng=F.engAus?0:clamp(0.3+0.7*T/(mass*G*1.6),0,1)*F.rotor;F.thrust=T;
   // Kräfte
@@ -59,23 +59,30 @@ export function stepHeli(F,ctl,dt,W){
       yaw+=F.rud*(0.2+(rad?Math.min(0.5,Math.abs(v)*0.12):0))*dt*F.rotor;F.vel.set(-Math.sin(yaw)*v,0,-Math.cos(yaw)*v);F.pos.x+=F.vel.x*dt;F.pos.z+=F.vel.z*dt;F.pos.y=(lake?surf:W.heightAt(F.pos.x,F.pos.z))+P.gearH;lehne(F,W,yaw);F.bank=0;return;}}
   F.airTime+=dt;
   // ---- Lage ----
-  let pt,rt;
-  if(F.assist){const cP=Math.abs(ctl.pitch)<0.05,cR=Math.abs(ctl.roll)<0.05,trim=v=>-Math.atan(0.5*rho*cd*v*Math.abs(v)/(mass*G));
+  // 17.7 (Punkt 140, Luis: «zieht immer auf eine Seite, sobald man einmal die Seite steuert»): Loslassen heisst in jeder Betriebsart waagrecht. Mit Flughilfe bremst er danach sanft und bleibt dort stehen, wo er zur Ruhe kommt
+  // (vorher zog ihn die Ortshaltung zurück und ein Integralanteil schaukelte ihn auf); ohne Flughilfe blieb er in voller Schräglage hängen. Der Wind wird direkt ausgeglichen, statt ihn erst zu erraten.
+  let pt,rt;const bMax=(P.maxBank||35)*DEG,cP=Math.abs(ctl.pitch)<0.05,cR=Math.abs(ctl.roll)<0.05,vaf=_va.dot(fwdH),var_=_va.dot(rgtH),dl=v=>-Math.atan(0.5*rho*cd*v*Math.abs(v)/(mass*G)),wq=v=>-Math.atan(qh*cd*v/(mass*G)),k=clamp((vf-5)/6,0,1);
+  if(F.assist){
     if(!cP){F.vHold=null;F.hp=null;}else if(F.vHold==null)F.vHold=vf>9?Math.min(vf-pitch*4,Vm*1.05):0;
+    if(!cR)F.hp=null;const steht=F.vHold===0&&cP&&cR&&!F.engAus;let zf=0,zr=0;
+    if(steht){if(!F.hp&&Math.hypot(vf,vr)<0.8){F.hp=F.pos.clone().addScaledVector(F.vel,0.9);F.iv=F.ir=0;}
+      if(F.hp){const dx=F.hp.x-F.pos.x,dz=F.hp.z-F.pos.z,l=F.hpR?3:1.2;if(Math.hypot(dx,dz)>(F.hpR||12))F.hp=null;else{zf=clamp((dx*fwdH.x+dz*fwdH.z)*0.28,-l,l);zr=clamp((dx*rgtH.x+dz*rgtH.z)*0.28,-l,l);F.iv=clamp((F.iv||0)+(vf-zf)*0.006*dt,-0.05,0.05);F.ir=clamp((F.ir||0)+(vr-zr)*0.006*dt,-0.05,0.05);}}}
+    if(!F.hp)F.iv=F.ir=0;
     if(!cP){// Hebel vor: beschleunigen, am Tempo-Limit nur noch halten; zurück: bremsen, rückwärts höchstens 8 m/s
-      const z=ctl.pitch<0?clamp((Vm*0.985-vf)/11,0,1):clamp((vf+8)/6,0,1);pt=trim(vf)+ctl.pitch*(ctl.pitch<0?23:21)*DEG*z;}
-    else{const vT=F.vHold;let e=vf-vT;if(vT===0&&cR&&Math.abs(vf)<1.6&&Math.abs(vr)<1.6&&!F.hp&&!F.engAus)F.hp=F.pos.clone();
-      if(F.hp&&vT===0){const dx=F.hp.x-F.pos.x,dz=F.hp.z-F.pos.z;const l=F.hpR?3:1.6;if(Math.hypot(dx,dz)>(F.hpR||12))F.hp=null;else e=vf-clamp((dx*fwdH.x+dz*fwdH.z)*0.45,-l,l);}
-      F.iv=clamp((F.iv||0)+e*0.012*dt,-0.10,0.10);pt=trim(vT)+clamp(e*(vT===0?0.075:0.045),-0.26,0.26)+F.iv;}
-    if(!cR)F.hp=null;const bMax=(P.maxBank||35)*DEG;
-    if(!cR)rt=ctl.roll*(vf>14?bMax:Math.min(bMax,(15+vf*1.3)*DEG));else{let e=vr;if(F.hp){const dx=F.hp.x-F.pos.x,dz=F.hp.z-F.pos.z;const l=F.hpR?3:1.6;e=vr-clamp((dx*rgtH.x+dz*rgtH.z)*0.45,-l,l);}F.ir=clamp((F.ir||0)+(vf<14?e*0.012*dt:-(F.ir||0)*dt),-0.10,0.10);rt=vf<14?clamp(e*0.075,-0.24,0.24)+F.ir:clamp(vr*0.03,-0.12,0.12);}
-    pt=clamp(pt,-27*DEG,24*DEG);rt=clamp(rt,-bMax,bMax);
-    // gedämpfte Feder: Nicken 2,6, Rollen 3,6 rad/s – fasst zügig zu und schwingt nicht nach
-    F.w.x+=((pt-pitch)*6.8-F.w.x*4.6)*dt;F.w.z+=((rt-roll)*13-F.w.z*6.4)*dt;}
-  else{F.w.x+=(ctl.pitch*1.25-F.w.x)*Math.min(1,dt*3.4);F.w.z+=(ctl.roll*1.9-F.w.z)*Math.min(1,dt*4.2);}
-  // Gieren: Pedale + koordinierte Kurve im Vorwärtsflug + Wetterfahne; im Schweben hält er den Kurs
-  const k=clamp((vh-9)/8,0,1),coord=k*clamp(G*Math.tan(roll)/Math.max(vh,12),-0.65,0.65),slip=vh>12?Math.atan2(vr,Math.max(1,Math.abs(vf)))*-0.9*k:0;
-  const yt=ctl.yaw*(0.95-0.4*k)+coord+slip+(F.engAus&&!F.assist?0.12:0);F.w.y+=(yt-F.w.y)*Math.min(1,dt*4);
+      const z=ctl.pitch<0?clamp((Vm*0.985-vf)/11,0,1):clamp((vf+8)/6,0,1);pt=wq(vaf)+ctl.pitch*(ctl.pitch<0?23:21)*DEG*z;}
+    else if(F.vHold===0)pt=wq(vaf)+clamp((vf-zf)*0.085,-0.24,0.24)+F.iv;
+    else pt=wq(vaf)+clamp((vf-F.vHold)*0.045,-0.26,0.26);
+    // seitwärts: im Schweben neigt er sich je nach Ausschlag; losgelassen bremst er mit höchstens 13°. Im Vorwärtsflug ist Schräglage eine Kurve, losgelassen fliegt er geradeaus weiter
+    const sb=wq(var_)*(1-k)+clamp((vr-zr)*0.085,-0.22,0.22)*(1-k)+(F.ir||0);rt=cR?sb:wq(var_)*(1-k)+ctl.roll*Math.min(bMax,(13+Math.max(0,vf)*1.6)*DEG);
+    pt=clamp(pt,-27*DEG,24*DEG);rt=clamp(rt,-bMax,bMax);}
+  else{F.hp=null;F.vHold=null;pt=dl(vf)*clamp((vf-6)/8,0,1)+ctl.pitch*24*DEG;rt=ctl.roll*Math.min(42*DEG,(20+Math.max(0,vf)*1.5)*DEG);}
+  // gedämpfte Feder: Nicken 2,7, Rollen 4 rad/s – fasst zügig zu und schwingt nicht nach
+  F.w.x+=((pt-pitch)*7.3-F.w.x*5)*dt;F.w.z+=((rt-roll)*16-F.w.z*7.8)*dt;
+  // Gieren: Pedale + saubere Kurve im Vorwärtsflug + Wetterfahne; im Schweben hält er den Kurs
+  const coord=k*clamp(G*Math.tan(roll)/Math.max(vh,9),-0.75,0.75),slip=Math.atan2(vr,Math.max(4,Math.abs(vf)))*-0.7*k*(vf>0?1:0);
+  const yt=ctl.yaw*(0.95-0.4*k)+coord+slip+(F.engAus&&!F.assist?0.12:0);F.w.y+=(yt-F.w.y)*Math.min(1,dt*5);
+  // Rumpf und Heckflosse drücken im Vorwärtsflug gegen das Schieben: die Bahn folgt der Nase
+  if(k>0&&vf>0)F.vel.addScaledVector(rgtH,-vr*(1-Math.exp(-dt*1.5*k)));
   // Winkelgeschwindigkeit (Welt) in Euler-Änderung übertragen
   const lim=F.assist?1:1.35;pitch=clamp(pitch+F.w.x*dt,-40*DEG*lim,40*DEG*lim);roll=clamp(roll+F.w.z*dt,-50*DEG*lim,50*DEG*lim);yaw+=F.w.y*dt;
   _e.set(pitch,yaw,roll,'YXZ');F.q.setFromEuler(_e);F.bank=Math.atan2(_r.y,_up.y);

@@ -11,7 +11,7 @@ import {createEnv,glowU,makeGlow} from './env.js';
 import {createHimmel,einbauen} from './himmel3d.js';
 import {createMitfliegen} from './mitfliegen.js';
 import {buildAirports} from './airports3d.js';
-import {PLANES,AIRLINER,buildModel,bakeModel,optimizeModel,animateModel,LIV_TPL,LIV_COL,LIV_BASE,livSpec} from './aircraft.js';
+import {PLANES,AIRLINER,buildModel,bakeModel,optimizeModel,animateModel,lichtPos,LIV_TPL,LIV_COL,LIV_BASE,livSpec} from './aircraft.js';
 import {createGround} from './ground.js';
 import {createHeli,stepHeli} from './heli.js';
 import {heliAP} from './heliap.js';
@@ -35,7 +35,7 @@ import {createHUD} from './hud.js';
 import {createAudio} from './audio.js';
 import {schlank,tileBig,tileVis,lampCull,tinyCull,nightU,snapRivers,litU,litFrac} from './gfx.js';
 import {createFx} from './fx.js';
-import {LESSONS,tutorTick} from './tutorial.js';
+import {LESSONS,tutorTick,heliHilfe,TASTEN_HELI} from './tutorial.js';
 import {createGamepad,createMenuNav,BTN} from './gamepad.js';
 import {createWeather,WIND_PRESETS} from './weather.js';
 import {createATC,CALLSIGN,setAtcLang,qnhFor} from './atc.js';
@@ -417,7 +417,7 @@ function startFlight(cfg){
   // abgestellte Flugzeuge, die am Startplatz im Weg stehen, ausblenden (vorher konnte der eigene Jet in einem geparkten stecken)
   if(!air){const own=(AIRLINER[planeId]?AIRLINER[planeId].L:14)/2;for(const q of PARKED){if(!q.m.visible)continue;const ql=(AIRLINER[q.id]?AIRLINER[q.id].L:14)/2;if(Math.hypot(q.m.position.x-pos.x,q.m.position.z-pos.z)<(own+ql)*0.8+4){parkVis(q,false);q.gate=true;}}}
   let startAP=null,startRev=false;if(!(mission&&mission.air)){const st=mission?mission.start:lesson?[lesson.ap,lesson.rev]:[cfg.ap,cfg.rev];startAP=AP[st[0]];startRev=!!st[1];}
-  if(P.heli&&!air&&!(mission&&mission.air)){const st=mission?mission.start:[cfg.ap,cfg.rev];const A=AP[st[0]],s=st[1]?-1:1,p=fromLocal(A,-s*(A.len/2-120),A.side*Math.min(75,(A.flatW||100)-30));pos=new THREE.Vector3(p.x,S.heightAt(p.x,p.z)+P.gearH,p.z);}
+  if(P.heli&&!air&&!(mission&&mission.air)){const st=mission?mission.start:lesson?[lesson.ap,lesson.rev]:[cfg.ap,cfg.rev];const A=AP[st[0]],s=st[1]?-1:1,p=fromLocal(A,-s*(A.len/2-120),A.side*Math.min(75,(A.flatW||100)-30));pos=new THREE.Vector3(p.x,S.heightAt(p.x,p.z)+P.gearH,p.z);}
   const F=P.heli?createHeli(P,pos,yaw,{air,assist:save.settings.assist,speed:25}):createFlight(P,pos,yaw,{air,assist:save.settings.assist,level:LEVEL[save.settings.level]??0.35,speed:P.Vref*1.3});
   if(air&&!P.heli){F.thr=F.eng=P.glider?0:P.prop?0.55:0.42;F.gammaT=mission&&mission.air?-1.5*DEG:-2.5*DEG;if(!P.prop){F.flaps=1;F.flapPos=1/3;}}
   else if(!air&&!P.prop&&!P.heli&&!gateP&&!lesson&&!F.cold){F.flaps=1;F.flapPos=1/3;}/* 15.25 (28n): Jets stehen auf der Piste mit Startklappen (vorher 0 → Abheben erst 30 kt später) */
@@ -441,7 +441,7 @@ function startFlight(cfg){
   objMeshes(pos,yaw,air,P);ABF.weg();EW.weg();if((gateP||standS)&&!P.heli&&!lesson&&!G.F.P.fighter)try{ABF.start(G,G.F,weather==='snow'||seasonF==='winter');}catch(e){console.warn('Abfertigung',e);}
   if(mission&&mission.show){const F=G.F;F.flaps=0;F.flapPos=0;F.vel.setLength(195);F.thr=.82;F.eng=.82;}// Flugshow: sauber und schnell in der Luft beginnen
   state='fly';if(HANDY){state='pause';ANL.start(P.name,()=>{if(state==='pause'&&$('pause').classList.contains('hidden')){state='fly';last=performance.now();}});}/* 16.37: am Handy kommt die Welt Stück für Stück auf die Grafik */
-  ['menu','brief','result','pause','mapov'].forEach(id=>$(id).classList.add('hidden'));$('hud').classList.remove('hidden');chudApply();/* 17.6: kompakte oder volle Anzeige bei jedem Abflug neu nach der Fenstergrösse wählen */
+  ['menu','brief','result','pause','mapov'].forEach(id=>$(id).classList.add('hidden'));$('hud').classList.remove('hidden');chudApply();{const k=$('keys');if(k){if(k.dataset.std==null)k.dataset.std=k.textContent;k.textContent=PLANES[planeId].heli?TASTEN_HELI:k.dataset.std;}}/* 17.6: kompakte oder volle Anzeige bei jedem Abflug neu nach der Fenstergrösse wählen */
   world.updateTrees(pos,true);
   // Wetter, Wind, Funk, Verkehr
   let wk=mission?(mission.wind||'light'):lesson?'calm':(cfg.wind||'light');if(weather==='storm'&&(wk==='light'||wk==='calm'))wk='storm';const wp=typeof wk==='string'?WIND_PRESETS[wk]||WIND_PRESETS.light:wk;
@@ -750,6 +750,7 @@ function updateHUD(dt){
   let glide='';const glc=G.P.amphib&&!G.appr&&!F.gear?null:computeGlide(F);/* Feuervogel mit eingefahrenem Fahrwerk: kein Landehinweis beim Schöpfen */if(glc&&!(HANDY&&G.appr&&G.apprG&&G.apprG.phase==='final'))glide=glc.html;/* am Handy nur eine Aussage zum Gleitpfad */
   if(G.lesson){const L=G.lesson,S=L.steps[G.tut.k];if(S){title=`LEKTION ${LESSONS.indexOf(L)+1} · ${L.name.toUpperCase()}`;txt=S.t;dist=`Schritt ${G.tut.k+1}/${L.steps.length}`;
     if(!(S.land&&glc)&&S.info){let inf='';try{if(G.tut.c)inf=S.info(G.tut.c);}catch(e){}glide=inf?`<b class="ok">▸ ${inf}</b>`:'';}}}
+  if(P.heli&&!G.mission&&!G.lesson&&!G.race&&!save.settings.heliOk){const h=heliHilfe(G.hhS||(G.hhS={hh:0}),F,agl,TOUCH.on);if(h){title=h.titel;txt=h.txt;}else{save.settings.heliOk=1;persist();audio.chime();toast('Gut geflogen! Mehr dazu in der Flugschule: «Helikopter fliegen»',4000);}}
   if(G.mission&&G.mission.comfort)txt+=` · Komfort ${Math.round(G.comfort)} %`;
   if(G.race){title='⏱ '+fmtT(G.t)+' · '+title;}
   if(G.ghost&&G.mission)txt+=` · Rekord ${fmtT(G.ghost.t)}`;
@@ -1404,7 +1405,7 @@ function calloutTick(F,dt){
     if(!C.ts&&V>26&&F.eng>0.75){C.ts=1;say('thrust set','en-US',1.2,0.95);}else if(!C.h&&V>=51.4&&P.Vr>60){C.h=1;say('one hundred knots','en-US',1.2,0.95);}
     if(!C.v1&&V>=P.Vr*0.94){C.v1=1;say('V one','en-US',1.2,0.85);}else if(!C.vr&&V>=P.Vr){C.vr=1;say('rotate','en-US',1.2,0.85);}}
   // Kabinenansagen (Passagierflugzeuge)
-  if(!big||(G.mission&&G.mission.contract&&!G.mission.contract.pax))return;const cd=!!save.settings.dialekt,K=C.cab,ann=(k,txt)=>{if(K[k])return;K[k]=1;audio.dingdong();setTimeout(()=>say(txt,'de-CH',1.02,1),1300);};
+  if(!big||(save.settings.kabArt||'aus')==='aus'||(G.mission&&G.mission.contract&&!G.mission.contract.pax))return;/* 17.7 (128): Ansagen nur auf Wunsch */const cd=save.settings.kabArt==='ch',K=C.cab,ann=(k,txt)=>{if(K[k])return;K[k]=1;audio.dingdong();setTimeout(()=>say(txt,'de-CH',1.02,1),1300);};
   if(F.onGround&&G.t>3&&!G.lastTouch)ann('w',cd?`Grüezi mitenand und herzlich willkomme a Bord vo ${airlineName()}. Da redt Ihre Kapitän. Bitte schnalled Sie sich aa – mir started i Kürzi. Mir wünsched Ihne en schöne Flug.`:`Grüezi mitenand und herzlich willkommen an Bord von ${airlineName()}. Hier spricht Ihr Kapitän. Bitte schnallen Sie sich an – wir starten in Kürze. Wir wünschen Ihnen einen angenehmen Flug.`);
   if(!F.onGround&&(F.airTime>100||agl>1500)&&vs<4&&!K.a)ann('c',cd?'Mini Dame und Herre, s Aaschnallzeiche isch usgloffe. Gnüssed Sie d Ussicht uf d Schwiizer Alpe und d Seeä.':'Meine Damen und Herren, das Anschnallzeichen ist erloschen. Geniessen Sie die Aussicht auf die Schweizer Alpen und die Seen.');
   const o=G.obj[G.oi];if(!F.onGround&&((o&&o.final)||(F.gearPos>0.5&&agl<700&&vs<-1&&F.airTime>30)))ann('a',cd?'Kabinebsatzig, bitte Plätz für d Landig iinäh.':'Kabinenbesatzung, bitte Plätze für die Landung einnehmen.');
@@ -1822,7 +1823,7 @@ function loop(now){
     const Vg=F.onGround?F.vel.length():0;const GT=gearTick(F,state==='fly'||state==='map'?dt:0,Vg);
     animateModel(G.model,{onGround:!!F.onGround,nws:F.onGround?Math.max(-1,Math.min(1,(F.rud||0)+(F.ail||0)*0.4))/(1+Vg/12):0,susp:F.susp?F.susp.y:0,h:F.ct&&!F.water&&!F.crashed&&F.gearPos>0.98?F.pos.y-S.heightAt(F.pos.x,F.pos.z):null,q:G.model.quaternion,pitch:F.gearPos>0.98?Math.max(0,Math.min(0.25,Math.asin(Math.max(-1,Math.min(1,new THREE.Vector3(0,0,-1).applyQuaternion(F.q).y))))):0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:GT.spin,brakeGlow:GT.glow,taxiLight:(env.night>0.2||!!F.onGround)&&F.gearPos>0.9,landingLight:env.night>0.2&&F.gearPos>0.5,night:env.night,spoiler:!!F.spoiler,airbrake:!!F.airbrake&&!F.onGround,rev:!!F.reversing,thr:F.crashed?0:F.eng,mach:F.mach||0},T,state==='fly'||state==='map'?dt:0);
     if(G.deadProp!=null){const pr=G.model.userData.parts.props[G.deadProp];if(pr){pr.bl.visible=true;pr.disc.visible=false;pr.g.rotation.z+=(state==='fly'?dt:0)*(F.onGround?0:1.2);}}
-    const pl=G.model.userData.parts.lights;if(pl){pl.u.uScale.value=glowU.uScale.value;pl.u.uFogD.value=glowU.uFogD.value;pl.u.uI.value=0.6+1.6*env.night;}
+    const pl=G.model.userData.parts.lights;if(pl){pl.u.uScale.value=glowU.uScale.value;pl.u.uFogD.value=glowU.uFogD.value;pl.u.uI.value=lichtPos(env.night);}
     biege(F,state==='fly'||state==='map'?dt:0,G);puffTick(state==='fly'||state==='map'?dt:0);vaporTick(state==='fly'||state==='map'?dt:0);
     for(const f of G.fx){f.t+=dt;f.m.scale.setScalar(1+f.t*9);f.m.material.opacity=Math.max(0,1-f.t*0.8);f.sm.scale.setScalar(1+f.t*6);f.sm.position.y+=dt*6;f.sm.material.opacity=Math.max(0,0.8-f.t*0.12);}
     // Abwurf-Vorhersage

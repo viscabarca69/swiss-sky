@@ -15,7 +15,7 @@ export const wozu=t=>{for(const [r,s] of WOZU)if(r.test(t))return s;return'';};
 export function createCopilot(ctx){const {$}=ctx,C={aus:false};let el=null,key='',seit=0,G0=null,gez='';
   const esc=s=>String(s).replace(/[&<>]/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[q]));
   const bau=()=>{el=document.createElement('div');el.id='cop';el.className='hidden';($('hud')||document.body).appendChild(el);el.addEventListener('pointerdown',e=>e.stopPropagation());};
-  const zu=()=>{if(el&&key){el.className='hidden';key='';}};C.zu=zu;
+  const zu=()=>{key='';if(el&&el.className!=='hidden')el.className='hidden';};/* 17.7: ein Klick auf «Mach du» setzt key zurück – vorher blieb der Kasten danach für immer offen, auch mit × */C.zu=zu;
   // a = {titel, i, n, txt, warum, knoepfe:[[Text, Funktion, Art]]}
   const zeig=a=>{if(!el)bau();const k=[a.titel,a.i,a.txt,a.knoepfe.map(b=>b[0])].join('|');if(k===key)return false;key=k;el.innerHTML=`<div class="ck0"><b>${esc(a.titel)}</b>${a.n?`<i><u style="width:${Math.round((a.i-1)/a.n*100)}%"></u></i><span>${a.i} / ${a.n}</span>`:''}<button class="cx" aria-label="Schliessen">×</button></div><p>${esc(a.txt)}</p>${a.warum?`<small>${esc(a.warum)}</small>`:''}<div class="ckn">${a.knoepfe.map((b,j)=>`<button data-j="${j}" class="${b[2]||''}">${esc(b[0])}</button>`).join('')}</div>`;
     el.className='';el.querySelector('.cx').onclick=e=>{e.stopPropagation();C.aus=true;zu();ctx.toast('Copilot aus – Checkliste mit X',2200);};el.querySelectorAll('[data-j]').forEach(b=>b.onclick=e=>{e.stopPropagation();ctx.audio.click();a.knoepfe[+b.dataset.j][1]();key='';});return true;};

@@ -86,7 +86,7 @@ export function createBild({renderer,scene,cam,cam2,IGPU}){
   // Bildschirmfläche: k = Bildpunkte je CSS-Pixel (fest), Welt: pr (wird angepasst)
   B.groesse=()=>{const d=window.devicePixelRatio||1;bw=innerWidth;bh=innerHeight;if(!B.composer){renderer.setPixelRatio(Math.min(d,B.pr));renderer.setSize(bw,bh);return;}
     const k=Math.min(d,B.k||1);if(renderer.getPixelRatio()!==k)renderer.setPixelRatio(k);renderer.setSize(bw,bh);B.welt();};
-  B.welt=()=>{const C=B.composer,p=Math.min(B.pr,renderer.getPixelRatio());if(!C)return;C.setPixelRatio(1);C.setSize(Math.round(bw*p),Math.round(bh*p));/* ganze Zahlen, sonst passt das Raster nicht zum Bild */if(B.zeit)B.zeit.gross(bw*renderer.getPixelRatio(),bh*renderer.getPixelRatio());{const U=B.aus.material.uniforms,k=!B.zeit&&p<renderer.getPixelRatio()-0.05;U.uS.value=B.zeit?0.55:k?0:0.3;U.uB.value=k?1:0;}/* 16.23: hochgerechnetes Bild nicht nachschärfen – das machte aus feinem Rauschen ein Muster */};
+  B.welt=()=>{const C=B.composer,p=Math.min(B.pr,renderer.getPixelRatio());if(!C)return;C.setPixelRatio(1);C.setSize(Math.round(bw*p),Math.round(bh*p));/* ganze Zahlen, sonst passt das Raster nicht zum Bild */if(B.zeit)B.zeit.gross(bw*renderer.getPixelRatio(),bh*renderer.getPixelRatio());{const U=B.aus.material.uniforms,k=!B.zeit&&p<renderer.getPixelRatio()-0.05;U.uS.value=B.zeit?0.4:k?0:0.3;U.uB.value=k?1:0;}/* 16.23: hochgerechnetes Bild nicht nachschärfen – das machte aus feinem Rauschen ein Muster */};
   B.setPr=v=>{B.pr=v;if(B.composer)B.welt();else B.groesse();};
   // Höhe und Grösse der Weltfläche in Bildpunkten (Lampen, Wolken)
   B.hoehe=()=>B.composer?B.composer.renderTarget1.height:renderer.domElement.height;

@@ -236,8 +236,8 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   opt('sAtc',[[true,'Funk & Freigaben an'],[false,'Funk aus']],'atc');
   opt('sAtcL',[['en','Funk auf Englisch'],['de','Funk auf Deutsch']],'atcLang');$('sAtcL').querySelectorAll('.chip').forEach(e=>e.addEventListener('click',()=>setAtcLang(st.atcLang)));
   opt('sVoice',[[true,'Tower-Stimme an'],[false,'Nur Text']],'voice');
-  opt('sCall',[[true,'Callouts & Kabinenansagen an'],[false,'aus']],'callouts');
-  opt('sDia',[[false,'Kabine: Hochdeutsch'],[true,'Schweizerdeutsch']],'dialekt');
+  opt('sCall',[[true,'Callouts an'],[false,'aus']],'callouts');
+  if(!st.kabArt)st.kabArt='aus';opt('sDia',[['aus','Kabinenansagen aus'],['hd','Hochdeutsch'],['ch','Schweizerdeutsch']],'kabArt');
   opt('sGuide',[[true,'Rundflug-Führer: Namen & Infos'],['name','nur Namen'],['voice','mit Stimme'],[false,'aus']],'guide');
   opt('sLeute',[[true,'Leute zeigen'],[false,'Leute ausblenden']],'leute');$('sLeute').querySelectorAll('.chip').forEach(e=>e.addEventListener('click',()=>zeigLeute(st.leute!==false)));// 17.5
   opt('sVib',[['0','Vibration aus'],['0.5','schwach'],['1','normal'],['1.6','stark']],'vib');

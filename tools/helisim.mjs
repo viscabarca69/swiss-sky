@@ -1,0 +1,8 @@
+import * as THREE from 'three';import {createHeli,stepHeli} from '/home/claude/dev/js/heli.js';import fs from 'fs';
+const src=fs.readFileSync('/home/claude/dev/js/aircraft.js','utf8');
+const hol=id=>{const i=src.indexOf(`${id}:{id:'${id}'`);let d=0,j=i+id.length+1;do{if(src[j]=='{')d++;if(src[j]=='}')d--;j++;}while(d);return Function('return '+src.slice(i+id.length+1,j))();};
+const lauf=(id,name,wind,f,assist=true,v0=0,T=14)=>{const P=hol(id),W={slopeAt:()=>0,heightAt:()=>400,isLake:()=>false,waterLevel:()=>0,runwayAt:()=>0,airportZone:()=>0,wind:new THREE.Vector3(...wind)};const F=createHeli(P,new THREE.Vector3(0,540,0),0,{air:true,speed:0.01,assist});F.vel.set(0,0,-v0);const o=[];const e=new THREE.Euler();let n=0;for(let t=0;t<=T;t+=1/60,n++){const c={pitch:0,roll:0,yaw:0,coll:0,...f(t)};stepHeli(F,c,1/60,W);if(n%120===0){e.setFromQuaternion(F.q,'YXZ');o.push(`${t.toFixed(0)}s v${(-F.vel.z).toFixed(1)}/r${F.vel.x.toFixed(1)} x${F.pos.x.toFixed(1)} z${(-F.pos.z).toFixed(0)} h${(F.pos.y-540).toFixed(0)} Quer${(e.z*57.3).toFixed(0)}° Nick${(e.x*57.3).toFixed(0)}° Kurs${(e.y*57.3).toFixed(0)}°`);}}console.log(id+' '+name+'\n  '+o.join('\n  '));};
+const L=(a,b)=>t=>t>a&&t<b?{roll:1}:{};
+for(const id of (process.argv[2]||'rega').split(',')){
+lauf(id,'Wind 6 von der Seite, nichts drücken',[6,0,0],()=>({}),true,0,10);lauf(id,'1 s links',[0,0,0],L(1,2),true,0,10);lauf(id,'3 s links',[0,0,0],L(1,4));lauf(id,'1 s links OHNE Hilfe',[0,0,0],L(1,2),false,0,10);
+lauf(id,'Reise 40, 3 s links',[0,0,0],L(1,4),true,40,10);lauf(id,'Reise 40, 3 s links OHNE',[0,0,0],L(1,4),false,40,10);lauf(id,'aus 40 bremsen (loslassen nach 8 s zurück)',[0,0,0],t=>t<8?{pitch:1}:{},true,40,16);lauf(id,'2 s vor',[0,0,0],t=>t<2?{pitch:-1}:{},true,0,12);}

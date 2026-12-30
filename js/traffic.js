@@ -3,7 +3,7 @@
 // Reiseflugverkehr in 9–11 km Höhe mit Kondensstreifen. Alles wird nur in der Nähe des Spielers erzeugt.
 import * as THREE from 'three';
 import {LOWMEM} from './device.js';
-import {optimizeModel} from './aircraft.js';
+import {optimizeModel,lichtPos} from './aircraft.js';
 import {APM,AIRPORTS,fromLocal,toLocal} from './worldgen.js';
 const DEG=Math.PI/180;
 const ZRH_TYPES=['l320','l32n','l330','l350','l340','l346','l32n','l380','l747'];
@@ -254,7 +254,7 @@ export function createTraffic(scene,S,buildModel0,animateModel0,PLANES,HP,FLUG){
         // Kondensstreifen bilden sich erst ein Stück hinter dem Flugzeug und wachsen in den ersten Sekunden
         if(a.m.userData.trail){a.m.userData.trail.scale.z=Math.max(0.01,Math.min(1,a.s/8000));a.m.userData.trailMat.opacity=0.8*Math.max(0,1-night*1.2);}
         animateModel(a.m,{flapPos:0,gearPos:0,rpm:0.8,groundSpeed:0,landingLight:false,night},t,dt);}
-      const pl=a.m.userData.parts.lights;if(pl&&glow){pl.u.uScale.value=glow.s;pl.u.uFogD.value=glow.f;pl.u.uI.value=0.6+1.6*night;}
+      const pl=a.m.userData.parts.lights;if(pl&&glow){pl.u.uScale.value=glow.s;pl.u.uFogD.value=glow.f;pl.u.uI.value=lichtPos(night);}
       a.hdg=((-a.m.rotation.y/DEG)%360+360)%360;a.span=(P.wingTip||(P.rotorR||10))*2;if(cp){const d2=a.pos.distanceToSquared(cp),g=(a.gear??(a.kind==='ga'?1:0))>0.9;a.lz=a.m.userData.flug?FLUG.stufe(a.m,Math.sqrt(d2)/(T.zoom?T.zoom():1),d2>FAR2):lod(a.m,d2>FAR2,a.id,d2>(g?700:2200)**2*(T.zoom?T.zoom()**2:1));}}
   };
   // Kollision mit dem Spieler

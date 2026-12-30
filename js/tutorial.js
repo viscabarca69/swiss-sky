@@ -121,6 +121,19 @@ const LESSONS_ZS=[
    {t:'Looping: Vollgas und ↓ ganz durchziehen, bis du wieder geradeaus fliegst. Er braucht rund 1300 m Höhe nach oben und 20 Sekunden.',ok:c=>{const a=att(c),s=c.s;if(a.nose>0.8)s.a=1;if(s.a&&a.up<-0.7)s.b=1;if(s.b&&a.nose<-0.6)s.c=1;return s.c&&a.up>0.85&&a.nose>-0.3;},info:c=>`${c.s.c?'Abfangen':c.s.b?'Über den Rücken':c.s.a?'Steil hoch':'Ziehen'} · ${kmh(c.V)} km/h · ${Math.round(c.agl)} m`},
    {t:'Sauber! Flieg 4 Sekunden gerade aus – Aufgabe erfüllt.',hold:4,ok:c=>Math.abs(c.bank)<10*DEG&&c.agl>400,info:c=>`Querneigung ${Math.round(Math.abs(c.bank)/DEG)}°`},
  ]},
+ {id:'lh',name:'Helikopter fliegen',plane:'rega',ap:'BIR',rev:false,air:false,hour:11,weather:'clear',
+  brief:'Abheben, schweben, drehen, losfliegen, Kurven, anhalten und landen. Merke dir nur eines: Alles loslassen heisst ruhig stehen bleiben.',
+  steps:[
+   {t:'Halte W, bis der Helikopter abhebt, und steige auf 15 m. Lässt du W los, bleibt er auf dieser Höhe.',ok:c=>!c.F.onGround&&c.agl>14,info:c=>`${Math.round(c.agl)} / 15 m`},
+   {t:'Lass alle Tasten los. Er hält Ort, Höhe und Richtung von selbst. Schwebe 4 Sekunden.',hold:4,ok:c=>c.V<1.2&&Math.abs(c.bank)<4*DEG&&!c.F.onGround,info:c=>`${kmh(c.V)} km/h`},
+   {t:'Drehe dich mit Q oder E um 90°. Dabei bleibt er am Ort.',ok:c=>Math.abs(c.dHdg)>85,info:c=>`${Math.round(Math.abs(c.dHdg))} / 90°`},
+   {t:'Halte A oder D kurz: Er neigt sich und gleitet zur Seite. Loslassen – er bremst und steht wieder.',ok:c=>{if(Math.abs(c.bank)>7*DEG)c.s.a=1;return c.s.a&&c.V<1&&Math.abs(c.bank)<4*DEG;},info:c=>c.s.a?'Loslassen und warten':`Querneigung ${Math.round(Math.abs(c.bank)/DEG)}°`},
+   {t:'Steige mit W auf 60 m, damit du über alle Bäume kommst.',ok:c=>c.agl>58,info:c=>`${Math.round(c.agl)} / 60 m`},
+   {t:'Nase vor mit ↑: Der Helikopter wird schneller. Beschleunige auf 120 km/h. Danach hält er das Tempo.',ok:c=>c.V>33,info:c=>`${kmh(c.V)} / 120 km/h`},
+   {t:'Im Vorwärtsflug machst du mit A und D Kurven wie im Flugzeug. Drehe um 90°, dann loslassen.',ok:c=>Math.abs(c.dHdg)>85&&Math.abs(c.bank)<8*DEG,info:c=>`${Math.round(Math.abs(c.dHdg))} / 90°`},
+   {t:'Anhalten: Halte ↓, bis er fast steht, dann alles loslassen.',hold:2,ok:c=>c.V<2,info:c=>`${kmh(c.V)} km/h`},
+   {t:'Sinke mit S. Kurz über dem Boden bremst die Flughilfe. Setze auf einer flachen Wiese auf.',ok:c=>c.F.onGround,info:c=>`Höhe ${c.agl.toFixed(c.agl<20?1:0)} m · ${c.vs.toFixed(1)} m/s`},
+ ]},
  {id:'l9',name:'Prüfungsflug: Platzrunde',plane:'alpina',ap:'BIR',rev:false,air:false,hour:19.6,weather:'fair',exam:true,
   brief:'Die praktische Prüfung: Start, Platzrunde und Landung ohne Hilfe der Ringe. Mindestnote C.',
   steps:[
@@ -147,3 +160,14 @@ export function tutorTick(L,st,c,dt){
   if(ok){st.k++;st.s=null;st.acc=0;st.lastD=0;return{stepDone:true,done:st.k>=L.steps.length};}
   return{};
 }
+
+// 17.7 (Punkt 141, Luis: «man kommt nicht raus, wie man fliegen kann»): im Freiflug führt ein kurzer Text durch die ersten Handgriffe am Helikopter, bis jeder einmal gemacht ist
+const HH=[
+ {t:['Halte W zum Abheben. Loslassen = Höhe halten','Hebel rechts nach oben zum Abheben. Loslassen = Höhe halten'],ok:(F,a)=>!F.onGround&&a>6},
+ {t:['↑ vorwärts, ↓ bremsen. Alles loslassen = stehen bleiben','Steuerknopf nach vorne = vorwärts, zurück = bremsen. Loslassen = stehen bleiben'],ok:F=>Math.hypot(F.vel.x,F.vel.z)>6},
+ {t:['A/D: im Schweben zur Seite, im Vorwärtsflug Kurve','Steuerknopf zur Seite: im Schweben seitwärts, im Vorwärtsflug Kurve'],ok:F=>Math.abs(F.bank)>0.12},
+ {t:['Q/E: am Ort drehen','Drehtasten unten: am Ort drehen'],ok:F=>Math.abs(F.w.y)>0.35&&Math.abs(F.bank)<0.3},
+ {t:['Landen: anhalten, dann S halten bis zum Boden','Landen: anhalten, dann Hebel rechts nach unten bis zum Boden'],ok:F=>F.onGround}];
+export function heliHilfe(st,F,agl,touch){if(st.hh>=HH.length)return null;const S=HH[st.hh|0];if(S.ok(F,agl)){st.hh=(st.hh|0)+1;st.neu=1;if(st.hh>=HH.length)return null;}
+  const k=st.hh|0;return{titel:`HELIKOPTER · SO FLIEGST DU ${k+1}/${HH.length}`,txt:HH[k].t[touch?1:0]};}
+export const TASTEN_HELI='W/S Steigen/Sinken · ↑↓ Vor/Bremsen · A/D Seite/Kurve · Q/E Drehen · G Fahrwerk · C Kamera · M Karte · H Flughilfe · U Autopilot · P Pause';

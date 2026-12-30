@@ -713,9 +713,10 @@ function prop(parent,x,y,z,R,blades,col,spn){
   const disc=new THREE.Mesh(new THREE.CircleGeometry(R*1.02,40),M.disc);disc.visible=false;g.add(disc);
   parent.add(g);return{g,bl,disc};
 }
+export const lichtPos=n=>0.1+2.1*Math.min(1,Math.max(0,n)*1.5);
 function navLights(parent,pts){
   const pu={uI:{value:2.2},uScale:{value:500},uFogD:{value:0.00003}};
-  const pos=[],col=[],sz=[];pts.forEach(p=>{pos.push(...p.p);col.push(...p.c);sz.push(p.s||0.6);});
+  const pos=[],col=[],sz=[];pts.forEach(p=>{pos.push(...p.p);col.push(...p.c);sz.push((p.s||0.6)*0.6);});/* 17.7 (172): kleiner, am Tag kaum zu sehen */
   const P=makeGlow(pos,col,sz,pu);parent.add(P);return{P,u:pu,pts};
 }
 
@@ -2453,7 +2454,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     {const tw=wheel(0.1,0.05,gr,0,YY(-0.017),ZX(6.193),0.5);/* 200x50 */parts.wheels.push(tw);const tf=new THREE.Mesh(K.pant([[6.05,-0.06,-0.08,0.003],[6.12,-0.04,-0.1,0.03],[6.3,-0.04,-0.09,0.03],[6.33,-0.05,-0.07,0.003]],0),M.white);gr.add(tf);}
     parts.gear.push({g:gr,fixed:true});
     parts.eye=V(0,1.3,0.27);
-    parts.lights=navLights(body,[{p:[-8.98,YY(0.9),ZX(2.37)],c:[0,0,0],strobe:1,s:0.9},{p:[8.98,YY(0.9),ZX(2.37)],c:[0,0,0],strobe:1,s:0.9}]);
+    /* 17.7: Segelflugzeuge haben keine Lichter */
     parts.landing=V(0,0.3,-0.1);root.userData.cgShift=-ZX(2.15);body.position.z=-ZX(2.15);
   }
   if(id==='m24')baueM24({body,parts,LV,paintMat,canvasTex,navLights,wing,wheel,wellBox,bellyDoor,gearMats,M,ai:AI});
@@ -2578,9 +2579,10 @@ export function animateModel(root,st,t,dt){
   if(p.fanBlur){const k=Math.min(1,Math.max(0,(rpm-0.16)/0.3));for(const q of p.fanBlur){q.w.visible=k>0.01;q.w.material.opacity=0.82*k;}}/* 16.28: drehende Schaufeln verwischen */
   if(p.wheels&&st.groundSpeed!==undefined)for(const w of p.wheels)w.rotation.x-=st.groundSpeed*dt/(w.userData.r||0.4);
   if(p.cabin&&st.night!==undefined)for(const m of p.cabin)m.emissiveIntensity=st.night*1.1;
-  if(p.lights&&st.night!==undefined)p.lights.u.uI.value=0.85+1.35*Math.min(1,st.night*1.6);
+  if(p.lights&&st.night!==undefined)p.lights.u.uI.value=lichtPos(st.night);
+  if(p.props&&st.night!==undefined)for(const pr of p.props)if(pr.disc)pr.disc.material.color.setScalar(Math.max(0.06,1-1.7*st.night));/* 17.7 (120): die Propellerscheibe leuchtete nachts als heller Bogen */
   if(p.lights){const c=p.lights.P.geometry.attributes.gcol;p.lights.pts.forEach((q,k)=>{if(q.beacon){const on=(t%1.3)<0.12;c.setXYZ(k,on?1:0.05,on?0.12:0,on?0.05:0);}
-      else if(q.strobe){const ph=t%1.2,on=ph<0.05||(ph>0.14&&ph<0.18);c.setXYZ(k,on?1.6:0,on?1.6:0,on?1.7:0);}});c.needsUpdate=true;}
+      else if(q.strobe){const ph=t%1.2,on=ph<0.05||(ph>0.14&&ph<0.18);{const h=st.night<0.25?5:1.6;c.setXYZ(k,on?h:0,on?h:0,on?h*1.05:0);}}});c.needsUpdate=true;}
   if(p.spot)p.spot.intensity=st.landingLight?600:0;
   // Bremsen glühen nach harter Bremsung (eigene Materialkopie nur für dieses Flugzeug)
   if(st.brakeGlow!=null&&p.wheels){if(!p.hubM&&st.brakeGlow>0.01){p.hubM=M.hub.clone();p.hubM.emissive=new THREE.Color(0xff4a10);for(const w of p.wheels)w.traverse(o=>{if(!o.isMesh)return;if(o.material===M.hub)o.material=p.hubM;else if(o.material.clipSrc===M.hub){p.hubC=o.material;p.hubC.emissive=p.hubM.emissive;}});}

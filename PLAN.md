@@ -344,21 +344,21 @@ Alle oben eingeordnet (Punkte 7–53).
 116. [x] (17.5: js/flugbild.js, bilder/flug.bin, tools/mkflugbilder.mjs) (Luis 26.12.: «die Flugzeugauswahl sollte nicht mit den Werbebildern sein, sondern einfach normale Bilder») Handy, Flugzeugauswahl: normale Flugzeugbilder (wie im Hangar) statt der Werbebilder
 117. [ ] (Luis 26.12. zum Bild L-340 Stretch Aletsch: «L340 mit gletscher ein bisschen surreal») Gletscher und Felswände aus der Nähe echter: Fels unscharf und verschmiert, Eis wie graue Streifen, Licht flach, kaum Spalten und Schatten; Vergleich mit Fotos vom Aletschgletscher
 118. [x] (17.6: js/warte.js) (selbst bemerkt 26.12. bei den neuen Screenshots) Keine 3D-Wolken im ganzen Flug, wenn man losfliegt, bevor die Wolken geladen sind
-119. [ ] (Luis 26.12., Bild ref/luis-bugs/2026-12-26-vor-dem-start-bleibt.jpg: «vor dem start liste geht nicht weg») Copilot «Vor dem Start» 8/8 «Bremse lösen» steht nach fast 10 Minuten Flug noch im Bild; muss spätestens beim Abheben verschwinden, die letzten Schritte gelten dann als erledigt
-120. [ ] (selbst bemerkt im gleichen Bild) Flügelansicht in der Nacht: heller, durchsichtiger Bogen mitten im Bild
-121. [ ] (Luis 26.12., Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg: «rot weisser punkt auf scheibe») L-340 Stretch, Cockpit nachts: dunkler Balken mit roten und weissen Lichtern in der rechten Scheibe
+119. [~] (17.7 gebaut, Luis prüft: js/copilot.js) (Luis 26.12., Bild ref/luis-bugs/2026-12-26-vor-dem-start-bleibt.jpg: «vor dem start liste geht nicht weg») Copilot «Vor dem Start» 8/8 «Bremse lösen» steht nach fast 10 Minuten Flug noch im Bild; muss spätestens beim Abheben verschwinden, die letzten Schritte gelten dann als erledigt
+120. [~] (17.7 gebaut: Propellerscheibe) (selbst bemerkt im gleichen Bild) Flügelansicht in der Nacht: heller, durchsichtiger Bogen mitten im Bild
+121. [~] (17.7 gebaut, Luis prüft: Augenhöhen-Kugeln versetzt (ck/a343.js schieb)) (Luis 26.12., Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg: «rot weisser punkt auf scheibe») L-340 Stretch, Cockpit nachts: dunkler Balken mit roten und weissen Lichtern in der rechten Scheibe
 122. [ ] (Luis 26.12.: «beim materhorn jet gibt es lücken im flügel wie vorhin bei anderen wenn die räder draussen sind») M-24: Lücken im Flügel bei ausgefahrenem Fahrwerk schliessen
 123. [ ] (Luis 26.12.: «alle windschutzscheiben nochmals kontrollieren») Windschutzscheiben aller 20 Flugzeuge prüfen, von aussen und aus dem Cockpit
 124. [ ] (Luis 26.12.: «klappen und räder aller fahrzeuge») Klappen, Fahrwerk, Räder und Fahrwerksklappen aller 20 Flugzeuge prüfen: ein- und ausgefahren und während der Bewegung
 125. [ ] (Luis 26.12.: «überarbeitung des FL18 also die düsen und wie die flammen aussehen») F/L-18: Düsen und Nachbrennerflammen neu
 126. [ ] (Luis 26.12.: «geräusche auch nochmals erheblich überarbeiten») Klang aller Flugzeuge erheblich überarbeiten, F/L-18 zuerst
 127. [ ] (Luis 26.12.: «fahrzeuge fahren durch flugzeuge oder kommen und gehen aus dem nichts») Fahrzeuge auf dem Flughafen: um Flugzeuge herumfahren, aus Garagen oder Strassen kommen und dorthin zurückfahren
-128. [ ] (Luis 26.12.: «die menschen sollen keine geräusche machen das stört nur») Geräusche von Leuten (Stimmen, Schritte, Einsteigen) entfernen
+128. [~] (17.7 gebaut, Luis prüft: Kabinenaufnahme weg, Ansagen standardmässig aus) (Luis 26.12.: «die menschen sollen keine geräusche machen das stört nur») Geräusche von Leuten (Stimmen, Schritte, Einsteigen) entfernen
 129. [ ] (selbst bemerkt, Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg) Cockpit L-340 Stretch nachts: 11 FPS, Grafikkarte 62 ms, Prozessor 61 ms (Flügelansicht im gleichen Flug 31 FPS)
-130. [ ] (selbst bemerkt, Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg) Kompakte Anzeige auf dem Laptop verdeckt den Text der Aufgabe im Cockpit
+130. [~] (17.7 gebaut) (selbst bemerkt, Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg) Kompakte Anzeige auf dem Laptop verdeckt den Text der Aufgabe im Cockpit
 131. [ ] (Luis 26.12.: «feuerwehrflugzeug sieht gar nicht real aus also wirklich null») Feuerwehr FV-515 von aussen neu nach Fotos des Vorbilds, gleich gründlich wie der E-160 in 17.5: Rumpf, Lack, Blechstösse, Propeller, Fahrwerk, Scheiben, Cockpit von aussen
-132. [ ] (Luis 26.12., Bild ref/luis-bugs/2026-12-26-schatten-ziehen-nach.jpg: «die schatten ziehen extremst hinterher») T-12 beim Abheben in der Nacht: dunkle Schlieren von den Rädern bis zu den Pistenstreifen. Von Luis bestätigt: mit Kantenglättung «Vierfach» sind die Schlieren weg. Ursache: zeitliche Kantenglättung (zeit in bild.js, Auto = an auf Laptop-Grafik) nimmt bewegte Schatten aus dem alten Bild mit; auch Scheinwerferschatten prüfen
-133. [ ] (selbst bemerkt, gleiches Bild) Lichter an der Piste sind unten gerade abgeschnitten (halbe Kugeln)
+132. [~] (17.7 gebaut, Luis prüft: js/zeit.js) (Luis 26.12., Bild ref/luis-bugs/2026-12-26-schatten-ziehen-nach.jpg: «die schatten ziehen extremst hinterher») T-12 beim Abheben in der Nacht: dunkle Schlieren von den Rädern bis zu den Pistenstreifen. Von Luis bestätigt: mit Kantenglättung «Vierfach» sind die Schlieren weg. Ursache: zeitliche Kantenglättung (zeit in bild.js, Auto = an auf Laptop-Grafik) nimmt bewegte Schatten aus dem alten Bild mit; auch Scheinwerferschatten prüfen
+133. [~] (17.7 gebaut: js/env.js glowVS) (selbst bemerkt, gleiches Bild) Lichter an der Piste sind unten gerade abgeschnitten (halbe Kugeln)
 
 ## Version 18: Perfektion (neue Liste 30.12.2026; ersetzt die Fassung vom 26.12.)
 Luis: «zuerst das, was wir haben, so gut wie nur möglich», keine neuen Ideen, bis das hier fertig ist. **Bauen erst auf «jetzt machen».**
@@ -367,14 +367,14 @@ Regeln: Vorbild ist der E-160. Ein Flugzeug nach dem anderen, zuerst Fotos, dann
 
 ### 1. Kleine Fehler, die beim Spielen stören
 Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schatten ziehen nach; Ursache bekannt, mit «Vierfach» weg), 128 (Menschen ohne Geräusche), 130 (Leiste verdeckt Text), 120 (heller Bogen nachts), 121 (rot-weisser Punkt auf der Scheibe), 133 (Pistenlichter abgeschnitten)
-149. [ ] (Luis 27.12.: «L350 wobbled zu fest») Vermutlich die Flügel: js/biegung.js, L-350 hat mit 2,6 m den grössten Ausschlag aller Flugzeuge und nur 11 % Dämpfung; auch prüfen, ob das ganze Flugzeug schaukelt
-185. [ ] (Luis 30.12.: «zum Teil biegen sich die Flügel auch zu fest») Durchbiegung aller Flugzeuge kleiner und ruhiger, zusammen mit 149. Gefunden in js/biegung.js: im Geradeausflug wenig (L-350 rund 0,9 m), in Kurven und Böen aber bis zum Anschlag (L-350 4,9 m, L-380 4,0 m, L-340 Stretch 3,8 m, L-330/L-340 3,6 m, L-747 3,4 m, Segler 1,4 m), weil der Weg gerade mit der Last wächst und kaum gedämpft ist (11 %). Mit Fotos im Flug abgleichen, Anschlag tiefer, mehr Dämpfung
-172. [ ] Positionslichter sind am Tag riesige weisse Kugeln (alle Flugzeuge ausser Ju und F/L-18; der Segler hat in echt gar keine) – kleiner, am Tag kaum sichtbar
+149. [~] (17.7 gebaut, Luis prüft: js/biegung.js) (Luis 27.12.: «L350 wobbled zu fest») Vermutlich die Flügel: js/biegung.js, L-350 hat mit 2,6 m den grössten Ausschlag aller Flugzeuge und nur 11 % Dämpfung; auch prüfen, ob das ganze Flugzeug schaukelt
+185. [~] (17.7 gebaut, Luis prüft) (Luis 30.12.: «zum Teil biegen sich die Flügel auch zu fest») Durchbiegung aller Flugzeuge kleiner und ruhiger, zusammen mit 149. Gefunden in js/biegung.js: im Geradeausflug wenig (L-350 rund 0,9 m), in Kurven und Böen aber bis zum Anschlag (L-350 4,9 m, L-380 4,0 m, L-340 Stretch 3,8 m, L-330/L-340 3,6 m, L-747 3,4 m, Segler 1,4 m), weil der Weg gerade mit der Last wächst und kaum gedämpft ist (11 %). Mit Fotos im Flug abgleichen, Anschlag tiefer, mehr Dämpfung
+172. [~] (17.7 gebaut) Positionslichter sind am Tag riesige weisse Kugeln (alle Flugzeuge ausser Ju und F/L-18; der Segler hat in echt gar keine) – kleiner, am Tag kaum sichtbar
 
 ### 2. Helikopter fliegen
-140. [ ] Helikopter-Steuerung neu (Luis: «lässt sich schlecht steuern, zieht immer auf eine Seite, sobald man einmal die Seite steuert»): Ursache suchen; loslassen heisst gerade und ruhig, Schweben und Landen einfach, Tastatur, Maus, Gamepad und Handy
+140. [~] (17.7 gebaut, Luis prüft: js/heli.js) Helikopter-Steuerung neu (Luis: «lässt sich schlecht steuern, zieht immer auf eine Seite, sobald man einmal die Seite steuert»): Ursache suchen; loslassen heisst gerade und ruhig, Schweben und Landen einfach, Tastatur, Maus, Gamepad und Handy
    Gefunden: Ohne Flughilfe bleibt er nach 1 s Seitwärts für immer in voller Schräglage und dreht weg. Mit Flughilfe kippt er nach dem Loslassen auf die Gegenseite (14° links, dann 10° rechts), pendelt rund 10 s und zieht an den alten Ort zurück. Im Vorwärtsflug ändert 1 s Schräglage die Richtung nur um 7°.
-141. [ ] Helikopter verständlich machen (Luis: «man kommt nicht raus, wie man fliegen kann»): Anzeige der Tasten beim Start, kurzer Übungsflug Schritt für Schritt
+141. [~] (17.7 gebaut, Luis prüft: Lektion lh und heliHilfe in js/tutorial.js) Helikopter verständlich machen (Luis: «man kommt nicht raus, wie man fliegen kann»): Anzeige der Tasten beim Start, kurzer Übungsflug Schritt für Schritt
    Im Tutorial gibt es bis jetzt keinen Helikopter.
 
 ### 3. Bei allen Linienjets gleich falsch (einmal lösen, dann überall)
@@ -422,7 +422,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 
 ### 6. Klang
 142. [ ] Geräuschkulisse (mit 126, 128): jedes Triebwerk einzeln nach Aufnahmen, Fahrwerk, Klappen, Wind, Rollen, Aufsetzen, Cockpit, Helikopter, Flughafen; Lautstärken und Übergänge
-   Stand: alle Triebwerke werden berechnet, keine einzige echte Aufnahme. Wege: bessere Berechnung oder freie Aufnahmen (Lizenz GPL-kompatibel).
+   Berichtigt 30.12.: Es gibt schon echte Aufnahmen (js/ton.js, data/ton.bin, 130 Klänge, frei nach GPL/CC0). Aber: 10 Jets teilen sich zwei Grundaufnahmen und unterscheiden sich fast nur in der Tonhöhe, T-12, Porter und Feuerwehr teilen sich eine, beide Helikopter auch. Ziel: hörbar eigene Stimmen, bessere Mischung.
 
 ### 7. Welt
 151. [ ] (Luis 26.12.: «auch die Welt sonst soll mehr Details erhalten») Mehr Details in der ganzen Welt, mit 147

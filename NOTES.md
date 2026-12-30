@@ -1192,6 +1192,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Screenshots neu: tw/alle75.sh und alle76.sh mit neu75s.json (sat2.py).
 - Anzeige im Flug (Luis 26.12.: auf dem Laptop nur die kompakte Leiste): chudApply() läuft jetzt auch bei jedem Abflug.
 
+## Version 17.7 (30.12.2026) – Helikopter neu gesteuert, Schlieren weg
+- Helikopter (140): js/heli.js. Luis flog mit «MANUELL»: dort regelte der Hebel die Drehrate, losgelassen blieb die Schräglage (bis 68°) stehen. Jetzt regelt er in beiden Betriebsarten die Lage; losgelassen = waagrecht. Mit Flughilfe schaukelte ein Integralanteil und die Ortshaltung zog an den alten Ort zurück: Wind wird jetzt direkt ausgeglichen (wq), der Halteort erst beim Stillstand gesetzt. Im Vorwärtsflug drückt der Rumpf gegen das Schieben. Ohne Flughilfe ist Hebelmitte = Schweben auf jeder Höhe. Prüfen: tools/helisim.mjs (rechnet ohne Browser), tw/helitest.sh (Autopilot, Landung; die Notlage «Triebwerke aus» kann dazwischenkommen).
+- Übung (141): Lektion «lh» (tools/lektion.sh fliegt sie ganz durch), heliHilfe im Freiflug (settings.heliOk), Tastenzeile TASTEN_HELI.
+- Schlieren (132): js/zeit.js. Boden, der eben noch vom eigenen Flugzeug verdeckt war, übernahm dessen dunklen Verlauf. Der Alphakanal merkt sich jetzt mit +32, dass dort das Flugzeug war; solche Bildpunkte fangen neu an. In Bewegung engere Farbgrenze und höchstens rund 4 statt 6,5 Bilder. Nachstellen: tools/schl.sh (T-12 in Bern, 25 Bilder/s).
+- Leuchtpunkte (133, 172): makeGlow zieht den Schein nach vorne (uNah), Lampen aus der Nähe kleiner; lichtPos() für alle Flugzeuglichter. Propellerscheibe nachts dunkel (120).
+- Flügel (149, 185): halber Weg, Last über 1 g nur 45 %, Dämpfung 0,55, Luftkraft träge. L-350 in Kurven und beim Ziehen 0,2–0,8 m (vorher bis 4,9 m möglich).
+- Leute (128): Aufnahme «kabine» weg; Ansagen über settings.kabArt (aus/hd/ch).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

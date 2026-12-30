@@ -22,12 +22,14 @@ void main(){vec2 s=vUv/uL+uJ,t=floor(s)+0.5;ivec2 it0=ivec2(t),mx=ivec2(1.0/uL+0
  vec4 p=vec4(vUv*2.0-1.0,dn*2.0-1.0,1.0),z;float eig=0.0;
  if(uBox>0.5&&dn<0.99995){vec4 r=uIV*p;vec3 l=(uW*vec4(r.xyz/r.w,1.0)).xyz;if(all(greaterThan(l,uB0))&&all(lessThan(l,uB1))){eig=1.0;z=uE*vec4(l,1.0);}}
  if(eig<0.5)z=uR*p;vec2 v=z.xy/z.w*0.5+0.5;float ok=uN*step(0.0,z.w)*step(0.0,v.x)*step(v.x,1.0)*step(0.0,v.y)*step(v.y,1.0);
- if(ok<0.5){gl_FragColor=vec4(it(rg(cur)),wc);return;}
- vec4 H=alt(v);vec3 h=yc(H.rgb);float be=length((v-vUv)/uF);
+ float ke=eig*32.0;if(ok<0.5){gl_FragColor=vec4(it(rg(cur)),wc+ke);return;}
+ vec4 H=alt(v);
+ // 17.7 (132): der Verlauf merkt sich, ob dort das eigene Flugzeug war (+32). Boden, der eben noch vom Rad verdeckt war, fängt neu an – vorher zogen Räder und Rumpf dunkle Schlieren
+ if(eig>0.5?H.a<20.0:H.a>12.0){gl_FragColor=vec4(it(rg(cur)),wc+ke);return;}H.a=max(0.0,H.a-ke);vec3 h=yc(H.rgb);float be=length((v-vUv)/uF);
  // Verlauf auf die Farben der Umgebung begrenzen: neu Freigelegtes und Bewegtes hinterlässt keine Spuren
- float g=mix(1.9,1.15,clamp(be*0.5,0.0,1.0));vec3 e=sg*g+0.004,dv=h-m1,k=abs(dv)/e;float mk=max(k.x,max(k.y,k.z));vec3 hc=mk>1.0?m1+dv/mk:h;
- float n=H.a*(mk>1.0?clamp(1.35-0.35*mk,0.25,1.0):1.0),mxn=mix(11.0,6.5,clamp(be*0.12,0.0,1.0)),a=wc/(n+wc);
- gl_FragColor=vec4(it(rg(mix(hc,cur,clamp(a,0.03,1.0)))),min(n+wc,mxn));}`;
+ float g=mix(1.9,0.9,clamp(be*0.4,0.0,1.0));vec3 e=sg*g+mix(0.004,0.0004+0.012*m1.x,clamp(be,0.0,1.0)),dv=h-m1,k=abs(dv)/e;float mk=max(k.x,max(k.y,k.z));vec3 hc=mk>1.0?m1+dv/mk:h;
+ float n=H.a*(mk>1.0?clamp(1.35-0.35*mk,0.25,1.0):1.0),mxn=mix(11.0,eig>0.5?6.5:4.0,clamp(be*0.12,0.0,1.0)),a=wc/(n+wc);
+ gl_FragColor=vec4(it(rg(mix(hc,cur,clamp(a,0.03,1.0)))),min(n+wc,mxn)+ke);}`;
 const HAL=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b);}return r;};
 export class Zeitbild extends Pass{
   constructor(cam){super();this.cam=cam;this.needsSwap=false;this.i=0;this.n=0;this.leer=true;const t=()=>new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});this.h=[t(),t()];

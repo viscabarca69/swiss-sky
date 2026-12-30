@@ -39,9 +39,9 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDep
 #endif
 #endif`;
 
-export const glowU={uI:{value:1},uScale:{value:500},uFogD:{value:0.00003},uCity:{value:0}};
-const glowVS=`attribute vec3 gcol;attribute float gsize;uniform float uScale;uniform float uFogD;uniform float uCity;varying vec3 vC;varying float vF,vD;
-void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z,s=gsize*uScale/max(d,1.0);vC=gcol*mix(1.0,clamp(pow(s/2.2,0.6),0.15,1.0),uCity);/* 15.50: ferne Stadtlichter werden schwächer statt nur kleiner */if(uCity>0.5){if(s>4.0)s=4.0+(s-4.0)*0.07;vC*=mix(0.2,1.0,smoothstep(150.0,1400.0,d));}/* 17.2: aus der Nähe leuchten die Strassenlampen selbst, das Lichterfeld tritt zurück (vorher weisse Bälle über den Strassen) */gl_PointSize=clamp(s,2.2,90.0);vD=d;vF=exp(-uFogD*uFogD*d*d*0.45);gl_Position=projectionMatrix*mv;}`;
+export const glowU={uI:{value:1},uScale:{value:500},uFogD:{value:0.00003},uCity:{value:0},uNah:{value:1}};
+const glowVS=`attribute vec3 gcol;attribute float gsize;uniform float uScale;uniform float uFogD;uniform float uCity,uNah;varying vec3 vC;varying float vF,vD;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z,s=gsize*uScale/max(d,1.0);vC=gcol*mix(1.0,clamp(pow(s/2.2,0.6),0.15,1.0),uCity);/* 15.50: ferne Stadtlichter werden schwächer statt nur kleiner */if(uCity>0.5){if(s>4.0)s=4.0+(s-4.0)*0.07;vC*=mix(0.2,1.0,smoothstep(150.0,1400.0,d));}/* 17.2: aus der Nähe leuchten die Strassenlampen selbst, das Lichterfeld tritt zurück (vorher weisse Bälle über den Strassen) */if(uNah>0.5&&s>13.0)s=13.0+(s-13.0)*0.42;/* 17.7 (133): Lampen aus der Nähe kleiner … */gl_PointSize=clamp(s,2.2,90.0);vD=d;vF=exp(-uFogD*uFogD*d*d*0.45);gl_Position=projectionMatrix*mv;if(uNah>0.5){/* … und ihr Schein liegt über dem Boden, statt an ihm gerade abgeschnitten zu werden */float o=min(gl_PointSize*2.6/uScale,0.3)*d;vec4 n=projectionMatrix*vec4(mv.xyz*(1.0-o/d),1.0);gl_Position.z=n.z/n.w*gl_Position.w;}}`;
 const glowFS=`uniform float uI;varying vec3 vC;varying float vF,vD;uniform sampler2D tWk,tWz;uniform vec3 uWa;
 void main(){vec2 c=gl_PointCoord-0.5;float r2=dot(c,c)*4.0;float a=exp(-r2*5.0)*0.8+exp(-r2*40.0)*1.6;if(a<0.01)discard;
  if(uWa.z>0.5){vec2 u=gl_FragCoord.xy*uWa.xy;float k=texture2D(tWk,u).a;if(k>0.01){vec4 z=texture2D(tWz,u);if(vD>z.r/max(z.g,1e-3))a*=1.0-min(1.0,k*1.05);}}/* 16.1: hinter räumlichen Wolken */
