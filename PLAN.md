@@ -421,6 +421,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 150. [ ] (Luis 26.12.: «bei manchen Flugzeugen sind die Fenster auch schräg») Fensterreihen aller Flugzeuge gerade und in richtiger Form
 123. (oben) Alle Scheiben aussen und innen: Form, Rahmen, Tönung
 146. [ ] Cockpits aller Flugzeuge nach Fotos prüfen: Schalter, Anzeigen, Schrift, Licht bei Nacht, Blick durch die Scheiben
+193. [ ] (Luis 30.12.: «noch eine aufgabe für die liste füge die b777 und b787 hinzu genau so detailliert wie alle andren flugzeuge») Zwei neue Flugzeuge: L-777 (Vorbild 777-300ER) und L-787 (Vorbild 787-9). Gleich gründlich wie die anderen: Aussenmodell nach Fotos und Massen, LUIS-Lackierung, Fahrwerk mit Klappen (777: Dreiachs-Hauptfahrwerk), Landeklappen, Triebwerke (GE90 gross, 787 mit gezackter Düse), stark gebogene Flügel beim 787, Cockpit, Kabine, Klang, Flugwerte, abgestellt und im Verkehr, Bilder. Zuerst prüfen: freie Vorlage mit GPL-kompatibler Lizenz; Speicherplatz im Artifact (nur rund 1,3 MB frei, vorher Platz schaffen)
 
 ### 5. Am Flughafen
 143. [ ] Abfertigung am Boden neu umsetzen (Luis: «gute Idee, aber noch nicht super umgesetzt»): richtiger Ablauf und Takt; Tankschlauch am Flügel, Förderband und Lader an der Frachttüre, Catering an der hinteren Türe, Treppe oder Brücke genau an der Türe, Keile, Stromkabel, Zurückstossen; mit 127
