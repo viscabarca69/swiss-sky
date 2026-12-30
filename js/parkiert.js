@@ -92,12 +92,12 @@ async function finalize(wait,mehr=[]){const FL=ctx.FLUG;if(!(FL&&FL.da))await lo
     for(const p of L){p.m.updateWorldMatrix(true,false);p.c=new THREE.Vector3().setFromMatrixPosition(p.m.matrixWorld);p.l=-1;}
     const hx=T.box.max.x-T.box.min.x,hz=T.box.max.z-T.box.min.z;TYP.set(id,{id,L,ims,sch:T.sch,ks:'',r:Math.hypot(hx,hz)/2,key:['','','']});}}
 const _f=new THREE.Frustum(),_pm=new THREE.Matrix4(),_s=new THREE.Sphere(),_M=new THREE.Matrix4();let zoom=1;
-function tick(cam){const cp=cam.position,z=zoom=Math.max(1,0.577/Math.tan(cam.fov*DEG/2))*FERN.k;cam.updateMatrixWorld();_f.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-  for(const T of TYP.values()){const J=[[],[],[]];for(let i=0;i<T.L.length;i++){const p=T.L[i];if(!p.m.visible)continue;const d=p.c.distanceTo(cp)-T.r;if(ctx.FLUG)ctx.FLUG.nah(T.id,d);if(d>D2*z)continue;
+let grossNah=false;function tick(cam){let gn=1e9;const cp=cam.position,z=zoom=Math.max(1,0.577/Math.tan(cam.fov*DEG/2))*FERN.k;cam.updateMatrixWorld();_f.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+  for(const T of TYP.values()){const J=[[],[],[]];for(let i=0;i<T.L.length;i++){const p=T.L[i];if(!p.m.visible)continue;const d=p.c.distanceTo(cp)-T.r;if(T.r>14&&d<gn)gn=d;if(ctx.FLUG)ctx.FLUG.nah(T.id,d);if(d>D2*z)continue;
       _s.center.copy(p.c);_s.radius=d<900?T.r*3+60:T.r+8;/* nah: Schatten kann ins Bild fallen, auch wenn das Flugzeug daneben steht */if(!_f.intersectsSphere(_s))continue;
       const h=p.l===0?1.08:1,h1=p.l===1?1.08:1;p.l=d<D0*z*h?0:d<D1*z*h1?1:2;J[p.l].push(i);}
     for(let l=0;l<3;l++){const k=J[l].join();if(k===T.key[l])continue;T.key[l]=k;for(const im of T.ims[l]){J[l].forEach((i,n)=>im.setMatrixAt(n,_M.multiplyMatrices(T.L[i].m.matrixWorld,im.userData.w)));im.count=J[l].length;im.visible=im.count>0;im.instanceMatrix.needsUpdate=true;}}
-    if(T.sch){const A=[...J[0],...J[1]],k=A.join();if(k!==T.ks){T.ks=k;const im=T.sch;A.forEach((i,n)=>im.setMatrixAt(n,_M.multiplyMatrices(T.L[i].m.matrixWorld,im.userData.w)));im.count=A.length;im.visible=im.count>0;im.instanceMatrix.needsUpdate=true;}}}}
+    if(T.sch){const A=[...J[0],...J[1]],k=A.join();if(k!==T.ks){T.ks=k;const im=T.sch;A.forEach((i,n)=>im.setMatrixAt(n,_M.multiplyMatrices(T.L[i].m.matrixWorld,im.userData.w)));im.count=A.length;im.visible=im.count>0;im.instanceMatrix.needsUpdate=true;}}}grossNah=gn<(grossNah?70:35);}
 // Fernmodell als gewöhnliche Netze (für den Verkehr)
 function fern(id,l){if(!TYP.has(id)||ctx.FLUG&&ctx.FLUG.hat(id))return null;const g=new THREE.Group();for(const e of stufen(id)[l]){const q=new THREE.Mesh(e.g,e.m);q.castShadow=false;q.renderOrder=e.ro;q.matrixAutoUpdate=false;q.matrix.copy(e.w);g.add(q);}return g;}
 function vis(p,v){p.m.visible=v&&!p.weg;}
@@ -114,4 +114,4 @@ async function entwirren(W,paved,wait){let um=0,weg=0;
     if(neu){M.position.set(neu[0],ctx.S.heightAt(neu[0],neu[1])+PLANES[p.id].gearH,neu[1]);M.updateWorldMatrix(true,false);if(p.c)p.c.setFromMatrixPosition(M.matrixWorld);um++;}else{p.weg=true;M.visible=false;weg++;}
     const Y=TYP.get(p.id);if(Y){Y.key=['','',''];Y.ks='';}if(wait)await wait();}
   return{um,weg};}
-return{PARKED,addParked,entwirren,finalize,tick,vis,fern,stufen,lodKey,template:parkTemplate,PTPL,TYP,get zoom(){return zoom;}};}
+return{/* 17.11: grosses Flugzeug daneben – Schattenkarte weiter fassen */get grossNah(){return grossNah;},PARKED,addParked,entwirren,finalize,tick,vis,fern,stufen,lodKey,template:parkTemplate,PTPL,TYP,get zoom(){return zoom;}};}

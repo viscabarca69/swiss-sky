@@ -95,7 +95,7 @@ h2{font-size:30px;font-weight:900;margin:6px 0 10px}
 .gear{display:flex;gap:8px;margin:6px 0 10px}.gear i{width:20px;height:20px;border-radius:5px;background:#2a2f37;display:block}
 .gear.down i,.gear.fixed i{background:#2bd56a;box-shadow:0 0 8px #2bd56a}.gear.transit i{background:#ff4b3a;box-shadow:0 0 8px #ff4b3a}
 .inds{display:flex;flex-wrap:wrap;gap:5px}.inds span{font-size:10px;font-weight:800;letter-spacing:.08em;padding:4px 7px;border-radius:5px;background:rgba(255,255,255,.06);color:#5d6673}
-.inds span.on{background:rgba(61,255,138,.15);color:#3dff8a}#brkInd.on{background:rgba(255,90,70,.18);color:#ff7a6a}
+.inds span.on{background:rgba(61,255,138,.15);color:#3dff8a}#brkInd.on{background:rgba(255,90,70,.18);color:#ff7a6a}#tonInd{background:rgba(255,190,60,.2)!important;color:#ffc94d!important}
 #crateInd{background:rgba(255,210,63,.15)!important;color:var(--acc)!important}
 #keys{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,.55);white-space:nowrap;text-shadow:0 1px 3px #000}
 #marker{position:absolute;left:0;top:0}

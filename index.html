@@ -74,7 +74,7 @@ setTimeout(function(){if(!f)alert('Das ist eine Antwort auf eine Einladung. Öff
   <div id="win" class="fen hidden">
     <div class="wbar"><div class="wapp"><div class="appic xs"></div><span class="wtitle">Swiss Sky</span></div><div class="caps"><button id="wMin" title="Minimieren"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 5h10" stroke="currentColor" stroke-width="1"/></svg></button><button id="wMax" title="Maximieren"><svg viewBox="0 0 10 10" width="10" height="10"><rect x=".5" y=".5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1"/></svg></button><button id="wClose" class="cx" title="Schliessen"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1"/></svg></button></div></div>
     <div class="wbody">
-      <div class="whero"><div class="wpic"></div><div class="whead"><div class="appic huge"></div><div><h1>Swiss Sky</h1><p class="sub">Die ganze Schweiz. Aus dem Cockpit.</p><p class="ver">Version 17.10 · Dezember 2026 · früher «Alpenflug»</p></div></div></div>
+      <div class="whero"><div class="wpic"></div><div class="whead"><div class="appic huge"></div><div><h1>Swiss Sky</h1><p class="sub">Die ganze Schweiz. Aus dem Cockpit.</p><p class="ver">Version 17.11 · Dezember 2026 · früher «Alpenflug»</p></div></div></div>
       <div class="wtabs"><button data-w="ueber" class="sel">Übersicht</button><button data-w="neu">Neuigkeiten</button><button data-w="steuer">Steuerung</button><button data-w="info">Quellen und Datenschutz</button></div>
       <section class="wtab" data-w="ueber">
       <p class="lead">Fliege über die ganze Schweiz auf einer einzigen Karte ohne Ladepausen: vom Genfersee und dem Matterhorn über Bern, Zürich und Strengelbach bis nach St. Gallen, ins Engadin und ins Tessin. Mit echten Höhendaten, 27 Seen, rund 300 Orten und 21 Flugplätzen.</p>
@@ -91,6 +91,8 @@ setTimeout(function(){if(!f)alert('Das ist eine Antwort auf eine Einladung. Öff
       </div>
       </section>
       <section class="wtab hidden" data-w="neu">
+      <h3>Neu in Version 17.11 – Wiederholung, Ton, Flugzeuge am Boden</h3>
+      <ul class="news"><li><b>Wiederholung:</b> Flugzeuge verschwinden nicht mehr. Die Kameras stehen nicht mehr hinter Hügeln oder Gebäuden, und die Flügel biegen sich auch dort</li><li><b>Abgestellte Flugzeuge:</b> Rumpf und Triebwerke ohne Löcher, Fenster auch hinter dem Flügel, richtiger Schatten am Boden, Frachtlader am Frachttor statt im Flügel</li><li><b>Ton:</b> Ist er stumm geschaltet, steht «TON AUS · N» in der Anzeige. Bricht der Browser den Ton ab, startet er von selbst neu</li><li><b>Startbild:</b> L-350 über dem Nebelmeer</li></ul>
       <h3>Neu in Version 17.10 – Flügel bewegen sich wieder</h3>
       <ul class="news"><li><b>Flügel:</b> In 17.7 waren sie zu steif geworden. Jetzt heben sie sich beim Start sichtbar, geben in Kurven und beim Ziehen nach und federn einmal weich nach, ohne sich aufzuschaukeln</li></ul>
       <h3>Neu in Version 17.9 – Flüsse ohne Lücken</h3>
@@ -436,7 +438,7 @@ setTimeout(function(){if(!f)alert('Das ist eine Antwort auf eine Einladung. Öff
     <div class="sbar" id="fuelBarW" style="display:none"><div id="fuelBar"></div></div>
     <div class="srow"><span>FAHRWERK</span><b id="gearTxt"></b></div>
     <div id="gearLights" class="gear"><i></i><i></i><i></i></div>
-    <div class="inds"><span id="brkInd">BREMSE</span><span id="abInd" style="display:none">AUTOBRAKE</span><span id="splInd">SPOILER</span><span id="astInd">FLUGHILFE</span><span id="apInd">AUTOPILOT</span><span id="crateInd"></span></div>
+    <div class="inds"><span id="brkInd">BREMSE</span><span id="abInd" style="display:none">AUTOBRAKE</span><span id="splInd">SPOILER</span><span id="astInd">FLUGHILFE</span><span id="apInd">AUTOPILOT</span><span id="tonInd" style="display:none">TON AUS · N</span><span id="crateInd"></span></div>
     <div id="windInd" style="display:none"></div>
   </div>
   <div id="radio" style="display:none"></div>

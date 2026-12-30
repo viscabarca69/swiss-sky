@@ -25,9 +25,9 @@ const PEG=new Set([...AUS,...INN,...FEN].map(l=>l[0]).concat('vIdle','vIdleC','v
 const PGL={l320:[0,3.6,-2.7],l32n:[0,3.2,-2.7],l330:[0,5,-2.4],l340:[0,4.6,-2.8],l346:[0,5.4,-2.4],l350:[0,4.8,-2.8],l380:[0,6.3,-2.3],l747:[0,6.7,-2.3],foehn:[-1,3,-2.3],m24:[-1,3,-2],alpina:[3,1.5,3],porter:[7,6.5,7],titlis:[5.5,6,5],saentis:[2.5,.5,2.5],feuer:[8,9,7],ju52:[3.5,1.5,3.5],fl18:[2.5,9,2],rega:[-.5,0,-.5],e160:[0,0,-.5],segler:[0,2,-2]},DB=v=>Math.pow(10,v/20);
 const GL=['l320','l32n','l330','l340','l346','l350','l747','l380'];
 export function tonwerk(ctx,ziel,lade){
-  const W={da:false},B={};const NY=ctx.sampleRate*.48;let D=null,H=null,bus,innB,lp,hp,ausG,ech,echG,raum=null,tN=0,akt='',L={},L2={},gl={};
+  const W={da:false},B={},FE={};const NY=ctx.sampleRate*.48;let D=null,H=null,bus,innB,lp,hp,ausG,ech,echG,raum=null,tN=0,akt='',L={},L2={},gl={};
   lade().then(b=>{if(!b)return;const n=new DataView(b).getUint32(0,true);H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));D=b.slice(4+n);bau();W.da=true;for(const k of ['auf','quietsch','knopf','schalter','dreh','druck','raste','gong','chime','windC','windX','rollX','rollC'])buf(k);}).catch(e=>console.warn('Klänge:',e.message));
-  function buf(n){const b=B[n];if(b)return b===1?null:b;const q=H&&H[n];if(!q)return null;B[n]=1;ctx.decodeAudioData(D.slice(q[0],q[0]+q[1])).then(a=>{B[n]=a;}).catch(()=>{});return null;}
+  function buf(n){const b=B[n];if(b)return b===1?null:b;const q=H&&H[n];if(!q)return null;B[n]=1;ctx.decodeAudioData(D.slice(q[0],q[0]+q[1])).then(a=>{B[n]=a;}).catch(e=>{/* 17.11: später nochmals versuchen, vorher blieb der Klang für immer weg */FE[n]=(FE[n]||0)+1;if(FE[n]<4)setTimeout(()=>{B[n]=0;},1500*FE[n]);else console.warn('Klang',n,e&&e.message);});return null;}
   W.lade=l=>{if(H)for(const n of l)buf(n);};
   const gn=(v,to)=>{const g=ctx.createGain();g.gain.value=v;if(to)g.connect(to);return g;},bq=(t,f,q,to)=>{const b=ctx.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;if(to)b.connect(to);return b;};
   function bau(){bus=gn(1,ziel);innB=gn(1,bus);lp=bq('lowpass',NY,.5,bus);ausG=gn(1,lp);hp=bq('highpass',18,.5,ausG);

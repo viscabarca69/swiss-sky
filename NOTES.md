@@ -1211,6 +1211,11 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 17.10 (30.12.2026) – Flügel bewegen sich wieder
 - Flügel (149, 185): 17.7 war zu steif (Luis: «bewegen sich gar nicht mehr»). Weg rund drei Viertel von früher, Dämpfung 0,3, dazu kleine Unruhe durch Luft und Piste. L-350: Start −0,7 → +0,7 m, Kurve bis 0,9 m, hartes Ziehen bis 2,1 m (vor 17.7 bis 4,9 m). Messen: tools/flw.sh.
 
+## Version 17.11 (30.12.2026) – Wiederholung, Ton, Flugzeuge am Boden
+- Wiederholung (186): biegung.js rechnet den Abstand vom Rumpf mit U.inv = umgekehrte Modell-Lage. In replayTick lief biege() nicht, U.inv blieb beim Flugende: Abstand in km, quadriert, Flugzeug weg. Jetzt biegeWdh() je Bild (Lastvielfaches aus der Bahn), Abstand im Shader auf 1,15 Spannweiten begrenzt. Dazu rpClear mit world.hitHaus (echte Häuser fehlten), Vorbeiflug und Tower suchen freie Standorte, sonst Kino. Prüfen: tw/wdh.sh, tw/wbild.sh.
+- Abgestellte Flugzeuge (188): mkflug warf Dreiecke weg, die aus sechs Richtungen verdeckt sind – der Rumpf hinter dem Flügel gehörte dazu. Jetzt 40 Prüfrichtungen (SI) und je ein Zusatzbild der Rumpfseiten mit abgeschnittenen Flügeln (V R2/L2, Leuchtfenster e2). Grossraum auf 2,5 cm vereinfacht: 38 % weniger Dreiecke, flug.bin 1,1 MB kleiner. Schattenkarte 72 m, wenn ein grosses Flugzeug näher als 35 m steht (PK.grossNah). Frachttore: FRACHT in vorfeld.js. Prüfen: tw/pbild.sh.
+- Ton (187): Wächter in audio.js (Uhr steht, ungültiger Wert, 8 s kein Signal, anderes Ausgabegerät) baut den AudioContext neu auf (A.neu). decodeAudioData wird bis dreimal wiederholt.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

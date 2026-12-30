@@ -8,6 +8,8 @@ const GR={schlepper:[1.4,3.4],tanker:[1.3,5.2],zugmaschine:[.7,1.6],wagen:[.8,1.
 // 16.39 (Punkt 74): Fahrzeuge stehen nie ineinander. Was nicht an einer Türe hängt, rückt ein Stück, bis es passt
 const SCHIEB={fest:[[0,0]],mann:[[0,0],[1,0],[-1,0],[0,1],[1,1],[-1,1],[2,0],[-2,0],[0,2],[2.5,1],[-2.5,1]],tanker:[[0,0],[0,1],[0,2],[2,1],[-2,1],[3,2],[-3,2],[0,3],[5,3]],transporter:[[0,0],[1,1],[-1,1],[0,2],[2,2],[-2,2],[0,4]],strom:[[0,0],[.6,0],[-.6,0],[0,.6],[1,.6]],kegel:[[0,0],[.6,0],[0,.6],[-.6,0]]};
 const ueber=(p,q)=>{const d=[q.f-p.f,q.l-p.l];for(const w of[p.w,p.w+Math.PI/2,q.w,q.w+Math.PI/2]){const x=Math.cos(w),y=Math.sin(w),r=h=>h.b*Math.abs(x*Math.cos(h.w)+y*Math.sin(h.w))+h.a*Math.abs(-x*Math.sin(h.w)+y*Math.cos(h.w));if(Math.abs(d[0]*x+d[1]*y)>r(p)+r(q))return false;}return true;};
+// Frachttore: Meter ab Nase [vorn, hinten, lose Ladung]
+const FRACHT={l320:[8.13,29.6,33.2],l32n:[8.2,22.7,26.3],l330:[9.53,44.4,47.3],l340:[9.53,44.4,47.3],l346:[9.53,56,59],l350:[11.2,47.6,50.3],l747:[12.2,52.6,60.2],l380:[12,49.6,53]};
 export function createVorfeld({scene,PLANES,AIRLINER}){const FP=createFuhrpark(scene);let D=null;
   // Rahmen am Flugzeug: Ort und Kurs → Weltpunkte
   const rahmen=(x,z,ry)=>{const s=Math.sin(ry),c=Math.cos(ry);return{ry,p:(f,l)=>[x-s*f-c*l,z-c*f+s*l]};};
@@ -23,10 +25,10 @@ export function createVorfeld({scene,PLANES,AIRLINER}){const FP=createFuhrpark(s
       else if(id==='m24'){st('klotz',-1.1,1.45,0);st('strom',7.0,-2.7,0);for(const s of[-1,1])st('kegel',-2.6,s*9.2,0);st('kegel',9.0,0,0);if(r()<.6)st('transporter',5.5,-7.5,2.7);}
       else{const hs=P.wingTip||5.5;/* 16.34 (Punkt 63): Abstand nach der wirklichen Spannweite – vorher steckte der Servicewagen im Flügel des M-24 */st('kegel',.6,hs+.6,0);st('kegel',.6,-hs-.6,0);if(r()<.25)st('transporter',3,hs+3.4,1.1);}
       return L;}
-    const hl=C.L/2,Rb=C.R,gross=C.L>50,ng=-C.ng,W=C.wing,le=l=>-(W.z0+(l-W.x0)/W.span*W.sweep),e1=C.eng[0],bf=hl-.27*C.L;
+    const hl=C.L/2,Rb=C.R,gross=C.L>50,ng=-C.ng,W=C.wing,le=l=>-(W.z0+(l-W.x0)/W.span*W.sweep),e1=C.eng[0],FT=FRACHT[id]||[.27*C.L,.74*C.L,.74*C.L],bf=hl-FT[0];/* 17.11: Lader und Bänder an den wirklichen Frachttoren (LAYOUT in aircraft.js) – beim L-380 stand der Lader im Flügel */
     st('klotz',ng+.75,0,0);st('klotz',ng-.75,0,0);if(!spieler&&r()<.8)st('schlepper',ng+7.6,0,Math.PI);
     st('strom',ng+2.6,-2.5,0);st('kegel',hl+1.4,0,0);for(const s of[-1,1]){st('kegel',le(W.x0+W.span)+1.2,s*(W.x0+W.span+1),0);st('kegel',le(e1.x)+e1.len*.8,s*(e1.x+.2),0);}
-    if(r()<.94*dichte){const h=Math.max(2.2,P.gearH-Rb*.62);if(gross){st('lader',bf,-(Rb+4.7),H,{hub:h});st('band',-(C.L*.24),-(Rb+3.5),H);}else{st('band',bf,-(Rb+3.4),H);if(r()<.55){const tl=hl-C.doors[C.doors.length-1]*C.L,b2=-(C.L*.23);st('band',Math.abs(b2-tl)<2.7?tl+2.7:b2,-(Rb+3.4),H);}}
+    if(r()<.94*dichte){const h=Math.max(2.2,P.gearH-Rb*.62);if(gross){st('lader',bf,-(Rb+4.7),H,{hub:h});st('band',hl-FT[2],-(Rb+3.5),H);}else{st('band',bf,-(Rb+3.4),H);if(r()<.55){const tl=hl-C.doors[C.doors.length-1]*C.L,b2=hl-FT[1];st('band',Math.abs(b2-tl)<2.7?tl+2.7:b2,-(Rb+3.4),H);}}
       st('mann',bf+1.6,-(Rb+6.2),H+.4);if(r()<.6)st('mann',bf-1.9,-(Rb+7.6),1.9);
       const n=2+Math.floor(r()*3),lg=-(Rb+(gross?10.8:8.7)),f0=bf-1.5;st('zugmaschine',f0+3.2,lg,0);for(let k=0;k<n;k++)st('wagen',f0-.2-k*3.68,lg,0);}
     const dl=C.doors[C.doors.length-1],sill=P.gearH+C.tuerY;if(r()<.65*dichte)st('catering',hl-dl*C.L,-(Rb+4.7),H,{hub:sill});if(gross&&r()<.5*dichte)st('catering',hl-C.doors[0]*C.L,-(Rb+4.9),H,{hub:sill});

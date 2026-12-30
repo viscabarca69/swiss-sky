@@ -3,12 +3,12 @@ import {tonwerk,ansage} from './ton.js';
 // data/ton.bin laden (offline aus dem Textblock)
 function ladeTon(){const O=typeof window!=='undefined'&&window.__OFF;if(O){const t=O.ton;return Promise.resolve(t?Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer:null);}return fetch('data/ton.bin?v=1').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();});}
 export function createAudio(){
-  const A={on:false,vol:0.7,muted:false};let ctx=null,master,eng={},wind,windF,stallO,stallG,noiseBuf;
+  const A={on:false,vol:0.7,muted:false};let ctx=null,master,eng={},wind,windF,stallO,stallG,noiseBuf,mess=null;
   function noise(){const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=(l+0.02*w)/1.02;d[i]=w*0.6+l*3;}return b;}
   A.init=()=>{
-    if(ctx){if(ctx.state==='suspended')ctx.resume();return;}
+    if(ctx){if(ctx.state!=='running'&&ctx.state!=='closed')ctx.resume().catch(()=>{});/* auch «interrupted» (iPhone nach Anruf oder anderer App) */return;}
     try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
-    master=ctx.createGain();master.gain.value=A.muted?0:A.vol;{const c=ctx.createDynamicsCompressor();c.threshold.value=-9;c.knee.value=8;c.ratio.value=6;c.attack.value=0.004;c.release.value=0.2;master.connect(c);c.connect(ctx.destination);}/* Nachbrenner und viele Quellen zusammen übersteuern nicht */noiseBuf=noise();
+    master=ctx.createGain();master.gain.value=A.muted?0:A.vol;{const c=ctx.createDynamicsCompressor();c.threshold.value=-9;c.knee.value=8;c.ratio.value=6;c.attack.value=0.004;c.release.value=0.2;master.connect(c);c.connect(ctx.destination);mess=ctx.createAnalyser();mess.fftSize=256;c.connect(mess);}/* Nachbrenner und viele Quellen zusammen übersteuern nicht */noiseBuf=noise();
     // 15.47: Triebwerk → Bus → Dämpfung (Kabine, Entfernung) → Ausgang; die Stimmen selbst baut voice() je Flugzeugtyp
     eng.bus=ctx.createGain();eng.lp=ctx.createBiquadFilter();eng.lp.type='lowpass';eng.lp.frequency.value=16000;eng.lp.Q.value=0.4;eng.out=ctx.createGain();eng.out.gain.value=0;eng.bus.connect(eng.lp);eng.lp.connect(eng.out);eng.out.connect(master);
     // Wind
@@ -18,13 +18,25 @@ export function createAudio(){
     stallO=ctx.createOscillator();stallO.type='square';stallO.frequency.value=780;stallG=ctx.createGain();stallG.gain.value=0;stallO.connect(stallG);stallG.connect(master);stallO.start();
     A.on=true;try{A.T=tonwerk(ctx,master,ladeTon);}catch(e){console.warn('Klänge:',e);}
   };
+  // 17.11 (Luis: «der Sound ist im Spiel generell ausgeschaltet»): Wächter. Der Browser kann den Ton abwürgen (anderer Kopfhörer, Ruhezustand, Anruf, kaputter Zahlenwert im Filter) – dann neu aufbauen
+  const WA={t:0,ct:-1,steh:0,still:0,neu:0};
+  A.neu=grund=>{if(!ctx)return;const alt=ctx;console.info('Ton neu gestartet:',grund);WA.neu++;WA.steh=WA.still=0;WA.ct=-1;A.on=false;ctx=null;mess=null;eng={};A.wg=A.rol=A.rolF=A.hyd=A.rum=null;A.T=null;rainG=null;fch=null;for(const k in FB)delete FB[k];FS.live=[];FS.end=0;try{alt.close().catch(()=>{});}catch(e){/* schon zu */}A.init();if(A.regen)A.setRain(A.regen);};
+  const wache=s=>{const n=performance.now()/1000;if(n-WA.t<1)return;const luecke=n-WA.t>4;WA.t=n;if(document.hidden||luecke){WA.ct=-1;WA.steh=WA.still=0;return;}
+    if(ctx.state==='closed')return A.neu('geschlossen');if(ctx.state!=='running'){ctx.resume().catch(()=>{});return;}
+    if(ctx.currentTime===WA.ct){if(++WA.steh>=3&&WA.neu<6)return A.neu('Uhr steht');}else WA.steh=0;WA.ct=ctx.currentTime;
+    if(!mess)return;const b=new Float32Array(256);mess.getFloatTimeDomainData(b);let m=0,x=false;for(const v of b){if(v!==v)x=true;else m=Math.max(m,Math.abs(v));}if(x&&WA.neu<6)return A.neu('ungültiger Wert');
+    // Motor läuft, aber es kommt nichts heraus
+    if(m<1e-6&&!s.silent&&!A.muted&&A.vol>0.02&&s.kind!=='none'&&s.rpm>0.2&&A.T&&A.T.da){if(++WA.still>=8&&WA.neu<3)return A.neu('kein Signal');}else WA.still=0;};
+  if(typeof navigator!=='undefined'&&navigator.mediaDevices&&navigator.mediaDevices.addEventListener){let z=0;navigator.mediaDevices.addEventListener('devicechange',()=>{clearTimeout(z);z=setTimeout(()=>{if(ctx&&WA.neu<20)A.neu('anderes Ausgabegerät');},900);});}
+  if(typeof document!=='undefined'){const auf=()=>{if(ctx&&ctx.state!=='running'&&ctx.state!=='closed')ctx.resume().catch(()=>{});};document.addEventListener('visibilitychange',()=>{if(!document.hidden)auf();});for(const e of ['keydown','pointerdown'])document.addEventListener(e,auf,{capture:true,passive:true});}
+  A.aus=()=>A.muted||A.vol<0.02;
   const E=(n,v,q,o)=>!!(A.T&&A.T.da&&A.T.ein(n,v,q,o)),zuf=(a,b)=>a+(b-a)*Math.random();
   A.stimme=x=>A.on&&!!A.T&&ansage(A.T,x);A.ein=(n,v,q,o)=>E(n,v,q,o);
   A.ctx=()=>ctx;A.bus=()=>master;
   A.setVolume=v=>{A.vol=v;if(master)master.gain.value=A.muted?0:v;};
   A.toggleMute=()=>{A.muted=!A.muted;if(master)master.gain.value=A.muted?0:A.vol;return A.muted;};
   A.update=s=>{
-    if(!A.on)return;const t=ctx.currentTime,k=0.08;
+    if(!A.on)return;wache(s);if(!A.on)return;const t=ctx.currentTime,k=0.08;
     if(A.T&&A.T.da&&A.T.update(s)){if(eng.v){eng.v.stop(t);eng.v=null;eng.id=null;eng.out.gain.setTargetAtTime(0,t,0.05);A.wg.gain.setTargetAtTime(0,t,k);if(A.rol)A.rol.gain.setTargetAtTime(0,t,k);if(A.hyd){A.hyd.gain.setTargetAtTime(0,t,k);A.rum.gain.setTargetAtTime(0,t,k);}}
       if(s.gearMove&&!A.gmv&&!s.silent)E(s.heavy?'fw':'fwR',s.inside?0.55:0.35,1);A.gmv=!!s.gearMove;stallG.gain.setTargetAtTime(!s.silent&&s.stall&&(t%0.5<0.3)?0.05:0,t,0.01);return;}
     if(s.silent){if(A.hyd){A.hyd.gain.setTargetAtTime(0,t,k);A.rum.gain.setTargetAtTime(0,t,k);}eng.out.gain.setTargetAtTime(0,t,k);if(A.rol)A.rol.gain.setTargetAtTime(0,t,k);A.wg.gain.setTargetAtTime(0,t,k);stallG.gain.setTargetAtTime(0,t,0.02);return;}

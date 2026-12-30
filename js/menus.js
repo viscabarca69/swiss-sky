@@ -272,5 +272,5 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   if(!st.sharp)st.sharp='on';opt('sSharp',[['on','Möglichst scharf'],['off','Möglichst flüssig']],'sharp');
   if(!st.hudc)st.hudc='auto';opt('sHud',[['auto','Automatisch (kompakt auf Handys)'],['on','Kompakt'],['off','Voll']],'hudc');if(window.__chudApply)window.__chudApply();
   if(!st.stream)st.stream='on';opt('sStream',[['on','An'],['off','Aus']],'stream');
-  $('sVol').value=st.vol;$('sVol').oninput=e=>{st.vol=+e.target.value;audio.setVolume(st.vol);persist();};}
+  $('sVol').value=st.vol;$('sVol').oninput=e=>{st.vol=+e.target.value;if(audio.muted&&st.vol>0)audio.toggleMute();audio.setVolume(st.vol);persist();};}
 return {getCSUB:()=>CSUB,esc,THUMB,TH,thumbKey,SHOW,SPOT,airportPlan,ewInfo,getDaily,hdgName,livBind,livHTML,openCareer,renderBadges,renderCareer,renderFree,renderHangar,renderJobs,renderRecords,renderSettings,rwyHdg,setSub,shareObj,showroomOn,showroomSet,thumbFill,thumbImg,thumbTick};}

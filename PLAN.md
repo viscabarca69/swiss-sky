@@ -370,11 +370,15 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 149. [~] (17.7/17.10 gebaut, Luis prüft: js/biegung.js) (17.7 gebaut, Luis prüft: js/biegung.js) (Luis 27.12.: «L350 wobbled zu fest») Vermutlich die Flügel: js/biegung.js, L-350 hat mit 2,6 m den grössten Ausschlag aller Flugzeuge und nur 11 % Dämpfung; auch prüfen, ob das ganze Flugzeug schaukelt
 185. [~] (17.7/17.10 gebaut, Luis prüft) (17.7 gebaut, Luis prüft) (Luis 30.12.: «zum Teil biegen sich die Flügel auch zu fest») Durchbiegung aller Flugzeuge kleiner und ruhiger, zusammen mit 149. Gefunden in js/biegung.js: im Geradeausflug wenig (L-350 rund 0,9 m), in Kurven und Böen aber bis zum Anschlag (L-350 4,9 m, L-380 4,0 m, L-340 Stretch 3,8 m, L-330/L-340 3,6 m, L-747 3,4 m, Segler 1,4 m), weil der Weg gerade mit der Last wächst und kaum gedämpft ist (11 %). Mit Fotos im Flug abgleichen, Anschlag tiefer, mehr Dämpfung
 172. [~] (17.7 gebaut) Positionslichter sind am Tag riesige weisse Kugeln (alle Flugzeuge ausser Ju und F/L-18; der Segler hat in echt gar keine) – kleiner, am Tag kaum sichtbar
+186. [~] (17.11 gebaut, Luis prüft: js/biegung.js biegeWdh, js/main.js replayTick) (Luis 30.12.: «anderer flaw, in der wiederholung verschwinden die flugzeuge manchmal einfach») Ursache gefunden: Durchbiegung der Flügel rechnete in der Wiederholung mit der Lage vom Flugende, das ganze Flugzeug flog aus dem Bild
+187. [~] (17.11 gebaut, Luis prüft: js/audio.js) (Luis 30.12.: «der sound ist im spiel generell ausgeschalten») Im Test immer Ton. Taste N schaltet stumm, ohne dass man es nachher sieht: Anzeige «TON AUS · N». Wächter startet den Ton neu, wenn der Browser ihn abwürgt
+188. [~] (17.11 gebaut, Luis prüft: tools/flugbake.js, tools/mkflug.mjs, js/parkiert.js, js/vorfeld.js) (Luis 30.12., Bild ref/luis-bugs/2026-12-30-l380-am-boden.png: «der a380 am boden sieht glitchi aus») Abgestellte Flugzeuge: Löcher im Rumpf und in den Triebwerken, kein Schatten, Lader im Flügel
+189. [~] (17.11 gebaut) (Luis 30.12.: «die tante ju soll nicht das erste bild im spiel sein») Startbild am Tag und am Handy: L-350 über dem Nebelmeer
 
 ### 2. Helikopter fliegen
-140. [~] (17.7 gebaut, Luis prüft: js/heli.js) Helikopter-Steuerung neu (Luis: «lässt sich schlecht steuern, zieht immer auf eine Seite, sobald man einmal die Seite steuert»): Ursache suchen; loslassen heisst gerade und ruhig, Schweben und Landen einfach, Tastatur, Maus, Gamepad und Handy
+140. [x] (17.7, Luis 30.12.: «helikopter gut») (17.7 gebaut, Luis prüft: js/heli.js) Helikopter-Steuerung neu (Luis: «lässt sich schlecht steuern, zieht immer auf eine Seite, sobald man einmal die Seite steuert»): Ursache suchen; loslassen heisst gerade und ruhig, Schweben und Landen einfach, Tastatur, Maus, Gamepad und Handy
    Gefunden: Ohne Flughilfe bleibt er nach 1 s Seitwärts für immer in voller Schräglage und dreht weg. Mit Flughilfe kippt er nach dem Loslassen auf die Gegenseite (14° links, dann 10° rechts), pendelt rund 10 s und zieht an den alten Ort zurück. Im Vorwärtsflug ändert 1 s Schräglage die Richtung nur um 7°.
-141. [~] (17.7 gebaut, Luis prüft: Lektion lh und heliHilfe in js/tutorial.js) Helikopter verständlich machen (Luis: «man kommt nicht raus, wie man fliegen kann»): Anzeige der Tasten beim Start, kurzer Übungsflug Schritt für Schritt
+141. [x] (17.7, Luis 30.12.: «helikopter gut») (17.7 gebaut, Luis prüft: Lektion lh und heliHilfe in js/tutorial.js) Helikopter verständlich machen (Luis: «man kommt nicht raus, wie man fliegen kann»): Anzeige der Tasten beim Start, kurzer Übungsflug Schritt für Schritt
    Im Tutorial gibt es bis jetzt keinen Helikopter.
 
 ### 3. Bei allen Linienjets gleich falsch (einmal lösen, dann überall)
@@ -420,6 +424,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 127. (oben) Fahrzeuge fahren durch Flugzeuge oder kommen aus dem Nichts
 145. [ ] Alle anderen Fahrzeuge nach dem gleichen Massstab: Flughafenfahrzeuge, Autos, Züge, Schiffe, Seilbahnen
 178. [ ] Vorfeld und Hallen: Riesenhalle in Genf als leere graue Wand, Fenster der Gebäude ausgefranst, Belag mit dunklen Flecken, gelbe Linien brechen in der Ferne ab
+190. [ ] (Luis 30.12.: «militär flughäfen auch machen auf die liste») Militärflugplätze nach Fotos und Karten: Payerne, Emmen, Meiringen (Kaverne im Fels), Alpnach, Dübendorf, dazu Sitten und Locarno mit ihrem Militärteil. Flugzeugunterstände, Rollwege, Kampfjets und Helikopter der Armee, Tarnanstrich
 
 ### 6. Klang
 142. [ ] Geräuschkulisse (mit 126, 128): jedes Triebwerk einzeln nach Aufnahmen, Fahrwerk, Klappen, Wind, Rollen, Aufsetzen, Cockpit, Helikopter, Flughafen; Lautstärken und Übergänge
