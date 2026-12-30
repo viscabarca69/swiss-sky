@@ -345,7 +345,7 @@ Alle oben eingeordnet (Punkte 7–53).
 117. [ ] (Luis 26.12. zum Bild L-340 Stretch Aletsch: «L340 mit gletscher ein bisschen surreal») Gletscher und Felswände aus der Nähe echter: Fels unscharf und verschmiert, Eis wie graue Streifen, Licht flach, kaum Spalten und Schatten; Vergleich mit Fotos vom Aletschgletscher
 118. [x] (17.6: js/warte.js) (selbst bemerkt 26.12. bei den neuen Screenshots) Keine 3D-Wolken im ganzen Flug, wenn man losfliegt, bevor die Wolken geladen sind
 119. [~] (17.7 gebaut, Luis prüft: js/copilot.js) (Luis 26.12., Bild ref/luis-bugs/2026-12-26-vor-dem-start-bleibt.jpg: «vor dem start liste geht nicht weg») Copilot «Vor dem Start» 8/8 «Bremse lösen» steht nach fast 10 Minuten Flug noch im Bild; muss spätestens beim Abheben verschwinden, die letzten Schritte gelten dann als erledigt
-120. [~] (17.7 gebaut: Propellerscheibe) (selbst bemerkt im gleichen Bild) Flügelansicht in der Nacht: heller, durchsichtiger Bogen mitten im Bild
+120. [~] (17.7/17.9 gebaut: Propellerscheibe aussen und im Cockpit geprüft) (17.7 gebaut: Propellerscheibe) (selbst bemerkt im gleichen Bild) Flügelansicht in der Nacht: heller, durchsichtiger Bogen mitten im Bild
 121. [~] (17.7 gebaut, Luis prüft: Augenhöhen-Kugeln versetzt (ck/a343.js schieb)) (Luis 26.12., Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg: «rot weisser punkt auf scheibe») L-340 Stretch, Cockpit nachts: dunkler Balken mit roten und weissen Lichtern in der rechten Scheibe
 122. [ ] (Luis 26.12.: «beim materhorn jet gibt es lücken im flügel wie vorhin bei anderen wenn die räder draussen sind») M-24: Lücken im Flügel bei ausgefahrenem Fahrwerk schliessen
 123. [ ] (Luis 26.12.: «alle windschutzscheiben nochmals kontrollieren») Windschutzscheiben aller 20 Flugzeuge prüfen, von aussen und aus dem Cockpit
@@ -431,7 +431,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 181. [ ] Bäume aus der Nähe: runde Kugeln mit grossem Blattmuster, zu dunkle Schatten; mehr Arten und Formen
 182. [ ] Fels (117) sieht aus der Nähe aus wie eine Ziegelmauer, Grat mit eckigen Zacken, zu dunkel, kaum Schnee
 183. [ ] Seeufer: harte Kante und flacher braun-grüner Streifen; Schilf, Steine, Stege, Mauern
-184. [~] (17.8 gebaut, Luis prüft: js/luzern.js, js/luzern_geo.js) (Luis 30.12.: «Luzern sieht scheisse aus», «Kapellbrücke komplett falsch») Luzern neu, nach Fotos und Karte. Gefunden (js/attractions.js, tw/welt18.sh Bild b2):
+184. [~] (17.8/17.9 gebaut, Luis prüft: js/luzern.js, js/luzern_geo.js; offen: gleichförmige Häuser (180), Boden (179)) (17.8 gebaut, Luis prüft: js/luzern.js, js/luzern_geo.js) (Luis 30.12.: «Luzern sieht scheisse aus», «Kapellbrücke komplett falsch») Luzern neu, nach Fotos und Karte. Gefunden (js/attractions.js, tw/welt18.sh Bild b2):
    - Kapellbrücke: im Spiel 359 m lang, schnurgerade und entlang des Ufers; in echt rund 200 m, mit Knick, schräg über die Reuss. Steht auf Land. Ganzer Boden rot, weil die Blumen als Platte über die volle Breite gebaut sind. Keine Brüstung, keine Pfähle im Wasser, keine Giebelbilder
    - Das lange Dach, das sie kreuzt, ist vermutlich die richtige Brücke aus den Kartendaten, als Haus gebaut: prüfen, weg damit, Lage davon übernehmen
    - Wasserturm: glattes Rohr ohne Fenster, Kanten und Mauerwerk, steht auf der Wiese statt im Wasser

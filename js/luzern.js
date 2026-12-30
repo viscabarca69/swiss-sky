@@ -73,6 +73,7 @@ export function baueLuzern(S,nightM){if(!LUZ_DA)return null;const G=new THREE.Gr
         for(let s=.5;s<W.L;s+=2.2){const p=bei(W,s),k=s/W.L*12,i=Math.min(11,Math.floor(k)),h=W[i].h+(W[i+1].h-W[i].h)*(k-i);kiste('gel',.06,1.08,.06,p.x+p.nx*q*(b/2+.07),h+.54,p.z+p.nz*q*(b/2+.07),p.ry);}
         if(lamp)for(let s=lamp*.5;s<W.L;s+=lamp){const p=bei(W,s),i=Math.min(11,Math.floor(s/W.L*12)),h=W[i].h,X=p.x+p.nx*q*(b/2-.4),Z=p.z+p.nz*q*(b/2-.4);kiste('gel',.13,6.2,.13,X,h+3.1,Z,p.ry);kiste('gel',1.5,.09,.12,X-p.nx*q*.6,h+6.2,Z-p.nz*q*.6,p.ry);kiste('lampe',.7,.1,.26,X-p.nx*q*1.1,h+6.14,Z-p.nz*q*1.1,p.ry);}}}
   platte(LUZ.SEE,27,{lamp:24,dick:1.5,quer:1.6,ueber:9});platte(LUZ.REU,10,{mat:'beton',dick:.9,pf:16});platte(LUZ.RAT,3.6,{mat:'holz',dick:.55,pf:13,quer:.5,lamp:0});
+  for(const [a,b,w] of LUZ.BR)platte([a,b],w,{dick:w>12?1.2:.9,pf:18,ueber:6,mat:w>10?'strasse':'beton'});
   // ---------- KKL: drei Baukörper unter einem Dach, das weit über den Platz ragt ----------
   {const [a,b,c,d]=LUZ.KKL,y=Math.max(lv+1.8,S.heightAt((a[0]+c[0])/2,(a[1]+c[1])/2)),mi=[(a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4],ex=Math.hypot(b[0]-a[0],b[1]-a[1]),ez=Math.hypot(d[0]-a[0],d[1]-a[1]),ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),o=(u,v)=>[mi[0]+Math.cos(ry)*u+Math.sin(ry)*v,mi[1]-Math.sin(ry)*u+Math.cos(ry)*v];// u = nach Osten, v = nach Süden
     const K=(m,w,h,t,u,v,yy,k)=>{const [x,z]=o(u,v);return kiste(m,w,h,t,x,y+yy,z,ry,k);};const H=21;

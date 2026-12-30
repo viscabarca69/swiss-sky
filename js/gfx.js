@@ -3,6 +3,7 @@ import {FERN} from './device.js';
 import * as THREE from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {reussImSee} from './luzern_geo.js';
 import {toXZ,HALF,WORLD,G,N1,CELL,ROADS,RIVERS,LAKES,TOWNS,FLATS,toLocal,AIRPORTS,rwObstacle} from './worldgen.js';
 import {taxiNet,nearestEdge} from './taxinet.js';
 import {ORU,ORTHO_GLSL_HEAD} from './ortho.js';
@@ -64,19 +65,19 @@ function keepOffAirports(R){if(!NETS.length)return;const pts=smoothPts(R.pts,40)
   const out=pts.map(([x,z],i)=>{let v=0;for(let k=Math.max(0,i-8);k<=Math.min(n-1,i+8);k++){const w=1-Math.abs(k-i)/9;if(Math.abs(sh[k]*w)>Math.abs(v))v=sh[k]*w;}return[Math.round(x+N[i][0]*v),Math.round(z+N[i][1]*v)];});
   R.pts=out;}
 function ribbon(list,S,widthOf,yOff,skip,water){
-  const P=[],UV=[],I=[];
+  const P=[],UV=[],I=[],hh=water?(x,z)=>S.isLake(x,z)?S.waterLevel(x,z):S.heightAt(x,z):S.heightAt;// 17.9: im See zählt der Spiegel, nicht der Grund – sonst lag der Fluss nach jedem Seeauslauf metertief im Boden
   for(const R of list){let pts=smoothPts(R.pts,30);const w0=widthOf(R);let run=false,v=0;
     // Wasser: fliesst immer bergab (Pegel nie höher als flussaufwärts), liegt am tiefsten Punkt des Querschnitts,
     // und steile Abschnitte (Wildbäche) sind schmal statt als breite Wassertreppe am Hang
     let lev=null;if(water){
-      if(S.heightAt(pts[0][0],pts[0][1])<S.heightAt(pts[pts.length-1][0],pts[pts.length-1][1]))pts=pts.slice().reverse();
-      lev=[];let m=1e9;for(const [x,z] of pts){m=Math.min(m,S.heightAt(x,z));lev.push(m);}}
+      if(hh(pts[0][0],pts[0][1])<hh(pts[pts.length-1][0],pts[pts.length-1][1]))pts=pts.slice().reverse();
+      lev=[];let m=1e9;for(const [x,z] of pts){m=Math.min(m,hh(x,z));lev.push(m);}}
     for(let i=0;i<pts.length;i++){const [x,z]=pts[i],a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];
       let w=w0;if(water){const j=Math.min(pts.length-1,i+3),k=Math.max(0,i-3),d=Math.hypot(pts[j][0]-pts[k][0],pts[j][1]-pts[k][1])||1,gr=Math.abs(lev[k]-lev[j])/d;w=gr>0.06?Math.min(w0,9):gr>0.03?Math.min(w0,w0*0.5+6):w0;}
       let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const nx=-dz*w/2,nz=dx*w/2;
-      if(skip(x,z)||Math.abs(x)>HALF-300||Math.abs(z)>HALF-300){run=false;continue;}
+      const imSee=skip(x,z);if(imSee&&(!water||skip(a[0],a[1])&&skip(b[0],b[1]))/* der Fluss reicht ein Stück in den See, sonst bleibt eine Lücke */||Math.abs(x)>HALF-300||Math.abs(z)>HALF-300){run=false;continue;}
       if(i>0)v+=Math.hypot(x-pts[i-1][0],z-pts[i-1][1]);
-      const y=water?Math.min(lev[i],S.heightAt(x+nx,z+nz),S.heightAt(x-nx,z-nz))+yOff:Math.max(S.heightAt(x+nx,z+nz),S.heightAt(x-nx,z-nz),S.heightAt(x,z))+yOff;
+      const y=water?imSee?S.waterLevel(x,z)+.03:Math.min(lev[i],hh(x+nx,z+nz),hh(x-nx,z-nz))+yOff:Math.max(S.heightAt(x+nx,z+nz),S.heightAt(x-nx,z-nz),S.heightAt(x,z))+yOff;
       const n=P.length/3;P.push(x+nx,y,z+nz,x-nx,y,z-nz);UV.push(0,v/w/4,1,v/w/4);
       if(run)I.push(n-2,n,n-1,n-1,n,n+1);run=true;}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.setIndex(I);g.computeVertexNormals();
@@ -122,7 +123,7 @@ export function buildExtras(scene,S,Q,W,airportNear){
   const road=new THREE.Mesh(ribbon(ROADS,S,R=>R.w>2?22:12,0.8,(x,z)=>S.isLake(x,z)||!!airportNear(x,z,0)||!!(W.hasLines&&W.inCH&&W.inCH(x,z))),rm);// mit OSM-Linien: in der Schweiz die echten Strassenroad.receiveShadow=true;scene.add(road);
   const rvm=new THREE.MeshStandardMaterial({color:0x1d4148,roughness:0.12,metalness:0.1,envMapIntensity:1.0,normalMap:W.waterTex,normalScale:new THREE.Vector2(0.25,0.25),polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
   hideUnderPhoto(rvm);
-  const river=new THREE.Mesh(ribbon(RIVERS,S,R=>R.osm?R.w:Math.max(18,R.w),0.9,(x,z)=>S.isLake(x,z),true),rvm);scene.add(river);
+  const river=new THREE.Mesh(ribbon(RIVERS,S,R=>R.osm?R.w:Math.max(18,R.w),0.9,(x,z)=>S.isLake(x,z)||reussImSee(x,z),true),rvm);scene.add(river);
 
   // ---------- Kirchtürme ----------
   const rnd=mulberry(77);const spots=[];

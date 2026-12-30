@@ -1,5 +1,5 @@
 // 17.8 (Punkt 184, Luis: «Luzern sieht scheisse aus», «Kapellbrücke komplett falsch»): die Reuss vom Seeauslauf bis zum Nordpol und die Lage der Bauwerke, abgelesen aus dem Luftbild von swisstopo
-// (WMS ch.swisstopo.swissimage, 0,7 m je Bildpunkt; tw/luz_geo.py). N, S = Ufer von West nach Ost, K = Kapellbrücke, T = Wasserturm, SP = Spreuerbrücke, SEE = Seebrücke, RAT = Rathaussteg, REU = Reussbrücke,
+// (WMS ch.swisstopo.swissimage, 0,7 m je Bildpunkt; tw/luz_geo.py). N, S = Ufer von West nach Ost, K = Kapellbrücke, T = Wasserturm, SP = Spreuerbrücke, SEE = Seebrücke, RAT = Rathaussteg, REU = Reussbrücke, BR = Brücken weiter unten (Geissmatt, St. Karli, Autobahn) mit Breite,
 // KKL = Dachecken, JES = Türme der Jesuitenkirche, HOF = Türme der Hofkirche, MAU = Museggmauer mit ihren Türmen
 import {GEO} from './swissdata.js';
 const D={
@@ -11,13 +11,14 @@ const D={
   SEE:[[47.052675,8.308953],[47.05115,8.309228]],
   RAT:[[47.051788,8.305904],[47.050875,8.30616]],
   REU:[[47.051388,8.303871],[47.050906,8.303862]],
+  BR:[[[47.05344,8.299068],[47.053056,8.298589],14],[[47.05443,8.298061],[47.053727,8.297295],8],[[47.055035,8.296097],[47.054348,8.296696],24],[[47.055117,8.295306],[47.054528,8.295881],8]],
   KKL:[[47.050906,8.311462],[47.051,8.312854],[47.049988,8.313],[47.049888,8.311572]],
   JES:[[47.050688,8.305007],[47.050744,8.305291]],
   HOF:[[47.055658,8.31362],[47.055475,8.313718]],
   MAU:[[47.05322,8.299511],[47.053514,8.300805],[47.053817,8.302003],[47.054062,8.302961],[47.053817,8.302136],[47.054025,8.302929],[47.054275,8.303844],[47.054492,8.30476],[47.054708,8.305492],[47.054983,8.306469]]};
 
 const xz=q=>[(q[1]-GEO.lon0)*GEO.kx,-(q[0]-GEO.lat0)*GEO.kz];
-export const LUZ=Object.fromEntries(Object.entries(D).map(([k,v])=>[k,typeof v[0]==='number'?xz(v):v.map(xz)]));
+export const LUZ=Object.fromEntries(Object.entries(D).map(([k,v])=>[k,typeof v[0]==='number'?xz(v):k==='BR'?v.map(([a,b,w])=>[xz(a),xz(b),w]):v.map(xz)]));
 export const LUZ_DA=GEO.lon0<8.29&&GEO.lon0+GEO.half/GEO.kx>8.32;
 const ab=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);};
 export const zurLinie=(x,z,L)=>{let m=1e9;for(let i=0;i<L.length-1;i++){const d=ab(x,z,L[i],L[i+1]);if(d<m)m=d;}return m;};
@@ -37,3 +38,5 @@ export function reussFein({H,LK,HALF,CELL,CF,FF,N1,LAKES,hol,setz}){if(!LUZ_DA)r
 // kein Haus dort, wo eigene Bauwerke stehen
 const nahK=(x,z,r)=>innen(x,z,LUZ.KKL)||Math.hypot(x-LUZ.T[0],z-LUZ.T[1])<9+r*.5||zurLinie(x,z,LUZ.K)<7||zurLinie(x,z,LUZ.SP)<7;
 export const luzernFrei=(x,z,r=0)=>!LUZ_DA||x<KX[0]||x>KX[2]+400||z<KX[1]-400||z>KX[3]+500?false:nahK(x,z,r)||x<KX[2]&&uferAb(x,z)<-4||LUZ.HOF.some(p=>Math.hypot(x-p[0],z-p[1])<5)||LUZ.MAU.some(p=>Math.hypot(x-p[0],z-p[1])<7);
+// hier zeichnet der See die Reuss, nicht das Flussband
+export const reussImSee=(x,z)=>LUZ_DA&&x>KX[0]+70&&x<KX[2]&&z>KX[1]-60&&z<KX[3]+60&&uferAb(x,z)<60;
