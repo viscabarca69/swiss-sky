@@ -431,7 +431,13 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 181. [ ] Bäume aus der Nähe: runde Kugeln mit grossem Blattmuster, zu dunkle Schatten; mehr Arten und Formen
 182. [ ] Fels (117) sieht aus der Nähe aus wie eine Ziegelmauer, Grat mit eckigen Zacken, zu dunkel, kaum Schnee
 183. [ ] Seeufer: harte Kante und flacher braun-grüner Streifen; Schilf, Steine, Stege, Mauern
-184. [ ] Luzern: Kapellbrücke steht zum grossen Teil auf Land und kreuzt ein Gebäude, Boden grell rot; die Reuss fehlt darunter
+184. [ ] (Luis 30.12.: «Luzern sieht scheisse aus», «Kapellbrücke komplett falsch») Luzern neu, nach Fotos und Karte. Gefunden (js/attractions.js, tw/welt18.sh Bild b2):
+   - Kapellbrücke: im Spiel 359 m lang, schnurgerade und entlang des Ufers; in echt rund 200 m, mit Knick, schräg über die Reuss. Steht auf Land. Ganzer Boden rot, weil die Blumen als Platte über die volle Breite gebaut sind. Keine Brüstung, keine Pfähle im Wasser, keine Giebelbilder
+   - Das lange Dach, das sie kreuzt, ist vermutlich die richtige Brücke aus den Kartendaten, als Haus gebaut: prüfen, weg damit, Lage davon übernehmen
+   - Wasserturm: glattes Rohr ohne Fenster, Kanten und Mauerwerk, steht auf der Wiese statt im Wasser
+   - Reuss fehlt in der Altstadt (graue Fläche)
+   - KKL nur ein grauer Quader, ohne das grosse Vordach
+   - Altstadt: gleiche Häuser mit aufgemalten Fenstern, Museggmauer, Hofkirche, Jesuitenkirche, Seebrücke und Quai prüfen
 147. [ ] Welt aus der Nähe (mit 117, 133): Fels, Eis, Pisten, Gebäude, Bäume, Wasser
 
 ### 8. Tempo und Anzeige
