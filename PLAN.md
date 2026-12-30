@@ -368,6 +368,7 @@ Regeln: Vorbild ist der E-160. Ein Flugzeug nach dem anderen, zuerst Fotos, dann
 ### 1. Kleine Fehler, die beim Spielen stören
 Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schatten ziehen nach; Ursache bekannt, mit «Vierfach» weg), 128 (Menschen ohne Geräusche), 130 (Leiste verdeckt Text), 120 (heller Bogen nachts), 121 (rot-weisser Punkt auf der Scheibe), 133 (Pistenlichter abgeschnitten)
 149. [ ] (Luis 27.12.: «L350 wobbled zu fest») Vermutlich die Flügel: js/biegung.js, L-350 hat mit 2,6 m den grössten Ausschlag aller Flugzeuge und nur 11 % Dämpfung; auch prüfen, ob das ganze Flugzeug schaukelt
+185. [ ] (Luis 30.12.: «zum Teil biegen sich die Flügel auch zu fest») Durchbiegung aller Flugzeuge kleiner und ruhiger, zusammen mit 149. Gefunden in js/biegung.js: im Geradeausflug wenig (L-350 rund 0,9 m), in Kurven und Böen aber bis zum Anschlag (L-350 4,9 m, L-380 4,0 m, L-340 Stretch 3,8 m, L-330/L-340 3,6 m, L-747 3,4 m, Segler 1,4 m), weil der Weg gerade mit der Last wächst und kaum gedämpft ist (11 %). Mit Fotos im Flug abgleichen, Anschlag tiefer, mehr Dämpfung
 172. [ ] Positionslichter sind am Tag riesige weisse Kugeln (alle Flugzeuge ausser Ju und F/L-18; der Segler hat in echt gar keine) – kleiner, am Tag kaum sichtbar
 
 ### 2. Helikopter fliegen
