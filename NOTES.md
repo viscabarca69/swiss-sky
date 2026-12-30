@@ -1225,6 +1225,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - mkflug: bei 14 Typen in einem Lauf stürzt der Browser ab (Speicher). In zwei Gruppen backen, /tmp/flug behält die ersten.
 - Bekannt, schon vorher so: Alpina im Autopilot-Anflug auf Meiringen schwankt im Tempo und schaltet den Autopiloten ab.
 
+## Version 17.13 (30.12.2026) – Feuervogel, F/L-18, M-24, L-350
+- Feuervogel (165): Die Form des FG-Modells war richtig, falsch wirkte die Rohr-Abwicklung der Lackierung (dunkler Bauch endete schräg am Bug, Schrift hinter dem Fahrwerkbein). js/fv515.js malt Rumpf, Flügel, Gondeln in Metern (Seiten, Ober- und Unterseite getrennt; Felder F, lage()), die Kimmkante kommt aus dem Netz (kimm()). Teile werden über ihren Umriss erkannt. Anbauten: Spritzleiste, Staurohre, Wischer, Antennen, Schöpfrohre (parts.schoepf, st.schoepf aus main.js: über See, Fahrwerk ein, tiefer als 25 m, Tank leer).
+- F/L-18 (166, 125): js/jaeger.js – Lamellenringe mit Morph offen/zu (Leerlauf offen, voller Schub zu, Nachbrenner offen), Flamme als Shader mit Dichte aus dem Blickwinkel, Glühen in der Düse; lasten() misst die Flügelunterseite. Pilot in kabine.js (art helm).
+- M-24 (161, 122): Decke der Schächte stach durch den Flügel. fein() teilt das Netz, dann unter die Oberseite drücken; Strahlen nur gegen Flügel und Verkleidung, sonst dauert der Bau Sekunden. wing(): scharfe Kanten statt gemittelter Normalen (gilt für alle eigenen Flügel).
+- Türe vorne (157): lay.doors[0] wird mit C.tuerS geschert (L-350 .115, L-380 .14).
+- Rufzeichen in atc.js = Aufschrift; Feuervogel hatte gar keines (HB-XYZ).
+- Bilder im Spiel: /tmp/sp.sh (Flugzeug an Ort setzen, Kamera daneben).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

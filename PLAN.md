@@ -347,10 +347,10 @@ Alle oben eingeordnet (Punkte 7–53).
 119. [~] (17.7 gebaut, Luis prüft: js/copilot.js) (Luis 26.12., Bild ref/luis-bugs/2026-12-26-vor-dem-start-bleibt.jpg: «vor dem start liste geht nicht weg») Copilot «Vor dem Start» 8/8 «Bremse lösen» steht nach fast 10 Minuten Flug noch im Bild; muss spätestens beim Abheben verschwinden, die letzten Schritte gelten dann als erledigt
 120. [~] (17.7/17.9 gebaut: Propellerscheibe aussen und im Cockpit geprüft) (17.7 gebaut: Propellerscheibe) (selbst bemerkt im gleichen Bild) Flügelansicht in der Nacht: heller, durchsichtiger Bogen mitten im Bild
 121. [~] (17.7 gebaut, Luis prüft: Augenhöhen-Kugeln versetzt (ck/a343.js schieb)) (Luis 26.12., Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg: «rot weisser punkt auf scheibe») L-340 Stretch, Cockpit nachts: dunkler Balken mit roten und weissen Lichtern in der rechten Scheibe
-122. [ ] (Luis 26.12.: «beim materhorn jet gibt es lücken im flügel wie vorhin bei anderen wenn die räder draussen sind») M-24: Lücken im Flügel bei ausgefahrenem Fahrwerk schliessen
+122. [~] (17.13 gebaut, Luis prüft: js/m24.js fein, schacht) (Luis 26.12.: «beim materhorn jet gibt es lücken im flügel wie vorhin bei anderen wenn die räder draussen sind») M-24: Lücken im Flügel bei ausgefahrenem Fahrwerk schliessen
 123. [ ] (Luis 26.12.: «alle windschutzscheiben nochmals kontrollieren») Windschutzscheiben aller 20 Flugzeuge prüfen, von aussen und aus dem Cockpit
 124. [ ] (Luis 26.12.: «klappen und räder aller fahrzeuge») Klappen, Fahrwerk, Räder und Fahrwerksklappen aller 20 Flugzeuge prüfen: ein- und ausgefahren und während der Bewegung
-125. [ ] (Luis 26.12.: «überarbeitung des FL18 also die düsen und wie die flammen aussehen») F/L-18: Düsen und Nachbrennerflammen neu
+125. [~] (17.13 gebaut, Luis prüft: js/jaeger.js) (Luis 26.12.: «überarbeitung des FL18 also die düsen und wie die flammen aussehen») F/L-18: Düsen und Nachbrennerflammen neu
 126. [ ] (Luis 26.12.: «geräusche auch nochmals erheblich überarbeiten») Klang aller Flugzeuge erheblich überarbeiten, F/L-18 zuerst
 127. [ ] (Luis 26.12.: «fahrzeuge fahren durch flugzeuge oder kommen und gehen aus dem nichts») Fahrzeuge auf dem Flughafen: um Flugzeuge herumfahren, aus Garagen oder Strassen kommen und dorthin zurückfahren
 128. [~] (17.7 gebaut, Luis prüft: Kabinenaufnahme weg, Ansagen standardmässig aus) (Luis 26.12.: «die menschen sollen keine geräusche machen das stört nur») Geräusche von Leuten (Stimmen, Schritte, Einsteigen) entfernen
@@ -402,16 +402,16 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 154. [ ] L-330: Bauchverkleidung gezackt, Fahrwerksklappe als weisses Rechteck, 173–177
 155. [ ] L-340: Cockpitscheiben zu klein und ohne Rahmen, Bauchverkleidung gezackt, 173–177
 156. [ ] L-340 Stretch: wie L-340, Farbstufe am Rumpf, Logo vorne statt mittig prüfen, Punkt auf der Scheibe (121), Cockpit 11 FPS (129)
-157. [ ] L-350: Flügel wackeln (149), schwarze Punkte an der Nase, dunkles Loch an der inneren Flügelkante, Türe vorne schief, Triebwerksrand gezackt
+157. [~] (17.13 gebaut, Luis prüft: tuerS, lippe am Türblatt) L-350: Flügel wackeln (149), schwarze Punkte an der Nase, dunkles Loch an der inneren Flügelkante, Türe vorne schief, Triebwerksrand gezackt
 158. [ ] L-380: vordere Türe schief, beide Fensterreihen sinken gegen die Nase ab, violette Kegel, Flügelwurzel gezackt
 159. [ ] L-747: hintere Türe schief, Flügel ohne Verkleidung einfach in den Rumpf gesteckt, Fensterreihe mit Lücken, Cockpitscheiben klein
 160. [ ] Föhn: Logo halb vom Flügel verdeckt, Nase zu spitz, Fahrwerksklappen als weisse Platten, Flügel ohne Details, Scheiben
-161. [ ] M-24: weisse Dreiecke unter Bauch und Flügel, Lücken im Flügel mit Fahrwerk draussen (122), Bauch blau statt schwarz, Farbkanten passen nicht zusammen
+161. [~] (17.13 gebaut, Luis prüft: js/m24.js) M-24: weisse Dreiecke unter Bauch und Flügel, Lücken im Flügel mit Fahrwerk draussen (122), Bauch blau statt schwarz, Farbkanten passen nicht zusammen
 162. [ ] T-12: Verkleidungen unter dem Flügel zu dick und doppelt, Bugklappe als Platte, Fensterabstand ungleich, Nase ohne Details
 163. [ ] Porter: Rumpf und Flügel glatt ohne Blech und Nieten, Lufteinlass nur schwarze Fläche, keine Türe zum Öffnen
 164. [ ] Tante Ju: Wellblech fehlt am Bauch, verschmierte dunkle Stelle am Rumpf neben den Fenstern, keine Türe zum Öffnen
-165. [ ] Feuerwehrflugzeug komplett neu (131): Bug mit Delle wie ein Kinn, Rumpf kantig und leer, Fahrwerk in einem offenen Loch, Fahrwerk verdeckt die Schrift, Wassereinlässe und Bootsstufe fehlen, Flügel wie Bretter
-166. [ ] F/L-18 (125): Düsen nur schwarze Rohre ohne Lamellen, Flammen neu, lose Platten zwischen den Rädern, Piloten wie Puppen, leere Flügel ohne Träger, Haube zum Öffnen
+165. [~] (17.13 gebaut, Luis prüft: js/fv515.js) Feuerwehrflugzeug komplett neu (131): Bug mit Delle wie ein Kinn, Rumpf kantig und leer, Fahrwerk in einem offenen Loch, Fahrwerk verdeckt die Schrift, Wassereinlässe und Bootsstufe fehlen, Flügel wie Bretter
+166. [~] (17.13 gebaut, Luis prüft: js/jaeger.js, js/kabine.js; offen: Haube zum Öffnen (mit den Türen der kleinen Flugzeuge)) F/L-18 (125): Düsen nur schwarze Rohre ohne Lamellen, Flammen neu, lose Platten zwischen den Rädern, Piloten wie Puppen, leere Flügel ohne Träger, Haube zum Öffnen
 167. [ ] Segler: Pilot mit Uniformmütze und schwarzem Balken statt Brille, keine Bremsklappen und Ruder sichtbar, Haube zum Öffnen
 168. [ ] Alpina: Radverkleidungen hinten abgeschnitten, Lufteinlässe als schwarze Löcher, dicke schwarze Fensterrahmen, Haube und Blech ohne Details, Türe zum Öffnen
 169. [ ] Säntis: wie Alpina, dazu Flügelübergang und Türe zum Öffnen
@@ -445,6 +445,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 181. [ ] Bäume aus der Nähe: runde Kugeln mit grossem Blattmuster, zu dunkle Schatten; mehr Arten und Formen
 182. [ ] Fels (117) sieht aus der Nähe aus wie eine Ziegelmauer, Grat mit eckigen Zacken, zu dunkel, kaum Schnee
 183. [ ] Seeufer: harte Kante und flacher braun-grüner Streifen; Schilf, Steine, Stege, Mauern
+   Dazu (gesehen 30.12. beim Prüfen der Feuerwehr): Spiegelung im See bricht unten am Bild mit einer gezackten waagrechten Kante ab
 194. [ ] (Luis 30.12., Bild ref/luis-bugs/2026-12-30-alpnach-see.png: «was ist das bei meiringen») Staudamm am Wichelsee, südlich vom Flugplatz Alpnach: glatte grüne und graue Platte ohne Mauerwerk, Gras und Strasse; ein Ende erreicht das Ufer nicht, das Wasser läuft daran vorbei. Ufer des Sees ist treppenförmig (Kartenraster, mit 183). Alle Dämme aus js/damm.js gleich prüfen
 184. [~] (17.8/17.9 gebaut, Luis prüft: js/luzern.js, js/luzern_geo.js; offen: gleichförmige Häuser (180), Boden (179)) (17.8 gebaut, Luis prüft: js/luzern.js, js/luzern_geo.js) (Luis 30.12.: «Luzern sieht scheisse aus», «Kapellbrücke komplett falsch») Luzern neu, nach Fotos und Karte. Gefunden (js/attractions.js, tw/welt18.sh Bild b2):
    - Kapellbrücke: im Spiel 359 m lang, schnurgerade und entlang des Ufers; in echt rund 200 m, mit Knick, schräg über die Reuss. Steht auf Land. Ganzer Boden rot, weil die Blumen als Platte über die volle Breite gebaut sind. Keine Brüstung, keine Pfähle im Wasser, keine Giebelbilder
