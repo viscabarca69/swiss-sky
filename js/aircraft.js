@@ -2220,7 +2220,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     const TU=[[2.03,-0.30],[2.09,-0.38],[2.62,-0.58],[2.70,-0.68],[2.87,-0.69],[2.95,-0.6],[2.99,-0.2],[3.02,0.22],[2.96,0.29],[2.27,0.36],[2.21,0.31]];/* 17.19: untere vordere Ecke schräg wie beim Vorbild – die Strebe sitzt davor */parts.tueren=[-1,1].map(s=>({s,U:TU.map(([X,Y])=>[ZX(X),YY(Y)]),art:'schwenk',winkel:1.25,haut:b=>b.children[0]}));
     const lines=[K.ln(TU,{griff:[2.80,-0.27]}),
       K.ln([[3.56,-0.72],[3.98,-0.72],[4.03,-0.21],[3.97,-0.17],[3.64,-0.14],[3.6,-0.18]],{side:'L'}),
-      K.ln([[1.47,0.19],[1.47,-0.2],[1.5,-0.78]],{closed:false,col:'rgba(40,46,56,0.35)'}),K.ln([[0.52,0.11],[1.45,0.11]],{closed:false,col:'rgba(40,46,56,0.28)',w:0.008})];
+      K.ln([[1.47,0.27],[1.47,0.19],[1.47,-0.2],[1.5,-0.78]],{closed:false,col:'rgba(40,46,56,0.35)'}),/* 17.31: Haubenteilung auf halber Höhe – vorher lag sie auf der Haube und lief vorn zu einem V zusammen */K.ln([[0.52,-0.13],[1.46,-0.16]],{closed:false,col:'rgba(40,46,56,0.28)',w:0.008})];
     PT=K.fus(body,{R:0.53,a0:0.27,st:{a:0.283,t1:0.075,t2:0.035,da:0.03,x0:0.03,x1:0.99},tip:0.5,wb:0.2,reg:{str:'HB-KLS',a:0.293,x:0.75,size:0.26},belly:{col:'#e3e4e6',w:0.09},swT:0.42,lines,
       af:K.af(X=>-0.215-0.13*Math.max(0,Math.min(1,(X-1.2)/5.6)))},LV,0.53,{roughness:0.32});parts.body=body;
     // Scheiben (Seitenansicht des Glases): Frontscheibe, Türfenster, hintere Seitenfenster, Rundum-Heckscheibe
@@ -2354,7 +2354,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     const TU=[[2.15,-0.06],[2.24,-0.2],[2.34,-0.25],[2.91,-0.27],[3.1,-0.22],[3.19,-0.09],[3.21,-0.02],[3.4,0.59],[3.37,0.64],[3.21,0.68],[2.97,0.7],[2.72,0.69],[2.60,0.60]];parts.tueren=[-1,1].map(s=>({s,U:TU.map(([X,Y])=>[ZX(X),YY(Y)]),art:'schwenk',winkel:1.15,achse:[0,.9,.44],haut:b=>b.children[0]}));/* 17.19: Achse nach hinten geneigt – die Türe geht nach aussen und oben */
     const lines=[K.ln(TU,{griff:[3.03,-0.02]}),
       K.ln([[4.02,-0.47],[4.11,-0.52],[4.43,-0.53],[4.58,-0.45],[4.61,-0.02],[4.51,0.08],[4.32,0.1],[4.14,0.06],[4.02,-0.03],[3.99,-0.31]],{side:'L'}),
-      K.ln([[1.62,0.24],[1.6,-0.1],[1.62,-0.7]],{closed:false,col:'rgba(40,46,56,0.32)'}),K.ln([[0.5,0.02],[1.58,0.02]],{closed:false,col:'rgba(40,46,56,0.26)',w:0.008})];
+      K.ln([[1.62,0.33],[1.62,0.24],[1.6,-0.1],[1.62,-0.7]],{closed:false,col:'rgba(40,46,56,0.32)'}),K.ln([[0.5,-0.13],[1.6,-0.17]],{closed:false,col:'rgba(40,46,56,0.26)',w:0.008})];
     PT=K.fus(body,{bandAdj:{below:1,cap:0.85,x:0.42},R:0.62,a0:0.25,st:{a:0.3,t1:0.07,t2:0.03,da:0.028,x0:0.04,x1:0.99},tip:0.6,wb:0.2,reg:{str:'HB-LUS',a:0.272,x:0.75,size:0.26},swT:0.38,lines,
       af:K.af(X=>-0.17-0.12*Math.max(0,Math.min(1,(X-1.0)/6.0)))},LV,0.62,{roughness:0.25,metalness:0.1});parts.body=body;
     // Scheiben: grosse Frontscheibe, Türfenster, hinteres Seitenfenster

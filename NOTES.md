@@ -1352,6 +1352,13 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 ## Version 17.30 (31.12.2026) – Flügel unten dicht
 - Schlitze an der Flügelunterseite (204): SCHLITZ in aircraft.js, je Vorlage Stellen [z, x links, y, x rechts, y] in Rumpfkoordinaten; der Streifen liegt 1 cm dahinter, beide Seiten sichtbar, Farbe höchstens .72 (sonst leuchtet er am Rumpf hell). zu:1 = nur bei eingezogenem Fahrwerk. Gemessen mit tools/tief.js: Tiefenbild von unten, listet schmale Stellen, die mehr als 10 cm tiefer liegen als links und rechts. Stellen beim Triebwerkträger und an der Hinterkante sind normal.
 
+## Version 17.31 (31.12.2026) – Saubere Motorhauben
+- Handy-Speicher genauer: tools/dev/handy/wkm.py (WebKit). NETTO=1 zieht den glibc-Heap ab – dort liegen im Test Grafiktreiber und Texturen, die auf dem iPhone in einem eigenen Prozess stecken. Spitze Menü/Start netto: 17.5 1724/1756, 17.28 1764/2052, 17.30 1542/1742 MB. JSC_logGC=1 schreibt jede Speicherbereinigung nach /tmp/wkd.txt (lebend im Menü rund 430 MB, im Flug 475). marken.sh baut eine Prüfwurzel mit Marken je Ladeschritt.
+- Ausprobiert, bringt nichts: die Speicherbereinigung mit grossen leeren ArrayBuffern anzustossen (Spitze 1698 bis 1882 statt 1756, also Messrauschen). Nicht nochmals versuchen.
+- Ganze Flüge: tools/dev/vollflug/voll.sh (QQ="l777:ZRH16:BSL:LFSB …"): Start, Autopilot, Anflug, Autoland, Stillstand; schreibt Landenote, kleinste Höhe und grösste Querlage nach /tmp/voll.txt. 8 von 8 mit Note S (L-777, L-787, L-380, L-747, L-350, Föhn RJ-100, M-24, F/L-18). Auffällig: F/L-18 Payerne–Meiringen kommt bis 70 m an den Boden, Querlage 62°.
+- Zählung Genf (L-321neo am Gate): die grossen Netze (Seen, Flüsse, Gleise) in der Liste sind nur die unsichtbaren Träger der Kacheln, kein Fehler.
+- Fugen (K.ln): Eckpunkte über den Umriss hinaus verlängern, sonst bleibt oben eine Lücke.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
