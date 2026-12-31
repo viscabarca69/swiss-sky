@@ -9,9 +9,9 @@ const GR={schlepper:[1.4,3.4],tanker:[1.3,5.2],zugmaschine:[.7,1.6],wagen:[.8,1.
 const SCHIEB={fest:[[0,0]],mann:[[0,0],[1,0],[-1,0],[0,1],[1,1],[-1,1],[2,0],[-2,0],[0,2],[2.5,1],[-2.5,1]],tanker:[[0,0],[0,1],[0,2],[2,1],[-2,1],[3,2],[-3,2],[0,3],[5,3]],transporter:[[0,0],[1,1],[-1,1],[0,2],[2,2],[-2,2],[0,4]],strom:[[0,0],[.6,0],[-.6,0],[0,.6],[1,.6]],kegel:[[0,0],[.6,0],[0,.6],[-.6,0]]};
 const ueber=(p,q)=>{const d=[q.f-p.f,q.l-p.l];for(const w of[p.w,p.w+Math.PI/2,q.w,q.w+Math.PI/2]){const x=Math.cos(w),y=Math.sin(w),r=h=>h.b*Math.abs(x*Math.cos(h.w)+y*Math.sin(h.w))+h.a*Math.abs(-x*Math.sin(h.w)+y*Math.cos(h.w));if(Math.abs(d[0]*x+d[1]*y)>r(p)+r(q))return false;}return true;};
 // Frachttore: Meter ab Nase [vorn, hinten, lose Ladung]
-export const FRACHT={l320:[8.13,29.6,33.2],l32n:[8.2,22.7,26.3],l330:[9.53,44.4,47.3],l340:[9.53,44.4,47.3],l346:[9.53,56,59],l350:[11.2,47.6,50.3],l747:[12.2,52.6,60.2],l380:[12,49.6,53]};
+export const FRACHT={l320:[8.13,29.6,33.2],l32n:[8.2,22.7,26.3],l330:[9.53,44.4,47.3],l340:[9.53,44.4,47.3],l346:[9.53,56,59],l350:[11.2,47.6,50.3],l747:[12.2,52.6,60.2],l777:[11.4,49.8,53.4],l787:[12.6,42.3,45.6],l380:[12,49.6,53]};
 // 17.21: Schwelle der Frachttüren über dem Boden [vorn, hinten, lose Ladung] – Lader und Bänder enden genau dort (vorher mitten vor der Türe)
-export const SCHW={l320:[1.92,1.92,2.13],l32n:[1.92,1.91,2.12],l330:[2.67,2.64,3.16],l340:[2.67,2.64,3.16],l346:[2.67,2.64,3.16],l350:[2.85,2.9,3.46],l747:[2.05,2.34,3.86],l380:[2.76,2.87,3.46]};
+export const SCHW={l320:[1.92,1.92,2.13],l32n:[1.92,1.91,2.12],l330:[2.67,2.64,3.16],l340:[2.67,2.64,3.16],l346:[2.67,2.64,3.16],l350:[2.85,2.9,3.46],l747:[2.05,2.34,3.86],l777:[2.75,2.95,3.5],l787:[2.6,2.75,3.3],l380:[2.76,2.87,3.46]};
 export function createVorfeld({scene,PLANES,AIRLINER}){const FP=createFuhrpark(scene);let D=null;
   // Rahmen am Flugzeug: Ort und Kurs → Weltpunkte
   const rahmen=(x,z,ry)=>{const s=Math.sin(ry),c=Math.cos(ry);return{ry,p:(f,l)=>[x-s*f-c*l,z-c*f+s*l]};};

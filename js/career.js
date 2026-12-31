@@ -2,15 +2,15 @@
 import {APM,fromLocal,toXZ,AREA_ID,HALF} from './worldgen.js';
 const BO=AREA_ID==='bo',CH=AREA_ID==='ch';
 
-export const PRICE={alpina:0,saentis:25000,segler:40000,porter:45000,ju52:140000,titlis:60000,foehn:120000,feuer:180000,rega:450000,e160:900000,m24:750000,l320:300000,l330:500000,l340:600000,l346:680000,l350:700000,l380:1000000,l32n:380000,l747:850000,fl18:1500000};
-const BASEPAY={alpina:1500,saentis:2500,porter:3600,ju52:8500,titlis:4000,foehn:8000,m24:14000,feuer:7000,l320:18000,l330:28000,l340:30000,l346:34000,l350:38000,l380:55000,l32n:19500,l747:46000};
+export const PRICE={alpina:0,saentis:25000,segler:40000,porter:45000,ju52:140000,titlis:60000,foehn:120000,feuer:180000,rega:450000,e160:900000,m24:750000,l320:300000,l330:500000,l340:600000,l346:680000,l350:700000,l380:1000000,l32n:380000,l747:850000,l777:820000,l787:640000,fl18:1500000};
+const BASEPAY={alpina:1500,saentis:2500,porter:3600,ju52:8500,titlis:4000,foehn:8000,m24:14000,feuer:7000,l320:18000,l330:28000,l340:30000,l346:34000,l350:38000,l380:55000,l32n:19500,l747:46000,l777:43000,l787:35000};
 const MINRWY={alpina:0,saentis:0,porter:0,ju52:700,titlis:650,foehn:1100,m24:850,feuer:900,l320:BO||CH?1700:2000,l32n:BO||CH?1700:2000,l330:2400};
 // Linienflugzeuge nur auf echten Linienflughäfen
 const ONLY={};
 export const NOJOB=['segler','rega','e160','fl18'];
-export const WIDE=['l340','l346','l350','l747','l380'];
+export const WIDE=['l340','l346','l350','l787','l777','l747','l380'];
 export const fmtCHF=n=>(n<0?'– ':'')+'CHF '+Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,"'");
-export const ORDER=['alpina','saentis','segler','porter','titlis','foehn','m24','ju52','feuer','rega','e160','l320','l32n','l330','l340','l346','l350','l747','l380','fl18'];
+export const ORDER=['alpina','saentis','segler','porter','titlis','foehn','m24','ju52','feuer','rega','e160','l320','l32n','l330','l340','l346','l350','l787','l777','l747','l380','fl18'];
 
 // Flugplätze: Anflug [Piste, rev, Distanzen, Gleitpfad] und Abflug [Piste, rev]
 const APT_ZS={
@@ -312,7 +312,7 @@ export function decodeShare(code){try{code=(code||'').trim();if(!code.startsWith
 
 // ---------- 15.51 (Punkt 50): eigene Airline. Eine echte Stunde = ein Betriebstag, höchstens 24 Tage am Stück. Rechnung mit echten Grössen (Sitze, km, Treibstoff), am Schluss auf das Spielgeld skaliert ----------
 // Sitze, Reichweite km, Tempo km/h, Treibstoff kg/km
-export const FLEET={saentis:[3,1500,330,0.22],porter:[9,900,220,0.75],titlis:[8,2800,500,0.6],foehn:[97,2800,760,2.9],m24:[8,3700,815,0.9],l32n:[180,6000,830,2.6],l320:[220,6500,830,2.9],l330:[287,12500,900,5.6],l340:[270,13000,890,6.8],l346:[350,14000,890,8.2],l350:[325,15000,905,5.7],l747:[364,14000,905,10],l380:[510,14500,905,12.5]};
+export const FLEET={saentis:[3,1500,330,0.22],porter:[9,900,220,0.75],titlis:[8,2800,500,0.6],foehn:[97,2800,760,2.9],m24:[8,3700,815,0.9],l32n:[180,6000,830,2.6],l320:[220,6500,830,2.9],l330:[287,12500,900,5.6],l340:[270,13000,890,6.8],l346:[350,14000,890,8.2],l350:[325,15000,905,5.7],l787:[290,14000,905,5.4],l777:[340,13600,905,7.9],l747:[364,14000,905,10],l380:[510,14500,905,12.5]};
 // Ziel, km ab Zürich, Reisende pro Tag und Richtung
 export const ROUTES=[['Samedan',140,90],['Lugano',160,150],['Sion',160,90],['Genf',230,420],['Elba',490,110],['Berlin',660,720],['Rom',690,520],['Wien',600,640],['London',790,980],['Barcelona',860,620],['Palma',990,560],['Stockholm',1490,330],['Athen',1620,380],['Lissabon',1720,430],['Dubai',4770,560],['New York',6320,640],['Chicago',7140,300],['Johannesburg',8400,240],['Bangkok',9040,420],['Hongkong',9300,260],['San Francisco',9370,300],['Tokio',9600,310],['São Paulo',9650,280],['Singapur',10300,440]].map(([city,km,dem])=>({city,km,dem}));
 const PRC={low:[0.8,1.45],mid:[1,1],high:[1.25,0.55]},SCALE=0.035,DAY=3600e3;

@@ -6,7 +6,7 @@ import {LOWMEM} from './device.js';
 import {optimizeModel,lichtPos} from './aircraft.js';
 import {APM,AIRPORTS,fromLocal,toLocal} from './worldgen.js';
 const DEG=Math.PI/180;
-const ZRH_TYPES=['l320','l32n','l330','l350','l340','l346','l32n','l380','l747'];
+const ZRH_TYPES=['l320','l32n','l330','l350','l340','l346','l32n','l380','l747','l787','l777'];
 // Plätze mit Linienverkehr: Landungen (Piste, Richtung) und Starts (Piste, Richtung, Anteil); bevorzugte Richtung wie im Alltag
 const HUBS=[
   {icao:'LSZH',c:'ZRH16',arr:[['ZRH14',1]],dep:[['ZRH16',1,0.65],['ZRH10',-1,0.35]],types:ZRH_TYPES,arrT:[85,60],depT:[70,50],cs:'LUIS'},
@@ -18,7 +18,7 @@ const HUBS=[
   {icao:'LSZR',c:'ACH',arr:[['ACH',-1]],dep:[['ACH',-1]],types:['foehn','titlis'],arrT:[260,140],depT:[240,140],cs:'LUIS'}];
 // ---------- 15.51 (Punkt 40): Flugplan. Für jeden Tag und Platz gleich ausgewürfelt; Dichte nach Tageszeit, in Zürich mit Nachtruhe und wechselnder Pistenrichtung ----------
 const CITY={k:['Genf','London','Berlin','Wien','Amsterdam','Paris','Barcelona','Rom','Hamburg','Kopenhagen','Madrid','Lissabon','Palma','Athen','Warschau','Prag','Budapest','Dublin','Oslo','Mailand'],l:['New York','Singapur','Dubai','Bangkok','Tokio','São Paulo','Johannesburg','Hongkong','San Francisco','Chicago','Boston','Montreal'],r:['Bern','Lugano','Sion','Elba','Florenz','München','Nizza','Wien','Sylt','Genf']};
-const LONG=['l330','l340','l346','l350','l747','l380'],REG=['foehn','titlis'];
+const LONG=['l330','l340','l346','l350','l747','l380','l787','l777'],REG=['foehn','titlis'];
 //           Stunde 0 ……………… 6 …                                                                   23
 const WAVE={arr:[0,0,0,0,0,0,18,20,14,20,18,16,20,16,14,12,20,22,20,16,14,14,8,3],dep:[0,0,0,0,0,0,10,24,18,14,20,18,20,20,14,12,16,22,18,18,16,16,10,0]},SIZE={LSZH:1,LSGG:0.62,LFSB:0.42,LSZB:0.12,LSZA:0.1,LSGS:0.08,LSZR:0.1};
 export const zrhConf=h=>h<7?{arr:['ZRH16',-1],dep:[['ZRH14',-1,1]],t:'Südanflug auf Piste 34, Starts auf 32'}:h<21?{arr:['ZRH14',1],dep:[['ZRH10',-1,0.6],['ZRH16',1,0.4]],t:'Landungen auf Piste 14, Starts auf 28 und 16'}:{arr:['ZRH10',-1],dep:[['ZRH14',-1,1]],t:'Ostanflug auf Piste 28, Starts auf 32'};
@@ -31,7 +31,7 @@ export function timetable(icao,types,own=[]){const day=new Date().toDateString()
   for(const e of L)e.at=Math.min(23.4*3600,e.t+e.late*60);
   L.sort((a,b)=>a.at-b.at);PLANC.set(key,L);return L;}
 const GA_TYPES=['alpina','saentis','alpina','titlis','m24'];
-const CRUISE_TYPES=['l32n','l350','l330','l320','l747','l380','l346'];
+const CRUISE_TYPES=['l32n','l350','l330','l320','l747','l380','l346','l787','l777'];
 const rnd=(a,b)=>a+Math.random()*(b-a);
 export function createTraffic(scene,S,buildModel0,animateModel0,PLANES,HP,FLUG){
   // 16.22: Modelle zusammengefasst (rund 25 statt 140 Netze), Ruder und Räder nur in der Nähe bewegen

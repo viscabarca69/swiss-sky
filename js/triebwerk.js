@@ -12,9 +12,10 @@ export const TW={
   t9:{rh:0.9,th:0.79,la:0.16,li:0.22,fd:0.92,n:24,cd:0.27,sw:0.34,sp:[0.27,0.42],ring:'#62676c',lin:'#4a4f55',bl:0x5d6268,wirbel:2},
   t5:{rh:0.9,th:0.8,la:0.16,li:0.2,fd:0.82,n:26,cd:0.25,sw:0.2,sp:[0.27,0.42],ring:'#5a5f64',lin:'#4a4f54',bl:0x5d6268,wirbel:2},
   cfm:{rh:0.9,th:0.805,la:0.15,li:0.2,fd:0.72,n:36,cd:0.17,sw:0.1,sp:[0.3,0.5],ring:'#5a5f64',lin:'#4a4e53',bl:0x70757b,wirbel:1},
-  gx:{rh:0.9,th:0.79,la:0.16,li:0.22,fd:0.78,n:18,cd:0.33,sw:0.42,sp:[0.27,0.4],ring:'#6d6250',lin:'#4a4e52',bl:0x5a5f65,wirbel:3}};
+  gx:{rh:0.9,th:0.79,la:0.16,li:0.22,fd:0.78,n:18,cd:0.33,sw:0.42,sp:[0.27,0.4],ring:'#6d6250',lin:'#4a4e52',bl:0x5a5f65,wirbel:3},
+  ge9:{rh:0.885,th:0.775,la:0.21,li:0.27,fd:0.98,n:22,cd:0.31,sw:0.52,sp:[0.21,0.31],ring:'#2f3338',lin:'#868b91',bl:0x33373c,wirbel:3}};// GE90-115B: helles Lochblech, 22 schwarze, stark geschwungene Schaufeln
 TW.lf={rh:0.81,th:0.725,la:0.18,li:0.2,fd:1.2,n:40,cd:0.13,sw:0.08,sp:[0.21,0.3],ring:'#54595e',lin:'#3c4044',bl:0x6d7278,wirbel:0};// LF507 (Föhn)
-export const twTyp=E=>E.a20n?'pw':E.t7k?'t7k':E.txwb?'txwb':E.t9?'t9':E.t5?'t5':E.c5c?'cfm':E.gx?'gx':null;
+export const twTyp=E=>E.a20n?'pw':E.t7k?'t7k':E.txwb?'txwb':E.t9?'t9':E.t5?'t5':E.c5c?'cfm':E.gx?'gx':E.ge9?'ge9':null;
 const dreh=(p,s)=>{const g=new THREE.LatheGeometry(p.map(([r,z])=>new THREE.Vector2(Math.max(0.0005,r),z)),s||56);g.rotateX(Math.PI/2);return g;};
 // Schaufeln: innen fast axial, aussen flach gestellt; Vorderkante läuft S-förmig (innen zurück, Spitze wieder vor), Farbe je Ecke: Vorderkante hell, Druckseite dunkler, Wurzel dunkel
 export function schaufeln(rh,rt,n,cd,sw){const pos=[],idx=[],col=[],J=12,Q=6;
@@ -39,6 +40,7 @@ const blattM=(k,t)=>merk('bl'+k,()=>new S({color:t.bl,roughness:0.36,metalness:0
 const spinnerM=k=>merk('spi'+k,()=>{const t=cv(512,256,(x,w,h)=>{// u = Umfang, oben im Bild die Spitze
     x.fillStyle='#17191c';x.fillRect(0,0,w,h);x.fillStyle='#e9e6da';if(k===1)for(let y=0;y<h*0.5;y++){const q=y/(h*0.5),u=(0.15+q*0.55)%1,b=w*(0.2-0.12*q)*Math.min(1,(1-q)*6);x.fillRect(u*w,y,b,1.4);if(u*w+b>w)x.fillRect(0,y,u*w+b-w,1.4);}
     if(k===2)for(let y=0;y<h*0.72;y++){const q=y/(h*0.72),u=(0.1+q*1.25)%1,b=w*(0.24-0.17*q)*Math.min(1,(1-q)*6);x.fillRect(u*w,y,b,1.4);if(u*w+b>w)x.fillRect(0,y,u*w+b-w,1.4);}/* Rolls-Royce-Form: lange, enger werdende Spirale */
+    if(k===3)for(let y=0;y<h*0.5;y++){const q=y/(h*0.5),u=(0.1+q*0.95)%1,b=w*(0.34*Math.pow(1-q,1.4)+0.03)*Math.min(1,(1-q)*8);x.fillRect(u*w,y,b,1.4);if(u*w+b>w)x.fillRect(0,y,u*w+b-w,1.4);}/* General Electric: kurzes weisses Komma */
     if(k===2){x.fillStyle='#8d9298';x.fillRect(0,h*0.93,w,h*0.07);}x.fillStyle='rgba(120,126,132,0.5)';for(let i=0;i<20;i++)x.fillRect((i+0.5)/20*w,h*0.88,2,2);});t.flipY=false;return new S({map:t,roughness:0.38,metalness:0.25,envMapIntensity:0.7});});
 // verwischte Schaufeln bei Drehzahl: matte Scheibe mit weichen Bögen, Deckung steigt mit der Drehzahl
 const wischT=()=>merk('wisch',()=>{const t=cv(512,512,(x,w)=>{const c=w/2,g=x.createRadialGradient(c,c,c*0.3,c,c,c);g.addColorStop(0,'rgba(34,37,40,0.95)');g.addColorStop(0.35,'rgba(74,79,85,0.9)');g.addColorStop(0.75,'rgba(104,110,117,0.86)');g.addColorStop(0.96,'rgba(126,132,139,0.88)');g.addColorStop(1,'rgba(60,64,69,0.9)');x.fillStyle=g;x.beginPath();x.arc(c,c,c,0,7);x.fill();

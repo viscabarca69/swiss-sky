@@ -962,7 +962,7 @@ function apprTick(F){configWarn(F,G.P);if(!G.appr)return;G.apprG=approachGuide(G
 // Geschwindigkeitsgrenzen: Höchstgeschwindigkeit, Klappen, Tempolimit im Flugplatz-Nahbereich – mit Erklärung beim ersten Überschreiten
 const VMO={alpina:94,saentis:136,segler:69,porter:78,ju52:80,titlis:158,foehn:212,m24:226,feuer:125,rega:75,e160:88,fl18:1e4};/* Kampfjet: keine Höchstgeschwindigkeit (Luis: «fliegen ohne Grenzen») */
 // Verkehrsjets: echte VMO (angezeigte Fahrt, kt) und MMO nach Herstellerangaben – vorher stand hier die wahre Fahrt (L-321neo 480 kt statt 350 kt)
-const VMO_JET={l320:[350,0.82],l32n:[350,0.82],l330:[330,0.86],l340:[330,0.86],l346:[330,0.86],l350:[340,0.89],l380:[340,0.89],l747:[365,0.9]};
+const VMO_JET={l320:[350,0.82],l32n:[350,0.82],l330:[330,0.86],l340:[330,0.86],l346:[330,0.86],l350:[340,0.89],l380:[340,0.89],l747:[365,0.9],l777:[330,0.89],l787:[350,0.90]};
 function vmoAt(P,h){const j=VMO_JET[P.id];if(!j)return{tas:VMO[P.id]||P.Vr*3};const sig=Math.pow(Math.max(0.2,1-2.2558e-5*h),4.2559),a=340.3*Math.sqrt(Math.max(216.65,288.15-0.0065*h)/288.15);
   return{tas:Math.min(j[0]/1.944/Math.sqrt(sig),j[1]*a),kt:j[0],mmo:j[1]};}
 // ---------- Autopilot ----------
@@ -1134,7 +1134,7 @@ let JOBS=[];
 function jobsOpen(){if(!G||!G.jobIcao)return;const A=AIRPORTS.find(a=>a.icao===G.jobIcao),name=AP_NAME(G.jobIcao);JOBS=freeJobs(G.P.id,G.jobIcao,S,Math.floor(Date.now()/900000));
   $('jobsT').textContent='Aufträge ab '+name;
   $('jobsL').innerHTML=JOBS.length?JOBS.map((j,i)=>`<button class="job" data-i="${i}"><kbd>${i+1}</kbd><div><b>${esc(j.title)}</b><small>${j.km} km · ${j.pax?'Passagiere':'Fracht'} · ${esc(j.brief.slice(0,90))}…</small></div><span class="pay">${fmtCHF(j.pay)}</span></button>`).join('')
-    :`<p class="hint">Mit der ${G.P.name} gibt es hier gerade keine passenden Flüge${['l340','l346','l350','l747','l380'].includes(G.P.id)?' – Grossraumflugzeuge fliegen nur ab Zürich':''}.</p>`;
+    :`<p class="hint">Mit der ${G.P.name} gibt es hier gerade keine passenden Flüge${['l340','l346','l350','l787','l777','l747','l380'].includes(G.P.id)?' – Grossraumflugzeuge fliegen nur ab Zürich':''}.</p>`;
   $('jobsL').querySelectorAll('.job').forEach(el=>el.onclick=()=>jobsTake(+el.dataset.i));
   state='jobs';$('jobsOv').classList.remove('hidden');nav.clear();audio.click();}
 function jobsClose(){$('jobsOv').classList.add('hidden');if(state==='jobs')state='fly';nav.clear();}

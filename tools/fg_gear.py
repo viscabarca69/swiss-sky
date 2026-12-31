@@ -115,8 +115,22 @@ build('cl415',(0,-2.21,-2.31),{'S':S},[
  {'id':'L','s':'S','c':P2,'a':X,'d':-113,'up':{'s':['^parapG2$']},'bg':{'s':['^axeG1$','^axeG2$']},'ax':[ctr(S,'^roueG$')],'bc':H,'bz':113,'stow':1,
   'arms':[(['^parapG1$'],'s',[(P1,X,-113)],'w'),(['^axeG3$'],'c',[(H,X,-148)],'b'),(['^axeG4$'],'s',[((-1.113,-1.110,-1.734),X,31)],'w')]},
  {'id':'N','s':'S','c':(-8.260,0,-3.081),'a':Y,'d':-75,'lo':{'s':['^axeA$']},'ax':[ctr(S,'^roueA$')]}])
+# ---------- 777-300ER (L-777): Dreiachs-Drehgestell ----------
+S=Src('777/Models/777-300ER.ac');M=(-1,0,0);k1=((6.398,-5.400,-3.248),M,-60);k2=((6.413,-5.472,-2.377),M,-95)
+build('b777',(0,5.835,0),{'S':S},[
+ {'id':'L','s':'S','c':(6.407,-5.616,-1.262),'a':X,'d':80,'up':{'s':['^Lgear$'],'d':['^Lgear.tubing','^LUsupport','^LUdamper']},'lo':{'c':['^Lstrut$'],'d':['^LBsupport','^LBdamper']},'bg':{'s':['^Laxle$']},
+  'ax':[ctr(S,'^LHwheel.1'),ctr(S,'^LHwheel.2'),ctr(S,'^LHwheel.3')],'bc':(6.407,-5.616,-5.101),'bt':13,
+  'arms':[(['^Llockbrace$'],'s',[k1]),(['^Llockbrace.1'],'s',[k1,((6.433,-4.239,-2.571),M,175)]),(['^Llbrace$'],'s',[k2]),(['^Llbrace1'],'s',[k2,((6.423,-4.894,-2.456),M,170)])]},
+ {'id':'N','s':'S','c':(-24.5221,0,-2.347),'a':Y,'d':105,'up':{'s':['^FrtGear$'],'d':['^FrtGear.lines']},'lo':{'c':['^FrtStrut'],'d':['^FUdamper','^FLdamper']},'ax':[ctr(S,'^FrtWheel')]}])
+# ---------- 787-9 (L-787): Vorlage 787-8, Bug 3,05 m nach vorn ----------
+S=Src('787-8/Models/787-8.ac');NS=Src('787-8/Models/787-8.ac',(-3.05,0,0));h1=((1.98,-4.6150,-1.5313),X,50)
+build('b789',(0,2.045,1.38),{'S':S,'N':NS},[
+ {'id':'L','s':'S','c':(1.7,-4.8453,0.2870),'a':X,'d':76,'up':{'s':['^LeftGear/RGear$'],'d':['^LeftGear/LeftGearCompressor2'],'w':['^LeftGear/Mesh.328','^LeftGear/Mesh.395']},'lo':{'c':['^LeftGear/LeftGearCompressor$'],'d':['^LeftGear/LeftGearCompressor1']},'bg':{'s':['^LeftGear/LeftGearBaseRod']},
+  'ax':[ctr(S,'LeftWheelFront'),ctr(S,'LeftWheelBack')],'bc':(2.1374,ctr(S,'LeftWheelFront')[1],-3.4862),'bt':12,
+  'arms':[(['^LeftGear/leftgear.hyd1'],'s',[h1]),(['^LeftGear/leftgear.hyd2'],'s',[h1,((1.95,-3.7611,-0.7493),X,-170)])]},
+ {'id':'N','s':'N','c':(-20.48,0,-1.063),'a':Y,'d':100,'up':{'s':['^NoseGear/NGear$']},'lo':{'s':['^NoseGear/NGearStrut']},'ax':[ctr(NS,'NoseWheel')]}])
 s=json.dumps(OUT,separators=(',',':'))
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','js','fahrwerk.js'),'w').write('''// Fahrwerke (Beine, Streben, Drehpunkte) aus den FlightGear-Modellen A320-family, A340-313X, A350XWB, 747-8i, A380-omega, PC-12, Bombardier-415 (FGMEMBERS, GPL v2 – Autoren und Lizenzen
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','js','fahrwerk.js'),'w').write('''// Fahrwerke (Beine, Streben, Drehpunkte) aus den FlightGear-Modellen A320-family, A340-313X, A350XWB, 747-8i, A380-omega, PC-12, Bombardier-415, 777, 787-8 (FGMEMBERS, GPL v2 – Autoren und Lizenzen
 // wie bei den Aussenhäuten: LICENSE-FLIGHTGEAR.txt). Umgerechnet mit tools/fg_gear.py (Spielkoordinaten, 16 Bit je Netz, nur linke Seite).
 export const GEARFG=%s;
 '''%s);print('kB',len(s)//1000)

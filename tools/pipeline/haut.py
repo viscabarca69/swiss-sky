@@ -9,7 +9,7 @@ def lade(f):
 def geo(r):
     b=r['b'];q=np.frombuffer(base64.b64decode(r['p']),'<u2').reshape(-1,3)/65535;return np.array(b[:3])+q*(np.array(b[3:])-np.array(b[:3])),np.frombuffer(base64.b64decode(r['i']),'<u2').reshape(-1,3)
 # Datei, Teile mit Aussenhaut (Regex), Netzspitze, Rumpfende für die Normalen
-TYP={'a343':('a343fg',r'^(Fuselage\.001|DoorL\d|CockpitWindows)$',4e-5),'a350':('a350fg',r'^(Fuselage(\.00\d)?|doors|Windshield|Cube\.0\d+)$'),'a380':('a380fg',r'^(fuselage_|windscreen)$'),'b748':('b748fg',r'^(fuselage_1|fuselage_1#2|nosecone|cargodoor1)$')}
+TYP={'a343':('a343fg',r'^(Fuselage\.001|DoorL\d|CockpitWindows)$',4e-5),'a350':('a350fg',r'^(Fuselage(\.00\d)?|doors|Windshield|Cube\.0\d+)$'),'a380':('a380fg',r'^(fuselage_|windscreen)$'),'b748':('b748fg',r'^(fuselage_1|fuselage_1#2|nosecone|cargodoor1)$'),'b777':('b777fg',r'^(Fuselage|Glass)$'),'b789':('b789fg',r'^fuselage#2$')}
 NP=61;LAM=2e-5
 wd=lambda d:np.where(d<9,3*np.sqrt(np.maximum(d,0)),9+(d-9)*.5)
 import re

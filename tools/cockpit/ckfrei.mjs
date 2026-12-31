@@ -1,0 +1,24 @@
+// Cockpit-Netz stark vereinfachen (17.26, L-777): je Teil, über Naht und Knick hinweg, danach Normalen neu nach Knickwinkel – node ckfrei.mjs id [Fehler m] [Knick°] [Nasse Teile: relativer Fehler]
+import fs from 'fs';import {createRequire} from 'module';const rq=createRequire('/home/claude/tw/');const {MeshoptSimplifier:MS}=rq('meshoptimizer');await MS.ready;
+const [,,id,err='0.0006',kn='38',rel='0.02',ko='0,0.9,-27.9']=process.argv,KOPF=ko.split(',').map(Number),D='/home/claude/ck/',H=JSON.parse(fs.readFileSync(D+id+'.raw.json')),B=fs.readFileSync(D+id+'.raw.bin'),st=H.stride,cK=Math.cos(+kn*Math.PI/180);
+const buf=B.buffer.slice(B.byteOffset,B.byteOffset+B.byteLength),out=[],NG=[];let off=0,t0=0,t1=0,um=0;
+for(const g of H.groups){const V=new Float32Array(buf,g.o,g.nv*st),I=new Uint32Array(buf,g.o+g.nv*st*4,g.ni),by=new Map();t0+=g.ni/3;
+  for(let t=0;t<g.ni;t+=3){const q=V[I[t]*st+16];let L=by.get(q);if(!L)by.set(q,L=[]);L.push(I[t],I[t+1],I[t+2]);}
+  const X=[],J=[],r=[];let n=0;
+  for(const [q,L] of [...by].sort((a,b)=>a[0]-b[0])){const M=new Map(),P=[],A=[],S=[],ix=new Uint32Array(L.length);let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+    for(let i=0;i<L.length;i++){const o=L[i]*st,k=[0,1,2].map(c=>Math.round(V[o+c]*2e5)).join()+'|'+Math.round(V[o+6]*4096)+','+Math.round(V[o+7]*4096)+'|'+[8,9,10,11,12,13,14,15].map(c=>Math.round(V[o+c]*32)).join();let v=M.get(k);if(v===undefined){v=S.length;M.set(k,v);S.push(L[i]);for(let c=0;c<3;c++){P.push(V[o+c]);mn[c]=Math.min(mn[c],V[o+c]);mx[c]=Math.max(mx[c],V[o+c]);}A.push(V[o+6],V[o+7]);}ix[i]=v;}
+    let F=[];for(let i=0;i<ix.length;i+=3)if(ix[i]!==ix[i+1]&&ix[i+1]!==ix[i+2]&&ix[i]!==ix[i+2])F.push(ix[i],ix[i+1],ix[i+2]);let R=Uint32Array.from(F);
+    if(R.length>60){const gr=Math.hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]),e=Math.min(+err,gr*+rel);[R]=MS.simplifyWithAttributes(R,Float32Array.from(P),3,Float32Array.from(A),2,[0.12,0.12],null,12,e,['ErrorAbsolute','Permissive']);}
+    if(!R.length)continue;
+    // Normalen neu: Mittel der Nachbarflächen am selben Punkt bis zum Knickwinkel
+    const T=R.length/3,fn=new Float64Array(T*3),ar=new Float64Array(T),an=new Map(),pk=v=>[0,1,2].map(c=>Math.round(P[v*3+c]*1e5)).join();
+    for(let t=0;t<T;t++){const [a,b,c]=[R[t*3]*3,R[t*3+1]*3,R[t*3+2]*3],u=[P[b]-P[a],P[b+1]-P[a+1],P[b+2]-P[a+2]],w=[P[c]-P[a],P[c+1]-P[a+1],P[c+2]-P[a+2]],m=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...m)||1e-20;for(let e=0;e<3;e++)fn[t*3+e]=m[e]/l;ar[t]=l;/* Seite wie im Original (gespiegelte Teile laufen verkehrt herum) */{let d=0;for(let e=0;e<3;e++){const o=S[R[t*3+e]]*st+3;d+=fn[t*3]*V[o]+fn[t*3+1]*V[o+1]+fn[t*3+2]*V[o+2];}if(d<-0.9){um++;for(let e=0;e<3;e++)fn[t*3+e]*=-1;}}for(let e=0;e<3;e++){const k=pk(R[t*3+e]);let Q=an.get(k);if(!Q)an.set(k,Q=[]);Q.push(t);}}
+    // beidseitige flache Platten, die verkehrt herum liegen, zu den Köpfen drehen
+    let dreh=0;if(g.two){const N=[0,0,0],m=[0,0,0];let F0=0;for(let t=0;t<T;t++){F0+=ar[t];for(let c=0;c<3;c++){N[c]+=fn[t*3+c]*ar[t];m[c]+=P[R[t*3]*3+c]*ar[t];}}if(Math.hypot(...N)>0.7*F0&&N[0]*(KOPF[0]-m[0]/F0)+N[1]*(KOPF[1]-m[1]/F0)+N[2]*(KOPF[2]-m[2]/F0)<0){dreh=1;for(let i=0;i<fn.length;i++)fn[i]*=-1;}}
+    // deckungsgleiche Vorder- und Rückseite: nur die Seite behalten, die zu den Köpfen schaut (sonst gewinnt im Bild zufällig die schwarze)
+    const DU=new Map(),fort=new Uint8Array(T),zk=t=>{const m=[0,1,2].map(c=>(P[R[t*3]*3+c]+P[R[t*3+1]*3+c]+P[R[t*3+2]*3+c])/3);return fn[t*3]*(KOPF[0]-m[0])+fn[t*3+1]*(KOPF[1]-m[1])+fn[t*3+2]*(KOPF[2]-m[2]);};for(let t=0;t<T;t++){const k=[pk(R[t*3]),pk(R[t*3+1]),pk(R[t*3+2])].sort().join('/'),o=DU.get(k);if(o===undefined)DU.set(k,t);else if(zk(t)>zk(o)){fort[o]=1;DU.set(k,t);}else fort[t]=1;}
+    const W=new Map(),j0=J.length/3;
+    for(let t=0;t<T;t++){if(ar[t]<1e-14||fort[t])continue;for(let e=0;e<3;e++){const v=R[t*3+(dreh?2-e:e)],m=[0,0,0];for(const s of an.get(pk(v))){const d=fn[t*3]*fn[s*3]+fn[t*3+1]*fn[s*3+1]+fn[t*3+2]*fn[s*3+2];if(d>=cK)for(let c=0;c<3;c++)m[c]+=fn[s*3+c]*ar[s];}const l=Math.hypot(...m)||1,N=m.map(x=>x/l),k=v+'|'+N.map(x=>Math.round(x*60)).join();let z=W.get(k);if(z===undefined){z=n++;W.set(k,z);const o=S[v]*st;const row=Array.from(V.subarray(o,o+st));row[3]=N[0];row[4]=N[1];row[5]=N[2];X.push(...row);}J.push(z);}}
+    const j1=J.length/3;if(q>0&&j1>j0)r.push([q,j0,j1-j0]);}
+  if(!J.length)continue;const xb=Buffer.from(Float32Array.from(X).buffer),jb=Buffer.from(Uint32Array.from(J).buffer);NG.push({...g,nv:n,ni:J.length,o:off,r});out.push(xb,jb);off+=xb.length+jb.length;t1+=J.length/3;}
+fs.writeFileSync(D+id+'.sim.bin',Buffer.concat(out));fs.writeFileSync(D+id+'.sim.json',JSON.stringify({...H,groups:NG}));console.log(id,'gewendet',um,'Dreiecke',t0,'→',t1,'Ecken',NG.reduce((s,g)=>s+g.nv,0));console.log(NG.sort((a,b)=>b.ni-a.ni).slice(0,14).map(g=>g.tex+' '+g.ni/3).join(' | '));

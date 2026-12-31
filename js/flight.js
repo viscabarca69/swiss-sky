@@ -32,7 +32,7 @@ function crash(F,reason){F.crashed=true;F.events.push({type:'crash',reason});}
 // F.toga = voller Schub auf Wunsch. Nach dem Abheben bleibt der Startschub bis etwa 450 m über Grund und geht dann weich in den normalen Schub über.
 // 17.12 (191, Luis: «dass die flugzeuge zu schnell abheben … es soll real sein wie im echten leben auch die beschleunigung»): vorher brauchten alle Linienjets gleich viel (25,5 s), egal ob L-320neo oder L-380.
 // Jetzt je Flugzeug die Zeit vom Schubgeben bis Vr bei normaler Beladung, schwerer beladen entsprechend länger
-const STARTZEIT={saentis:16,alpina:16.5,titlis:17,porter:8,ju52:20.5,feuer:19,foehn:23.5,m24:17.5,l32n:28,l320:31,l330:34,l340:43,l346:38,l350:34,l747:39,l380:41};
+const STARTZEIT={saentis:16,alpina:16.5,titlis:17,porter:8,ju52:20.5,feuer:19,foehn:23.5,m24:17.5,l32n:28,l320:31,l330:34,l340:43,l346:38,l350:34,l747:39,l777:36,l787:33,l380:41};
 function startschub(F,T,dt,W,fwd){const P=F.P,tz=STARTZEIT[P.id];if(P.fighter||P.heli||F.water||P.prop&&!tz)return 1;
   if(F.onGround){const V=F.vel.length();if(F.thr<0.5||F.reversing)F.flex=0;else if(!F.flex&&V<25&&F.eng>0.02){let L=0;while(L<4200&&W.runwayAt(F.pos.x+fwd.x*L,F.pos.z+fwd.z*L))L+=100;F.bahn=L;const vr=P.Vr||70,sw=P.base?P.mass/P.base.mass:1,a=Math.max(vr/((tz||30)*sw),vr*vr/(2*(P.prop?0.42:0.50)*Math.max(P.prop?250:500,L))),T0=T/Math.max(0.02,F.eng);F.flex=clamp((a*(P.prop?1.2:1.12)+0.32)*F.m/T0,0.24,1);F.flexZ=F.flex;}
     return F.flex&&!F.toga?F.flex:1;}

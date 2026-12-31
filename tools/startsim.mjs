@@ -4,7 +4,7 @@ import * as THREE from 'three';import {createFlight,stepFlight,stallSpeed} from 
 const src=fs.readFileSync(new URL('../js/aircraft.js',import.meta.url),'utf8');
 const hol=id=>{const i=src.indexOf(`${id}:{id:'${id}'`);let d=0,j=i+id.length+1;do{if(src[j]=='{')d++;if(src[j]=='}')d--;j++;}while(d);return Function('DEG','return '+src.slice(i+id.length+1,j))(Math.PI/180);};
 const KT=1.944,FT=196.85,L=+(process.env.BAHN||3600),W={slopeAt:()=>0,heightAt:()=>430,isLake:()=>false,waterLevel:()=>0,runwayAt:(x,z)=>-z<L&&-z>-50?1:0,airportZone:()=>1,wind:null};
-for(const id of (process.argv[2]?process.argv.slice(2):['l32n','l320','l330','l340','l346','l350','l747','l380','foehn','m24','fl18','titlis','porter','ju52','feuer','alpina','saentis']))for(const last of (process.env.LAST||'n').split('')){
+for(const id of (process.argv[2]?process.argv.slice(2):['l32n','l320','l330','l340','l346','l350','l747','l380','l777','l787','foehn','m24','fl18','titlis','porter','ju52','feuer','alpina','saentis']))for(const last of (process.env.LAST||'n').split('')){
   const lauf=(toga,frueh)=>{const P=loadP(hol(id),last),F=createFlight(P,new THREE.Vector3(0,430+P.gearH,0),0,{});F.flaps=P.flapCL.length>2&&P.cls!=='small'?1:P.id==='porter'?1:0;F.flapPos=F.flaps/(P.flapCL.length-1);let t=0,vr=null,ab=null,vs=0,ax=0;const dt=1/60;
     for(let i=0;i<60*150;i++){F.thr=1;F.toga=toga;const V=F.vel.length(),h=F.pos.y-430;const c={pitch:frueh?1:F.onGround?(V>=P.Vr?1:0):(F.airTime<3?0.35:0),roll:0,yaw:0};if(V>10&&F.onGround)ax=Math.max(ax,V);
       stepFlight(F,c,dt,W);t+=dt;if(!vr&&V>=P.Vr)vr=[t,-F.pos.z,P.Vr];if(!ab&&!F.onGround)ab=[t,-F.pos.z,F.vel.length()];if(ab&&h>60&&F.gear)F.gear=false;if(ab&&h<460)vs=Math.max(vs,F.vel.y);if(F.crashed||h>460)break;}

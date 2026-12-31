@@ -5,7 +5,7 @@ const U={bi:{value:new THREE.Vector4(1,1,0,0)},inv:{value:new THREE.Matrix4()},a
 // Weg der Flügelspitze je Lastvielfaches (m) und Eigenschwingung (Hz)
 // 17.7 (Punkte 149, 185, Luis: «L350 wobbled zu fest», «zum Teil biegen sich die Flügel auch zu fest»), 17.10 (Luis: «und die Flügel bewegen sich gar nicht mehr»): Mitte zwischen beiden – der Flügel hebt sich
 // beim Start deutlich, gibt in Kurven und beim Ziehen sichtbar nach, federt einmal weich nach und lebt in unruhiger Luft und beim Rollen ein wenig; aufschaukeln kann er nicht
-const D={l320:[0.68,1.5],l32n:[0.65,1.5],l330:[1.55,0.95],l340:[1.55,0.95],l346:[1.65,0.9],l350:[2.0,0.8],l747:[1.5,0.85],l380:[1.7,0.75],foehn:[0.18,2.2],segler:[0.9,1.1],feuer:[0.15,2.2],titlis:[0.08,2.8],m24:[0.12,2.6],saentis:[0.05,3.4]};
+const D={l320:[0.68,1.5],l32n:[0.65,1.5],l330:[1.55,0.95],l340:[1.55,0.95],l346:[1.65,0.9],l350:[2.0,0.8],l747:[1.5,0.85],l777:[1.9,0.82],l787:[2.7,0.72],l380:[1.7,0.75],foehn:[0.18,2.2],segler:[0.9,1.1],feuer:[0.15,2.2],titlis:[0.08,2.8],m24:[0.12,2.6],saentis:[0.05,3.4]};
 let A=null;
 function huelle(m){if(m.userData.bieg||m.isShaderMaterial||m.isRawShaderMaterial||m.isPointsMaterial||m.isSpriteMaterial)return;m.userData.bieg=1;const eigen=Object.prototype.hasOwnProperty.call(m,'onBeforeCompile')?m.onBeforeCompile:null,k=m.customProgramCacheKey();
   m.onBeforeCompile=function(sh,r){if(eigen)eigen.call(this,sh,r);if(sh.vertexShader.includes('uBiI'))return;sh.uniforms.uBi=U.bi;sh.uniforms.uBiI=U.inv;sh.uniforms.uBiU=U.auf;

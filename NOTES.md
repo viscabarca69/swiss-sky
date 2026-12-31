@@ -1315,6 +1315,15 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Prüfen: tools/tontest.mjs <repo> <ordner> [filter] in beiden Ständen, Pegel vergleichen.
 - Menüs (148): tw/ueber.js.txt meldet Text über dem Rand, abgeschnittenen und übereinanderliegenden Text; tw/menuschau.sh geht alle Seiten durch; repl.mjs mit IPH=1 = iPhone.
 
+## Version 17.26 (31.12.2026) – L-777 und L-787
+- L-777/L-787 (193): Aussenmodell aus FGMEMBERS/777 (GPL v2+) und FGMEMBERS/787-8 (GPL v2, auf 787-9 gestreckt) mit tools/fg_model.py (CFG b777, b789; neue Optionen 'map' = Länge umrechnen, 'splitP' = Teile nach Eckpunkten abtrennen), Fahrwerk tools/fg_gear.py, Haut tools/pipeline/haut.py. Der Heckkegel der 787 steckt im Chrom-Netz (splitP Heckkegel).
+- Triebwerk L-777: E.ge9 in aircraft.js (Profil np/cc/nz/pl) und TW.ge9 in triebwerk.js nach Fotos des GE90-115B (Gondel 4,0 m dick, 5,4 m lang). Flügel L-787 aussen: CFG b789 'form' (flform in fg_model.py misst Vorder- und Hinterkante und legt sie auf Soll-Kanten um; Halbspannweite 30,06 m).
+- mklod.mjs startet alle fünf Flugzeuge einen neuen Browser (Speicher).
+- Cockpits: tools/cockpit/bau777.sh b777 und bau787.sh b787 (Einträge in cks.json). Neu: ckfrei.mjs vereinfacht je Teil über Nähte hinweg, rechnet Normalen neu, dreht verkehrt liegende Platten zum Kopf (1,13 Mio → 113 000 Dreiecke); fg_cockpit.py: 'ohren' (Vielecke mit einspringenden Ecken richtig zerlegen), 'folien' (Textur als durchsichtige Folie), 'emis' (Farbe der Nachtbeschriftung). Farben 787: b787farben.py. js/ck/b777.js, b787.js.
+- Rundbild: backen.js wartet jetzt, bis die Programme übersetzt sind, und rechnet die Matrizen selbst (sonst leeres Bild).
+- data/ck/*.bin sind mit libdeflate Stufe 12 gepackt (pip deflate, 4 % kleiner, normales gzip). data/terrain.png und terrain_bo.png waren unbenutzt und sind weg.
+- Ein neues Flugzeug braucht Einträge in: aircraft, atc, audio, ton, biegung, career, cockpit3d, desk, flight (STARTZEIT), loadout, main (VMO_JET, Grossraumliste), parkiert, traffic, vorfeld (FRACHT, SCHW), airports3d (Stände), fahrwerk, hautdat, haut, tuer, tools/mklod, mkflug, startsim, Rundbild, LICENSE-FLIGHTGEAR.txt.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

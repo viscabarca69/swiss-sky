@@ -83,6 +83,35 @@ CFG={
   'rig':{'fin':'vstab','rud':'rudder_1','elev':['elevator_right','elevator_left'],'ail':['aileron_R','aileron_L'],
          'flaps':[['doubleflaps_1_R','doubleflaps_1_L'],['doubleflaps_2_R','doubleflaps_2_L'],['external_flap_R','external_flap_L']],
          'spoil':['speedbrake_%d_%s'%(i,s) for s in 'RL' for i in range(1,7)],'ndoor':['NLG_L_sm','NLG_R_sm']}},
+ # L-777 = Boeing 777-300ER aus FGMEMBERS/777 (GPL v2+, Syd Adams, Justin Smithies, Karla u. a.); x längs (Nase -30,59), +z = links
+ 'b777':{'var':'B777FG','file':'b777fg.js','src':'FlightGear 777-300ER (FGMEMBERS/777, Syd Adams, Justin Smithies, Karla), GPL v2 oder später','lic':'LICENSE-FLIGHTGEAR.txt',
+  'XOFF':0.0,'ZOFF':5.835,'YC':0.0,'L':72.85,'skinCrease':60,
+  'YCP':[(0,-0.62),(1,-0.5),(2.5,-0.365),(5,-0.17),(7.5,-0.075),(10,-0.02),(12.5,0),(55,0),(57.5,0.2),(60,0.407),(62.5,0.607),(65,0.786),(67.5,0.96),(70,1.126),(72.85,1.30)],
+  # Antennen und Bauchverkleidung stecken im Rumpfnetz – eigene Teile, sonst wölbt die geglättete Haut (haut.py) sich darüber
+  'splitP':[('Fuselage','Antennen',lambda P:-20<P[0][0]<26 and max(math.hypot(p[1],p[2]) for p in P)>3.115 and (min(p[1] for p in P)>2.9 or (max(p[1] for p in P)<-2.9 and not -7<P[0][0]<16))),
+            ('Fuselage','Belly',lambda P:-7<P[0][0]<16 and max(p[1] for p in P)<0.05 and max(math.hypot(p[1],p[2]) for p in P)>3.115)],
+  'K':{'skin':['Fuselage','Belly','Lmain.geardoor','Rmain.geardoor','LFdoor','RFdoor','LRdoor','RRdoor'],'glass':['Glass'],'grey':['Antennen'],'inner':['Fuselage.004','Wheelwell'],
+       'wing':['Wings','Wings.002','Lslat1','Rslat1','Lslat1.001','Rslat1.001','hinge1','hinge2','hinge3'],
+       'wgdoor':['Lwing.geardoor','Rwing.geardoor','Lramdoor','Rramdoor'],'stab':['LHstab','RHstab'],'fin':['Tail'],'rud':['Rudder'],'elev':['LHelevator','RHelevator'],'ail':['Laileron_1','Raileron_1'],
+       'flap':['Lflap1','Rflap1','Lflap2','Rflap2','Lflap4','Rflap4','Lflaperon','Rflaperon'],'spoil':['Lbrake','Rbrake','Lbrake1','Rbrake1']},
+  'rig':{'fin':'Tail','rud':'Rudder','elev':['RHelevator','LHelevator'],'ail':['Raileron_1','Laileron_1'],
+         'flaps':[['Rflap1','Lflap1'],['Rflap2','Lflap2'],['Rflap4','Lflap4'],['Rflaperon','Lflaperon']],'spoil':['Rbrake','Lbrake','Rbrake1','Lbrake1']}},
+ # L-787 = Boeing 787-8 aus FGMEMBERS/787-8 (GPL v2, Joshua Wilson, Omega95, Redneck u. a.), gestreckt zur 787-9: je 3,05 m vor und hinter dem Flügel
+ 'b789':{'var':'B789FG','file':'b789fg.js','src':'FlightGear 787-8 (FGMEMBERS/787-8, Joshua Wilson, Omega95, Redneck u. a.), GPL v2; für das Spiel zur 787-9 gestreckt','lic':'LICENSE-FLIGHTGEAR.txt',
+  'XOFF':0.0,'ZOFF':2.045,'YC':1.38,'L':62.01,'skinCrease':60,'map':lambda x:x-3.05 if x<-13 else x-3.05*(-10-x)/3 if x<-10 else x if x<9.5 else x+3.05*(x-9.5)/3 if x<12.5 else x+3.05,
+  'YCP':[(0,-0.98),(1,-0.86),(2,-0.758),(4,-0.245),(6,-0.157),(8,-0.03),(10,0),(46.1,0),(48.1,0.087),(50.1,0.192),(52.1,0.312),(54.1,0.421),(56.1,0.507),(58.1,0.593),(60.1,0.678),(62.01,0.75)],
+  # der Heckkegel ab 28,4 m steckt im Chrom-Netz (blankes Metall an der APU)
+  # 17.26: Flügel aussen nach dem Grundriss der 787-9 – das Netz wurde zur Spitze hin breiter und knickte dann scharf nach hinten
+  'form':{'mess':['lwing','lwinga','lwingb','lwingc','lhobslata','lhobslatb','lhobslatc','lhobflapa','lhobflapb','lhobaileron'],'ab':12.0,'x1':29.77,'xn':30.06,'ueber':5.0,
+          'soll':lambda x:(-5.65+0.687*(x-8)+(0.075*(x-25.2)**2 if x>25.2 else 0)+(0.5*(x-29)**2 if x>29 else 0),2.88+0.434*(x-10.5)+(0.065*(x-26)**2 if x>26 else 0))},
+  'splitP':[('chrome','Heckkegel',lambda P:min(p[0] for p in P)>28.2)],
+  'K':{'skin':['fuselage#2','fuselage.002','Heckkegel','bodyfairing','lhgearibdoor','rhgearibdoor','lhfnosedoor','rhfnosedoor','lhnosedoor','rhnosedoor'],'inner':['APU_Inlet'],'grey':['antennae','pilot_tubes'],
+       'wing':[q+n for q in 'lr' for n in ('wing','winga','wingb','wingc','hibslat','hobslata','hobslatb','hobslatc','hibfairing','hmfairing','hobfairing','hibdoor','hobdoor','hfdoor')],
+       'stab':['lstab','rstab'],'fin':['fin'],'rud':['rudder'],'elev':['lhelevator','rhelevator'],'ail':['lhobaileron','rhobaileron'],
+       'flap':[q+n for q in 'lr' for n in ('hibflap','hibflapa','hobflapa','hobflapb','hibaileron')],'spoil':[q+n for q in 'lr' for n in ('hibspoilera','hibspoilera#2','hspoilera','hobspoilera','hobspoilerb')]},
+  'rig':{'fin':'fin','rud':'rudder','elev':['rhelevator','lhelevator'],'ail':['rhobaileron','lhobaileron'],
+         'flaps':[['rhibflap','lhibflap'],['rhibflapa','lhibflapa'],['rhobflapa','lhobflapa'],['rhobflapb','lhobflapb'],['rhibaileron','lhibaileron']],
+         'spoil':[q+n for n in ('hibspoilera','hibspoilera#2','hspoilera','hobspoilera','hobspoilerb') for q in 'rl']}},
  # A340-300 aus FGMEMBERS/A340-313X (GPL v2, Autoren «Liam Gathercole, Andino»); x längs (Nase -32,42), +z = links
  'a343':{'var':'A343FG','file':'a343fg.js','src':'FlightGear A340-313X (FGMEMBERS, Liam Gathercole, Andino), GPL v2',
   'XOFF':0.12,'ZOFF':-0.535,'YC':0.0,'L':63.77,'skinCrease':75,
@@ -111,13 +140,44 @@ for f,off,pre in SRC:  # mehrere Dateien (Aufruf dann mit dem Models-Ordner): Ve
         D[n]=o
 L=C['L']
 # Teile aufteilen (z. B. Seitenflosse aus dem Rumpf, Höhenruder links/rechts): (Quelle, neuer Name, Bedingung auf den Dreiecks-Schwerpunkt im FG-Rahmen)
+# wie 'split', aber mit den Eckpunkten des Dreiecks: cond([(x,y,z)…])
+for src,new,cond in C.get('splitP',[]):
+    o=D[src];a=[t for t in o['tri'] if cond([o['v'][r[0]] for r in t[:3]])];D[new]={**o,'tri':a};o['tri']=[t for t in o['tri'] if t not in a]
 for src,new,cond in C.get('split',[]):
     o=D[src];keep=[];out_=[]
     for t in o['tri']:
         cx,cy,cz=[sum(o['v'][r[0]][k] for r in t[:3])/3 for k in range(3)]
         (out_ if cond(cx,cy,cz) else keep).append(t)
     o['tri']=keep;D[new]={**o,'tri':out_,'name':new}
-def gx(v):x,y,z=v;return(-z-C['XOFF'],y-C['YC'],x-C['ZOFF'])
+# Flügelgrundriss aussen neu (L-787): Vorder- und Hinterkante je Spannweite aus dem Netz messen, dann auf die Soll-Kanten umlegen; Dicke im gleichen Verhältnis
+def flform(C,D,gx0):
+    F=C['form'];S=[]
+    for n in F['mess']:
+        o=D[n]
+        for t in o['tri']:S.append([(abs(q[0]),q[1],q[2]) for q in (gx0(o['v'][r[0]]) for r in t[:3])])
+    xs=[F['ab']+i*0.1 for i in range(int((F['x1']-F['ab'])/0.1)+1)];K=[]
+    for x in xs:
+        q=[]
+        for T in S:
+            for e in range(3):
+                p,r=T[e],T[(e+1)%3]
+                if (p[0]<x)!=(r[0]<x):u=(x-p[0])/(r[0]-p[0]);q.append((p[2]+u*(r[2]-p[2]),p[1]+u*(r[1]-p[1])))
+        if q:K.append((x,min(a for a,_ in q),max(a for a,_ in q),(min(b for _,b in q)+max(b for _,b in q))/2))
+    def an(x):
+        x=min(max(x,K[0][0]),K[-1][0])
+        for a,b in zip(K,K[1:]):
+            if x<=b[0]:t=(x-a[0])/(b[0]-a[0]);return [a[k]+(b[k]-a[k])*t for k in (1,2,3)]
+        return K[-1][1:]
+    def f(p):
+        x,y,z=p;ax=abs(x)
+        if ax<F['ab']:return p
+        vk,hk,ym=an(ax);sv,sh=F['soll'](min(ax,F['x1']));w=min(1,(ax-F['ab'])/F['ueber']);w=w*w*(3-2*w);sv,sh=vk+(sv-vk)*w,hk+(sh-hk)*w;c=(sh-sv)/max(0.05,hk-vk)
+        nx=ax if ax<F['x1']-4 else F['x1']-4+(ax-F['x1']+4)*(F['xn']-F['x1']+4)/4
+        return(math.copysign(nx,x),ym+(y-ym)*min(1,max(0.25,c)),sv+(z-vk)*c)
+    return f
+ZM=C.get('map',lambda x:x)
+def gx(v):x,y,z=v;return(-z-C['XOFF'],y-C['YC'],ZM(x)-C['ZOFF'])
+FF=flform(C,D,gx) if 'form' in C else None
 YCP=C['YCP']
 NZ=C.get('NOSEZ',-L/2)  # Nase im Spielrahmen (Kleinflugzeuge: nicht mittig)
 def yc(z):
@@ -161,6 +221,7 @@ for kind,names in C['K'].items():
             o=D[sn];cr=o['crease']
             for tri in o['tri']:
                 pts=[gx(o['v'][r[0]]) for r in tri[:3]]
+                if FF and kind in('wing','flap','ail','spoil'):pts=[FF(p) for p in pts]
                 if kind=='inner' and C.get('innerShrink'):f=C['innerShrink'];pts=[(x*f,yc(z)+(y-yc(z))*f,z) for (x,y,z) in pts]  # Innenhülle liegt sonst auf der Haut (Flimmern)
                 if kind=='skin':
                     uv=[[(z-NZ)/L,(math.atan2(x,y-yc(z))/(2*math.pi))%1.0] for (x,y,z) in pts]

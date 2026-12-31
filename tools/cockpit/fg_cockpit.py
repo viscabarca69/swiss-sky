@@ -63,7 +63,7 @@ def loadac(fn):
         elif k=='data':i+=1
         elif k=='loc':cur['loc']=[float(x) for x in t[1:4]]
         elif k=='rot':r=[float(x) for x in t[1:10]];cur['M'][:3,:3]=np.array(r).reshape(3,3).T
-        elif k=='texture':cur['tex']=q(s[8:])
+        elif k=='texture':cur['tex']=q(s[8:]).replace('\\','/')
         elif k=='texrep':cur['rep']=[float(x) for x in t[1:3]]
         elif k=='texoff':cur['off']=[float(x) for x in t[1:3]]
         elif k=='crease':cur['crease']=float(t[1])
@@ -317,6 +317,22 @@ def model(fn,M,sub,depth=0,ov=None):
         nm=[(q.text or '').strip() for q in x.findall('object-name')];EFX.append((x.findtext('inherits-from') or '',nm))
         for i in find(nm):PARTS[i]['fx']=os.path.basename((x.findtext('inherits-from') or '').strip())
 FEHLT=set()
+def ohren(p,n):# Vieleck mit einspringenden Ecken zerlegen (Ohren abschneiden) – der Fächer deckt sonst Löcher und Nischen zu (17.26, L-787)
+    h=np.array([1.,0,0]) if abs(n[0])<.9 else np.array([0,1.,0]);u=np.cross(h,n);u/=np.linalg.norm(u);w=np.cross(n,u);q=[(float(a@u),float(a@w)) for a in p];I=list(range(len(q)));R=[]
+    kr=lambda a,b,c:(q[b][0]-q[a][0])*(q[c][1]-q[a][1])-(q[b][1]-q[a][1])*(q[c][0]-q[a][0])
+    while len(I)>3:
+        best=None
+        for i in range(len(I)):
+            a,b,c=I[i-1],I[i],I[(i+1)%len(I)];f=kr(a,b,c)
+            if f<=1e-12:
+                if f>-1e-12:best=(9e9,i);break
+                continue
+            if any(kr(a,b,e)>=-1e-12 and kr(b,c,e)>=-1e-12 and kr(c,a,e)>=-1e-12 and q[e] not in(q[a],q[b],q[c]) for e in I if e not in(a,b,c)):continue
+            L=max(math.dist(q[a],q[b]),math.dist(q[b],q[c]),math.dist(q[c],q[a]));g=f/(L*L)
+            if best is None or g>best[0]:best=(g,i)
+        if best is None:best=(0,1)
+        i=best[1];R.append((I[i-1],I[i],I[(i+1)%len(I)]));I.pop(i)
+    return R+[tuple(I)]
 def addac(fn,M,sub):
     mats,objs=loadac(fn);d=os.path.dirname(fn);N3=np.linalg.inv(M[:3,:3]).T
     for o in objs:
@@ -355,7 +371,7 @@ def addac(fn,M,sub):
                 if key not in cache:cache[key]=len(VO);VO.append((V[a],nn,(u*o['rep'][0]+o['off'][0],v*o['rep'][1]+o['off'][1]),mt))
                 cs.append(cache[key])
             T=TR.setdefault((mt,bool(fl&32)),[])
-            for k in range(1,len(cs)-1):T.append((cs[0],cs[k],cs[k+1]))
+            for k in ohren(V[ix],n) if len(cs)>4 and OPT.get('ohren') else [(0,k,k+1) for k in range(1,len(cs)-1)]:T.append((cs[k[0]],cs[k[1]],cs[k[2]]))
         P['V']=VO;P['T']=TR;P['mats']=mats;P['lines']=[[V[a[0]] for a in s[2]] for s in o['s'] if (s[0]&15) in(1,2)] ;PARTS.append(P)
     return objs
 model(res(XML,ROOT),I4,[]);print('Texturen fehlen',sorted(FEHLT)[:12])
@@ -519,7 +535,7 @@ if ID!='a320':
 for i,P in enumerate(PARTS):
     if P['name'] in DROP or set(P['groups'])&DROP or not P['V']:continue
     for (mt,two),T in P['T'].items():
-        m=P['mats'][mt];tr=m[10]>0.02 or 'transparent' in P['fx']
+        m=P['mats'][mt];tr=m[10]>0.02 or 'transparent' in P['fx'] or bool(OPT.get('folien') and P['tex'] and re.search(OPT['folien'],P['tex']))
         if P['name'] in SCR:key=('scr:'+SCR[P['name']],0,0)
         else:key=(P['tex'],int(tr),int(two))
         G=groups.setdefault(key,dict(v=[],i=[],r=[]));b=len(G['v']);mp={}
@@ -544,6 +560,9 @@ json.dump(dict(groups=H,stride=17,tex={t:texpath[t] for t in {h['tex'] for h in 
 for A in ANI:A['o']=[oid[i] if i>=0 else i for i in A['o']]
 if OPT.get('motoren'):# Triebwerksnummern umrechnen (A330 aus dem A340-Cockpit)
     MO={int(k):v for k,v in OPT['motoren'].items()};PROPS[:]=[re.sub(r'engine(?:\[(\d)\])?/',lambda m:(lambda n:'engine/' if n==0 else f'engine[{n}]/')(MO[int(m[1] or 0)]),p) if 'engine' in p else p for p in PROPS]
+if OPT.get('emis'):# Beschriftung nachts in einer eigenen Farbe statt Grün
+    for A in ANI:
+        if A['t']=='material' and A.get('e') and A['e'][1]>2*A['e'][0]:A['e']=[*OPT['emis'],1]
 json.dump(dict(props=PROPS,obj=OB,ani=ANI,texts=TEXTS,lights=LIGHTS),open(f'{OUT}/{ID}.ani.json','w'),ensure_ascii=False,separators=(',',':'))
 json.dump(FN,open(f'{OUT}/{ID}.fn.json','w'),ensure_ascii=False)
 print(ID,'Teile',len(PARTS),'beweglich',len(used),'Anim',len(ANI),'Props',len(PROPS),'Skripte',len(FN),'Texte',len(TEXTS),'Lichter',len(LIGHTS));print([(h['tex'],h['tr'],h['two'],h['nv'],h['ni']//3) for h in H])

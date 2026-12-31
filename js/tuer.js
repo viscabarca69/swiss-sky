@@ -6,6 +6,7 @@ const V3=THREE.Vector3,cl=(v,a,b)=>v<a?a:v>b?b:v,weich=t=>{t=cl(t,0,1);return t*
 // 16.42: Lage der gemalten Türfuge je Flugzeug, gemessen in der Seitenansicht (tw/tuerlinie.py): z vorn/hinten, y oben vorn/hinten, y unten vorn/hinten, Eckradius. Linienjets ab Rumpfmitte, die kleinen ab Bezugspunkt.
 // Der Schnitt liegt genau auf der Linie – aus der Linie wird die Türe.
 export const FUGE={l32n:[-14.216,-13.144,1.163,1.163,-.774,-.776,.16],l320:[-17.736,-16.665,1.170,1.168,-.771,-.776,.16],l330:[-26.485,-25.282,1.830,1.829,-.375,-.373,.16],l340:[-26.483,-25.275,1.830,1.829,-.374,-.372,.16],l346:[-32.317,-31.113,1.830,1.829,-.375,-.373,.16],l350:[-27.387,-26.087,1.750,1.750,-.380,-.380,.17],l747:[-29.186,-28.114,.972,.969,-.979,-.979,.16],l380:[-29.887,-28.813,.887,.899,-1.057,-1.052,.16],
+  l777:[-30.21,-29.14,1.42,1.42,-.52,-.52,.16],l787:[-25.28,-24.21,1.50,1.50,-.42,-.42,.16],
   foehn:[-8.353,-7.540,.845,.877,-.903,-.897,.13],titlis:[-1.403,-.757,.967,.967,-.444,-.444,.06],m24:[-3.731,-3.068,.860,.860,-.617,-.600,.09]};
 // Umriss in (z, y) aus vier Ecken [hinten unten, hinten oben, vorn oben, vorn unten], gegen den Uhrzeiger, Ecken rund
 export function umriss(E,r){const P=[],n=4,V=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/d,(b[1]-a[1])/d];};E.forEach((c,i)=>{const u=V(c,E[(i+3)%4]),v=V(c,E[(i+1)%4]);for(let k=0;k<=n;k++){const w=k/n*Math.PI/2,a=1-Math.sin(w),b=1-Math.cos(w);P.push([c[0]+(u[0]*a+v[0]*b)*r,c[1]+(u[1]*a+v[1]*b)*r]);}});return P;}

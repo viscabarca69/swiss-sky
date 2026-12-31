@@ -22,7 +22,7 @@ export function flaeche(t){if(FL.has(t))return FL.get(t);const H=HAUT[t];if(!H){
     vorn(x,y){let a=.02,b=7;for(let i=0;i<40;i++){const d=(a+b)/2,v=y-ach(d);if(Math.hypot(x,v)>R(Math.atan2(x,v),d))a=d;else b=d;}const d=(a+b)/2;return[Math.atan2(x,y-ach(d)),d];}};
   FL.set(t,F);return F;}
 // Nase als eigenes, gleichmässiges Netz: d0 = bis hier rundum, d1 = bis hier nur oberhalb von ph1 (unten bleiben die Klappen des Bugfahrwerks der Vorlage). Dreiecke der Vorlage in diesem Bereich entfallen.
-const KAPPE={a343:{d0:3.55,d1:7.3,ph:1.9},a350:{d0:.80,d1:4.2,ph:1.9},a380:{d0:1.55,d1:4.3,ph:1.9},b748:{d0:3.35,d1:7.1,ph:1.9}};
+const KAPPE={a343:{d0:3.55,d1:7.3,ph:1.9},a350:{d0:.80,d1:4.2,ph:1.9},a380:{d0:1.55,d1:4.3,ph:1.9},b748:{d0:3.35,d1:7.1,ph:1.9},b777:{d0:2.5,d1:4.3,ph:1.9},b789:{d0:2.2,d1:4.4,ph:1.9}};
 const inKappe=(K,ph,d)=>d<K.d0||d<K.d1&&Math.abs(ph)<K.ph;
 const KG=new Map();export function kappe(t,nz,L){const key=t+nz+'|'+L;if(KG.has(key))return KG.get(key);const F=flaeche(t),K=KAPPE[t],pos=[],nor=[],uv=[],ix=[],feld=(a0,a1,da,db,na,nd,q)=>{const b=pos.length/3,w0=Math.sqrt(da),w1=Math.sqrt(db);for(let j=0;j<=nd;j++){const w=w0+(w1-w0)*j/nd,d=w*w;for(let i=0;i<=na;i++){const a=a0+(a1-a0)*i/na,v=d<1e-4?new THREE.Vector3(0,0,-1):F.normale(a,d),p=F.punkt(a,d);pos.push(p.x-v.x*q,p.y-v.y*q,p.z-v.z*q);nor.push(v.x,v.y,v.z);uv.push((F.z0+d-nz)/L,(a/6.2831853+1)%1);}}
     const n=na+1;for(let j=0;j<nd;j++)for(let i=0;i<na;i++){const a=b+j*n+i;ix.push(a,a+n,a+1,a+1,a+n,a+n+1);}};
@@ -49,6 +49,9 @@ const SPEZ={a343:{t:'a343',...A34,stil:'weiss'},a346:{t:'a343',...A34,stil:'weis
     maskeV:{x:1.0,p:[[-.3,.345],[.45,.36],[.8,.405],[1.0,.445],[1.3,.44],[1.3,1.18],[1.0,1.155],[.5,1.10],[-.3,1.07]]},
     maske:[[1.60,.345],[2.3,.465],[2.5,.39],[2.77,.33],[3.0,.293],[3.24,.293],[3.42,.34],[3.53,.45],[3.62,.56],[3.665,.68],[3.62,.90],[3.53,1.05],[3.40,1.15],[3.2,1.172],[2.9,1.14],[2.6,1.08],[2.2,1.005],[1.60,.70]]},
   a380:{t:'a380',stil:'weiss',r:.04,vorn:[[.06,.30,.05],[.33,.285,.2],[.65,.33,.2],[.935,.43,.04],[.72,.825,.05],[.06,.75,.05]],seiten:[[[2.49,.245,.04],[2.97,.13,.05],[3.10,.17,.08],[3.10,.83,.05],[2.79,.83,.05],[2.49,.41,.04]],[[3.215,.13,.05],[3.55,.145,.2],[3.87,.20,.06],[3.905,.30,.06],[3.58,.80,.08],[3.47,.845,.08],[3.26,.845,.05]]],k:[.46,-.18,1.12]},
+  // 17.26: L-777 und L-787 – Umrisse aus den Scheiben der Vorlagen gemessen
+  b777:{t:'b777',stil:'weiss',r:.05,vorn:[[.055,.52],[1.05,.55],[.90,1.025],[.055,.99]],seiten:[[[1.99,.55],[2.54,.40],[2.73,1.02],[2.30,1.03]],[[2.64,.40],[3.15,.51,.10],[3.15,.99,.10],[2.84,1.02]]],k:[0,.08,1]},
+  b789:{t:'b789',stil:'weiss',r:.07,vorn:[[.055,.44],[.96,.465],[.95,1.0],[.055,1.0]],seiten:[[[2.16,.47],[2.94,.39,.14],[3.44,.53,.12],[3.26,.92,.14],[2.68,1.0]]],k:[.16,.0,1]},
   b748:{t:'b748',stil:'weiss',r:.028,vorn:[[.05,2.655],[.45,2.60,.15],[.97,2.735],[.79,3.28],[.05,3.28]],seiten:[[[5.34,2.74],[6.02,2.66],[6.02,3.28],[5.83,3.28]],[[6.15,2.65],[6.63,2.59],[6.63,3.28],[6.15,3.28]]],k:[3.50,2.27,.92]}};
 export const hautTyp=id=>SPEZ[id]&&flaeche(SPEZ[id].t)?SPEZ[id].t:null;
 const RD=(pts,r0)=>{const n=pts.length,o=[];for(let i=0;i<n;i++){const p=pts[i],a=pts[(i+n-1)%n],b=pts[(i+1)%n],r=p[2]??r0,la=Math.hypot(a[0]-p[0],a[1]-p[1]),lb=Math.hypot(b[0]-p[0],b[1]-p[1]),k=Math.min(r,la*.49,lb*.49),A=[p[0]+(a[0]-p[0])*k/la,p[1]+(a[1]-p[1])*k/la],B=[p[0]+(b[0]-p[0])*k/lb,p[1]+(b[1]-p[1])*k/lb];for(let q=0;q<=5;q++){const t=q/5,s=1-t;o.push([s*s*A[0]+2*s*t*p[0]+t*t*B[0],s*s*A[1]+2*s*t*p[1]+t*t*B[1]]);}}

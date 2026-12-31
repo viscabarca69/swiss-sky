@@ -14,6 +14,8 @@ Quelltext zum Ändern: das genannte Repository und tools/cockpit/.
 - L-350 (a350): A350XWB, github.com/FGMEMBERS/A350XWB – vezza, Sbyx, Jormappapa und weitere
 - L-380 (a380): A380-omega, github.com/FGMEMBERS/A380-omega – Narendran Muraleedharan, Ampere.K, I. Cunningham, F. Dalvi, S. Hamilton und weitere
 - L-747-8 (b748): 747-8i, github.com/FGMEMBERS/747-8i – John Williams, Grupo FGBr
+- L-777 (b777): 777, github.com/FGMEMBERS/777 – Syd Adams, Justin Smithies, Karla, Thorsten Brehm, Joshua Davidson, Isaak Dieleman und weitere (GPL v2 oder später)
+- L-787 (b787): 787-8, github.com/FGMEMBERS/787-8 – Joshua Wilson, Narendran Muraleedharan (Omega95), Redneck, Jentron und weitere
 - Föhn (rj): Jumbolino, github.com/FGMEMBERS/Jumbolino – Peter Brendt, Israel Hernandez
 - F/L-18D (f18): F-18D, github.com/FGMEMBERS/F-18D – Mathias Froehlich, StuartC (FGUK Hangar)
 - Feuerwehr FV-515 (cl415): Bombardier-415 – Emmanuel Baranger
@@ -36,6 +38,12 @@ Aussenmodell: Ampere.K, I.Cunningham, F.Dalvi, S.Hamilton; seit 2015 vollständi
 
 Modell der L-747-8 (js/b748fg.js): FlightGear 747-8i, github.com/FGMEMBERS/747-8i
 Autoren: John Williams, Grupo FGBr. Lizenz: GNU GPL v2 (unten). Umgerechnet und für das Spiel angepasst (tools/fg_model.py).
+
+Modell der L-777 (js/b777fg.js): FlightGear 777-300ER, github.com/FGMEMBERS/777
+Autoren: Syd Adams, Justin Smithies, Karla, Thorsten Brehm, Joshua Davidson, Isaak Dieleman und weitere. Lizenz: GNU GPL v2 (unten) oder später. Umgerechnet und für das Spiel angepasst (tools/fg_model.py, tools/fg_gear.py).
+
+Modell der L-787 (js/b789fg.js): FlightGear 787-8, github.com/FGMEMBERS/787-8
+Autoren: Joshua Wilson, Narendran Muraleedharan (Omega95), Redneck, Jentron und weitere. Lizenz: GNU GPL v2 (unten). Zur Länge der 787-9 gestreckt, umgerechnet und für das Spiel angepasst (tools/fg_model.py, tools/fg_gear.py).
 
 Modell des Feuerwehr FV-515 (js/cl415fg.js): FlightGear Bombardier 415, github.com/FGMEMBERS/Bombardier-415
 Autor: Emmanuel Baranger. Lizenz: GNU GPL v2 (unten). Umgerechnet und für das Spiel angepasst (tools/fg_model.py).
