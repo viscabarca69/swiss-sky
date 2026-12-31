@@ -4,7 +4,7 @@ import {bauer} from './tuer.js';
 import {rand} from './jettuer.js';
 const TAU=2*Math.PI;
 // H, yc wie in jettuer.js; fracht: [{z,b,h,a}]; breit = Grossraumjet mit Containern
-export function frachtTueren(H,yc,fracht,breit){const L=fracht.map(c=>{const R0=H(yc(c.z),c.z,Math.sin(c.a*TAU),Math.cos(c.a*TAU)),U=rand(c.b,c.h,.13).map(([u,v])=>{const f=c.a*TAU-v/R0,z=c.z+u,m=yc(z),d=H(m,z,Math.sin(f),Math.cos(f))??R0;return[z,m+d*Math.cos(f)];});return{s:1,U,art:'klappe',innen:1,winkel:2.5,x:(z,y)=>{const w=H(y,z,1,0);return w===null?null:w+.012;}};});
+export function frachtTueren(H,yc,fracht,breit){const L=fracht.map(c=>{const R0=H(yc(c.z),c.z,Math.sin(c.a*TAU),Math.cos(c.a*TAU)),U=rand(c.b,c.h,.13).map(([u,v])=>{const f=c.a*TAU-v/R0,z=c.z+u,m=yc(z),d=H(m,z,Math.sin(f),Math.cos(f))??R0;return[z,m+d*Math.cos(f)];});return{s:1,U,art:'klappe',innen:1,winkel:2.85,x:(z,y)=>{const w=H(y,z,1,0);return w===null?null:w+.012;}};});
   return{tueren:L,raum:()=>raum(H,fracht,L,breit)};}
 function raum(H,F,L,breit){const G=new THREE.Group(),B=bauer();F.forEach((c,i)=>{const ys=L[i].U.map(p=>p[1]),y0=Math.min(...ys)+.07,y1=Math.max(...ys)+.03,h=y1-y0,za=c.z-c.b/2-(breit?1.7:.9),zb=c.z+c.b/2+(breit?1.7:.9),w=y=>{let m=9;for(let k=0;k<=12;k++){const x=H(y,za-.03+(zb-za+.06)*k/12,1,0);if(x!==null)m=Math.min(m,x);}return m>8?1.2:m;},w0=w(y0-.05)-.07,wm=w(y0+h*.38)-.08,w1=w(y0+h*.76)-.08,zm=(za+zb)/2,l=zb-za;
     const li=(x,y,z,nx,ny)=>{const t=(y-y0)/h;return(.5+.42*t)*(ny>.5?.85:ny<-.5?1.05:nx?.92:1)*(x>0?1.05:.92);};

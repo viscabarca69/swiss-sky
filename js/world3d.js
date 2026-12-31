@@ -23,7 +23,7 @@ const tick=()=>new Promise(r=>setTimeout(r,0));
 const SF=makeSimplex(71),SV=makeSimplex(97);
 
 export async function buildWorld(scene,H,LK,S,Q,progress){
-  const W={uWin:{value:0},eis:{value:new THREE.Vector2(0,9000)},uEco:{value:0},uSun:{value:new THREE.Vector3(0.3,0.8,0.3)}};
+  const W={uWin:{value:0},eis:{value:new THREE.Vector2(0,9000)},uEco:{value:0},uVf:{value:new THREE.Vector4(1,0,0,0)},uSun:{value:new THREE.Vector3(0.3,0.8,0.3)}};
   progress(0.01,'Echte Gebäude von swisstopo werden geladen');await tick();
   // 15.44 (Punkt 13): mit den Startdaten (Abdeckung, Ufer) geht es ohne die Hausdaten los; diese kommen nach dem Start (W.late)
   const EXP=typeof location!=='undefined'&&/[?&]exportstart/.test(location.search),ST=EXP||Q.house===0?null:await startData();if(!ST)dataStart(true);
@@ -189,13 +189,13 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
     sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',THREE.ShaderChunk.lights_physical_pars_fragment.replace('irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material )','irradiance * 0.005'))
       .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*);/,(m,a)=>`{float fsH=${a};if(fK>0.0){float g=dot(normalize(vWN),uSun);fsH=mix(fsH,mix(smoothstep(0.0,0.16,g),fsH,smoothstep(0.08,0.30,g)),fK);}directLight.color*=fsH;}`))/* 16.28: an Wänden im Streiflicht ist die Schattenkarte zu grob (Punktmuster) – dort zählt die Neigung */
       .replace('#include <lights_fragment_maps>','#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )\niblIrradiance += getIBLIrradiance( geometryNormal );iblIrradiance=mix(vec3(dot(iblIrradiance,vec3(0.3,0.59,0.11))),iblIrradiance,0.6);/* 16.23: Schattenhänge nicht mehr tiefblau */radiance += iblIrradiance * RECIPROCAL_PI;\n#endif');
-    sh.uniforms.clsMap={value:clsTex};if(!NL)sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uNacht=nightU;sh.uniforms.uEco=W.uEco;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU,WDU);
+    sh.uniforms.clsMap={value:clsTex};if(!NL)sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uNacht=nightU;sh.uniforms.uEco=W.uEco;sh.uniforms.uVf=W.uVf;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU,WDU);
     // Geomorphing: jede Ecke gleitet mit der Entfernung auf die Höhe der nächstgröberen Stufe (aM.x) – beim Stufenwechsel springt nichts
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;attribute vec2 aM;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\n{float dd=distance(cameraPosition,transformed);transformed.y=mix(transformed.y,aM.x,smoothstep(aM.y*0.55,aM.y,dd));}')
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-${NL?'uniform highp sampler2DArray clsMap;':'uniform sampler2D clsMap;uniform sampler2D lkMap;'}uniform float uWin,uEco,uNacht;uniform vec3 uSun;varying vec3 vWP;varying vec3 vWN;
+${NL?'uniform highp sampler2DArray clsMap;':'uniform sampler2D clsMap;uniform sampler2D lkMap;'}uniform float uWin,uEco,uNacht;uniform vec4 uVf;uniform vec3 uSun;varying vec3 vWP;varying vec3 vWN;
 ${ORTHO_GLSL_HEAD}
 ${WALD_GLSL}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}// 15.40: die alte Formel verlor weit vom Kartenmittelpunkt an Genauigkeit – Fels und Wiesen bekamen Streifen
@@ -318,8 +318,12 @@ ${ORTHO_GLSL_BODY}
  float nb=(1.0-smoothstep(140.0,300.0,dCam))*step(0.5,oM)*smoothstep(0.975,0.992,vWN.y)*(1.0-uWin);if(nb>0.01){vec3 wb=orWeich(vWP.xz);if(wb.r>=0.0){float mx=max(wb.r,max(wb.g,wb.b)),mn=min(wb.r,min(wb.g,wb.b)),wl=dot(wb,vec3(0.3,0.59,0.11));
    pv=nb*(1.0-smoothstep(0.20,0.34,(mx-mn)/max(mx,0.01)))*smoothstep(0.030,0.070,wl)*(1.0-smoothstep(0.42,0.60,wl));if(pv>0.01){vec3 ph=c0,pc=mix(wb,ph,0.16);float fp=1.0-smoothstep(0.02,0.10,mpp),mt=1.0-smoothstep(0.10,0.6,mpp);
     pc*=1.0+fp*0.20*(gh(floor(p*28.0))-0.5)+0.13*mt*(gn(p*0.9)-0.5)+0.12*(gn(p*0.11+7.0)-0.5);
-    vec2 fc=floor(p/vec2(19.0,13.0)),fq=fract(p/vec2(19.0,13.0));float fz=gh(fc+3.0);pc*=1.0-0.13*mt*step(0.80,fz)*step(0.2,fq.x)*step(fq.x,0.4+0.4*fz)*step(0.25,fq.y)*step(fq.y,0.75);
-    vec2 oc=floor(p/9.0),oq=(fract(p/9.0)-0.2-0.6*vec2(gh(oc+11.0),gh(oc+23.0)))*9.0;float oz=gh(oc+41.0);pc*=1.0-0.42*mt*step(0.72,oz)*(1.0-smoothstep(0.25+0.6*gh(oc),0.55+0.9*gh(oc+5.0),length(oq)+0.35*(gn(p*2.3)-0.5)));
+    // 17.21 (Punkt 178): Betonplatten 7,5 × 7,5 m in Pistenrichtung mit vergossenen Fugen, je Platte ein eigener Ton, einzelne neue Platten, Schmutzbahnen, kleine Tropfen – statt grosser dunkler Flecken und Rechtecke
+    vec2 q=mat2(uVf.x,-uVf.y,uVf.y,uVf.x)*(vWP.xz-uVf.zw),sc=floor(q/7.5),sq=q-sc*7.5;float bt=smoothstep(0.10,0.17,wl),r1=gh(sc+19.0),r2=gh(sc.yx+57.0),m2=1.0-smoothstep(0.35,1.6,mpp);
+    pc*=1.0+bt*m2*(0.085*(r1-0.5)+0.10*step(0.955,r2)-0.07*step(r2,0.05));vec2 fd=min(sq,7.5-sq);float fu=min(fd.x,fd.y),fb=0.020+0.012*gn(q*1.7);
+    float fl=(1.0-smoothstep(fb,fb+max(mpp*0.7,0.012),fu))*clamp(fb*2.2/max(mpp,0.02),0.0,1.0),ra=1.0-smoothstep(0.02,0.30+0.35*gn(q*0.7+9.0),fu);pc*=1.0-bt*(0.46*fl*(1.0-smoothstep(0.20,0.75,mpp))+0.055*ra*m2);
+    pc*=1.0-0.10*m2*smoothstep(0.50,0.86,gn(vec2(q.x*0.42,q.y*0.035)+3.0)*0.65+gn(q*0.23+21.0)*0.35);
+    vec2 oc=floor(q/2.5),oq=q-(oc+0.2+0.6*vec2(gh(oc+11.0),gh(oc+23.0)))*2.5;float oz=gh(oc+41.0)*(0.55+0.45*gn(q*0.045+31.0));pc*=1.0-0.20*fp*step(0.68,oz)*(1.0-smoothstep(0.03,0.07+0.20*gh(oc+5.0),length(oq)+0.05*(gn(q*7.0)-0.5)));
     diffuseColor.rgb=mix(diffuseColor.rgb,pc,pv);}}}
  g*=1.0-pv;veg*=1.0-pv;gHo=(k1*a*0.05+k2*b*0.09+k3*0.10)*dn*(1.0-pv)*mix(0.5,1.0,veg);
  diffuseColor.rgb*=1.0+g*dn*mix(0.3,0.85,veg);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.2,1.06,0.74),dn*veg*b*smoothstep(0.5,0.75,k3*0.6+k2*0.4)*0.5);
@@ -402,7 +406,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   const lastP=new THREE.Vector3(1e9,0,0);let pending=true;
   W.updateTerrain=(p,force)=>{
     // nur nach Bewegung (> 30 m) oder wenn noch Kacheln ausstehen – spart Rechenzeit und Speicherbereinigung
-    if(!force&&!pending&&lastP.distanceToSquared(p)<900)return;lastP.copy(p);pending=false;
+    if(!force&&!pending&&lastP.distanceToSquared(p)<900)return;lastP.copy(p);pending=false;{let b=null,m=1e12;for(const A of AIRPORTS){const d=(A.x-p.x)**2+(A.z-p.z)**2;if(d<m){m=d;b=A;}}if(b)W.uVf.value.set(Math.cos(b.a),Math.sin(b.a),b.x,b.z);}
     let built=0;
     // dringende Kacheln (nah) zuerst
     const order=CK.map(c=>[distN(p,c.fi0,c.fj0,BIG,c.hm),c]).sort((a,b)=>a[0]-b[0]);

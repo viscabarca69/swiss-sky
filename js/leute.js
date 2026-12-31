@@ -11,7 +11,7 @@ let G0=null;function netz(){if(G0)return G0;const L=[],t=(g,k,gl)=>{const n=g.at
   kasten(.34,.52,.22,.34,.34,.36,6);for(const s of[-1,1]){rohr(.34+s*.08,.58,.3,.34+s*.08,.86,.12,.009,.009,8,0,5);rohr(.34+s*.13,.045,.33,.34+s*.13,.045,.39,.04,.04,8,0,7);}rohr(.25,.86,.12,.43,.86,.12,.011,.011,8,0,5);
   const g=mergeGeometries(L,false);for(const q of L)q.dispose();g.computeBoundingSphere();return G0=g;}
 let M0=null;function stoff(){if(M0)return M0;M0=new THREE.MeshLambertMaterial();M0.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-attribute vec2 aT;attribute vec4 aG;varying vec3 vF;float h1(float n){return fract(sin(n*12.9898)*43758.5453);}vec2 dr(vec2 p,vec2 o,float a){float c=cos(a),s=sin(a);p-=o;return o+vec2(c*p.x-s*p.y,s*p.x+c*p.y);}`)
+attribute vec2 aT;attribute vec4 aG;varying vec3 vF,vW;float h1(float n){return fract(sin(n*12.9898)*43758.5453);}vec2 dr(vec2 p,vec2 o,float a){float c=cos(a),s=sin(a);p-=o;return o+vec2(c*p.x-s*p.y,s*p.x+c*p.y);}`)
    .replace('#include <beginnormal_vertex>',`vec3 objectNormal=vec3(normal);float gl=abs(aT.y),se=sign(aT.y),ph=aG.x+(se>0.0?0.0:3.14159),am=aG.y,sd=aG.z;vec3 q0=position;vec2 n0=objectNormal.yz;
    if(gl>0.5&&gl<2.5){float a=sin(ph)*0.52*am;if(gl>1.5){float k=(0.12+0.62*max(0.0,cos(ph)))*am;q0.yz=dr(q0.yz,vec2(0.49,0.0),k);n0=dr(n0,vec2(0.0),k);}q0.yz=dr(q0.yz,vec2(0.90,0.0),-a);n0=dr(n0,vec2(0.0),-a);}
    else if(gl>2.5){bool ko=aG.w>0.5&&aG.w<1.5&&se>0.0;float a=ko?0.22:-sin(ph)*0.42*am;if(gl>3.5){float k=ko?-0.05:-(0.22+0.25*am);q0.yz=dr(q0.yz,vec2(1.10,0.012),k);n0=dr(n0,vec2(0.0),k);}q0.yz=dr(q0.yz,vec2(1.375,0.0),-a);n0=dr(n0,vec2(0.0),-a);}
@@ -22,8 +22,8 @@ attribute vec2 aT;attribute vec4 aG;varying vec3 vF;float h1(float n){return fra
    #ifdef USE_INSTANCING_COLOR
    if(ar<0.5)F=instanceColor;
    #endif
-   vF=F;`);
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vF;').replace('#include <color_fragment>','diffuseColor.rgb=vF;');};M0.customProgramCacheKey=()=>'leute2';return M0;}
+   vF=F;vW=vec3(position.xy,aG.w>1.5&&ar<0.5?1.0:0.0);/* 17.21: Warnweste der Mannschaft mit Leuchtstreifen */`);
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vF,vW;').replace('#include <color_fragment>','diffuseColor.rgb=vF;if(vW.z>0.5){float w=min(min(abs(vW.y-1.02),abs(vW.y-1.19)),vW.y>1.19?abs(abs(vW.x)-0.105):1.0);diffuseColor.rgb=mix(vec3(0.62,0.64,0.66),vF,smoothstep(0.018,0.026,w));}');};M0.customProgramCacheKey=()=>'leute3';return M0;}
 // n Personen; setze(i, x, y, z, Blickrichtung, Schrittphase, Ausschlag) oder weg(i)
 export function createLeute(n){const g=netz().clone(),A=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4),im=new THREE.InstancedMesh(g,stoff(),n),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),U=new THREE.Vector3(0,1,0),P=new THREE.Vector3(),S=new THREE.Vector3(),c=new THREE.Color();A.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aG',A);im.frustumCulled=false;im.castShadow=true;
   for(let i=0;i<n;i++){im.setMatrixAt(i,M.makeScale(0,0,0));const h=(i*.618+.07)%1,s=(i*.37)%1;im.setColorAt(i,s<.3?c.setHSL(h,.08,.12+.6*((i*.71)%1)):c.setHSL(h,.28+.35*s,.2+.3*((i*.71)%1)));A.setXYZW(i,0,0,i*1.37+.3,(i*.53)%1<.42?1:0);}

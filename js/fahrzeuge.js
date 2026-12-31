@@ -3,16 +3,29 @@
 // Alle Netze teilen ein Material: die UV zeigen in eine kleine Farbtafel (Farbe, Rauheit, Metall, Leuchten). Gezeichnet wird mit einem InstancedMesh je Typ und zwei Detailstufen.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {fzBild,fzWerte,farbUV,LAGE,N as BN} from './fzbild.js';
+import {MEHR} from './fzdetail.js';
 const F={weiss:[0xe6e8ea,.42,.05],creme:[0xd9d6cb,.5,.05],gelb:[0xeab11a,.45,.05],orange:[0xe06a12,.5,.05],rot:[0xb01d1a,.4,.05],dunkelrot:[0x741512,.5,.05],blau:[0x1d4a86,.42,.05],hellblau:[0x5f93bd,.5,.05],gruen:[0x2f6b3a,.55,0],grau:[0x8b9096,.55,.2],hgrau:[0xb7bbc0,.5,.15],dgrau:[0x43474c,.65,.2],schwarz:[0x1a1b1d,.8,.05],reifen:[0x141415,.93,0],felge:[0xaeb4ba,.38,.7],metall:[0x9aa1a8,.36,.8],chrom:[0xd5dade,.16,.95],glas:[0x4a5c6a,.07,.72],
   licht:[0xfff2d2,.3,0,.9],rlicht:[0xd01a14,.35,0,.55],olicht:[0xff8c14,.35,0,1],plane:[0x35659c,.9,0],plane2:[0x6b7078,.9,0],koffer1:[0x23262b,.7,0],koffer2:[0x6d1f26,.6,0],koffer3:[0x2c4a6e,.6,0],koffer4:[0x8a8f94,.45,.2],gummi:[0x26282a,.9,0],haut:[0xc79a7a,.7,0],weste:[0xd6ec1a,.75,0,.12],hose:[0x1e2736,.85,0],stab:[0xff5a1e,.4,0,1.3],alu:[0xc6cbd0,.4,.6],
   holz:[0x7a4f2c,.85,0],holz2:[0x8c6038,.85,0],holzd:[0x54361f,.88,0],laub:[0x2f4d1f,.95,0],laub2:[0x3d5f28,.95,0],blume:[0xc4162a,.8,0],blume2:[0xd95a86,.8,0],solar:[0x10182c,.18,.35],ziegel:[0xffffff,.85,0],schirm:[0xd8cfb4,.8,0]};
-const FN=Object.keys(F),FI=Object.fromEntries(FN.map((k,i)=>[k,i])),NF=64;
+const FN=Object.keys(F),FI=Object.fromEntries(FN.map((k,i)=>[k,i]));
 let MAT=null;
-export function fzMat(){if(MAT)return MAT;const t=f=>{const d=new Uint8Array(NF*4);FN.forEach((k,i)=>{const v=f(F[k]);for(let e=0;e<3;e++)d[i*4+e]=v[e];d[i*4+3]=255;});const x=new THREE.DataTexture(d,NF,1);x.needsUpdate=true;return x;};
-  const m=t(v=>[v[0]>>16,v[0]>>8&255,v[0]&255]);m.colorSpace=THREE.SRGBColorSpace;const rm=t(v=>[0,v[1]*255,v[2]*255]),em=t(v=>{const k=Math.min(1,(v[3]||0)/1.3);return[(v[0]>>16)*k,(v[0]>>8&255)*k,(v[0]&255)*k];});em.colorSpace=THREE.SRGBColorSpace;
-  MAT=new THREE.MeshStandardMaterial({map:m,roughnessMap:rm,metalnessMap:rm,roughness:1,metalness:1,emissive:0xffffff,emissiveMap:em,emissiveIntensity:1.2});return MAT;}
+export function fzMat(){if(MAT)return MAT;const W=FN.map(k=>F[k]),rm=fzWerte(W,v=>[0,v[1]*255,v[2]*255],[0,118,18]),em=fzWerte(W,v=>{const k=Math.min(1,(v[3]||0)/1.3);return[(v[0]>>16)*k,(v[0]>>8&255)*k,(v[0]&255)*k];},[0,0,0]);em.colorSpace=THREE.SRGBColorSpace;
+  MAT=new THREE.MeshStandardMaterial({map:fzBild(W.map(v=>v[0])),roughnessMap:rm,metalnessMap:rm,roughness:1,metalness:1,emissive:0xffffff,emissiveMap:em,emissiveIntensity:1.2});
+  // 17.21: Gebrauchsspuren und Schatten in Bodennähe, je Bildpunkt aus der Lage am Fahrzeug
+  MAT.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFz,vFn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFz=position;vFn=normal;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vFz,vFn;
+float fzH(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.55);}
+float fzR(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(fzH(i),fzH(i+vec3(1,0,0)),f.x),mix(fzH(i+vec3(0,1,0)),fzH(i+vec3(1,1,0)),f.x),f.y),mix(mix(fzH(i+vec3(0,0,1)),fzH(i+vec3(1,0,1)),f.x),mix(fzH(i+vec3(0,1,1)),fzH(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace('#include <map_fragment>',`#include <map_fragment>
+{float n=fzR(vFz*vec3(5.0,2.2,5.0))*0.65+fzR(vFz*vec3(21.0,9.0,21.0))*0.35,h=smoothstep(1.35,0.12,vFz.y),d=h*smoothstep(0.30,0.80,n+h*0.28)*0.42+0.05*n;
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.115,0.100,0.082),d);
+diffuseColor.rgb*=mix(0.60,1.0,smoothstep(-0.05,0.62,vFz.y+max(0.0,vFn.y)*0.6))*(vFn.y<-0.5?0.55:1.0);}`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+0.16*(fzR(vFz*vec3(9.0,4.0,9.0))-0.35),0.05,1.0);');};
+  MAT.customProgramCacheKey=()=>'fz21';return MAT;}
 export class Bau{constructor(fein){this.G=[];this.f=fein;}
-  add(g,c,m){if(g.index)g=g.toNonIndexed();for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);if(m)g.applyMatrix4(m);const n=g.attributes.position.count,u=new Float32Array(n*2);for(let i=0;i<n;i++){u[i*2]=(FI[c]+0.5)/NF;u[i*2+1]=0.5;}g.setAttribute('uv',new THREE.BufferAttribute(u,2));this.G.push(g);return this;}
+  add(g,c,m,bild){if(g.index)g=g.toNonIndexed();if(bild){for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')g.deleteAttribute(k);if(m)g.applyMatrix4(m);this.G.push(g);return this;}for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);if(m)g.applyMatrix4(m);const n=g.attributes.position.count,u=new Float32Array(n*2),[fu,fv]=farbUV(FI[c]);for(let i=0;i<n;i++){u[i*2]=fu;u[i*2+1]=fv;}g.setAttribute('uv',new THREE.BufferAttribute(u,2));this.G.push(g);return this;}
   // Quader: Mitte x/z, Unterkante y; fase = gebrochene Kanten
   box(x,y,z,w,h,d,c,o={}){const b=this.f?(o.b??Math.min(0.05,w*0.12,h*0.12,d*0.12)):0;let g;
     if(b>0.004){const s=new THREE.Shape(),a=w/2-b,e=h/2-b;s.moveTo(-a,-e);s.lineTo(a,-e);s.lineTo(a,e);s.lineTo(-a,e);s.closePath();g=new THREE.ExtrudeGeometry(s,{depth:Math.max(0.001,d-2*b),bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:1,curveSegments:1});g.translate(0,0,-(d-2*b)/2);}else g=new THREE.BoxGeometry(w,h,d);
@@ -22,6 +35,8 @@ export class Bau{constructor(fein){this.G=[];this.f=fein;}
   zyl(a,b,r,c,o={}){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),L=A.distanceTo(B),g=new THREE.CylinderGeometry(o.r2??r,r,L,o.n||(this.f?12:6),1,!!o.offen);const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),B.clone().sub(A).normalize());return this.add(g,c,new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5),q,new THREE.Vector3(1,1,1)));}
   // Viereck (Glasscheibe usw.), Punkte gegen den Uhrzeigersinn von aussen
   feld(p,c){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...p[0],...p[1],...p[2],...p[0],...p[2],...p[3]],3));g.computeVertexNormals();return this.add(g,c);}
+  // Tafel aus dem Bild (fzbild.js): Mitte, Breite, Höhe; schaut nach +z, ry/rx drehen; n/m = Wiederholungen
+  tafel(k,x,y,z,w,h,o={}){const[a,b,c,d]=LAGE[k],n=o.n||1,m=o.m||1,e=1.5,M=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(o.rx||0,o.ry||0,o.rz||0,'YXZ'));M.setPosition(x,y,z);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const g=new THREE.PlaneGeometry(w/n,h/m),u=g.attributes.uv;for(let q=0;q<4;q++)u.setXY(q,(a+e+u.getX(q)*(c-2*e))/BN,1-(b+e+(1-u.getY(q))*(d-2*e))/BN);g.translate((i-(n-1)/2)*w/n,(j-(m-1)/2)*h/m,0);this.add(g,null,M,true);}return this;}
   rad(x,z,r,w){const s=Math.sign(x)||1,n=this.f?20:9;if(!this.f){this.zyl([x-s*w,r,z],[x,r,z],r,'reifen',{n});return this;}
     const k=[[r*.58,0],[r*.9,0],[r*.985,w*.14],[r,w*.3],[r,w*.7],[r*.985,w*.86],[r*.9,w],[r*.58,w]],g=new THREE.LatheGeometry(k.map(([a,b])=>new THREE.Vector2(a,b)),n);const m=new THREE.Matrix4().makeRotationZ(-s*Math.PI/2);m.setPosition(x-s*w,r,z);this.add(g,'reifen',m);
     const h=new THREE.LatheGeometry([[0.001,w*.86],[r*.16,w*.88],[r*.2,w*.74],[r*.44,w*.62],[r*.5,w*.8],[r*.6,w*.9]].reverse().map(([a,b])=>new THREE.Vector2(a,b)),n);const m2=new THREE.Matrix4().makeRotationZ(-s*Math.PI/2);m2.setPosition(x-s*w,r,z);this.add(h,'felge',m2);if(s<0){/* Lathe dreht beim Spiegeln nicht um: Drehung um z erhält den Umlaufsinn */}return this;}
@@ -30,7 +45,7 @@ export class Bau{constructor(fein){this.G=[];this.f=fein;}
   // Lkw-Fahrerhaus: vorne bei z0, Breite w, Boden y0, Höhe h, Tiefe d
   haus(z0,y0,w,h,d,c,o={}){const s=o.s??.16,yf=y0+h*(o.fe??.46);this.prof([[z0+d,y0],[z0+.02,y0],[z0,y0+.1],[z0,yf],[z0+s,y0+h-.12],[z0+s+.18,y0+h],[z0+d,y0+h]],w,c,{b:.05});
     const e=.012,yo=y0+h-.2,zf=v=>z0+s*(v-yf)/(h-.12-(yf-y0))-e;this.feld([[w/2-.13,yf+.05,zf(yf+.05)],[-w/2+.13,yf+.05,zf(yf+.05)],[-w/2+.17,yo,zf(yo)],[w/2-.17,yo,zf(yo)]],'glas');
-    for(const q of[-1,1]){const x=q*(w/2+e),a=[[x,yf+.02,z0+.22],[x,yf+.02,z0+d*.72],[x,yo+.02,z0+d*.72],[x,yo+.02,z0+.22+s*.8]];this.feld(q>0?[a[0],a[3],a[2],a[1]].map(v=>v).reverse():[a[0],a[1],a[2],a[3]].reverse(),'glas');
+    for(const q of[-1,1]){const x=q*(w/2+e),a=[[x,yf+.02,z0+.22],[x,yf+.02,z0+d*.72],[x,yo+.02,z0+d*.72],[x,yo+.02,z0+.22+s*.8]];this.feld(q>0?[a[0],a[3],a[2],a[1]]:a,'glas');
       if(this.f){this.box(q*(w/2+.17),yf+.12,z0+.12,.06,.42,.2,'schwarz');this.zyl([q*w/2,yf+.5,z0+.18],[q*(w/2+.17),yf+.5,z0+.12],.018,'schwarz',{n:6});this.box(q*(w/2-.28),y0+.14,z0-.02,.34,.17,.05,'licht',{b:.01});this.box(q*(w/2-.02),y0+.16,z0+.02,.06,.13,.05,'olicht',{b:0});this.box(q*(w/2+.005),yf-.16,z0+d*.62,.02,.04,.16,'schwarz',{b:0});}}
     this.box(0,y0-.16,z0+.12,w+.02,.3,.32,'dgrau');if(this.f){for(let i=0;i<4;i++)this.box(0,y0+.4+i*.085,z0-.012,w*.52,.04,.03,'schwarz',{b:0});this.box(0,y0+.02,z0-.03,.5,.11,.02,'weiss',{b:0});for(const q of[-1,1])this.zyl([q*.3,yf+.04,zf(yf)-.02],[q*.3+.42,yf+.36,zf(yf+.36)-.02],.012,'schwarz',{n:4});}return this;}
   warn(x,y,z,w,h,n){if(!this.f)return this.box(x,y,z,w,h,.03,'rot',{b:0});for(let i=0;i<n;i++)this.box(x-w/2+(i+.5)*w/n,y,z,w/n,h,.03,i%2?'weiss':'rot',{b:0});return this;}
@@ -39,7 +54,6 @@ export class Bau{constructor(fein){this.G=[];this.f=fein;}
 const TYP={
   // Flugzeugschlepper (Trepel Challenger): 6,4 × 2,6 m, Kabine vorn links hochgesetzt, Stange 4,4 m nach vorn (zum Bugrad)
   schlepper(b){b.prof([[3.2,.42],[3.2,1.18],[2.9,1.3],[-1.0,1.3],[-1.15,1.12],[-3.0,1.05],[-3.2,.9],[-3.2,.42]],2.5,'gelb',{b:.06});b.box(0,.3,0,2.2,.3,5.6,'dgrau');b.raeder([-2.0,2.0],.56,.42,1.27);
-    for(const z of[-2.0,2.0])for(const s of[-1,1])b.box(s*1.262,.98,z,.03,.1,1.5,'schwarz',{b:0});
     b.box(-.42,1.05,-2.0,1.5,1.12,1.55,'glas',{b:.05});b.box(-.42,2.12,-2.0,1.62,.12,1.7,'gelb');for(const x of[-1.16,.32])for(const z of[-2.76,-1.24])b.box(x,1.05,z,.08,1.1,.08,'schwarz',{b:0});b.leuchte(-.42,2.24,-1.6);
     if(b.f){b.box(-.42,1.28,-1.75,.5,.55,.5,'schwarz');b.zyl([-.42,1.7,-2.35],[-.42,1.76,-2.2],.18,'schwarz',{n:14});for(let i=0;i<7;i++)b.box(.55,1.302,.0+i*.36,1.0,.02,.2,'dgrau',{b:0});b.zyl([.95,1.3,2.5],[.95,1.75,2.5],.06,'metall');b.box(-.55,1.3,1.5,1.0,.22,1.2,'gelb');for(const s of[-1,1]){b.box(s*.95,.72,-3.22,.3,.16,.05,'licht',{b:0});b.box(s*.95,.75,3.22,.26,.14,.05,'rlicht',{b:0});}b.gelaender([[1.1,1.3,.2],[1.1,1.3,1.6],[1.1,1.3,2.9]],.6,'schwarz');}
     b.warn(0,.45,-3.24,2.3,.2,10);b.warn(0,.45,3.24,2.3,.2,10);
@@ -48,7 +62,7 @@ const TYP={
   tanker(b){b.haus(-5.1,.75,2.45,2.25,2.0,'weiss');b.box(0,.72,1.0,.95,.28,8.0,'dgrau');b.raeder([-3.9],.5,.3,1.22);b.raeder([1.9,3.3],.5,.28,1.22,1);
     // Tank: Koffer mit runden Kanten, Mannlöcher, Laufsteg
     {const s=new THREE.Shape(),w=1.22,h=.86,r=.5;s.moveTo(-w+r,-h);s.lineTo(w-r,-h);s.quadraticCurveTo(w,-h,w,-h+r);s.lineTo(w,h-r);s.quadraticCurveTo(w,h,w-r,h);s.lineTo(-w+r,h);s.quadraticCurveTo(-w,h,-w,h-r);s.lineTo(-w,-h+r);s.quadraticCurveTo(-w,-h,-w+r,-h);const g=new THREE.ExtrudeGeometry(s,{depth:7.1,bevelEnabled:b.f,bevelThickness:.16,bevelSize:.1,bevelOffset:-.1,bevelSegments:2,curveSegments:b.f?6:2});g.translate(0,1.98,-2.55);b.add(g,'weiss');}
-    b.box(0,1.86,1.0,2.46,.16,7.18,'blau',{b:.01});for(const z of[-1.4,1.0,3.4])b.zyl([0,2.82,z],[0,2.95,z],.3,'metall');if(b.f){b.gelaender([[.62,2.84,-2.2],[.62,2.84,0],[.62,2.84,2.2],[.62,2.84,4.4]],.45,'gelb');b.gelaender([[-.62,2.84,-2.2],[-.62,2.84,0],[-.62,2.84,2.2],[-.62,2.84,4.4]],.45,'gelb');
+    for(const z of[-1.4,1.0,3.4])b.zyl([0,2.82,z],[0,2.95,z],.3,'metall');if(b.f){b.gelaender([[.62,2.84,-2.2],[.62,2.84,0],[.62,2.84,2.2],[.62,2.84,4.4]],.45,'gelb');b.gelaender([[-.62,2.84,-2.2],[-.62,2.84,0],[-.62,2.84,2.2],[-.62,2.84,4.4]],.45,'gelb');
       for(const s of[-1,1]){b.box(s*1.1,.42,-.35,.42,.62,1.5,'hgrau');b.box(s*1.1,.62,-2.35,.3,.5,.9,'dgrau');for(const z of[1.2,2.6,4.0])b.box(s*1.12,1.0,z,.28,.03,.9,'schwarz',{b:0});}b.zyl([1.33,.72,-.35],[1.37,.72,-.35],.26,'schwarz',{n:16});b.zyl([1.36,.72,-.35],[1.4,.72,-.35],.09,'gelb');b.zyl([-1.33,.72,-.35],[-1.37,.72,-.35],.26,'schwarz',{n:16});
       for(let i=0;i<8;i++)b.box(-.95,.9+i*.26,4.66,.4,.03,.04,'metall',{b:0});b.zyl([-1.15,.8,4.66],[-1.15,3.1,4.66],.02,'metall',{n:6});b.zyl([-.75,.8,4.66],[-.75,3.1,4.66],.02,'metall',{n:6});}
     b.warn(0,.62,4.95,2.4,.16,12);for(const s of[-1,1])b.box(s*1.0,.82,4.95,.3,.12,.05,'rlicht',{b:0});b.leuchte(.7,3.0,-4.3);},
@@ -59,13 +73,13 @@ const TYP={
   wagen(b){b.box(0,.42,0,1.5,.12,3.0,'dgrau');b.raeder([-1.05,1.05],.23,.16,.72);b.zyl([0,.4,-1.5],[0,.36,-2.15],.035,'dgrau',{n:6});for(const s of[-1,1])for(const z of[-1.42,1.42])b.box(s*.7,.54,z,.06,1.35,.06,'metall',{b:0});b.box(0,1.88,0,1.56,.06,3.06,'hgrau');
     b.box(0,.54,1.46,1.42,1.32,.04,'plane',{b:0});b.box(-.72,1.1,0,.03,.78,2.8,'plane',{b:0});let k=3;const r=()=>(k=(k*16807)%2147483647)/2147483647;if(b.f)for(let y=0;y<2;y++)for(let i=0;i<6;i++){const h=.26+r()*.2;b.box(-.25+(i%2)*.5+(r()-.5)*.1,.54+y*.42,-1.1+Math.floor(i/2)*1.0+(r()-.5)*.14,.44,h,.68,'koffer'+(1+Math.floor(r()*4)),{b:.05,ry:(r()-.5)*.3});}else b.box(0,.54,0,1.2,.7,2.5,'koffer1');},
   // Förderbandwagen: Band 7,6 m, vorn 3,0 m hoch angehoben
-  band(b){b.box(0,.45,.6,2.0,.55,5.6,'weiss');b.raeder([-1.2,2.4],.4,.26,1.05);b.box(-.62,1.0,2.4,.72,.95,1.1,'glas',{b:.04});b.box(-.62,1.95,2.4,.8,.07,1.2,'weiss');b.leuchte(-.62,2.02,2.6);
+  band(b,hub){void hub;b.box(0,.45,.6,2.0,.55,5.6,'weiss');b.raeder([-1.2,2.4],.4,.26,1.05);b.box(-.62,1.0,2.4,.72,.95,1.1,'glas',{b:.04});b.box(-.62,1.95,2.4,.8,.07,1.2,'weiss');b.leuchte(-.62,2.02,2.6);
     const a=[0,.95,3.9],e=[0,2.75,-3.6],L=Math.hypot(7.5,1.8),w=Math.atan2(1.8,7.5);b.box(.35,(a[1]+e[1])/2-.1,(a[2]+e[2])/2,.95,.2,L,'dgrau',{rx:w});b.box(.35,(a[1]+e[1])/2+.09,(a[2]+e[2])/2,.72,.03,L-.05,'gummi',{rx:w,b:0});for(const s of[-1,1])b.box(.35+s*.45,(a[1]+e[1])/2+.05,(a[2]+e[2])/2,.05,.14,L,'gelb',{rx:w,b:0});
     b.zyl([.35,.9,-.9],[.35,2.0,-1.6],.07,'chrom');b.zyl([.35,.9,1.2],[.35,1.6,.6],.09,'dgrau');if(b.f)b.gelaender([[-.12,1.15,3.4],[-.12,1.85,.4],[-.12,2.6,-2.8]],.75,'gelb');b.warn(0,.5,3.42,1.9,.16,8);},
   // Catering-Hubwagen: Koffer auf Scherenhub; hub = Höhe des Bodens
   catering(b,hub=2.7){b.haus(-4.3,.75,2.4,1.5,1.7,'weiss',{fe:.42});b.box(0,.72,.6,.95,.28,7.4,'dgrau');b.raeder([-3.2],.46,.28,1.18);b.raeder([2.4],.46,.26,1.18,1);b.box(0,1.0,.75,2.3,.12,5.4,'dgrau');
     const y=hub;for(const s of[-1,1]){b.zyl([s*.85,1.12,-1.7],[s*.85,y,3.0],.07,'metall',{n:6});b.zyl([s*.95,1.12,3.0],[s*.95,y,-1.7],.07,'metall',{n:6});}b.zyl([-.85,(1.12+y)/2,.65],[.85,(1.12+y)/2,.65],.06,'metall',{n:6});
-    b.box(0,y,.6,2.45,2.45,5.9,'weiss');b.box(0,y+.9,.6,2.48,.32,5.92,'orange',{b:.01});b.box(0,y+.12,3.57,2.0,2.1,.05,'hgrau',{b:0});b.box(0,y-.1,-3.1,2.2,.12,1.6,'metall');b.gelaender([[-1.05,y,-2.4],[-1.05,y,-3.85]],1.0,'gelb');b.gelaender([[1.05,y,-2.4],[1.05,y,-3.85]],1.0,'gelb');if(b.f)for(const s of[-1,1])for(const z of[-1.2,1.2])b.zyl([s*1.15,.1,z],[s*1.15,.9,z],.06,'metall');b.leuchte(.6,2.25,-3.4);},
+    b.box(0,y,.6,2.45,2.45,5.9,'weiss');b.box(0,y+.28,.6,2.48,.26,5.92,'orange',{b:.01});b.box(0,y+.12,3.57,2.0,2.1,.05,'hgrau',{b:0});b.box(0,y-.1,-3.1,2.2,.12,1.6,'metall');b.gelaender([[-1.05,y,-2.4],[-1.05,y,-3.85]],1.0,'gelb');b.gelaender([[1.05,y,-2.4],[1.05,y,-3.85]],1.0,'gelb');if(b.f)for(const s of[-1,1])for(const z of[-1.2,1.2])b.zyl([s*1.15,.1,z],[s*1.15,.9,z],.06,'metall');b.leuchte(.6,2.25,-3.4);},
   // Fluggasttreppe auf Lkw-Fahrgestell, hub = Plattformhöhe
   treppe(b,hub=3.4){b.haus(-3.6,.6,2.1,1.35,1.4,'weiss',{fe:.45});b.box(0,.55,.6,2.0,.3,6.6,'dgrau');b.raeder([-2.6],.38,.24,1.0);b.raeder([2.2],.38,.22,1.0,1);const z0=3.9,z1=-2.4,n=b.f?14:4,h=hub;
     for(let i=0;i<n;i++){const u=(i+.5)/n;b.box(0,.75+(h-.75)*u-.03,z0+(z1-z0)*u,1.5,.06,(z0-z1)/n+.05,'alu',{b:0});}for(let i=0;i<3;i++)b.box(0,.12+.21*i,4.8-.3*i-.15,1.5,.06,.34,'alu',{b:0});if(b.f)for(const s of[-1,1])b.box(s*.8,.05,4.35,.09,.7,.9,'weiss',{rx:.6});/* unterste Stufen bis auf den Boden */const w=Math.atan2(h-.75,z0-z1),L=Math.hypot(h-.75,z0-z1);for(const s of[-1,1]){b.box(s*.8,(.75+h)/2-.3,(z0+z1)/2,.09,.4,L,'weiss',{rx:w});b.box(s*.82,(.75+h)/2+.3,(z0+z1)/2,.03,.75,L,'glas',{rx:w,b:0});b.zyl([s*.82,1.75,z0],[s*.82,h+1.0,z1],.03,'chrom',{n:6});}
@@ -95,7 +109,7 @@ const TYP={
   kegel(b){b.box(0,0,0,.36,.04,.36,'schwarz',{b:0});b.zyl([0,.04,0],[0,.5,0],.14,'orange',{r2:.03,n:10});b.zyl([0,.22,0],[0,.32,0],.095,'weiss',{r2:.075,n:10});},
   klotz(b){b.prof([[.22,0],[-.22,0],[-.12,.2],[.12,.2]],.9,'gelb');}
 };
-const GEO={};export const fzGeo=(typ,fein,hub)=>{const k=typ+(fein?'f':'g')+(hub?hub.toFixed(1):'');if(GEO[k])return GEO[k];const b=new Bau(fein);TYP[typ](b,hub);return GEO[k]=b.fertig();};
+const GEO={};export const fzGeo=(typ,fein,hub)=>{const k=typ+(fein?'f':'g')+(hub?hub.toFixed(1):'');if(GEO[k])return GEO[k];const b=new Bau(fein);(fein&&MEHR.ganz[typ]||TYP[typ])(b,hub);if(fein&&MEHR.dazu[typ])MEHR.dazu[typ](b,hub);return GEO[k]=b.fertig();};
 export const fzTypen=Object.keys(TYP);
 // einzelnes Fahrzeug (Schlepper beim Pushback usw.)
 export function fahrzeug(typ,hub){const m=new THREE.Mesh(fzGeo(typ,true,hub),fzMat());m.castShadow=m.receiveShadow=true;return m;}
@@ -103,7 +117,7 @@ export function fahrzeug(typ,hub){const m=new THREE.Mesh(fzGeo(typ,true,hub),fzM
 export function createFuhrpark(scene){const L=[],K=new Map(),lp=new THREE.Vector3(1e9,0,0),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),E1=new THREE.Vector3(1,1,1),E2=new THREE.Vector3(),P=new THREE.Vector3();let neu=true,sicht=true;
   // weicher Schatten am Boden je Fahrzeug (die Schattenkarte reicht nur rund 80 m um den Spieler)
   let SM=null,SI=null;const schattenM=()=>{if(SM)return SM;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),d=x.createImageData(64,64);for(let j=0;j<64;j++)for(let i=0;i<64;i++){const u=Math.max(0,Math.abs(i-31.5)/31.5-.42)/.58,v=Math.max(0,Math.abs(j-31.5)/31.5-.42)/.58,k=Math.max(0,1-Math.hypot(u,v));d.data[(j*64+i)*4+3]=k*k*(3-2*k)*165;}x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);return SM=new THREE.MeshBasicMaterial({map:t,color:0,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-130});};
-  const X={liste:L,stell(typ,x,y,z,ry,o={}){const e={typ,x,y,z,ry,hub:o.hub?Math.round(o.hub*5)/5:0,weg:false};L.push(e);neu=true;return e;},entferne(f){for(const e of L)if(f(e))e.weg=true;neu=true;},neu(){neu=true;},
+  const X={liste:L,stell(typ,x,y,z,ry,o={}){const e={typ,x,y,z,ry,hub:o.hub?Math.round(o.hub*10)/10:0,weg:false};L.push(e);neu=true;return e;},entferne(f){for(const e of L)if(f(e))e.weg=true;neu=true;},neu(){neu=true;},
     tick(cam,nah=520,fern=2600){const d=cam.position.distanceTo(lp);if(!neu&&d<40)return;neu=false;lp.copy(cam.position);const Z=new Map();
       for(const e of L){if(e.weg)continue;const q=Math.hypot(e.x-lp.x,e.y-lp.y,e.z-lp.z),kl=/mann|winker|kegel|klotz/.test(e.typ);if(q>(kl?500:fern))continue;const f=q<(kl?300:nah),k=e.typ+(e.hub||'')+(f?'f':'g');let z=Z.get(k);if(!z)Z.set(k,z={e,f,a:[]});z.a.push(e);}
       for(const [k,I] of K)if(!Z.has(k))I.visible=false;

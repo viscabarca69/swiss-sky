@@ -352,7 +352,7 @@ Alle oben eingeordnet (Punkte 7–53).
 124. [ ] (Luis 26.12.: «klappen und räder aller fahrzeuge») Klappen, Fahrwerk, Räder und Fahrwerksklappen aller 20 Flugzeuge prüfen: ein- und ausgefahren und während der Bewegung
 125. [~] (17.13 gebaut, Luis prüft: js/jaeger.js) (Luis 26.12.: «überarbeitung des FL18 also die düsen und wie die flammen aussehen») F/L-18: Düsen und Nachbrennerflammen neu
 126. [ ] (Luis 26.12.: «geräusche auch nochmals erheblich überarbeiten») Klang aller Flugzeuge erheblich überarbeiten, F/L-18 zuerst
-127. [ ] (Luis 26.12.: «fahrzeuge fahren durch flugzeuge oder kommen und gehen aus dem nichts») Fahrzeuge auf dem Flughafen: um Flugzeuge herumfahren, aus Garagen oder Strassen kommen und dorthin zurückfahren
+127. [~] (17.21 gebaut und im Spiel geprüft (Genf, Zürich, Basel: kein Fahrzeug fährt durch ein Flugzeug): js/depot.js Heimwege) (Luis 26.12.: «fahrzeuge fahren durch flugzeuge oder kommen und gehen aus dem nichts») Fahrzeuge auf dem Flughafen: um Flugzeuge herumfahren, aus Garagen oder Strassen kommen und dorthin zurückfahren
 128. [~] (17.7 gebaut, Luis prüft: Kabinenaufnahme weg, Ansagen standardmässig aus) (Luis 26.12.: «die menschen sollen keine geräusche machen das stört nur») Geräusche von Leuten (Stimmen, Schritte, Einsteigen) entfernen
 129. [ ] (selbst bemerkt, Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg) Cockpit L-340 Stretch nachts: 11 FPS, Grafikkarte 62 ms, Prozessor 61 ms (Flügelansicht im gleichen Flug 31 FPS)
 130. [~] (17.7 gebaut) (selbst bemerkt, Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg) Kompakte Anzeige auf dem Laptop verdeckt den Text der Aufgabe im Cockpit
@@ -426,13 +426,13 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 196. [~] (17.19 gebaut, Luis prüft: livery() lässt das Türblatt nicht mehr frei) (Luis 30.12.: «747 hinterste türe sieht schlecht aus nimm die lackierung drüber») L-747: die hinterste Türe (Türe 5) ist rein weiss und schneidet ein weisses Rechteck ins Dreiecksmuster am Heck. Muster über das Türblatt weiterführen, nur Fuge, Fenster und Griff bleiben. Bei den anderen Linienjets gleich prüfen, wo eine Türe im Muster liegt
 
 ### 5. Am Flughafen
-143. [ ] Abfertigung am Boden neu umsetzen (Luis: «gute Idee, aber noch nicht super umgesetzt»): richtiger Ablauf und Takt; Tankschlauch am Flügel, Förderband und Lader an der Frachttüre, Catering an der hinteren Türe, Treppe oder Brücke genau an der Türe, Keile, Stromkabel, Zurückstossen; mit 127
+143. [~] (17.21 gebaut und im Spiel geprüft: Lader und Band auf Schwellenhöhe, Schlauch, Kabel, Koffer auf dem Gurt, Treppe fährt an) Abfertigung am Boden neu umsetzen (Luis: «gute Idee, aber noch nicht super umgesetzt»): richtiger Ablauf und Takt; Tankschlauch am Flügel, Förderband und Lader an der Frachttüre, Catering an der hinteren Türe, Treppe oder Brücke genau an der Türe, Keile, Stromkabel, Zurückstossen; mit 127
    Gesehen: Tanklaster ohne Schlauch, Bodenstrom ohne Kabel, Treppe und Bus aus weissen Kisten, nach dem Einsteigen steht alles leer da.
-144. [ ] Menschen am Flughafen: Aussehen, Gang, Wege (nicht durch Dinge hindurch), Treppensteigen
+144. [~] (17.21 gebaut: Mannschaft neu (fzdetail.js person), gehende Leute mit Warnweste) Menschen am Flughafen: Aussehen, Gang, Wege (nicht durch Dinge hindurch), Treppensteigen
    Gesehen: Arme kleben am Körper, Köpfe und Kleider sind Klötze, vor der Treppe steht niemand an.
 127. (oben) Fahrzeuge fahren durch Flugzeuge oder kommen aus dem Nichts
-145. [ ] Alle anderen Fahrzeuge nach dem gleichen Massstab: Flughafenfahrzeuge, Autos, Züge, Schiffe, Seilbahnen
-178. [ ] Vorfeld und Hallen: Riesenhalle in Genf als leere graue Wand, Fenster der Gebäude ausgefranst, Belag mit dunklen Flecken, gelbe Linien brechen in der Ferne ab
+145. [~] (17.21: Flughafenfahrzeuge fertig (fzbild.js, fzdetail.js); offen: Autos, Züge, Schiffe, Seilbahnen) Alle anderen Fahrzeuge nach dem gleichen Massstab: Flughafenfahrzeuge, Autos, Züge, Schiffe, Seilbahnen
+178. [~] (17.21 gebaut: Betonplatten (world3d.js uVf), Linien (taxirender.js schmal); offen: Hallenwände in Genf) Vorfeld und Hallen: Riesenhalle in Genf als leere graue Wand, Fenster der Gebäude ausgefranst, Belag mit dunklen Flecken, gelbe Linien brechen in der Ferne ab
 190. [ ] (Luis 30.12.: «militär flughäfen auch machen auf die liste») Militärflugplätze nach Fotos und Karten: Payerne, Emmen, Meiringen (Kaverne im Fels), Alpnach, Dübendorf, dazu Sitten und Locarno mit ihrem Militärteil. Flugzeugunterstände, Rollwege, Kampfjets und Helikopter der Armee, Tarnanstrich
    Im Spiel schon als Piste vorhanden: Payerne, Emmen, Meiringen, Alpnach. Es fehlen Dübendorf und Locarno.
 

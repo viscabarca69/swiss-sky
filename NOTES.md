@@ -1284,6 +1284,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Föhn, T-12, M-24: KTUER und kleinTueren in aircraft.js; Türen bis nahe an den Scheitel laufen in Winkeln (a) statt waagrecht. T-12: Türe liegt neu genau auf dem Türteil des FG-Modells (FUGE angepasst).
 - Frachttüren: js/frachtraum.js, klapptuer art 'klappe' mit Innenseite (innen:1). Sie teilen sich das Hautnetz mit der Fluggasttüre (tuer.js): deshalb klappenHalt() VOR createTuer, und erst nach T.weg() wieder lösen.
 
+## Version 17.21 (31.12.2026) – Vorfeld wie in echt
+- Fahrzeuge (145): js/fzbild.js zeichnet eine Bildtafel (1024²) für alle Bodenfahrzeuge: oberste Zeile Farbtafel, darunter Beschriftung, Gitter, Pult, Rollen, Gurt. js/fzdetail.js MEHR.ganz ersetzt, MEHR.dazu ergänzt die einfachen Formen aus fahrzeuge.js – nur in der feinen Stufe. Neue Tafel: b.tafel(name,x,y,z,b,h,{ry,rx,n,m}).
+- Lader und Band bekommen hub = Schwelle der Frachttüre (vorfeld.js SCHW, gemessen mit parts.tueren).
+- Heimwege (127): js/depot.js rastert Gebäude und Flugzeuge (4 m), sucht die nächste erreichbare Hauswand und führt alle Fahrzeuge dorthin; heim=1 zählt nicht mehr als «fährt noch».
+- Vorfeld (178): Platten 7,5 m in Pistenrichtung (Uniform uVf = Richtung und Ort des nächsten Platzes, gesetzt in world3d update). Gemalte Linien: Attribut aB, im Eckpunkt-Shader auf mindestens 0,8 Bildpunkte verbreitert.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

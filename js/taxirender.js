@@ -13,16 +13,22 @@ import {LOWMEM} from './device.js';
 // 17.4 (Punkt 106): Seit 17.0 wird das eigene Flugzeug zuerst gezeichnet (main.js «vorne»), der Belag also danach. Der Versatz nach Neigung (polygonOffsetFactor) wächst mit grober Auflösung –
 // am Handy schob er die Piste aus 22 m rund 15 cm über die Räder. Darum hier nur noch der feste Teil (Units): unter 1 mm in der Nähe, mehrere Meter in der Ferne.
 export function pave(m,order,riss=true){m.depthWrite=false;m.polygonOffset=true;m.polygonOffsetFactor=0;m.polygonOffsetUnits=-120;m.userData.pave=order;return belag(m,riss);}
+// 17.21 (Punkt 178): gemalte Linien werden in der Ferne nie schmaler als 0,8 Bildpunkte, dafür durchsichtiger – vorher zerfielen sie zu Punktreihen. aB = Abstand des Eckpunkts von der Linienmitte (x, z)
+const LB={uVH:{value:new THREE.Vector2(1600,900)}};
+export function schmal(m){const alt=m.onBeforeCompile,k=m.customProgramCacheKey();m.transparent=true;m.onBeforeCompile=(sh,r)=>{alt(sh,r);sh.uniforms.uVH=LB.uVH;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aB;varying float vLi;uniform vec2 uVH;').replace('#include <project_vertex>',`#include <project_vertex>
+vLi=1.0;if(dot(aB,aB)>0.0&&gl_Position.w>0.0){vec3 mi=position-vec3(aB.x,0.0,aB.y);mat4 mv=projectionMatrix*modelViewMatrix;vec4 c=mv*vec4(mi,1.0);if(c.w>0.0){float l=length((gl_Position.xy/gl_Position.w-c.xy/c.w)*uVH*0.5);if(l<0.8){float k=min(0.8/max(l,0.01),16.0);gl_Position=mv*vec4(mi+vec3(aB.x,0.0,aB.y)*k,1.0);vLi=max(pow(1.0/k,0.7),0.12);}}}`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vLi;').replace('#include <opaque_fragment>','diffuseColor.a*=vLi;\n#include <opaque_fragment>');};m.customProgramCacheKey=()=>k+'|linie';return m;}
+const linienBild=r=>{const t=r.getRenderTarget();if(t)LB.uVH.value.set(t.width,t.height);else r.getDrawingBufferSize(LB.uVH.value);};
 const BIG=new Set(['LSZH','LSGG','LFSB']);
 function canvasT(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}t.anisotropy=4;if(LOWMEM)t.onUpdate=()=>{c.width=c.height=1;};/* 16.34: Handy – das Bild liegt danach auf der Grafikkarte */return t;}
 function rnd(s){return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};}
 // einfache Geometrie-Sammler (Position + Welt-UV)
-function Buf(){const P=[],U=[],I=[];return{P,U,I,v(x,y,z,uS){P.push(x,y,z);U.push(x/(uS||10),z/(uS||10));return P.length/3-1;},
+function Buf(){const P=[],U=[],I=[],B=[];return{P,U,I,v(x,y,z,uS,bx=0,bz=0){P.push(x,y,z);B.push(bx,bz);U.push(x/(uS||10),z/(uS||10));return P.length/3-1;},
   tri(a,b,c){I.push(a,b,c);},quad(a,b,c,d){I.push(a,b,c,a,c,d);},
   mesh(mat){if(!I.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
     g.setIndex(P.length/3>65535?new THREE.Uint32BufferAttribute(I,1):new THREE.Uint16BufferAttribute(I,1));g.computeVertexNormals();g.computeBoundingSphere();
-    const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.userData.baked=1;return m;}};}
+    if(mat.customProgramCacheKey().endsWith('|linie'))g.setAttribute('aB',new THREE.Float32BufferAttribute(B,2));const m=new THREE.Mesh(g,mat);if(g.attributes.aB)m.onBeforeRender=linienBild;m.receiveShadow=true;m.userData.baked=1;return m;}};}
 export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
   const out={nets:{},drawn:{}};
   const asphT=canvasT(128,128,(x,w,h)=>{x.fillStyle='#7c7f82';x.fillRect(0,0,w,h);const r=rnd(7);for(let i=0;i<2200;i++){const v=110+r()*40|0;x.fillStyle=`rgba(${v},${v},${v+2},0.35)`;x.fillRect(r()*w,r()*h,1+r()*2,1+r()*2);}
@@ -33,8 +39,8 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
     for(let i=0;i<8;i++){x.fillStyle=`rgba(40,35,30,${0.04+r()*0.07})`;x.beginPath();x.arc(r()*w,r()*h,3+r()*10,0,7);x.fill();}},true);
   const mAsph=pave(new THREE.MeshStandardMaterial({map:asphT,color:0xb2b0aa,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-26}),-4);
   const mApron=pave(new THREE.MeshStandardMaterial({map:concT,color:0xd8d6d0,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-22}),-4.5,false);
-  const mYel=pave(new THREE.MeshStandardMaterial({color:0xe3b21c,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-34}),-2,false);
-  const mRand=pave(new THREE.MeshStandardMaterial({color:0x202224,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-32}),-2.2,false),NUM=[];
+  const mYel=schmal(pave(new THREE.MeshStandardMaterial({color:0xe3b21c,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-34}),-2,false));
+  const mRand=schmal(pave(new THREE.MeshStandardMaterial({color:0x202224,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-32}),-2.2,false)),NUM=[];
   const mDark=new THREE.MeshStandardMaterial({color:0x1d1f22,roughness:0.7,side:THREE.DoubleSide});
   // Schilder: Atlas mit allen Texten (rot «16-34» + schwarz/gelb «E11»)
   const signs=[];// {A,x,z,dx,dz,red,loc}
@@ -66,8 +72,8 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
       }
       {// gelbe Mittellinien (nicht auf der Piste). 16.30: auch über dem Luftbild – dort sind die echten Linien nur unscharfe Flecken – mit schwarzem Rand wie auf hellem Beton
         const C=Buf(),D=Buf(),rand=BIG.has(ic)||zO;
-        const band=(x0,z0,x1,z1,h0=.18)=>{const l=Math.hypot(x1-x0,z1-z0);if(l<.01)return;const nx=-(z1-z0)/l*h0,nz=(x1-x0)/l*h0;if(rand){const q=1.9;D.quad(D.v(x0+nx*q,Y(x0,z0,0.16),z0+nz*q),D.v(x1+nx*q,Y(x1,z1,0.16),z1+nz*q),D.v(x1-nx*q,Y(x1,z1,0.16),z1-nz*q),D.v(x0-nx*q,Y(x0,z0,0.16),z0-nz*q));}
-          C.quad(C.v(x0+nx,Y(x0,z0,0.17),z0+nz),C.v(x1+nx,Y(x1,z1,0.17),z1+nz),C.v(x1-nx,Y(x1,z1,0.17),z1-nz),C.v(x0-nx,Y(x0,z0,0.17),z0-nz));};
+        const band=(x0,z0,x1,z1,h0=.18)=>{const l=Math.hypot(x1-x0,z1-z0);if(l<.01)return;const nx=-(z1-z0)/l*h0,nz=(x1-x0)/l*h0;if(rand){const q=1.9;D.quad(D.v(x0+nx*q,Y(x0,z0,0.16),z0+nz*q,10,nx*q,nz*q),D.v(x1+nx*q,Y(x1,z1,0.16),z1+nz*q,10,nx*q,nz*q),D.v(x1-nx*q,Y(x1,z1,0.16),z1-nz*q,10,-nx*q,-nz*q),D.v(x0-nx*q,Y(x0,z0,0.16),z0-nz*q,10,-nx*q,-nz*q));}
+          C.quad(C.v(x0+nx,Y(x0,z0,0.17),z0+nz,10,nx,nz),C.v(x1+nx,Y(x1,z1,0.17),z1+nz,10,nx,nz),C.v(x1-nx,Y(x1,z1,0.17),z1-nz,10,-nx,-nz),C.v(x0-nx,Y(x0,z0,0.17),z0-nz,10,-nx,-nz));};
         const zug=P=>{for(let i=1;i<P.length;i++){const [a,b]=P[i-1],[c,d]=P[i],n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/8));for(let k=0;k<n;k++){const x0=a+(c-a)*k/n,z0=b+(d-b)*k/n,x1=a+(c-a)*(k+1)/n,z1=b+(d-b)*(k+1)/n;if(!onRwy((x0+x1)/2,(z0+z1)/2,3))band(x0,z0,x1,z1);}}};
         // Knicke ausrunden: an Knoten mit zwei Kanten bis 11 m zurückschneiden und eine Kurve ziehen
         const cut=new Map(),key2=(k,n)=>k+'|'+n;for(let i=0;i<net.N;i++){const L=adj[i].filter(k=>!edges[k].rwy);if(L.length!==2)continue;const [p,q]=L.map(k=>{const e=edges[k],m=e.a===i?e.b:e.a;return{k,len:e.len,x:(X[m]-X[i])/e.len,z:(Z[m]-Z[i])/e.len};}),co=p.x*q.x+p.z*q.z;if(co<-.995||co>.7)continue;const c=Math.min(11,p.len*.45,q.len*.45);cut.set(key2(p.k,i),c);cut.set(key2(q.k,i),c);
