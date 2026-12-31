@@ -1297,6 +1297,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Cockpit (129): Versuch «Welt hinter dem Panel nicht zeichnen» (Tiefendeckel aus dem Cockpitnetz) brachte nur 4 % und ist wieder draussen. Der Aufwand steckt im Licht des Cockpits selbst.
 - Start am Stand: main.js gras() zieht Standplätze auf Belag vor.
 
+## Version 17.23 (31.12.2026) – Militärflugplätze und Hallen
+- Militärplätze (190): js/militaer.js. ORT = Lage je Platz in Pistenkoordinaten (längs, quer, Torrichtung). militaerEben() ebnet vor dem Geländebau Vorfelder und Zufahrten im Feinraster (Aufruf in world3d.js nach dammGrund), militaerFrei() hält Bäume weg, militaer() baut die Netze (airports3d.js). Parkierte im Unterstand tragen m.userData.bunker und werden nie Startplatz.
+- Neue Plätze DUB und LOC stehen in worldgen.js NEU (nicht in area_ch.js); ohne taxiNet zeichnet airports3d.js den einfachen Rollweg.
+- Hallen (178): realcity.js – Art 0 (Glas) nur noch in Zürich und an den Brücken in Genf (amGate), sonst Halle; flugNah() erfasst grosse Bauten neben der Piste auch ohne Vorfeld. Wandachse: Grenze bei 40 statt 45 Grad, weil in Genf alles auf 45 Grad steht (Rauschen in den Fenstern). OSM-Häuser: opt.flug.
+- Werkzeug: /tmp/mil.sh (Bilder in Pistenkoordinaten).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

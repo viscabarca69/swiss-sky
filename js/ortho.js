@@ -49,17 +49,18 @@ export function toLV95(x,z){const R=orthoAt(x,z);return R?toEN(R,x,z):null;}
 const ZRH_AREA=[[[2683780,1257150],[2684560,1257150],[2684560,1257500],[2683780,1257500]],
   [[2684200,1256750],[2685950,1256750],[2685950,1256400],[2685400,1256100],[2685350,1255200],[2684750,1255150],[2684200,1255400]],
   [[2683750,1255850],[2684200,1255850],[2684200,1255100],[2683750,1255100]]];
-export function inAirportArea(x,z){const p=toLV95(x,z);if(p){const [E,N]=p;
+export function inAirportArea(x,z,r=0){/* r = halbe Gebäudegrösse: grosse Hallen liegen mit der Mitte weit hinter dem Vorfeldrand */const p=toLV95(x,z);if(p){const [E,N]=p;
   for(const P of ZRH_AREA){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];
     if((yi>N)!==(yj>N)&&E<(xj-xi)*(N-yi)/(yj-yi)+xi)c=!c;}if(c)return true;}}
-  return nearApron(x,z,90);}
+  return nearApron(x,z,90+Math.min(110,r));}
 // übrige Flugplätze: Gebäude am Rand eines OSM-Vorfelds sind Flughafengebäude (Bodenhöhe 210–700 m: so weit reicht die Kodierung im Gebäude-Shader)
 let APR=null;
 function apronList(){if(APR)return APR;APR=[];const seen=new Set();
   for(const A of AIRPORTS){if(seen.has(A.icao)||A.icao==='LSZH')continue;seen.add(A.icao);if(A.elev<210||A.elev>700)continue;
     let net=null;try{net=taxiNet(A.icao);}catch(e){net=null;}if(!net)continue;
     for(const P of net.aprons){if(P.length<3)continue;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const [px,pz] of P){x0=Math.min(x0,px);x1=Math.max(x1,px);z0=Math.min(z0,pz);z1=Math.max(z1,pz);}
-      APR.push({P,x0,x1,z0,z1});}}
+      APR.push({P,x0,x1,z0,z1});}
+    /* 17.23: Standplätze ohne gezeichnetes Vorfeld (Genf Südwest) */for(const q of net.stands||[])APR.push({P:[[q.x-12,q.z-12],[q.x+12,q.z-12],[q.x+12,q.z+12],[q.x-12,q.z+12]],x0:q.x-12,x1:q.x+12,z0:q.z-12,z1:q.z+12});}
   return APR;}
 function nearApron(x,z,m){for(const a of apronList()){if(x<a.x0-m||x>a.x1+m||z<a.z0-m||z>a.z1+m)continue;const P=a.P;let c=false,d=1e9;
     for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;

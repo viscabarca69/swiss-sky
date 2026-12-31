@@ -168,8 +168,8 @@ export function createHouses(scene,D,opt){
       zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
       let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
       const x=x0+xq*Q,z=z0+zq*Q,a=P.ang[j]/128*Math.PI,hc=P.he[j],he0=hc<=200?hc*0.25:50+(hc-200)*2.5,kc=P.k[j];
-      let sh=kc&7;const pc=(kc>>3)&3,fac=(kc>>5)&3;if(sh===4)sh=1;// Pultdach als flaches Satteldach
-      if(sh===3&&Math.max(w,d)>18)sh=0;// grosse «Türme» (Kühlturm Leibstadt/Gösgen, Silos): kein riesiger Spitzhelm
+      let sh=kc&7,fac=(kc>>5)&3;const pc=(kc>>3)&3;if(fac===0&&w*d>300&&check&&opt.flug&&opt.flug(x,z))fac=1;/* 17.23: grosse Bauten am Flugplatz sind Hallen, keine Wohnblöcke */if(sh===4)sh=1;// Pultdach als flaches Satteldach
+      if(sh===3&&(Math.max(w,d)>18||check&&opt.flug&&opt.flug(x,z,320)))sh=0;/* 17.23: auch kein Kirchturmdach auf dem Kontrollturm */// grosse «Türme» (Kühlturm Leibstadt/Gösgen, Silos): kein riesiger Spitzhelm
       // Sockel und Mindesthöhe: GWR zählt nur Vollgeschosse – Wohnhäuser stehen auf einem Sockel, Bauernhäuser haben hohe Wände unter dem Dach
       const he=fac===0?Math.max(he0+0.6,w*d>60?3.9:3):fac===1&&w*d>120?Math.max(he0,4.2):he0;
       const hr=sh===0?(w*d>60?0.5:0.3):sh===3?w*SPK[pc]:Math.min(fac===3?11:7.5,w*0.5*PITCH[pc]);

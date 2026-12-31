@@ -11,6 +11,7 @@ import {toXZ,WORLD,HALF,G,N1,CELL,AIRPORTS,FLATS,TOWNS,ROADS,RIVERS,LAKES,BORDER
 import {luzernFrei} from './luzern_geo.js';
 import {bytesOf} from './dataload.js';
 import {amDamm,dammGrund,inMauer} from './damm.js';
+import {militaerEben,militaerFrei} from './militaer.js';
 import {ORU,ORTHO_GLSL_HEAD,ORTHO_GLSL_BODY,inOrtho,orthoTree} from './ortho.js';
 import {spiegelung} from './himmel3d.js';
 import {inOsmHall} from './airports3d.js';
@@ -34,7 +35,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   let HD=null;if(!ST&&!(Q.house===0)){try{HD=await loadHouses();}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}}
   const inHouses=housesCover(ST?{H:{cov:ST.H.cov,half:ST.H.half},cov:ST.cov}:HD);W.inHouses=inHouses;
   progress(0.018,'Ufer werden angepasst');try{if(EXP){const M=await shoreNodes(HD,H,LK,S,tick);window.__START={cover:RC.H.cover,cov:{n:HD.H.cov.n,res:HD.H.cov.res},half:HD.H.half,covBytes:HD.cov,nodes:[...M].map(([q,o])=>[q,o.lv])};}
-    W.shoreN=ST?shoreFrom(ST,H,S):await shoreFix(HD,H,LK,S,tick);}catch(e){console.warn('Ufer:',e);}try{reussEin(H,LK);}catch(e){console.warn('Reuss:',e);}try{W.dammN=dammGrund(H,LK);}catch(e){console.warn('Staumauern:',e);}W.wetAt=makeWet(S);
+    W.shoreN=ST?shoreFrom(ST,H,S):await shoreFix(HD,H,LK,S,tick);}catch(e){console.warn('Ufer:',e);}try{reussEin(H,LK);}catch(e){console.warn('Reuss:',e);}try{W.dammN=dammGrund(H,LK);}catch(e){console.warn('Staumauern:',e);}try{W.milN=militaerEben(H,LK);}catch(e){console.warn('Militärflugplätze:',e);}W.wetAt=makeWet(S);
   // Strassen, Bahn, Leitungen, Seilbahnen (OpenStreetMap)
   let LD=null;if(!(Q.house===0)){try{LD=await loadLines();W.railChains=LD.chains;W.hasLines=true;}catch(e){console.warn('Linien (OSM) nicht geladen:',e.message);}}
   const RWS=AIRPORTS.filter(a=>inOrtho(a.x,a.z,-2000)).map(a=>({x:a.x,z:a.z,dx:Math.sin(a.a),dz:-Math.cos(a.a),h:a.len/2}));
@@ -78,7 +79,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   // erfundener Wald nur dort rechnen, wo er gebraucht wird (ausserhalb der Schweiz; innen -5 = keiner)
   for(let j=0;j<NG;j++){const z=-HALF+j*CQ;for(let i=0;i<NG;i++){const x=-HALF+i*CQ;FO[j*NG+i]=(CHM&&inCH(x,z)?-5:fbm(SF,x/2600,z/2600,4)+0.35*fbm(SF,x/750+9,z/750,2))*wF;}if(j%256===0)await tick();}
   // Waldboden in der Schweiz: malt der Geländeshader aus den echten Daten (wald.js, 30 m um die Kamera); im Geländebild selbst steht dort keiner
-  if(CHM){setForestClear((x,z)=>!!airportNear(x,z,30)||rwCells(x-6,z-6,x+6,z+6).length>0&&!!rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+30,true));
+  if(CHM){setForestClear((x,z)=>!!airportNear(x,z,30)||militaerFrei(x,z)||rwCells(x-6,z-6,x+6,z+6).length>0&&!!rwObstacle(x-6,z-6,x+6,z+6,S.heightAt(x,z)+30,true));
     await initWald(inCH,tick);setTimeout(ladeFels,3000);}
   // Rückgabe: 0 kein Wald; erfunden 1 (Laub-betont) / 2 (Nadel-betont); echt 11 Nadel, 12 Misch, 13 Laub (LFI: Laubholzanteil)
   function isForest(x,z,jit){
@@ -536,7 +537,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
     const apFootHit=(x,z,r)=>{const F=W.apFoot;for(let i=0;i<F.length;i+=4)if(x>F[i]-r-6&&x<F[i+2]+r+6&&z>F[i+1]-r-6&&z<F[i+3]+r+6)return true;return false;};
     const rwStrip=(x,z,r)=>{for(const A of AIRPORTS){const l=toLocal(A,x,z);if(Math.abs(l.across)<A.w/2+75+r&&Math.abs(l.along)<A.len/2+150+r)return true;}return false;};
     const apSkip=(x,z,r)=>{if(!airportNear(x,z,12+r))return false;if(!W.apFoot)return true;return rwStrip(x,z,r)||apFootHit(x,z,r);};
-    osm=createHouses(scene,HD,{S,sued:(x,z)=>x>SUED.x0&&x<SUED.x1&&z>SUED.z0,wet:W.wetAt,radius:Q.houseR,near:apNear,skip:(x,z,r)=>inReal(x,z)||apSkip(x,z,r)||inOsmHall(x,z,4)||luzernFrei(x,z,r),
+    osm=createHouses(scene,HD,{S,flug:(x,z,q=620)=>AIRPORTS.some(A=>{if(A.small&&A.len<900)return false;const l=toLocal(A,x,z);return Math.abs(l.across)<q&&Math.abs(l.along)<A.len/2+150;}),sued:(x,z)=>x>SUED.x0&&x<SUED.x1&&z>SUED.z0,wet:W.wetAt,radius:Q.houseR,near:apNear,skip:(x,z,r)=>inReal(x,z)||apSkip(x,z,r)||inOsmHall(x,z,4)||luzernFrei(x,z,r),
       obstacle:(x0,z0,x1,z1,top)=>!!rwObstacle(x0,z0,x1,z1,top,true)||inMauer((x0+x1)/2,(z0+z1)/2)});
     osm.lights(L,LOWMEM?40:10,(x,z)=>inReal(x,z)||!!airportNear(x,z,0));W.osmHouses=osm;}catch(e){console.warn('Gebäude (OSM):',e);}};if(HD)mkOsm(HD,lightsPos);
   // nach dem Start: zuerst die Häuser der ganzen Schweiz (bauen sich um die Kamera selbst auf), dann die Stadtgebäude in kleinen Schritten. Rückgabe: Nachtlichter
@@ -600,7 +601,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   // Bild und Walddaten zusammen: im Wald steht ein Baum, ausser das Bild ist dort offen (Weg, Lichtung); ausserhalb nur bei klarer Krone im feinen Bild
   const judge=(c,x,z,inC,fine)=>{const t=c&3,w=inC?forestFrac(x,z):t?0.5:0;if(c&4)return 0;if(w>0.55)return 10+(t===2?1:forestKind(x,z));if(!t||!fine&&w<0.25)return 0;return t===2?11:13;};
   function treeAt(i,j,out,free){for(let a=0;a<3;a++){const x=(i+hash2(i+a*31,j*3+1))*SP,z=(j+hash2(i*5+2,j+a*17))*SP;if(Math.abs(x)>HALF||Math.abs(z)>HALF)return;
-    if(!free(x,z))continue;const t=crownKind(x,z);if(!t)continue;if(W.gletscher(x,z)||S.isLake(x,z)||W.wetAt(x,z)/* 15.45: auch Flüsse – in Aare und Inn standen Bäume im Wasser */||airportNear(x,z,30)||!rwFree(x,z)||inOsmHall(x,z,8)||inOrtho(x,z,-150)&&rwNear(x,z,180))return;
+    if(!free(x,z))continue;const t=crownKind(x,z);if(!t)continue;if(militaerFrei(x,z)||W.gletscher(x,z)||S.isLake(x,z)||W.wetAt(x,z)/* 15.45: auch Flüsse – in Aare und Inn standen Bäume im Wasser */||airportNear(x,z,30)||!rwFree(x,z)||inOsmHall(x,z,8)||inOrtho(x,z,-150)&&rwNear(x,z,180))return;
     if(Math.hypot(S.heightAt(x+12,z)-S.heightAt(x-12,z),S.heightAt(x,z+12)-S.heightAt(x,z-12))>30)return;// Felswand (steiler als ~51°): kein Baum
     const hv=hash2(i+11,j-7),pc=t===2?0.85:t===1?0.35:t===11?0.93:t===12?0.5:0.08,wald=t<10||forestFrac(x,z)>0.4;
     const yb=S.heightAt(x,z)-0.3;if(yb>1700&&yb>baumGrenze(x,z)+hash2(i*7+1,j*3+2)*110)return;/* 17.2: über rund 1400 m keine Laubbäume mehr */out[hv<pc||yb>1200+hash2(i*3+1,j+5)*330?0:1].push([x,yb,z,(wald?0.8:0.6)+hash2(i-3,j+9)*(wald?0.65:0.45),hv,hash2(i*7+3,j*5-9),(PH?0.68:1)*(wald?0.62:0.8)/* Kronen im Ton des Waldbodens */,wald]);return;}}

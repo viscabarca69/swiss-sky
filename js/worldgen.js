@@ -11,8 +11,10 @@ export const toXZ=(lat,lon)=>({x:(lon-GEO.lon0)*GEO.kx,z:-(lat-GEO.lat0)*GEO.kz}
 
 const EXT={SIO:[200,0],GRE:[250,0],BRN:[250,0],INT:[150,0],MEI:[150,0],REI:[260,0],RAR:[260,0],ZRH16:[300,0],ZRH14:[300,0],ZRH10:[300,0],EMM:[700,0],BUO:[500,-250],ALP:[500,0],BIR:[560,0],HAU:[520,0],WAN:[700,0]};
 // Version 8: alle Pisten mindestens ~2.6 km und 45 m breit (L-320/L-330 tauglich); [Verlängerung am A-Ende, am B-Ende] in Metern, je nach Gelände
-const EXT8={BUO:[223,0],ALP:[450,150],BIR:[675,675],HAU:[700,676],BRN:[312,312],INT:[377,376],MEI:[228,228],REI:[766,765],RAR:[755,754],SIO:[212,211],GRE:[684,683],LUG:[0,452],ACH:[332,332]};
-export const AIRPORTS=AIRPORTS_RAW.filter(A=>A.id!=='WAN').map(A0=>{
+const EXT8={BUO:[223,0],ALP:[450,150],BIR:[675,675],HAU:[700,676],BRN:[312,312],INT:[377,376],MEI:[228,228],REI:[766,765],RAR:[755,754],SIO:[212,211],GRE:[684,683],LOC:[150,150],LUG:[0,452],ACH:[332,332]};
+// 17.23 (Punkt 190): Dübendorf und Locarno (Lage, Richtung und Länge nach Luftfahrthandbuch; Rollwege fehlen in den Kartendaten)
+const NEU=AREA_ID==='ch'?[{id:'DUB',mil:true,icao:'LSMD',name:'Dübendorf',...toXZ(47.39860,8.64823),a:1.8885,len:2355,w:40,elev:445,rwyA:'11',rwyB:'29'},{id:'LOC',mil:true,side:-1,icao:'LSZL',name:'Locarno',...toXZ(46.16080,8.87860),a:1.4530,len:800,w:23,elev:199,rwyA:'08',rwyB:'26'}]:[];
+export const AIRPORTS=[...AIRPORTS_RAW,...NEU].filter(A=>A.id!=='WAN').map(A0=>{
   const e=EXT[A0.id]||[0,0],x8=EXT8[A0.id]||[0,0],A={...A0,len:A0.len+e[0]+x8[0]+x8[1],w:A0.keepSmall?A0.w:Math.max(A0.w,45),lenOld:A0.len+e[0],eA:x8[0],eB:x8[1],wasSmall:!!A0.small,small:!!A0.keepSmall};
   const sh=e[1]+(x8[1]-x8[0])/2;if(sh){A.x+=Math.sin(A0.a)*sh;A.z-=Math.cos(A0.a)*sh;}A.sh8=(x8[1]-x8[0])/2;
   const big=A.icao==='LSZH',small=!!A0.keepSmall;

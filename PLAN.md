@@ -432,8 +432,8 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
    Gesehen: Arme kleben am Körper, Köpfe und Kleider sind Klötze, vor der Treppe steht niemand an.
 127. (oben) Fahrzeuge fahren durch Flugzeuge oder kommen aus dem Nichts
 145. [~] (17.21: Flughafenfahrzeuge fertig (fzbild.js, fzdetail.js); offen: Autos, Züge, Schiffe, Seilbahnen) Alle anderen Fahrzeuge nach dem gleichen Massstab: Flughafenfahrzeuge, Autos, Züge, Schiffe, Seilbahnen
-178. [~] (17.21 gebaut: Betonplatten (world3d.js uVf), Linien (taxirender.js schmal); offen: Hallenwände in Genf) Vorfeld und Hallen: Riesenhalle in Genf als leere graue Wand, Fenster der Gebäude ausgefranst, Belag mit dunklen Flecken, gelbe Linien brechen in der Ferne ab
-190. [ ] (Luis 30.12.: «militär flughäfen auch machen auf die liste») Militärflugplätze nach Fotos und Karten: Payerne, Emmen, Meiringen (Kaverne im Fels), Alpnach, Dübendorf, dazu Sitten und Locarno mit ihrem Militärteil. Flugzeugunterstände, Rollwege, Kampfjets und Helikopter der Armee, Tarnanstrich
+178. [x] (17.23 fertig: Tore, Fensterbänder und Glasfassaden (realcity.js), Achswahl bei 45-Grad-Wänden) (17.21 gebaut: Betonplatten (world3d.js uVf), Linien (taxirender.js schmal); offen: Hallenwände in Genf) Vorfeld und Hallen: Riesenhalle in Genf als leere graue Wand, Fenster der Gebäude ausgefranst, Belag mit dunklen Flecken, gelbe Linien brechen in der Ferne ab
+190. [x] (17.23 gebaut und im Spiel geprüft: js/militaer.js; Dübendorf und Locarno neu, ohne Rollwege aus der Karte) (Luis 30.12.: «militär flughäfen auch machen auf die liste») Militärflugplätze nach Fotos und Karten: Payerne, Emmen, Meiringen (Kaverne im Fels), Alpnach, Dübendorf, dazu Sitten und Locarno mit ihrem Militärteil. Flugzeugunterstände, Rollwege, Kampfjets und Helikopter der Armee, Tarnanstrich
    Im Spiel schon als Piste vorhanden: Payerne, Emmen, Meiringen, Alpnach. Es fehlen Dübendorf und Locarno.
 
 ### 6. Klang

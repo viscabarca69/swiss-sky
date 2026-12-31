@@ -24,7 +24,7 @@ export function funkUnits(spk,me,lang=LANG){const T=FUNK[lang],w0=me?'p':'t',D=l
       out.push([...u,0]);i+=k;}
     if(out.length)out[out.length-1][2]=0.16;}
   return out.length?out:null;}
-const TWR={LSZH:{n:'Zürich Turm',c:true},LSME:{n:'Emmen Turm',c:true},LSZC:{n:'Buochs Turm',c:true},LSMA:{n:'Alpnach Turm',c:true},LSZF:{n:'Birrfeld Info',c:false},LSXZ:{n:'Zofingen Info',c:false},LSZN:{n:'Hausen Info',c:false},LSZB:{n:'Bern Turm',c:true},LSMM:{n:'Meiringen Turm',c:true},LSMI:{n:'Interlaken Info',c:false},LSGR:{n:'Reichenbach Info',c:false},LSTA:{n:'Raron Info',c:false},LSGS:{n:'Sion Turm',c:true},LSZG:{n:'Grenchen Turm',c:true},LSGG:{n:'Genève Tour',c:true},LFSB:{n:'Basel Turm',c:true},LSZA:{n:'Lugano Torre',c:true},LSZR:{n:'Altenrhein Turm',c:true},LSZS:{n:'Samedan Turm',c:true},LSMP:{n:'Payerne Tour',c:true}};
+const TWR={LSZH:{n:'Zürich Turm',c:true},LSME:{n:'Emmen Turm',c:true},LSZC:{n:'Buochs Turm',c:true},LSMA:{n:'Alpnach Turm',c:true},LSZF:{n:'Birrfeld Info',c:false},LSXZ:{n:'Zofingen Info',c:false},LSZN:{n:'Hausen Info',c:false},LSZB:{n:'Bern Turm',c:true},LSMM:{n:'Meiringen Turm',c:true},LSMI:{n:'Interlaken Info',c:false},LSGR:{n:'Reichenbach Info',c:false},LSTA:{n:'Raron Info',c:false},LSGS:{n:'Sion Turm',c:true},LSZG:{n:'Grenchen Turm',c:true},LSGG:{n:'Genève Tour',c:true},LFSB:{n:'Basel Turm',c:true},LSZA:{n:'Lugano Torre',c:true},LSZR:{n:'Altenrhein Turm',c:true},LSZS:{n:'Samedan Turm',c:true},LSMP:{n:'Payerne Tour',c:true},LSMD:{n:'Dübendorf Turm',c:true},LSZL:{n:'Locarno Torre',c:true}};
 const DIG=['null','eins','zwo','drei','vier','fünf','sechs','sieben','acht','neun'];
 const DIGE=['zero','one','two','tree','four','fife','six','seven','eight','niner'];
 const dg=c=>(LANG==='en'?DIGE:DIG)[+c];

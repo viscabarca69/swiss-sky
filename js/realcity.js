@@ -8,8 +8,13 @@ import {ORU,ORTHO_GLSL_HEAD,inAirportArea} from './ortho.js';
 import {BUILDINGS} from './swissdata.js';
 import {nightU,litU} from './gfx.js';
 import {lotrecht} from './lotrecht.js';
-import {toXZ,rwObstacle,FLATS,toLocal} from './worldgen.js';
+import {toXZ,rwObstacle,FLATS,toLocal,AIRPORTS} from './worldgen.js';
+// grosse Bauten neben der Piste (Fracht, Werft, Feuerwehr) auch ohne eingezeichnetes Vorfeld; Zürich hat genaue Flächen (ortho.js)
+const MIL=AIRPORTS.filter(A=>A.mil).slice(0,6),uMil={value:Array.from({length:6},(_,i)=>new THREE.Vector3(MIL[i]?MIL[i].x:0,MIL[i]?MIL[i].z:0,MIL[i]?MIL[i].len*.5+500:0))},milNah=(x,z)=>MIL.some(A=>Math.hypot(A.x-x,A.z-z)<A.len*.5+500);// 17.23: Armeeflugplätze: Hallen in gedecktem Grün statt Glasfassaden
+const ZA=AIRPORTS.find(A=>A.icao==='LSZH'),ZRHnah=(x,z)=>!!ZA&&Math.hypot(ZA.x-x,ZA.z-z)<4500;/* lange Glasdocks gibt es nur in Zürich; an kleineren Plätzen sind grosse Bauten Hallen */
+const flugNah=(x,z)=>AIRPORTS.some(A=>{if(A.icao==='LSZH'||A.len<900)return false;const l=toLocal(A,x,z);return Math.abs(l.across)<620&&Math.abs(l.along)<A.len/2+150;});
 import {hitIndex,FILT} from './osmhouses.js';
+import {amGate} from './airports3d.js';
 // Wahrzeichen: Gebäude im Umkreis bekommen ein eigenes Aussehen (Art 2 = Sandstein mit Kupfer- oder Schieferdach, 6 = roter Sandstein mit bunten Ziegeln)
 // tint < 128 → grünes Kupferdach, sonst dunkles Dach; nachts werden Kirchen und Wahrzeichen angestrahlt
 const LANDMARKS=[
@@ -46,13 +51,13 @@ export function coverTest(RC,apOnly){
 function cityMaterial(){
   const m=new THREE.MeshStandardMaterial({roughness:0.86,metalness:0.0,side:THREE.DoubleSide,flatShading:true});
   m.onBeforeCompile=sh=>{
-    sh.uniforms.uNight=nightU;sh.uniforms.uLit=litU;Object.assign(sh.uniforms,ORU);
+    sh.uniforms.uNight=nightU;sh.uniforms.uMil=uMil;sh.uniforms.uLit=litU;Object.assign(sh.uniforms,ORU);
     // 15.20 (Arbeitsliste 20/22): ab 1,2 km zur Luftbildfarbe hin abtönen – keine grellweissen Klötze an fernen Hängen
     sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>','{float hk=smoothstep(1000.0,6000.0,distance(vWP.xz,cameraPosition.xz));vec4 h4=orthoAt(vWP.xz);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*0.75,h4.rgb*0.95,h4.a),hk*0.6);}\n#include <lights_physical_fragment>');
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aInfo;varying vec2 vInfo;varying vec3 vWP;')
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvInfo=aInfo;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform float uNight,uLit;varying vec2 vInfo;varying vec3 vWP;
+uniform float uNight,uLit;uniform vec3 uMil[6];varying vec2 vInfo;varying vec3 vWP;
 ${FILT}float winLit;float winMask;float farLit;float glassM;float metA;float cool;float flood;
 ${ORTHO_GLSL_HEAD}
 float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -66,11 +71,11 @@ vec3 c;
 if(abs(nW.y)<0.4&&k>15.5){
   // Flughafengebäude: Glasfassaden, Metallpaneele, Fensterbänder
   float sub=floor((k-16.0)/48.0),hb=k-16.0-sub*48.0;float hA=vWP.y-(200.0+floor(vInfo.x+0.5)*2.0);
-  float u=abs(nW.x)>abs(nW.z)?vWP.z:vWP.x;float vr=hh(vec2(floor(vInfo.x+0.5)*1.7+3.0,floor(hb+0.5)*2.3+floor(vInfo.x+0.5)));/* 16.30: je Gebäude statt je 40-m-Feld, vorher wechselte die Farbe mitten in der Wand */
+  /* 17.23: Grenze nicht bei genau 45 Grad – dort liegen in Genf alle Gebäude, die Wahl der Achse sprang von Bildpunkt zu Bildpunkt (ausgefranste Fenster) */float u=abs(nW.x)*1.17>abs(nW.z)?vWP.z:vWP.x;float vr=hh(vec2(floor(vInfo.x+0.5)*1.7+3.0,floor(hb+0.5)*2.3+floor(vInfo.x+0.5)));/* 16.30: je Gebäude statt je 40-m-Feld, vorher wechselte die Farbe mitten in der Wand */
   float top=step(hb-1.1,hA);cool=1.0;
   // 16.30: Blick in die Räume hinter dem Glas (Decke mit Lichtbändern, Boden, Rückwand), Brüstungen je Geschoss, Paneelfugen, Schmutz am Sockel, Schatten unter der Dachkante
   float nah=1.0-smoothstep(140.0,420.0,distance(vWP,cameraPosition));float innen=0.35;
-  if(nah>0.0&&(sub<0.5||(sub>1.5&&sub<2.5))){vec3 vd=normalize(vWP-cameraPosition);float dn=max(0.06,-dot(vd,nW)),fhR=sub<0.5?4.2:3.7;vec2 di=vec2(abs(nW.x)>abs(nW.z)?vd.z:vd.x,vd.y)/dn;vec2 rp=vec2(mod(u,6.0),mod(hA,fhR));
+  if(nah>0.0&&(sub<0.5||(sub>1.5&&sub<2.5))){vec3 vd=normalize(vWP-cameraPosition);float dn=max(0.06,-dot(vd,nW)),fhR=sub<0.5?4.2:3.7;vec2 di=vec2(abs(nW.x)*1.17>abs(nW.z)?vd.z:vd.x,vd.y)/dn;vec2 rp=vec2(mod(u,6.0),mod(hA,fhR));
     float tx=(di.x>0.0?6.0-rp.x:rp.x)/max(1e-3,abs(di.x)),ty=(di.y>0.0?fhR-rp.y:rp.y)/max(1e-3,abs(di.y)),tm=min(min(tx,ty),7.0);float hr=hh(floor(vec2(u/6.0,hA/fhR))+vr);
     if(ty<=tm+1e-4)innen=di.y>0.0?0.42+0.9*step(0.72,fract(tm/2.1))*step(0.3,hr):0.20+0.10*step(0.5,fract(tm/1.2));else if(tx<=tm+1e-4)innen=0.34;else innen=0.26+0.22*hr;innen*=exp(-tm*0.13);innen=mix(0.35,innen,nah);}
   if(sub<0.5){
@@ -91,6 +96,11 @@ if(abs(nW.y)<0.4&&k>15.5){
     if(top>0.5)c=vec3(0.52,0.55,0.58);if(hA<0.9)c=vec3(0.44,0.44,0.43);metA=0.25;
     // Tore: jedes dritte Feld ein Rolltor mit Rahmen
     float tf=floor(u/6.6),tu=fract(u/6.6)*6.6;if(hb>7.0&&hh(vec2(tf,floor(vr*50.0)))<0.3){float to=step(0.9,tu)*step(tu,5.7)*step(hA,4.6),ra=step(0.7,tu)*step(tu,5.9)*step(hA,4.8);c=mix(c,vec3(0.36,0.39,0.42),ra*ps);c=mix(c,mix(vec3(0.62,0.64,0.65),vec3(0.30,0.42,0.55),step(0.7,vr))*(1.0-0.16*step(0.86,fract(hA/0.55))),to*ps);}
+    // 17.23: hohe Hallen mit grossen Schiebetoren: sechs bis sieben Flügel auf Schienen, Lichtband, Rahmen – vorher eine leere Wand
+    if(hb>11.0){float hf=floor(u/46.0),hu=mod(u,46.0)-3.0;if(hh(vec2(hf,floor(vr*70.0)+2.0))<0.62){float HT=min(hb-3.2,18.5),qs=1.0-smoothstep(0.05,0.35,fwidth(u)),im=step(0.0,hu)*step(hu,40.0)*step(hA,HT),ra=step(-0.7,hu)*step(hu,40.7)*step(hA,HT+0.9);
+      float pt=hu/5.714,pf=fract(pt),pi=floor(pt);vec3 tc=mix(vec3(0.60,0.64,0.67),vec3(0.36,0.46,0.55),step(0.6,fract(vr*7.3)))*(0.93+0.09*mod(pi,2.0));tc*=1.0-0.35*qs*(1.0-step(0.022,pf));tc*=1.0-0.10*qs*step(0.90,fract(hu/0.6))*(1.0-step(HT*0.58,hA));
+      float lb=step(HT*0.60,hA)*step(hA,HT*0.76)*step(0.05,pf)*step(pf,0.95),sp=step(0.05,fract(pf*4.0))*step(0.06,fract((hA-HT*0.60)/1.4));tc=mix(tc,mix(vec3(0.42,0.50,0.55),vec3(0.62,0.66,0.68),1.0-mix(1.0,sp,qs)),lb);tc*=1.0-0.5*step(hA,0.35);tc*=1.0-0.22*smoothstep(HT-1.6,HT,hA);
+      c=mix(c,vec3(0.40,0.43,0.46),ra);c=mix(c,tc,im);float g1=lb*im*mix(1.0,sp,qs);glassM=max(glassM*(1.0-im),g1*0.8);winMask=glassM;winLit=mix(winLit,g1*0.55,im);}}
   }else if(sub<2.5){
     vec2 g=vec2(u/1.35,hA/3.7);vec2 f=fract(g);float aa=fwidth(g.x)+fwidth(g.y);float fade=1.0-smoothstep(0.15,0.6,aa);
     float win=step(0.27,f.y)*step(f.y,0.84)*step(0.06,f.x);if(hA<4.2)win=step(0.35,hA)*step(hA,3.7)*step(0.04,f.x);
@@ -108,8 +118,12 @@ if(abs(nW.y)<0.4&&k>15.5){
   }else{
     float rb=u/0.5;float rs=1.0-smoothstep(0.1,0.5,fwidth(rb));
     c=mix(vec3(0.80,0.81,0.82),vec3(0.72,0.73,0.72),vr)*(1.0-0.06*rs*smoothstep(0.3,0.5,abs(fract(rb)-0.5)));
-    c*=0.96+0.07*hh(floor(vec2(u/5.0,hA/2.8))+vr*9.0)*rs;c*=1.0-0.18*rs*(1.0-step(0.03,fract(hA/2.8)));if(hA<0.5)c*=0.7;if(top>0.5)c*=0.85;metA=0.2;
+    c*=0.96+0.07*hh(floor(vec2(u/5.0,hA/2.8))+vr*9.0)*rs;
+    // 17.23: Nebengebäude mit Fensterband, Toren und Türen
+    {float ab=1.0-smoothstep(0.1,0.5,fwidth(u)),bf=floor(u/5.0),bu=mod(u,5.0),h1=hh(vec2(bf,floor(vr*40.0)+5.0));if(hb>3.2){float th=min(hb-0.9,3.6);if(h1<0.30){float to=step(0.7,bu)*step(bu,4.3)*step(hA,th),rr=step(0.5,bu)*step(bu,4.5)*step(hA,th+0.2);c=mix(c,vec3(0.38,0.40,0.42),rr*ab);c=mix(c,mix(vec3(0.66,0.67,0.67),vec3(0.35,0.45,0.56),step(0.55,vr))*(1.0-0.14*step(0.84,fract(hA/0.5))),to*ab);}
+      else{float y0=min(1.15,hb*0.3),fw=step(y0,hA)*step(hA,min(y0+1.35,hb-0.8))*step(0.35,bu)*step(bu,4.65)*step(0.06,fract((bu-0.35)/1.075));fw*=step(h1,0.86);c=mix(c,vec3(0.46,0.53,0.57),fw*ab);glassM=fw*ab;winMask=glassM;winLit=fw*ab*step(0.45,h1)*0.5;if(h1>0.86){float tu=step(1.9,bu)*step(bu,2.95)*step(hA,2.15);c=mix(c,vec3(0.30,0.34,0.38),tu*ab);}}}}c*=1.0-0.18*rs*(1.0-step(0.03,fract(hA/2.8)));if(hA<0.5)c*=0.7;if(top>0.5)c*=0.85;metA=0.2;
   }
+  if(sub>0.5&&(sub<1.5||sub>2.5&&sub<3.5))for(int i=0;i<6;i++)if(distance(vWP.xz,uMil[i].xy)<uMil[i].z){c=mix(vec3(dot(c,vec3(0.33))),c,0.45)*mix(vec3(0.84,0.92,0.70),vec3(0.93,0.88,0.73),step(0.55,vr));break;}
   c*=mix(0.70,1.0,smoothstep(-0.2,2.6,hA))*mix(1.0,0.86,smoothstep(hb-2.4,hb-1.1,hA)*(1.0-top));
 }else if(abs(nW.y)<0.4){
   vec3 w0=vec3(0.86,0.83,0.77),w1=vec3(0.82,0.76,0.66),w2=vec3(0.90,0.89,0.86),w3=vec3(0.76,0.73,0.69),w4=vec3(0.88,0.80,0.64);
@@ -121,7 +135,7 @@ if(abs(nW.y)<0.4&&k>15.5){
   else if(k>5.5&&k<6.5)c=vec3(0.60,0.33,0.27)*(0.92+0.08*hh(floor(vWP.xz*0.5)+floor(vWP.y)));
   else if(k>6.5&&k<7.5){c=vec3(0.22,0.33,0.32)*(0.92+0.16*step(0.82,fract((vWP.y-0.8)/3.9)));glassM=0.9;winMask=0.5;winLit=0.35*step(0.55,hh(floor(vec2(vWP.x+vWP.z,vWP.y)/vec2(4.0,3.9))));}
   else if(k>7.5&&k<9.5){// Kirche/Wahrzeichen: Sandstein in Lagen, hohe Spitzbogenfenster unten, schräge Turmhelme in Dachfarbe
-    float hG=vWP.y-(250.0+2.0*vInfo.x);float u=abs(nW.x)>abs(nW.z)?vWP.z:vWP.x;
+    float hG=vWP.y-(250.0+2.0*vInfo.x);float u=abs(nW.x)*1.17>abs(nW.z)?vWP.z:vWP.x;
     float sAA=1.0-smoothstep(0.25,0.8,fwidth(u/1.1)+fwidth(vWP.y/0.55));
     c=vec3(0.80,0.75,0.66)*(1.0+sAA*(0.06*hh(floor(vec2(u/1.1,vWP.y/0.55)))-0.03))*(1.0-0.05*sAA*step(0.92,fract(vWP.y/0.55)));
     vec2 g=vec2(u/4.4,hG);float fx=abs(fract(g.x)-0.5);float aa=fwidth(g.x);float fade=1.0-smoothstep(0.08,0.3,aa);
@@ -134,7 +148,7 @@ if(abs(nW.y)<0.4&&k>15.5){
   if((k>1.5&&k<2.5)||(k>5.5&&k<9.5&&!(k>6.5&&k<7.5)))flood=0.5;
   if(k>5.5&&k<6.5&&nW.y>0.12){vec2 q=floor(vec2(vWP.x+vWP.z,vWP.x-vWP.z)/2.6);float h3=fract((q.x+q.y*2.0)/3.0);c=h3<0.3?vec3(0.52,0.24,0.17):h3<0.62?vec3(0.66,0.55,0.26):vec3(0.27,0.36,0.29);}
   if(k<1.5||(k>1.5&&k<2.5)){
-    float u=abs(nW.x)>abs(nW.z)?vWP.z:vWP.x;float tall=step(0.5,k)*step(k,1.5);
+    float u=abs(nW.x)*1.17>abs(nW.z)?vWP.z:vWP.x;float tall=step(0.5,k)*step(k,1.5);
     // 15.24 (20): flächengetreu gefilterte Fenster mit hellem Rahmen, Wohnhäuser teils mit Fensterläden, Hochhäuser mit Bändern
     float fh=tall>0.5?3.4:2.9,cw=tall>0.5?2.4:3.0+0.9*fract(t*5.3),ww=tall>0.5?1.95:1.05+0.35*fract(t*9.1),hw=tall>0.5?1.7:1.35,sl=tall>0.5?1.0:0.95,y=vWP.y-0.8;vec2 ff=vec2(max(fwidth(u),1e-3),max(fwidth(vWP.y),1e-3));
     vec2 id=vec2(floor(u/cw),floor(y/fh));float nr=1.0-smoothstep(0.12,0.6,max(ff.x,ff.y)),o=(cw-ww)*0.5;float has=mix(0.9,step(0.1,hh(id*1.3+t*17.0)),nr);if(tall>0.5)has=1.0;
@@ -166,7 +180,7 @@ if(nW.y>0.4){vec4 o4=roofPhoto(vWP.xz);float w=o4.a*(nW.y>0.985?0.95:0.85);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.80,0.83,0.87),orSea.x*smoothstep(orMo.x-60.0,orMo.x+120.0,(cameraPosition.y-(vec4(vViewPosition,0.0)*viewMatrix).y))*(nW.y>0.985?0.55:0.8));}`)
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=mix(vec3(1.0,0.74,0.44),vec3(1.0,0.90,0.74),cool)*(winLit*mix(1.5,0.8,cool)+farLit)*uNight+diffuseColor.rgb*vec3(1.0,0.86,0.62)*flood*uNight+diffuseColor.rgb*vec3(1.0,0.66,0.36)*0.055*uNight;/* 17.2: Schein der Strassen */')
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.15,winMask);roughnessFactor=mix(roughnessFactor,0.05,glassM);if(metA>0.0)roughnessFactor=min(roughnessFactor,0.5);')
-      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=max(metalnessFactor,max(glassM*0.92,metA));');
+      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n{/* 17.23: Scheiben unter Augenhöhe spiegeln den Boden – das Umgebungsbild ist dort fast schwarz, also die Farbe des Glases zeigen */float rd=normalize(vWP-cameraPosition).y;glassM*=mix(1.0,0.30,smoothstep(0.03,-0.10,rd));}metalnessFactor=max(metalnessFactor,max(glassM*0.92,metA));');
   };
   return m;
 }
@@ -229,9 +243,9 @@ export function* realCityJob(scene,RC,S,lights,api){
       // im Weg eines Flugzeugs (Piste, Streifen, Anflugschneise über der Hindernisfläche): Gebäude weglassen
       if(rwObstacle(gx+x0,gz+z0,gx+x1,gz+z1,g+y1,true)){for(let j=v0;j<v;j++){pos[j*3]=pos[v0*3];pos[j*3+1]=g-50;pos[j*3+2]=pos[v0*3+2];}RC.removed=(RC.removed||0)+1;gone=true;}
       // Flughafengebäude (Zürich, sonst am Vorfeldrand): Art aus Form/Höhe – k = 16 + Art*48 + Höhe (Art 0 Glas-Terminal/Dock, 1 Hangar, 2 Büro mit Fensterbändern, 3 Nebengebäude); tint = (Bodenhöhe-200 m)/2
-      if(!gone&&inAirportArea(gx+(x0+x1)/2,gz+(z0+z1)/2)){const w=x1-x0,d=z1-z0,hb=y1-y0,asp=Math.max(w,d)/Math.max(1,Math.min(w,d)),ar=w*d;
+      if(!gone&&(inAirportArea(gx+(x0+x1)/2,gz+(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)||(x1-x0)*(z1-z0)>500&&g<700&&g>205&&flugNah(gx+(x0+x1)/2,gz+(z0+z1)/2))){const w=x1-x0,d=z1-z0,hb=y1-y0,asp=Math.max(w,d)/Math.max(1,Math.min(w,d)),ar=w*d;
         const turm=hb>16&&ar<260&&asp<1.9;if(turm)(RC.kanzeln||(RC.kanzeln=[])).push([gx+(x0+x1)/2,g+y1,gz+(z0+z1)/2,Math.sqrt(ar/Math.PI)]);
-        const sub=turm?4:hb<7.5?3:asp>3.2?0:(ar>3500&&hb>13)?1:hb>17?0:2,at=16+sub*48+Math.min(47,Math.round(hb)),gt=Math.max(0,Math.min(255,Math.round((g+y0-200)/2)));
+        const sub=turm?4:hb<7.5?3:milNah(gx+(x0+x1)/2,gz+(z0+z1)/2)?1:amGate(gx+x0,gz+z0,gx+x1,gz+z1)&&ar>1500||ZRHnah(gx,gz)&&(asp>3.2||hb>17&&!(ar>3500))?0:ar>3500&&hb>13||!ZRHnah(gx,gz)&&ar>700?1:2,at=16+sub*48+Math.min(47,Math.round(hb)),gt=Math.max(0,Math.min(255,Math.round((g+y0-200)/2)));
         for(let j=v0;j<v;j++){info[j*2]=gt;info[j*2+1]=at;}}
       if(!gone){const wx=gx+(x0+x1)/2,wz=gz+(z0+z1)/2;      for(const L of LANDMARKS)if(Math.abs(wx-L.x)<L.r&&Math.abs(wz-L.z)<L.r&&Math.hypot(wx-L.x,wz-L.z)<L.r&&y1-y0>=L.hMin){
         // Kirchen/Wahrzeichen: Art 8 (Kupferdach) bzw. 9 (Schieferdach), Art 6 = Basler Münster; x = Bodenhöhe (250 m + 2 m Schritte) für Fenster und Turmhelme im Shader
@@ -243,7 +257,7 @@ export function* realCityJob(scene,RC,S,lights,api){
       const ii0=ii;let hw=0;for(let j=0;j<nt*3;j++,ii++){const code=clo[ii]|(chi[ii]<<8);let l;if(code===0)l=hw++;else l=hw-code;idx[ii]=v0+l;}
       if(gone){nb++;continue;}
       {const t0=XT.length,neu=info[v0*2+1]<2&&lotrecht(pos,idx,ii0,ii,g+y0,g+y1,NV,XP,XT);BL.push([neu?t0:ii0,neu?XT.length:ii,Math.sqrt((x1-x0)*(z1-z0))+(y1-y0)*0.8,neu?XT:idx]);}
-      {const wx=gx+(x0+x1)/2,wz=gz+(z0+z1)/2;if(y1-y0>2.5&&!inAirportArea(wx,wz)&&!apFlat(wx,wz)){let sx=0,sz=0,m=0;for(let j=v0;j<v;j++){sx+=pos[j*3];sz+=pos[j*3+2];m++;}
+      {const wx=gx+(x0+x1)/2,wz=gz+(z0+z1)/2;if(y1-y0>2.5&&!inAirportArea(wx,wz,Math.max(x1-x0,z1-z0)/2)&&!apFlat(wx,wz)){let sx=0,sz=0,m=0;for(let j=v0;j<v;j++){sx+=pos[j*3];sz+=pos[j*3+2];m++;}
         const mx=sx/m,mz=sz/m;let cxx=0,czz=0,cxz=0;for(let j=v0;j<v;j++){const dx=pos[j*3]-mx,dz=pos[j*3+2]-mz;cxx+=dx*dx;czz+=dz*dz;cxz+=dx*dz;}
         const a=-0.5*Math.atan2(2*cxz,cxx-czz),ca=Math.cos(a),sa=Math.sin(a);let u0=1e9,u1=-1e9,w0=1e9,w1=-1e9;
         for(let j=v0;j<v;j++){const dx=pos[j*3]-mx,dz=pos[j*3+2]-mz,u=dx*ca-dz*sa,w=dx*sa+dz*ca;if(u<u0)u0=u;if(u>u1)u1=u;if(w<w0)w0=w;if(w>w1)w1=w;}
@@ -255,7 +269,7 @@ export function* realCityJob(scene,RC,S,lights,api){
             for(let i=0;i<nu;i++)for(let k=0;k<nw;k++){const uu=u0+bu*(i+0.5)/nu,ww=w0+bw*(k+0.5)/nw,qx=mx+uu*ca+ww*sa,qz=mz-uu*sa+ww*ca;if(drin(qx,qz))HI.add(gx+qx,gz+qz,ca,sa,bu/nu/2,bw/nw/2,top);}}}
         if(ganz)HI.add(gx+mx+um*ca+wm*sa,gz+mz-um*sa+wm*ca,ca,sa,Math.max(0.5,bu/2-0.6),Math.max(0.5,bw/2-0.6),top);}}
       // Flughafen: Lüftungsgeräte und Aufbauten auf grossen Flachdächern (nur wo wirklich Dach ist: Punkt in einem Dach-Dreieck)
-      if(roofBoxes&&inAirportArea(gx+(x0+x1)/2,gz+(z0+z1)/2)&&(x1-x0)*(z1-z0)>1200&&y1-y0>6){
+      if(roofBoxes&&inAirportArea(gx+(x0+x1)/2,gz+(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)&&(x1-x0)*(z1-z0)>1200&&y1-y0>6){
         const top=y1+g-0.8,tris=[];let ang=0,best=0;
         for(let q=ii0;q<ii;q+=3){const a=idx[q],b2=idx[q+1],c2=idx[q+2];if(pos[a*3+1]>top&&pos[b2*3+1]>top&&pos[c2*3+1]>top){tris.push([a,b2,c2]);
           for(const [u,w] of [[a,b2],[b2,c2],[c2,a]]){const dx=pos[w*3]-pos[u*3],dz=pos[w*3+2]-pos[u*3+2],L=dx*dx+dz*dz;if(L>best){best=L;ang=Math.atan2(dx,dz);}}}}
