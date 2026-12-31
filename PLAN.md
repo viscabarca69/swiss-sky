@@ -472,5 +472,46 @@ Punkte 62, 79, 10, 129: Laptop am Flughafen 25 FPS, L-340 Stretch im Cockpit 11 
 
 Reihenfolge: 1 → 2 → 3 → 4 (zuerst Feuerwehr, F/L-18, M-24, L-350) → 5 und 6 → 7. Teil 8 läuft bei jedem Schritt mit.
 
+## Version 18: Perfektion, Teil 2 (neue Liste 1.1.2027, aus dem Analysebericht 17.31)
+Luis 1.1.2027: «neue Liste aufgrund von Analysebericht, Ziel davon Perfektionierung des Spiels». Nur Bestehendes besser machen, kein neuer Inhalt. Jeder Punkt hat ein messbares Ziel. Ziel über alles: jeder Bereich im nächsten Bericht mindestens 5.5. [L] = braucht einen Test von Luis. 10, 62 und 79 laufen in 206 weiter.
+
+### 1. Läuft überall (Tempo 4, Technik 4)
+203. steht oben (Handy startet auf dem iPhone) [L]
+205. [ ] Handy mit mehr Reserve: Höhendaten kleiner ablegen, Flugzeug und Flughafen in Schritten bauen. Ziel: Spitze unter 1500 MB (17.30: 1742), zehn Starts mit wechselnden Flugzeugen ohne Abbruch
+206. [ ] [L] Bildrate Laptop (10, 62, 79): neuen Bericht aus Genf auswerten, dann die grösste Bremse zuerst. Ziel: Genf am Boden mindestens 40, in der Luft 60 Bilder pro Sekunde (31.12.: 15,7)
+207. [ ] Kein Ruckeln nach dem Start: 17.27 hatte einen Block von 3,6 s und 20 s lang Ruckler bis 0,4 s (Testrechner). Ziel: nach dem Einblenden nichts über 0,1 s
+208. [ ] Lange Sitzungen: Flugzeuge und Orte beim Wechsel wirklich freigeben. Ziel: 30 Flüge hintereinander, Speicher nach Flug 30 höchstens 10 % über Flug 5
+
+### 2. Fliegt richtig (Flugverhalten 5.5)
+209. [ ] F/L-18 im Tal: 70 m über Boden und 62° Querlage auf Payerne–Meiringen. Ziel: Autopilot hält bei jedem Flugzeug ausserhalb von Start und Endanflug mindestens 300 m Abstand zum Gelände
+210. [ ] Ganze Flüge bei schlechtem Wetter: alle Flugzeuge mit Autoland bei Seitenwind, Regen, Nacht und Nebel. Ziel: keine Landung unter Note B, kein Absturz
+211. [ ] Flugleistungen je Flugzeug gegen echte Daten: Steigrate, Reisetempo, Abrissgeschwindigkeit, Gleiten, Bremsweg. Ziel: höchstens 10 % daneben
+
+### 3. Missionen und Lektionen bis zum Ende (4.5)
+212. [ ] Alle 54 Missionen automatisch bis zum Ende spielen. Ziel: jede schaffbar, Wertung und Belohnung stimmen
+213. [ ] Alle 15 Lektionen bis zum Ende. Ziel: jeder Schritt wird erkannt, keiner bleibt hängen
+
+### 4. Klang (4.5)
+214. [ ] [L] Hörprobe: je Flugzeug 20 s (Leerlauf, Start, Reise, Landung) in eine Datei, Luis notiert, was falsch klingt; danach korrigieren. Ziel: keine Beanstandung mehr
+
+### 5. Am Flughafen (Gate 5)
+215. [ ] Abfertigung bis zum Ende des Pushbacks für jeden Jet an jedem Flughafen mit Gate, Tag, Nacht, Regen und Winter. Ziel: nichts steht ineinander, nichts springt, nichts fehlt
+216. [ ] Jeden Flugplatz in Sommer, Winter und Nacht aus der Luft und vom Boden anschauen. Ziel: kein schwebendes, versunkenes oder flimmerndes Teil
+
+### 6. Flugzeuge und Cockpits (5.5)
+217. [ ] Löchersuche für alle 22: Tiefenbild von unten, oben und seitlich, Fahrwerk ein und aus, Klappen ein und aus, Türen offen. Ziel: kein Loch (bisher nur von unten, Fahrwerk eingezogen)
+218. [ ] Jeder Schalter und jede Anzeige in jedem Cockpit einmal bedienen. Ziel: alles reagiert, alles zeigt den richtigen Wert
+219. [ ] Handy-Cockpit: heute nur ein Rundbild. Ziel: Anzeigen scharf und beweglich – erst nach 205, wenn der Speicher reicht
+
+### 7. Bedienung und Welt (5)
+220. [ ] Tasten und Optionen aufräumen: Wichtiges zuerst, Seltenes unter «Mehr». Ziel: ein neuer Spieler startet ohne Hilfe in unter einer Minute
+221. [ ] Platz schaffen: rund 420 Luftbild-Dateien zu wenigen grossen zusammenlegen (512 von 512 Dateien belegt). Ziel: mindestens 300 Dateien frei
+222. [ ] Luftbilder ausserhalb der Flughäfen auch im Artifact, soweit die 268 MB reichen – erst nach 221
+
+### 8. Sicherung
+223. [ ] Grosse Prüfung vor jeder Version: ganzer Flug, Gate, Löcher, Mission und Handy-Speicher in einem Lauf. Ziel: Fehler fallen auf, bevor Luis sie findet
+
+Reihenfolge: 203, 205, 206 → 221 → 209, 217 → 207, 208 → 212, 213 → 210, 211 → 215, 216, 218 → 214 → 220, 219, 222. 223 wächst bei jedem Schritt mit.
+
 ## Später / offen
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)
