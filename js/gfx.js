@@ -162,10 +162,12 @@ ${W.LAKEZ.replace('1.8e-7','2.4e-7').replace('0.006','0.008').replace('0.010','0
       fragmentShader:`uniform vec2 uEis;uniform float uK,uWd;varying float vD;uniform vec3 color;uniform sampler2D tDiffuse;uniform sampler2D tNormal;uniform float uTime;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uSky;varying vec4 vUv;varying vec3 vWP;
 #include <fog_pars_fragment>
 void main(){if(uEis.x>0.5&&vWP.y>uEis.y)discard;/* 17.2: zugefroren – keine Spiegelung */vec2 p=vWP.xz;vec3 n1=texture2D(tNormal,p/65.0+vec2(uTime*0.006,uTime*0.004)).xyz*2.0-1.0;vec3 n2=texture2D(tNormal,p/23.0-vec2(uTime*0.011,-uTime*0.007)).xyz*2.0-1.0;
- vec3 n3=texture2D(tNormal,mat2(0.8,-0.6,0.6,0.8)*p/210.0+vec2(uTime*0.002,-uTime*0.003)).xyz*2.0-1.0;vec3 nt=normalize(n1+n2*0.55+n3*0.7);float sl=mix(0.07,0.30,uWd);vec3 N=normalize(vec3(nt.x*sl,1.0,nt.y*sl));// 15.46: Wellen nach Windstärke
- vec3 V=normalize(cameraPosition-vWP);float d=length(cameraPosition-vWP);
- vec4 uv=vUv;uv.xy+=nt.xy*0.022*uv.w*(1.0-smoothstep(200.0,6000.0,d))+nt.xy*0.004*uv.w;
- vec3 refl=texture2DProj(tDiffuse,uv).rgb;
+ vec3 n3=texture2D(tNormal,mat2(0.8,-0.6,0.6,0.8)*p/210.0+vec2(uTime*0.002,-uTime*0.003)).xyz*2.0-1.0;vec3 nt=normalize(n1+n2*0.55+n3*0.7);float d=length(cameraPosition-vWP);
+ /* 17.27 (147): kleine Wellen aus der Nähe – die kürzeste war 4 m lang, dicht über dem See wirkte das Wasser wie Folie */{float fa=1.0-smoothstep(80.0,420.0,d),fb=1.0-smoothstep(12.0,70.0,d);if(fa>0.0){vec2 q=(texture2D(tNormal,p/11.3+vec2(uTime*0.05,uTime*0.034)).xy+texture2D(tNormal,mat2(0.8,0.6,-0.6,0.8)*p/7.1+vec2(-uTime*0.045,uTime*0.06)).xy-1.0)*fa;if(fb>0.0)q+=(texture2D(tNormal,mat2(0.6,-0.8,0.8,0.6)*p/2.9+vec2(uTime*0.11,-uTime*0.08)).xy+texture2D(tNormal,p/1.7+vec2(-uTime*0.12,uTime*0.15)).xy-1.0)*fb*1.5;nt.xy+=q*(0.7+0.6*uWd);}}
+ float sl=mix(0.07,0.30,uWd);vec3 N=normalize(vec3(nt.x*sl,1.0,nt.y*sl));// 15.46: Wellen nach Windstärke
+ vec3 V=normalize(cameraPosition-vWP);
+ vec4 uv=vUv;vec2 vz=nt.xy*vec2(0.022,0.044)*(1.0-smoothstep(200.0,6000.0,d))+nt.xy*0.004;vz.y=min(vz.y,0.5*V.y);/* nie über den Horizont hinaus: dort liegt nur Dunst */uv.xy+=vz*uv.w;
+ vec4 hv=vec4(0.0,-(0.006+0.012*uWd)*uv.w,0.0,0.0);/* Wellen ziehen Spiegelbilder senkrecht in die Länge */vec3 refl=texture2DProj(tDiffuse,uv).rgb*0.4+texture2DProj(tDiffuse,uv+hv).rgb*0.35+texture2DProj(tDiffuse,uv+hv*2.0).rgb*0.25;
  float ndv=max(dot(N,V),0.05+V.y*0.6);/* 15.46: von der Kamera weg geneigte Wellen spiegelten zu 100 % – scharf umrandete Flecken */float fr=0.04+0.96*pow(1.0-ndv,5.0);fr=clamp(fr*1.3+0.12,0.0,1.0);
  vec3 col=mix(color,refl,fr);
  vec3 R=reflect(-V,N);float sp=pow(max(dot(R,uSun),0.0),600.0)*6.0+pow(max(dot(R,uSun),0.0),60.0)*0.25;col+=uSunC*sp;

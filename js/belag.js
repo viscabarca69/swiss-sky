@@ -11,6 +11,8 @@ const FARBE=`#include <color_fragment>
 {vec2 w=vBw.xz;vec2 dx=dFdx(w),dy=dFdy(w);float fw=max(length(dx),length(dy)),nah=1.0-smoothstep(0.03,0.14,fw),mit=1.0-smoothstep(0.25,1.4,fw);
  vec4 b1=texture2D(uBn,w/6.1),b2=texture2D(uBn,w/61.0),g1=bw(w,9.0),g2=bw(w+31.7,38.0);
  diffuseColor.rgb*=1.0+nah*0.30*(b1.r-0.5)+0.20*mit*(b2.g-0.5)+0.16*(g2.g-0.5);
+ // 17.27 (147): Korn des Asphalts aus nächster Nähe – Steinchen mit dunklen Fugen, einzelne helle Kiesel
+ {float gn=1.0-smoothstep(0.0025,0.016,fw);if(gn>0.0){vec4 k1=texture2D(uBn,w/1.31),k2=texture2D(uBn,w.yx/0.83+0.37);float ko=0.55*k1.g+0.45*k2.r;diffuseColor.rgb*=1.0+gn*(0.52*(ko-0.5)-0.22*smoothstep(0.42,0.18,ko));diffuseColor.rgb+=gn*0.10*smoothstep(0.86,1.0,k2.a)*k1.b;}}
  // helle Steine im Belag
  diffuseColor.rgb+=nah*0.045*smoothstep(0.90,1.0,b1.b);
 #ifdef BELAG_RISS

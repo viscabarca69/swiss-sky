@@ -1,4 +1,5 @@
 // 3D-Welt: Gelände (echte Höhendaten), Satellitenbild, Seen, Wälder, Orte
+import {GRR} from './gras.js';
 import {nahBaeume} from './baeume.js';
 import {LOWMEM,STUFE,FB,FERN} from './device.js';
 import * as THREE from 'three';
@@ -190,13 +191,13 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
     sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',THREE.ShaderChunk.lights_physical_pars_fragment.replace('irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material )','irradiance * 0.005'))
       .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*);/,(m,a)=>`{float fsH=${a};if(fK>0.0){float g=dot(normalize(vWN),uSun);fsH=mix(fsH,mix(smoothstep(0.0,0.16,g),fsH,smoothstep(0.08,0.30,g)),fK);}directLight.color*=fsH;}`))/* 16.28: an Wänden im Streiflicht ist die Schattenkarte zu grob (Punktmuster) – dort zählt die Neigung */
       .replace('#include <lights_fragment_maps>','#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )\niblIrradiance += getIBLIrradiance( geometryNormal );iblIrradiance=mix(vec3(dot(iblIrradiance,vec3(0.3,0.59,0.11))),iblIrradiance,0.6);/* 16.23: Schattenhänge nicht mehr tiefblau */radiance += iblIrradiance * RECIPROCAL_PI;\n#endif');
-    sh.uniforms.clsMap={value:clsTex};if(!NL)sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uNacht=nightU;sh.uniforms.uEco=W.uEco;sh.uniforms.uVf=W.uVf;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU,WDU);
+    sh.uniforms.clsMap={value:clsTex};if(!NL)sh.uniforms.lkMap={value:lkTex};sh.uniforms.uWin=W.uWin;sh.uniforms.uGrR=GRR;sh.uniforms.uNacht=nightU;sh.uniforms.uEco=W.uEco;sh.uniforms.uVf=W.uVf;sh.uniforms.uSun=W.uSun;Object.assign(sh.uniforms,ORU,WDU);
     // Geomorphing: jede Ecke gleitet mit der Entfernung auf die Höhe der nächstgröberen Stufe (aM.x) – beim Stufenwechsel springt nichts
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;attribute vec2 aM;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\n{float dd=distance(cameraPosition,transformed);transformed.y=mix(transformed.y,aM.x,smoothstep(aM.y*0.55,aM.y,dd));}')
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-${NL?'uniform highp sampler2DArray clsMap;':'uniform sampler2D clsMap;uniform sampler2D lkMap;'}uniform float uWin,uEco,uNacht;uniform vec4 uVf;uniform vec3 uSun;varying vec3 vWP;varying vec3 vWN;
+${NL?'uniform highp sampler2DArray clsMap;':'uniform sampler2D clsMap;uniform sampler2D lkMap;'}uniform float uWin,uEco,uNacht;uniform vec2 uGrR;uniform vec4 uVf;uniform vec3 uSun;varying vec3 vWP;varying vec3 vWN;
 ${ORTHO_GLSL_HEAD}
 ${WALD_GLSL}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}// 15.40: die alte Formel verlor weit vom Kartenmittelpunkt an Genauigkeit – Fels und Wiesen bekamen Streifen
@@ -322,7 +323,10 @@ ${ORTHO_GLSL_BODY}
 {float dn=1.0-smoothstep(70.0,300.0,dCam);if(dn>0.01){vec2 p=mod(vWP.xz,400.0);float mq=mpp*0.45,a=1.0-smoothstep(0.06,0.22,mq),b=1.0-smoothstep(0.2,0.8,mq);vec3 c0=diffuseColor.rgb;
  float veg=smoothstep(-0.02,0.14,(c0.g-c0.r)/max(c0.g,0.004));vec2 w=vec2(gn(p*0.37),gn(p*0.37+11.0))*3.0;// Gitter der Rauschfunktion brechen: gedreht und verzogen
  float k1=a>0.01?(gn(mat2(0.86,-0.51,0.51,0.86)*p*4.1+w*2.0)+gn(mat2(0.42,-0.91,0.91,0.42)*p*7.3-w))*0.5:0.5,k2=(gn(mat2(0.64,-0.77,0.77,0.64)*p*0.93+w)+gn(mat2(0.95,0.31,-0.31,0.95)*p*1.61+w.yx*1.4))*0.5,k3=gn(mat2(0.77,0.64,-0.64,0.77)*p*0.21+w*0.3);
- float g=(k1-0.5)*a*1.3+(k2-0.5)*b*0.9+(k3-0.5)*0.45;
+// 17.27: feinste Stufe (2–6 cm) gleich vor der Kamera; unter den Halmen (gras.js) liegt der Boden im Schatten – vorher helle, glatte Flecken zwischen den Büscheln
+ float a0=1.0-smoothstep(0.010,0.045,mq),k0=a0>0.01?(gn(mat2(0.80,-0.60,0.60,0.80)*p*17.0+w)+gn(mat2(0.28,-0.96,0.96,0.28)*p*39.0-w*2.0))*0.5:0.5;
+ float g=(k1-0.5)*a*1.3+(k2-0.5)*b*0.9+(k3-0.5)*0.45+(k0-0.5)*a0*1.1;
+ {float us=veg*uGrR.y*(1.0-smoothstep(uGrR.x*0.35,uGrR.x*0.95,dCam));diffuseColor.rgb*=mix(vec3(1.0),vec3(0.66,0.60,0.42),us);}
  float pv=0.0;
  // 16.34 (Punkt 64): Asphalt und Beton im Luftbild (Vorfeld Genf) aus der Nähe: ruhiger Farbton aus dem weichen Bild, darüber Körnung, Flicken, Ölflecken – statt hochgezogener Bildpunkte und Bodenmuster
  float nb=(1.0-smoothstep(140.0,300.0,dCam))*step(0.5,oM)*smoothstep(0.975,0.992,vWN.y)*(1.0-uWin);if(nb>0.01){vec3 wb=orWeich(vWP.xz);if(wb.r>=0.0){float mx=max(wb.r,max(wb.g,wb.b)),mn=min(wb.r,min(wb.g,wb.b)),wl=dot(wb,vec3(0.3,0.59,0.11));
@@ -335,7 +339,7 @@ ${ORTHO_GLSL_BODY}
     pc*=1.0-0.10*m2*smoothstep(0.50,0.86,gn(vec2(q.x*0.42,q.y*0.035)+3.0)*0.65+gn(q*0.23+21.0)*0.35);
     vec2 oc=floor(q/2.5),oq=q-(oc+0.2+0.6*vec2(gh(oc+11.0),gh(oc+23.0)))*2.5;float oz=gh(oc+41.0)*(0.55+0.45*gn(q*0.045+31.0));pc*=1.0-0.20*fp*step(0.68,oz)*(1.0-smoothstep(0.03,0.07+0.20*gh(oc+5.0),length(oq)+0.05*(gn(q*7.0)-0.5)));
     diffuseColor.rgb=mix(diffuseColor.rgb,pc,pv);}}}
- g*=1.0-pv;veg*=1.0-pv;gHo=(k1*a*0.05+k2*b*0.09+k3*0.10)*dn*(1.0-pv)*mix(0.5,1.0,veg);
+ g*=1.0-pv;veg*=1.0-pv;gHo=(k0*a0*0.012+k1*a*0.05+k2*b*0.09+k3*0.10)*dn*(1.0-pv)*mix(0.5,1.0,veg);
  diffuseColor.rgb*=1.0+g*dn*mix(0.3,0.85,veg);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.2,1.06,0.74),dn*veg*b*smoothstep(0.5,0.75,k3*0.6+k2*0.4)*0.5);
  // 17.2 (Punkt 90): Stein und Geröll aus der Nähe – graue Flächen im Gebirge zeigen einzelne Steine und Blöcke statt eines weichen Flecks
  {vec3 c1=diffuseColor.rgb;float mx=max(c1.r,max(c1.g,c1.b)),mn=min(c1.r,min(c1.g,c1.b)),gr=(1.0-smoothstep(0.16,0.34,(mx-mn)/max(mx,0.004)))*smoothstep(1050.0,1350.0,vWP.y)*(1.0-smoothstep(0.34,0.55,dot(c1,vec3(0.33))))*(1.0-pv)*dn*(1.0-uEco);
@@ -480,7 +484,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.62,0.66,0.68),fo);roughnessFactor=mix(roughnessFactor,0.9,fo);normal=normalize(mix(normal,n0w,fo));}
  if(vEis>0.5){normal=n0w;roughnessFactor=0.82;metalnessFactor=0.0;}}`;
   // Wellen mit der Entfernung glätten: sonst funkeln einzelne Pixel im Gegenlicht
-  {const o=wmat.onBeforeCompile;wmat.onBeforeCompile=(sh,r)=>{o(sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','vec3 n0w=normal;\n#include <normal_fragment_maps>\n{float dw=length(vViewPosition);normal=normalize(mix(normal,n0w,smoothstep(250.0,5000.0,dw)*0.9));\n// 15.46: Wellen, die nach unten spiegeln würden, gerade so weit aufrichten, dass sie den Horizont spiegeln – sie zeigten scharf umrandete dunkle Flecken\nvec3 up=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);for(int i=0;i<5;i++){float ry=dot(reflect(-normalize(vViewPosition),normal),up);normal=normalize(normal+up*max(0.0,0.06-ry)*0.9);}}\n'+FOAM).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.17,smoothstep(250.0,6000.0,length(vViewPosition)));');};}
+  {const o=wmat.onBeforeCompile;wmat.onBeforeCompile=(sh,r)=>{o(sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','vec3 n0w=normal;\n#include <normal_fragment_maps>\n{float dw=length(vViewPosition);normal=normalize(mix(normal,n0w,smoothstep(250.0,5000.0,dw)*0.9));\n/* 17.27 (147): kleine Wellen aus der Nähe – die Textur kannte nur Wellen ab 4 m Länge, dicht über dem See wirkte das Wasser wie Folie */{float fa=1.0-smoothstep(60.0,320.0,dw),fb=1.0-smoothstep(10.0,60.0,dw);if(fa>0.0){vec2 p=vWx-floor(cameraPosition.xz/1024.0)*1024.0;float st=0.6+0.9*uWd;vec2 q=(texture2D(uWn,p/11.3+vec2(uWt*0.05,uWt*0.034)).xy+texture2D(uWn,mat2(0.8,0.6,-0.6,0.8)*p/7.1+vec2(-uWt*0.045,uWt*0.06)).xy-1.0)*0.24*fa;if(fb>0.0)q+=(texture2D(uWn,mat2(0.6,-0.8,0.8,0.6)*p/2.9+vec2(uWt*0.11,-uWt*0.08)).xy+texture2D(uWn,p/1.7+vec2(-uWt*0.12,uWt*0.15)).xy-1.0)*0.30*fb;normal=normalize(normal+(viewMatrix*vec4(q.x*st,0.0,q.y*st,0.0)).xyz);}}\n// 15.46: Wellen, die nach unten spiegeln würden, gerade so weit aufrichten, dass sie den Horizont spiegeln – sie zeigten scharf umrandete dunkle Flecken\nvec3 up=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);for(int i=0;i<5;i++){float ry=dot(reflect(-normalize(vViewPosition),normal),up);normal=normalize(normal+up*max(0.0,0.06-ry)*0.9);}}\n'+FOAM).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.17,smoothstep(250.0,6000.0,length(vViewPosition)));');};}
   const water=new THREE.Mesh(wg,wmat);water.renderOrder=-1;
   if(THREE.ShaderChunk.__neu)spiegelung(wmat);W.sat=sat;
   scene.add(water);W.water=water;W.waterTex=wnt;

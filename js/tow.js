@@ -2,6 +2,8 @@
 // Die Schleppmaschine fliegt fest vorgegeben (rollen, abheben, steigen, ab 180 m über Platz Kreise weg vom höheren Gelände);
 // das Seil wirkt als Feder auf den Segler (F.extF in flight.js). R klinkt aus; bei zu viel Zug reisst die Sollbruchstelle.
 import * as THREE from 'three';
+import {MOBILE} from './device.js';
+const RT=MOBILE?'«Ausklinken»':'R';// 17.27: am Handy heisst der Knopf so
 const DEG=Math.PI/180,G=9.81,ROPE=40,K=1800,C=700,FMAX=4200,BREAK=3900;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 
@@ -15,7 +17,7 @@ export function createTow({scene,buildModel,animateModel,P,F,heightAt,toast}){
   // Seil: leicht durchhängende Linie zwischen Bugkupplung des Seglers und Heck der Schleppmaschine
   const N=16,rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));
   T.rope=new THREE.Line(rg,new THREE.LineBasicMaterial({color:0xe8e2d0}));T.rope.frustumCulled=false;scene.add(T.rope);T.objs.push(T.rope);
-  toast('Schleppstart: das Seil ist eingeklinkt. Die Schleppmaschine zieht gleich los – bei etwa 75 km/h leicht ziehen (↓), dann knapp über ihr bleiben. R klinkt aus.',7500);
+  toast('Schleppstart: das Seil ist eingeklinkt. Die Schleppmaschine zieht gleich los – bei etwa 75 km/h leicht ziehen (↓), dann knapp über ihr bleiben. '+RT+(MOBILE?' löst das Seil.':' klinkt aus.'),7500);
 
   const tail=new THREE.Vector3(),hook=new THREE.Vector3(),dir=new THREE.Vector3(),tf=new THREE.Vector3();
   T.release=(why)=>{if(!T.attached)return;T.attached=false;F.extF=null;F.tow=null;if(!F.onGround){F.gammaT=-2.5*DEG;F.bHold=null;}/* sanft in den Gleitflug */T.state='away';T.away=0;toast(why||'Ausgeklinkt – guten Flug! Such dir unter den Quellwolken die Thermik.',4500);};
@@ -31,7 +33,7 @@ export function createTow({scene,buildModel,animateModel,P,F,heightAt,toast}){
       const ahead=heightAt(T.pos.x-Math.sin(T.yaw)*700,T.pos.z-Math.cos(T.yaw)*700);
       const want=T.turn?(ahead>T.pos.y-120?2:1)*T.turn*3.2*DEG:0;T.yr=(T.yr||0)+clamp(want-(T.yr||0),-2*DEG*dt,2*DEG*dt);
       if(T.attached&&agl0>650)T.release('Ausklinkhöhe erreicht (650 m über Platz) – automatisch ausgeklinkt. Guten Flug!');
-      if(T.attached&&agl0>420&&!T.hint){T.hint=1;toast('Gute Höhe – mit R ausklinken, wenn du bereit bist.',4000);}}
+      if(T.attached&&agl0>420&&!T.hint){T.hint=1;toast('Gute Höhe – mit '+RT+(MOBILE?' vom Seil lösen':' ausklinken')+', wenn du bereit bist.',4000);}}
     else if(T.state==='away'){T.away+=dt;T.v+=clamp(36-T.v,-1,1)*dt;T.vy+=clamp(-3.5-T.vy,-1.2*dt,1.2*dt);T.yr=(T.yr||0)+clamp(-(T.turn||1)*4*DEG-(T.yr||0),-3*DEG*dt,3*DEG*dt);
       const gh=heightAt(T.pos.x,T.pos.z);if(T.pos.y<gh+150)T.vy=Math.max(T.vy,1);
       if(T.away>45){for(const o of T.objs)scene.remove(o);T.done=true;return;}}
@@ -81,7 +83,7 @@ export function createWinch({scene,P,F,heightAt,toast}){
     g.position.copy(T.pos);g.rotation.y=Math.atan2(-fwd.x,-fwd.z);scene.add(g);T.objs.push(g);}
   const N=24,rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));
   T.rope=new THREE.Line(rg,new THREE.LineBasicMaterial({color:0xcfd3d6}));T.rope.frustumCulled=false;scene.add(T.rope);T.objs.push(T.rope);
-  toast('Windenstart: das Seil ist eingeklinkt, die Winde zieht gleich an. Mit Flughilfe hebt der Segler von selbst ab und steigt steil – sonst nach dem Abheben kräftig ziehen (↓). R klinkt aus.',8000);
+  toast('Windenstart: das Seil ist eingeklinkt, die Winde zieht gleich an. Mit Flughilfe hebt der Segler von selbst ab und steigt steil – sonst nach dem Abheben kräftig ziehen (↓). '+RT+(MOBILE?' löst das Seil.':' klinkt aus.'),8000);
   const hook=new THREE.Vector3(),dir=new THREE.Vector3();
   T.release=(why)=>{if(!T.attached)return;T.attached=false;F.extF=null;F.tow=null;T.drop={p:hook.clone(),v:0};if(!F.onGround){F.gammaT=-2.5*DEG;F.bHold=null;}T.state='away';
     toast(why||'Ausgeklinkt – guten Flug! Das Seil sinkt am Fallschirm zur Winde zurück.',4500);};
@@ -99,7 +101,7 @@ export function createWinch({scene,P,F,heightAt,toast}){
       if(T.over>1)T.release('Sollbruchstelle gerissen – zu schnell (über 150 km/h). Beim nächsten Mal etwas mehr ziehen, dann bleibt das Tempo kleiner.');
       else if(ang>65*DEG)T.release(`Ausgeklinkt über der Winde – ${Math.round(agl)} m über Grund. Guten Flug!`);
       else if(d<60)T.release('Seil zu kurz – automatisch ausgeklinkt.');
-      if(T.attached&&agl>250&&!T.hint){T.hint=1;toast('Gleich oben – die Winde klinkt automatisch aus, oder selbst mit R.',3500);}}
+      if(T.attached&&agl>250&&!T.hint){T.hint=1;toast('Gleich oben – die Winde klinkt automatisch aus, oder selbst mit '+RT+'.',3500);}}
     // Seil zeichnen: gespannt leicht durchhängend; nach dem Ausklinken sinkt das Ende am Fallschirm zur Winde
     const p=T.rope.geometry.attributes.position;let end=hook;
     if(!T.attached&&T.drop){const q=T.drop;q.v=Math.min(6,q.v+dt*3);const gh=heightAt(q.p.x,q.p.z);q.p.y=Math.max(gh+0.2,q.p.y-q.v*dt);

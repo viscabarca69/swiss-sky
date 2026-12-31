@@ -15,9 +15,9 @@ import {LOWMEM} from './device.js';
 export function pave(m,order,riss=true){m.depthWrite=false;m.polygonOffset=true;m.polygonOffsetFactor=0;m.polygonOffsetUnits=-120;m.userData.pave=order;return belag(m,riss);}
 // 17.21 (Punkt 178): gemalte Linien werden in der Ferne nie schmaler als 0,8 Bildpunkte, dafür durchsichtiger – vorher zerfielen sie zu Punktreihen. aB = Abstand des Eckpunkts von der Linienmitte (x, z)
 const LB={uVH:{value:new THREE.Vector2(1600,900)}};
-export function schmal(m){const alt=m.onBeforeCompile,k=m.customProgramCacheKey();m.transparent=true;m.onBeforeCompile=(sh,r)=>{alt(sh,r);sh.uniforms.uVH=LB.uVH;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aB;varying float vLi;uniform vec2 uVH;').replace('#include <project_vertex>',`#include <project_vertex>
-vLi=1.0;if(dot(aB,aB)>0.0&&gl_Position.w>0.0){vec3 mi=position-vec3(aB.x,0.0,aB.y);mat4 mv=projectionMatrix*modelViewMatrix;vec4 c=mv*vec4(mi,1.0);if(c.w>0.0){float l=length((gl_Position.xy/gl_Position.w-c.xy/c.w)*uVH*0.5);if(l<0.8){float k=min(0.8/max(l,0.01),16.0);gl_Position=mv*vec4(mi+vec3(aB.x,0.0,aB.y)*k,1.0);vLi=max(pow(1.0/k,0.7),0.12);}}}`);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vLi;').replace('#include <opaque_fragment>','diffuseColor.a*=vLi;\n#include <opaque_fragment>');};m.customProgramCacheKey=()=>k+'|linie';return m;}
+export function schmal(m,ex=.7){const alt=m.onBeforeCompile,k=m.customProgramCacheKey();m.transparent=true;m.onBeforeCompile=(sh,r)=>{alt(sh,r);sh.uniforms.uVH=LB.uVH;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aB;varying float vLi;uniform vec2 uVH;').replace('#include <project_vertex>',`#include <project_vertex>
+vLi=1.0;if(dot(aB,aB)>0.0&&gl_Position.w>0.0){vec3 mi=position-vec3(aB.x,0.0,aB.y);mat4 mv=projectionMatrix*modelViewMatrix;vec4 c=mv*vec4(mi,1.0);if(c.w>0.0){vec2 o2=(gl_Position.xy/gl_Position.w-c.xy/c.w)*uVH*0.5;vec4 c2=mv*vec4(mi+normalize(vec3(-aB.y,0.0,aB.x))*min(2.0,c.w*0.05),1.0);vec2 rl=(c2.xy/c2.w-c.xy/c.w)*uVH*0.5;float lr=length(rl),l=lr>0.001?abs(o2.x*rl.y-o2.y*rl.x)/lr:length(o2);/* 17.27: quer zur Linie gemessen, schräg gesehene Linien zerfielen sonst in Striche */if(l<0.8){float k=min(0.8/max(l,0.01),16.0);gl_Position=mv*vec4(mi+vec3(aB.x,0.0,aB.y)*k,1.0);vLi=max(pow(1.0/k,${ex.toFixed(2)}),0.12);}${ex>1?'vLi=smoothstep(0.9,2.4,l);/* schwarzer Rand nur, wo er mindestens einen Bildpunkt breit ist – ohne Kantenglättung sah man sonst Striche */':''}}}`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vLi;').replace('#include <opaque_fragment>','diffuseColor.a*=vLi;\n#include <opaque_fragment>');};m.customProgramCacheKey=()=>k+'|'+ex+'|linie';return m;}
 const linienBild=r=>{const t=r.getRenderTarget();if(t)LB.uVH.value.set(t.width,t.height);else r.getDrawingBufferSize(LB.uVH.value);};
 const BIG=new Set(['LSZH','LSGG','LFSB']);
 function canvasT(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
@@ -39,8 +39,9 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
     for(let i=0;i<8;i++){x.fillStyle=`rgba(40,35,30,${0.04+r()*0.07})`;x.beginPath();x.arc(r()*w,r()*h,3+r()*10,0,7);x.fill();}},true);
   const mAsph=pave(new THREE.MeshStandardMaterial({map:asphT,color:0xb2b0aa,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-26}),-4);
   const mApron=pave(new THREE.MeshStandardMaterial({map:concT,color:0xd8d6d0,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-22}),-4.5,false);
+  const mNeu=pave(new THREE.MeshStandardMaterial({map:canvasT(128,128,(x,w,h)=>{x.fillStyle='#b9b8b2';x.fillRect(0,0,w,h);const r=rnd(23);for(let i=0;i<900;i++){const v=165+r()*40|0;x.fillStyle=`rgba(${v},${v},${v-3},0.22)`;x.fillRect(r()*w,r()*h,2,2);}x.fillStyle='rgba(120,119,115,0.55)';x.fillRect(0,0,w,1);x.fillRect(0,0,1,h);},true),color:new THREE.Color(.88,.88,.86),roughness:0.9}),-4.6,false);
   const mYel=schmal(pave(new THREE.MeshStandardMaterial({color:0xe3b21c,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-34}),-2,false));
-  const mRand=schmal(pave(new THREE.MeshStandardMaterial({color:0x202224,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-32}),-2.2,false)),NUM=[];
+  const mRand=schmal(pave(new THREE.MeshStandardMaterial({color:0x202224,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-32}),-2.2,false),1.6),NUM=[];
   const mDark=new THREE.MeshStandardMaterial({color:0x1d1f22,roughness:0.7,side:THREE.DoubleSide});
   // Schilder: Atlas mit allen Texten (rot «16-34» + schwarz/gelb «E11»)
   const signs=[];// {A,x,z,dx,dz,red,loc}
@@ -70,15 +71,20 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
           for(const [i,j,k] of tri)sub(P[i],P[j],P[k],0);}
         const m1=B.mesh(mAsph),m2=Ap.mesh(mApron);if(m1){m1.renderOrder=-4;g.add(m1);}if(m2){m2.renderOrder=-4.5;g.add(m2);}
       }
+      if(zO&&edges.some(e=>e.neu)){// 17.27: Rollwege, die es im Luftbild noch nicht gibt: Betonband mit runden Knoten
+        const B=Buf(),nv=(x,z,o)=>B.v(x,Y(x,z,o),z,10),im=(x,z)=>!onRwy(x,z,1);
+        for(const e of edges){if(!e.neu||e.rwy)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,h=wOf(e)/2,nx=-dz*h,nz=dx*h,n=Math.max(1,Math.ceil(e.len/8));let pl=-1,pr=-1;for(let k=0;k<=n;k++){const s=e.len*k/n,x=ax+dx*s,z=az+dz*s,l=nv(x+nx,z+nz,.11),r=nv(x-nx,z-nz,.11),m=e.len*(k-.5)/n;if(k&&im(ax+dx*m,az+dz*m))B.quad(pl,l,r,pr);pl=l;pr=r;}
+          for(const q of[e.a,e.b]){if(!im(X[q],Z[q]))continue;const c=nv(X[q],Z[q],.11);let first=-1,prev=-1;for(let j=0;j<=16;j++){const w=j/16*Math.PI*2,v=j<16?nv(X[q]+Math.cos(w)*h,Z[q]+Math.sin(w)*h,.11):first;if(!j)first=v;else B.tri(c,v,prev);prev=v;}}}
+        const m=B.mesh(mNeu);if(m){m.renderOrder=-4.6;g.add(m);}}
       {// gelbe Mittellinien (nicht auf der Piste). 16.30: auch über dem Luftbild – dort sind die echten Linien nur unscharfe Flecken – mit schwarzem Rand wie auf hellem Beton
         const C=Buf(),D=Buf(),rand=BIG.has(ic)||zO;
         const band=(x0,z0,x1,z1,h0=.18)=>{const l=Math.hypot(x1-x0,z1-z0);if(l<.01)return;const nx=-(z1-z0)/l*h0,nz=(x1-x0)/l*h0;if(rand){const q=1.9;D.quad(D.v(x0+nx*q,Y(x0,z0,0.16),z0+nz*q,10,nx*q,nz*q),D.v(x1+nx*q,Y(x1,z1,0.16),z1+nz*q,10,nx*q,nz*q),D.v(x1-nx*q,Y(x1,z1,0.16),z1-nz*q,10,-nx*q,-nz*q),D.v(x0-nx*q,Y(x0,z0,0.16),z0-nz*q,10,-nx*q,-nz*q));}
           C.quad(C.v(x0+nx,Y(x0,z0,0.17),z0+nz,10,nx,nz),C.v(x1+nx,Y(x1,z1,0.17),z1+nz,10,nx,nz),C.v(x1-nx,Y(x1,z1,0.17),z1-nz,10,-nx,-nz),C.v(x0-nx,Y(x0,z0,0.17),z0-nz,10,-nx,-nz));};
         const zug=P=>{for(let i=1;i<P.length;i++){const [a,b]=P[i-1],[c,d]=P[i],n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/8));for(let k=0;k<n;k++){const x0=a+(c-a)*k/n,z0=b+(d-b)*k/n,x1=a+(c-a)*(k+1)/n,z1=b+(d-b)*(k+1)/n;if(!onRwy((x0+x1)/2,(z0+z1)/2,3))band(x0,z0,x1,z1);}}};
         // Knicke ausrunden: an Knoten mit zwei Kanten bis 11 m zurückschneiden und eine Kurve ziehen
-        const cut=new Map(),key2=(k,n)=>k+'|'+n;for(let i=0;i<net.N;i++){const L=adj[i].filter(k=>!edges[k].rwy);if(L.length!==2)continue;const [p,q]=L.map(k=>{const e=edges[k],m=e.a===i?e.b:e.a;return{k,len:e.len,x:(X[m]-X[i])/e.len,z:(Z[m]-Z[i])/e.len};}),co=p.x*q.x+p.z*q.z;if(co<-.995||co>.7)continue;const c=Math.min(11,p.len*.45,q.len*.45);cut.set(key2(p.k,i),c);cut.set(key2(q.k,i),c);
+        const cut=new Map(),key2=(k,n)=>k+'|'+n;for(let i=0;i<net.N;i++){const L=adj[i].filter(k=>!edges[k].rwy&&!edges[k].wiese);if(L.length!==2)continue;const [p,q]=L.map(k=>{const e=edges[k],m=e.a===i?e.b:e.a;return{k,len:e.len,x:(X[m]-X[i])/e.len,z:(Z[m]-Z[i])/e.len};}),co=p.x*q.x+p.z*q.z;if(co<-.995||co>.7)continue;const c=Math.min(11,p.len*.45,q.len*.45);cut.set(key2(p.k,i),c);cut.set(key2(q.k,i),c);
           const P=[];for(let u=0;u<=6;u++){const t=u/6,a=(1-t)*(1-t),b=2*t*(1-t),g2=t*t;P.push([(X[i]+p.x*c)*a+X[i]*b+(X[i]+q.x*c)*g2,(Z[i]+p.z*c)*a+Z[i]*b+(Z[i]+q.z*c)*g2]);}zug(P);}
-        edges.forEach((e,k)=>{if(e.rwy)return;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,c0=cut.get(key2(k,e.a))||0,c1=e.len-(cut.get(key2(k,e.b))||0);zug([[ax+dx*c0,az+dz*c0],[ax+dx*c1,az+dz*c1]]);});
+        edges.forEach((e,k)=>{if(e.rwy||e.wiese)return;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,c0=cut.get(key2(k,e.a))||0,c1=e.len-(cut.get(key2(k,e.b))||0);zug([[ax+dx*c0,az+dz*c0],[ax+dx*c1,az+dz*c1]]);});
         // Haltemarkierung: zwei durchgezogene und zwei gestrichelte Linien quer über den Rollweg, gestrichelt auf der Pistenseite
         for(const h of net.holds){const n=h.n;if(n<0||!adj[n].length)continue;const e=edges[adj[n][0]],m=e.a===n?e.b:e.a;let tx=X[m]-X[n],tz=Z[m]-Z[n];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
           // zeigt t zur Piste? (Abstand zur nächsten Pistenachse nimmt ab)
@@ -92,7 +98,7 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
         const m3=C.mesh(mYel);if(m3){m3.renderOrder=-2;g.add(m3);}const m4=D.mesh(mRand);if(m4){m4.renderOrder=-2.2;g.add(m4);}out.drawn[ic]=true;}
       // --- Befeuerung
       const green=ic==='LSZH'||ic==='LSGG',blue=!green;let lit=0;const cap=LOWMEM?1500:6000;
-      for(const e of edges){if(e.rwy||lit>cap)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len;
+      for(const e of edges){if(e.rwy||e.wiese||lit>cap)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len;
         if(green){for(let s=15;s<e.len;s+=30){const x=ax+dx*s,z=az+dz*s;if(onRwy(x,z,5))continue;L({x,z},Y(x,z,0.3),[0.2,1,0.35],1.3);lit++;}}
         else if(blue&&!e.lane){const hw=wOf(e)/2+1.2;for(let s=20;s<e.len;s+=45){const x=ax+dx*s,z=az+dz*s;if(onRwy(x,z,8))continue;for(const q of [-1,1])L({x:x-dz*hw*q,z:z+dx*hw*q},Y(x,z,0.4),[0.25,0.35,1],1.5);lit+=2;}}}
       // Stoppbalken (rot) an den grossen Flughäfen
@@ -128,8 +134,8 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
       box(0,0,W+0.1,Hh+0.05,0.24);box(-W/2+0.3,-0.45,0.08,0.45,0.08);box(W/2-0.3,-0.45,0.08,0.45,0.08);}
     for(const [g,{F,K}] of byG){const m1=F.mesh(mS),m2=K.mesh(mDark);if(m1){m1.castShadow=false;g.add(m1);}if(m2){m2.castShadow=true;g.add(m2);}}}
   // Abfrage: liegt ein Punkt auf Belag (Rollweg, Vorfeld, Piste)? – für das Verschieben von Gebäuden
-  out.paved=(ic,x,z,mg)=>{const net=out.nets[ic];if(!net)return false;mg=mg||0;
-    if(net.rws.some(R=>{const l=toLocal(R,x,z);return Math.abs(l.across)<R.w/2+20+mg&&Math.abs(l.along)<R.len/2+80;}))return true;
+  out.paved=(ic,x,z,mg,rm=20)=>{const net=out.nets[ic];if(!net)return false;mg=mg||0;
+    if(net.rws.some(R=>{const l=toLocal(R,x,z);return Math.abs(l.across)<R.w/2+rm+mg&&Math.abs(l.along)<R.len/2+80;}))return true;
     for(const P of net.aprons){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;}if(c)return true;}
     const {X,Z,edges,grid,C,key}=net;for(let gi=-1;gi<=1;gi++)for(let gj=-1;gj<=1;gj++){const L2=grid.get(key(Math.floor(x/C)+gi,Math.floor(z/C)+gj));if(L2)for(const k of L2){const e=edges[k],ax=X[e.a],az=Z[e.a],dx=X[e.b]-ax,dz=Z[e.b]-az;let t=((x-ax)*dx+(z-az)*dz)/(e.len*e.len);t=Math.max(0,Math.min(1,t));
       if(!e.rwy&&Math.hypot(ax+dx*t-x,az+dz*t-z)<(BIG.has(ic)?e.w:Math.min(e.w,18))/2+3+mg)return true;}}

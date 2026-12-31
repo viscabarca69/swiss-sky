@@ -1324,6 +1324,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - data/ck/*.bin sind mit libdeflate Stufe 12 gepackt (pip deflate, 4 % kleiner, normales gzip). data/terrain.png und terrain_bo.png waren unbenutzt und sind weg. Nach jedem Neubau eines Cockpits tools/cockpit/dicht.sh <name> laufen lassen: ordnet Dreiecke und Ecken neu (ckdicht.mjs), 6 bis 20 % kleiner bei gleichem Bild. Das Artifact fasst 268,4 MB und 512 Dateien – Stand jetzt 265,7 MB und 512.
 - Ein neues Flugzeug braucht Einträge in: aircraft, atc, audio, ton, biegung, career, cockpit3d, desk, flight (STARTZEIT), loadout, main (VMO_JET, Grossraumliste), parkiert, traffic, vorfeld (FRACHT, SCHW), airports3d (Stände), fahrwerk, hautdat, haut, tuer, tools/mklod, mkflug, startsim, Rundbild, LICENSE-FLIGHTGEAR.txt.
 
+## Version 17.27 (31.12.2026) – Schlusskontrolle
+- Schlusskontrolle (31.12.): 22 Aussenmodelle je 6 Ansichten, 22 Cockpits, 69 Missionen/Lektionen gestartet (je 3 s Flug, keine Fehler), Menüs am Computer und Handy (Hochformat), L-777/L-787 am Handy.
+- Wasser (147): der nächste See wird vom Reflector in gfx.js gezeichnet (nicht vom Material in world3d.js!). Dort Wellen mit 11,3/7,1/2,9/1,7 m Kachel, senkrecht verwischte Spiegelung (drei Abtastungen); in der Spiegeltextur liegt der Horizont bei +y, darum vz.y nach oben begrenzt. Dieselben Wellen auch in world3d.js für die übrigen Seen.
+- Gras (147): GRR (gras.js) = Reichweite und Stärke der Halme; world3d.js dunkelt den Boden darunter ab und hat eine feinste Rauschstufe (2–6 cm). airports.osm.paved(…, -2.2, 8) lässt Halme bis an den Belag.
+- Rollwege: taxinet.js WIESE (Mitten der Kanten, die im Luftbild auf Gras liegen: keine Linie, keine Lichter) und NEU (ZRH E6, C1–C3: im Luftbild noch nicht gebaut → Betonband). Nachgemessen mit Farbprobe entlang jeder Kante (grün: Sättigung ≥ 17, Blau deutlich kleiner). schmal() misst die Linienbreite quer zur Linie; der schwarze Rand blendet unter einem Bildpunkt aus.
+- Entladestäbe L-320neo/L-321neo: das Höhenleitwerk wird mit FD.X verschoben – Lage jetzt aus der Hülle der fertigen Geometrie. Nach mkflug.mjs immer tools/flugdicht.py laufen lassen (−0,5 MB).
+- tools/cockpit/flicken.py: kleine Korrekturen direkt in data/ck/*.bin (c172, a380, a350, pc12, b748). Nach einem Neubau dieser Cockpits nochmals laufen lassen.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

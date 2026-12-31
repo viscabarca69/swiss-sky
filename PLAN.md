@@ -441,7 +441,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
    Berichtigt 30.12.: Es gibt schon echte Aufnahmen (js/ton.js, data/ton.bin, 130 Klänge, frei nach GPL/CC0). Aber: 10 Jets teilen sich zwei Grundaufnahmen und unterscheiden sich fast nur in der Tonhöhe, T-12, Porter und Feuerwehr teilen sich eine, beide Helikopter auch. Ziel: hörbar eigene Stimmen, bessere Mischung.
 
 ### 7. Welt
-151. [~] (17.24: mehr Einzelheiten in Quartieren; in der Schlusskontrolle nochmals ansehen) (Luis 26.12.: «auch die Welt sonst soll mehr Details erhalten») Mehr Details in der ganzen Welt, mit 147
+151. [x] (17.27: in der Schlusskontrolle nochmals angesehen (Luzern, Bern, Felder, Flughäfen), zusammen mit 147 fertig) (17.24: mehr Einzelheiten in Quartieren; in der Schlusskontrolle nochmals ansehen) (Luis 26.12.: «auch die Welt sonst soll mehr Details erhalten») Mehr Details in der ganzen Welt, mit 147
 179. [x] (17.24: Trottoirs, parkierte Autos, scharfe Strassen über dem Luftbild, Asphalt statt Betonplatten in der Stadt) Boden zwischen Häusern ist verwaschenes Luftbild (Zofingen, Langnau): Strassen, Trottoirs, Plätze, Zäune, Hecken, parkierte Autos
 180. [x] (17.24: Fassaden mit Tiefe, Dächer aus der Nähe mit Dicke (osmhouses.js, realcity.js)) Häuser: Fenster nur aufgemalt, viele weisse Blöcke, nachts alle Fenster gleich beige; Rahmen, Läden, Vordächer, Kamine, Innenlicht verschieden
 181. [x] (17.24: baeume.js laub(), BAUMFORM, Licht durch die Blätter) Bäume aus der Nähe: runde Kugeln mit grossem Blattmuster, zu dunkle Schatten; mehr Arten und Formen
@@ -456,7 +456,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
    - Reuss fehlt in der Altstadt (graue Fläche)
    - KKL nur ein grauer Quader, ohne das grosse Vordach
    - Altstadt: gleiche Häuser mit aufgemalten Fenstern, Museggmauer, Hofkirche, Jesuitenkirche, Seebrücke und Quai prüfen
-147. [~] (17.24: Fels, Eis, Gebäude, Bäume, Strassen fertig; Pisten und Wasser in der Schlusskontrolle nochmals ansehen) Welt aus der Nähe (mit 117, 133): Fels, Eis, Pisten, Gebäude, Bäume, Wasser
+147. [x] (17.27: Wasser mit kleinen Wellen und verzerrter Spiegelung, Gras und Boden aus der Nähe, Asphaltkorn, Rollweglinien ohne Striche – Schlusskontrolle gemacht) (17.24: Fels, Eis, Gebäude, Bäume, Strassen fertig; Pisten und Wasser in der Schlusskontrolle nochmals ansehen) Welt aus der Nähe (mit 117, 133): Fels, Eis, Pisten, Gebäude, Bäume, Wasser
 
 ### 8. Tempo und Anzeige
 Punkte 62, 79, 10, 129: Laptop am Flughafen 25 FPS, L-340 Stretch im Cockpit 11 FPS; Ziel 60, am Flughafen mindestens 40. Braucht «Bericht vom letzten Flug».

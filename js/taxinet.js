@@ -2,6 +2,8 @@
 import {TAXIWAYS} from './taxiways.js';
 import {AIRPORTS,toLocal} from './worldgen.js';
 const CACHE={};
+// 17.27: Rollwege, die im Luftbild auf Gras liegen (nachgemessen). wiese = echte Graspisten-Rollwege (Mitte der Kante): keine gelbe Linie, keine Lichter; neu = nach dem Luftbild gebaut: Beton darunter zeichnen
+const WIESE={LSZA:'54606,97757 54786,97196 54878,97079 54596,97896 54821,97108 54832,97100 54568,97877 54571,97885 54815,97116',LSZB:'-52541,-3439 -52741,-3679 -52413,-3378 -52817,-3855 -52243,-3293 -52883,-3799 -52572,-3264 -52482,-3318 -52579,-3577 -52649,-3518 -52695,-3477',LSZG:'-58796,-33612 -58638,-33559 -59205,-33396 -59187,-33283 -58732,-33594'},NEU={LSZH:/^(E6|C[123])$/};
 export function taxiNet(ic){
   if(ic in CACHE)return CACHE[ic];const T=TAXIWAYS[ic];if(!T)return CACHE[ic]=null;
   const N=T.n.length/2,X=new Float64Array(N),Z=new Float64Array(N);for(let i=0;i<N;i++){X[i]=T.n[2*i]/10;Z[i]=T.n[2*i+1]/10;}
@@ -14,6 +16,8 @@ export function taxiNet(ic){
   const C=80,grid=new Map(),key=(i,j)=>i*100003+j;
   edges.forEach((e,k)=>{const x0=Math.min(X[e.a],X[e.b]),x1=Math.max(X[e.a],X[e.b]),z0=Math.min(Z[e.a],Z[e.b]),z1=Math.max(Z[e.a],Z[e.b]);
     for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++){const q=key(i,j);if(!grid.has(q))grid.set(q,[]);grid.get(q).push(k);}});
+  if(WIESE[ic])for(const q of WIESE[ic].split(' ')){const [x,z]=q.split(',').map(Number);for(const e of edges)if(Math.hypot((X[e.a]+X[e.b])/2-x,(Z[e.a]+Z[e.b])/2-z)<1.5)e.wiese=1;}
+  if(NEU[ic])for(const e of edges)if(NEU[ic].test(e.ref))e.neu=1;
   const holds=T.h.map(([n,x,z,ref])=>({n,x,z,ref})),stands=T.s.map(([x,z,ref,n])=>({x,z,ref,n}));
   const aprons=T.a.map(p=>{const P=[];for(let i=0;i<p.length;i+=2)P.push([p[i]/10,p[i+1]/10]);return P;});
   return CACHE[ic]={ic,N,X,Z,adj,edges,holds,stands,aprons,rws,grid,C,key,refs:T.r};}

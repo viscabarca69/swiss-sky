@@ -292,7 +292,7 @@ export function weekJob(key,idx){key=key||weekKey();const n=+key.slice(0,4)*52+ 
 // ---------- Abzeichen ----------
 export const BADGES=[
   ['erster','Erster Flug','Einen Flug erfolgreich beenden','🛫'],['schein','Pilotenschein','Die Flugschul-Prüfung bestehen','🎓'],['butter','Butterweich','Eine Landung mit Note S','🧈'],
-  ['treffer','Volltreffer','Eine Kiste weniger als 10 m neben dem Ziel','🎯'],['sammler','Sammler','10 goldene Edelweiss finden','🌼'],['edel','Alle Edelweiss','Alle 48 goldenen Edelweiss finden','✨'],
+  ['treffer','Volltreffer','Eine Kiste weniger als 10 m neben dem Ziel','🎯'],['sammler','Sammler','10 goldene Edelweiss finden','🌼'],['edel','Alle Edelweiss','Alle 72 goldenen Edelweiss finden','✨'],
   ['nacht','Nachtflieger','Eine Nachtlandung schaffen','🌙'],['nebel','Nebelmeister','Mission «Nebelmeer» bestehen','🌫️'],['foehn','Föhnbezwinger','Mission «Föhnsturm» bestehen','🌬️'],
   ['renn','Rennfahrer','Das Pylonenrennen mit 3 Sternen','🏁'],['pax','Passagierliebling','Mindestens 95 % Komfort','😊'],['funk','Funkprofi','5 Flüge ohne Regelverstoss mit Funk','📻'],
   ['kapitaen','Kapitän','30 Sterne sammeln','👨‍✈️'],['gross','Grossraum','Mit dem L-380 landen','🐋'],['auftrag','Auftragsprofi','10 Aufträge erledigen','📦'],
