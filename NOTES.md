@@ -1321,7 +1321,7 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - mklod.mjs startet alle fünf Flugzeuge einen neuen Browser (Speicher).
 - Cockpits: tools/cockpit/bau777.sh b777 und bau787.sh b787 (Einträge in cks.json). Neu: ckfrei.mjs vereinfacht je Teil über Nähte hinweg, rechnet Normalen neu, dreht verkehrt liegende Platten zum Kopf (1,13 Mio → 113 000 Dreiecke); fg_cockpit.py: 'ohren' (Vielecke mit einspringenden Ecken richtig zerlegen), 'folien' (Textur als durchsichtige Folie), 'emis' (Farbe der Nachtbeschriftung). Farben 787: b787farben.py. js/ck/b777.js, b787.js.
 - Rundbild: backen.js wartet jetzt, bis die Programme übersetzt sind, und rechnet die Matrizen selbst (sonst leeres Bild).
-- data/ck/*.bin sind mit libdeflate Stufe 12 gepackt (pip deflate, 4 % kleiner, normales gzip). data/terrain.png und terrain_bo.png waren unbenutzt und sind weg.
+- data/ck/*.bin sind mit libdeflate Stufe 12 gepackt (pip deflate, 4 % kleiner, normales gzip). data/terrain.png und terrain_bo.png waren unbenutzt und sind weg. Nach jedem Neubau eines Cockpits tools/cockpit/dicht.sh <name> laufen lassen: ordnet Dreiecke und Ecken neu (ckdicht.mjs), 6 bis 20 % kleiner bei gleichem Bild. Das Artifact fasst 268,4 MB und 512 Dateien – Stand jetzt 265,7 MB und 512.
 - Ein neues Flugzeug braucht Einträge in: aircraft, atc, audio, ton, biegung, career, cockpit3d, desk, flight (STARTZEIT), loadout, main (VMO_JET, Grossraumliste), parkiert, traffic, vorfeld (FRACHT, SCHW), airports3d (Stände), fahrwerk, hautdat, haut, tuer, tools/mklod, mkflug, startsim, Rundbild, LICENSE-FLIGHTGEAR.txt.
 
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
