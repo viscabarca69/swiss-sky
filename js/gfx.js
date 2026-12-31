@@ -145,13 +145,13 @@ export function buildExtras(scene,S,Q,W,airportNear){
   // ---------- Seen: Spiegelung ----------
   X.lakeMeshes=[];X.reflector=null;
   if(Q.reflect){
-    const lakeGeo={},bb={},kl={},geb={},geoVon=id=>lakeGeo[id]||(lakeGeo[id]=W.seeGeo(kl[id],0).rotateX(Math.PI/2));
+    const lakeGeo={},bb={},kl={},geb={},pr6={},geoVon=id=>lakeGeo[id]||(lakeGeo[id]=W.seeGeo(kl[id],0).rotateX(Math.PI/2));
     {const per={};const LK=W.LK;
       for(let j=0;j<G;j++)for(let i=0;i<G;i++){const k=j*N1+i;const id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)continue;
         (per[id]=per[id]||[]).push(i,j);}
       for(const id in per){const a=per[id];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
         for(let o=0;o<a.length;o+=2){const x=-HALF+a[o]*CELL,z=-HALF+a[o+1]*CELL;x0=Math.min(x0,x);x1=Math.max(x1,x+CELL);z0=Math.min(z0,z);z1=Math.max(z1,z+CELL);}
-        bb[id]=[x0,x1,z0,z1,(x1-x0)*(z1-z0)];if(id>27){/* 17.2: die vielen kleineren Seen erst rechnen, wenn sie sich spiegeln; gezeichnet werden sie gebietsweise zusammen */kl[id]=a;const q=Math.floor((x0+x1)/92500+8)*20+Math.floor((z0+z1)/92500+8);(geb[q]=geb[q]||[]).push(...a);continue;}const g=W.seeGeo(a,0);g.rotateX(Math.PI/2);lakeGeo[id]=g;}}
+        bb[id]=[x0,x1,z0,z1,(x1-x0)*(z1-z0)];{const P=pr6[id]=[],n=Math.min(200,a.length/2);for(let q=0;q<n;q++){const o=Math.floor((q+.5)*a.length/2/n)*2;P.push(-HALF+(a[o]+.5)*CELL,-HALF+(a[o+1]+.5)*CELL);}}if(id>27){/* 17.2: die vielen kleineren Seen erst rechnen, wenn sie sich spiegeln; gezeichnet werden sie gebietsweise zusammen */kl[id]=a;const q=Math.floor((x0+x1)/92500+8)*20+Math.floor((z0+z1)/92500+8);(geb[q]=geb[q]||[]).push(...a);continue;}const g=W.seeGeo(a,0);g.rotateX(Math.PI/2);lakeGeo[id]=g;}}
     const shader={uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{color:{value:new THREE.Color(0x0a2328)},tDiffuse:{value:null},textureMatrix:{value:null},tNormal:{value:W.waterTex},uTime:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color(0.5,0.6,0.7)},uK:{value:0},uWd:{value:0},uEis:{value:new THREE.Vector2(0,9000)}}]),
       vertexShader:`uniform mat4 textureMatrix;attribute float aD;varying float vD;varying vec4 vUv;varying vec3 vWP;
 #include <fog_pars_vertex>
@@ -181,7 +181,10 @@ void main(){if(uEis.x>0.5&&vWP.y>uEis.y)discard;/* 17.2: zugefroren – keine Sp
     const pr=Math.min(window.devicePixelRatio||1,1.25);
     const ref=new Reflector(lakeGeo[Object.keys(lakeGeo)[0]],{shader,textureWidth:Math.round(innerWidth*pr*0.5),textureHeight:Math.round(innerHeight*pr*0.5),clipBias:0,/* 0,5 war ein Vielfaches des Üblichen: der Schnitt am Wasserspiegel griff nicht, dunkle Balken (Ränder der Geländekacheln unter Wasser) lagen auf dem See */multisample:0});
     ref.material.fog=true;ref.material.transparent=true;ref.material.uniforms.uEis=W.eis;
-    {const ob=ref.onBeforeRender;let nr=0;/* 16.22: jedes zweite Bild, ohne Instanzen (Häuser, Bäume, Abgestelltes) und Lampen – im gekräuselten Wasser nicht zu sehen */const voll=/[?&]voll=1/.test(location.search)?1:.5,mass=()=>{/* 17.3: nach Vollbild oder Fensterwechsel in passender Schärfe */const t=ref.getRenderTarget(),w=Math.round(innerWidth*pr*voll),h=Math.round(innerHeight*pr*voll);if(w>64&&(Math.abs(t.width-w)>w*.12||Math.abs(t.height-h)>h*.12))t.setSize(w,h);};ref.onBeforeRender=(r,sc,c,...a)=>{if(nr%6===0)mass();if(nr++&1&&ref.userData.da)return;ref.userData.da=1;const A=sc.children,H=new Set(W.heavy||[]);sc.children=A.filter(o=>o.visible&&!H.has(o)&&!o.isInstancedMesh&&!o.isLineSegments&&!o.userData.stern/* 17.3: Sterne spiegelten sich als weisse Flecken */);try{ob.call(ref,r,sc,c,...a);}finally{sc.children=A;}};}ref.rotation.x=-Math.PI/2;ref.renderOrder=-0.5;/* vor den Wolken – mit gleicher Reihenfolge verschwanden sie über dem See */scene.add(ref);X.reflector=ref;
+    {const ob=ref.onBeforeRender;let nr=0;/* 16.22: jedes zweite Bild, ohne Instanzen (Häuser, Bäume, Abgestelltes) und Lampen – im gekräuselten Wasser nicht zu sehen */const voll=/[?&]voll=1/.test(location.search)?1:.5,mass=()=>{/* 17.3: nach Vollbild oder Fensterwechsel in passender Schärfe */const t=ref.getRenderTarget(),w=Math.round(innerWidth*pr*voll),h=Math.round(innerHeight*pr*voll);if(w>64&&(Math.abs(t.width-w)>w*.12||Math.abs(t.height-h)>h*.12))t.setSize(w,h);};/* 17.28 (10): Die Spiegelung zeichnet die Landschaft ein zweites Mal – bisher auch dann, wenn vom See gar nichts zu sehen ist (am Boden in Genf liegt er hinter dem Gelände). Die Grafikkarte zählt jetzt, ob Bildpunkte des Sees sichtbar waren (Verdeckungsabfrage); nach vier Bildern ohne einen einzigen ruht die Spiegelung */
+      const QF={q:null,offen:false,an:false,leer:0,sicht:true};X.seeSicht=QF;const fragen=r=>{const gl=r.getContext();if(!gl.createQuery)return;if(!QF.q||!gl.isQuery(QF.q)&&!QF.offen)QF.q=QF.q||gl.createQuery();if(QF.offen&&gl.getQueryParameter(QF.q,gl.QUERY_RESULT_AVAILABLE)){const n=gl.getQueryParameter(QF.q,gl.QUERY_RESULT);QF.offen=false;if(n){QF.leer=0;QF.sicht=true;}else if(++QF.leer>3)QF.sicht=false;}if(!QF.offen){gl.beginQuery(gl.ANY_SAMPLES_PASSED,QF.q);QF.an=true;}};
+      ref.onAfterRender=r=>{if(QF.an){r.getContext().endQuery(r.getContext().ANY_SAMPLES_PASSED);QF.an=false;QF.offen=true;}};
+      ref.onBeforeRender=(r,sc,c,...a)=>{if(X.hauptCam&&c!==X.hauptCam)return;if(X.seeLinie&&!X.seeLinie.frei)return;if(!QF.sicht){fragen(r);return;}spiegeln(r,sc,c,...a);fragen(r);};const spiegeln=(r,sc,c,...a)=>{if(nr%6===0)mass();if(nr++%(X.seeLinie&&X.seeLinie.d>2500?4:2)&&ref.userData.da)return;/* weit weg reicht jedes vierte Bild */ref.userData.da=1;const A=sc.children,H=new Set(W.heavy||[]);sc.children=A.filter(o=>o.visible&&!H.has(o)&&!o.isInstancedMesh&&!o.isLineSegments&&o.material!==W.water.material&&!o.userData.stern/* 17.3: Sterne spiegelten sich als weisse Flecken */);try{ob.call(ref,r,sc,c,...a);}finally{sc.children=A;}};}ref.rotation.x=-Math.PI/2;ref.renderOrder=-0.5;/* vor den Wolken – mit gleicher Reihenfolge verschwanden sie über dem See */scene.add(ref);X.reflector=ref;
     // pro See eigenes Standard-Mesh, damit der aktuelle See ersetzt werden kann
     W.water.visible=false;W.water.material.depthWrite=false;/* die Spiegelung liegt genau auf der normalen Fläche: ohne eigene Tiefe kämpfen die beiden nicht */const stdM={};
     for(const id in lakeGeo){const g=lakeGeo[id].clone();g.rotateX(-Math.PI/2);
@@ -189,13 +192,17 @@ void main(){if(uEis.x>0.5&&vWP.y>uEis.y)discard;/* 17.2: zugefroren – keine Sp
     for(const q in geb){const g=W.seeGeo(geb[q],1);if(!g.index.count)continue;const m=new THREE.Mesh(g,W.water.material);m.renderOrder=-1;scene.add(m);}
     let cur=null,k=0,tL=0;
     X.disableReflect=()=>{ref.visible=false;scene.remove(ref);X.updateWater=null;};
-    X.updateWater=(cam,T,env)=>{
+    /* 17.28 (10): Liegt der See hinter dem Gelände? 200 Stellen je See, je Bild 12 Sichtlinien. Erst wenn eine ganze Runde keine freie findet, ruht die Spiegelung; eine einzige freie weckt sie sofort. Näher als 900 m wird nicht gefragt */
+    const LS={id:null,i:0,leer:0,frei:true,d:0};X.seeLinie=LS;const linie=(cam,d)=>{const P=pr6[cur];LS.d=d;if(!P||d<900){LS.frei=true;LS.leer=0;return;}if(LS.id!==cur){LS.id=cur;LS.i=0;LS.leer=0;LS.frei=true;}const c=cam.position,n=P.length/2,y=LAKES[cur-1].level;
+      for(let q=0;q<Math.min(12,n);q++){const o=LS.i*2,dx=P[o]-c.x,dz=P[o+1]-c.z,L=Math.hypot(dx,dz);let zu=false;for(let s=60;s<L-CELL*1.5;s+=Math.max(70,s*.045)){const t=s/L;if(S.heightAt(c.x+dx*t,c.z+dz*t)-2.5>c.y+(y-c.y)*t){zu=true;break;}}
+        LS.i=(LS.i+1)%n;if(!zu){LS.frei=true;LS.leer=0;return;}if(++LS.leer>=n)LS.frei=false;}};
+    X.updateWater=(cam,T,env)=>{X.hauptCam=cam;
       let best=null,bd=1e18;for(const id in bb){const b=bb[id];const dx=Math.max(b[0]-cam.position.x,0,cam.position.x-b[1]),dz=Math.max(b[2]-cam.position.z,0,cam.position.z-b[3]);const d=Math.hypot(dx,dz)-Math.sqrt(b[4])*0.15-(id===cur?600:0);if(d<bd){bd=d;best=id;}}
       // weich ein- und ausblenden (15.37): vorher sprang die Seefarbe beim Wechsel des nächsten Sees, und über 9000 m verschwand der See ganz
       const dt=Math.min(0.2,Math.max(0,T-tL));tL=T;const h=cam.position.y-ref.position.y,goal=best===cur?Math.max(0,Math.min(1,(5200-h)/1700)):0;k+=Math.max(-dt/1.2,Math.min(dt/1.2,goal-k));
       if(best!==cur&&(k<=0||!cur)){k=0;cur=best;ref.geometry=geoVon(cur);ref.position.y=LAKES[cur-1].level+0.06;}
       const u=ref.material.uniforms;u.uTime.value=T;u.uWd.value=X.wind||0;u.uK.value=k*k*(3-2*k);if(env){u.uSun.value.copy(env.sunDir);u.uSunC.value.copy(env.sun.color).multiplyScalar(env.sun.intensity/3.4);u.color.value.setRGB(0.012,0.04,0.045).multiplyScalar(0.25+0.75*(1-env.night));}
-      ref.visible=k>0.004;
+      ref.visible=k>0.004;if(ref.visible){const b=bb[cur],c=cam.position;linie(cam,Math.hypot(Math.max(b[0]-c.x,0,c.x-b[1]),Math.max(b[2]-c.z,0,c.z-b[3])));}
     };
   }
 

@@ -1332,6 +1332,15 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Entladestäbe L-320neo/L-321neo: das Höhenleitwerk wird mit FD.X verschoben – Lage jetzt aus der Hülle der fertigen Geometrie. Nach mkflug.mjs immer tools/flugdicht.py laufen lassen (−0,5 MB).
 - tools/cockpit/flicken.py: kleine Korrekturen direkt in data/ck/*.bin (c172, a380, a350, pc12, b748). Nach einem Neubau dieser Cockpits nochmals laufen lassen.
 
+## Version 17.28 (31.12.2026) – Gate wie in echt, ruhiges Bild, flüssiger
+- Gate (197–200): Zeitachse in abfertigung.js startet erst mit Mannschaft und Fahrzeugen. js/enteiser.js = ein Enteiser je Seite (Phasen 0–6, 9 = abgebrochen). fahrten.js: spur() rechts fahren, voraus() Blick auf der Bahn, ign ist eine Menge, nach 15 s Stillstand 5 s ohne Rücksicht (geist) – sonst standen im Kreis alle still. heimwege erst rechnen, wenn VF.fertig (vorher blieb «kein Heimweg» gespeichert).
+- Schlepper: groundops.js bugRad() misst das vorderste Radpaar am Modell. AIRLINER.ng liegt bei allen Grossen 2–9 m zu weit vorn, nicht dafür verwenden. pushTick wartet, bis im Umkreis von 12 m kein Fahrzeug mehr ist (ctx.nahe, höchstens 14 s).
+- Bild (201): applyShake mit settings.wackeln aus/fein/stark; unter 40 FPS weniger. Messung: tmp-Skript mit Kante «msaa» (sonst misst man das Zittern der zeitlichen Glättung).
+- Tempo (10): gfx.js – Seespiegelung nur, wenn die Verdeckungsabfrage (seeSicht) Bildpunkte zählt und eine Sichtlinie frei ist (seeLinie); über 2,5 km nur jedes vierte Bild; andere Seen nicht mehr in der Spiegelung. In der Testsitzung sind Zeichenbefehle aus (__DRAW=0): dann liefert die Abfrage immer «nicht sichtbar».
+- bild.js probe(): Cockpit in Portionen in einen Bildpunkt zeichnen (cockpit3d.js warm), Bildschirme vorher malen. stream.js compose() mit gekürzter Landesgrenze und Leinwand im Hauptspeicher, wald.js wertet Grenzkacheln im Hintergrund-Thread aus.
+- js/angebot.js (nicht tempo.js, das gibt es schon!): fragt einmal, wenn 25 s lang unter 24 FPS und Kante «msaa» oder Automatik «aus»; settings.tempoNein merkt «So lassen».
+- ruckler.js: Bericht nennt Kanten, Automatik, Prozessor ms, ms je Teil und FPS je Kamera.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

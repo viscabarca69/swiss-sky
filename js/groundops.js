@@ -6,17 +6,32 @@ import {makeGlow} from './env.js';
 import {orthoPaved} from './ortho.js';
 import {taxiNet,planPushback,smoothPath,holdFor,route} from './taxinet.js';
 import {AIRLINER} from './aircraft.js';
-import {fahrzeug} from './fahrzeuge.js';
+import {createFahrten} from './fahrten.js';
 export function createGroundOps(ctx){
-function setupGate(){const {G,AP,scene}=ctx;const F=G.F;G.tug=fahrzeug('schlepper');
-  scene.add(G.tug);G.dyn.push(G.tug);placeTug();
+// 17.28 (200): der Schlepper ist ein fahrendes Fahrzeug (fahrten.js). Am Gate mit Brücke steht er von Anfang an bereit, am freien Standplatz kommt er angefahren, sobald alles beladen ist (oder beim Pushback) –
+// dort fehlte er ganz, das Flugzeug fuhr von selbst rückwärts. Nach dem Zurückstossen setzt er zurück und fährt zur Seite weg.
+let TF=null,tf=null;
+const neuerTug=(x,z,ry)=>{const {G,scene}=ctx;if(!TF)TF=createFahrten({scene,hoehe:(a,b)=>ctx.S.groundAt(a,b),frei:()=>true});else TF.leer();tf=TF.nimm({typ:'schlepper',x,y:ctx.S.groundAt(x,z),z,ry});tf.la=4;tf.G=G;G.tug=tf.m;G.tugDa=false;return tf;};
+// Ort des Bugrads (m vor dem Ursprung des Modells), am Modell gemessen: das vorderste Radpaar nahe der Mitte. Die Tabelle AIRLINER.ng stimmt nur ungefähr – die Stange endete bis 2 m vor dem Rad
+const bugRad=()=>{const {G}=ctx,F=G.F;if(G.bugR===undefined){G.bugR=null;const W=(G.model.userData.parts||{}).wheels||[],L=[];if(!W.length)return G.bugR=null;G.model.updateMatrixWorld(true);for(const w of W){const p=G.model.worldToLocal(w.getWorldPosition(new THREE.Vector3()));if(Math.abs(p.x)<1.3)L.push(-p.z);}const C=AIRLINER[F.P.id];if(L.length){const v=Math.max(...L);if(!C||v>-C.ng*.6)G.bugR=v;}}return G.bugR;};
+const stangeAb=()=>{const {G}=ctx,C=AIRLINER[G.F.P.id],b=bugRad();return b!=null?7.72+b:C?7.6-C.ng:(G.noseD||(G.noseD=G.F.P.camDist*0.45))+6.5;};
+const bug=()=>{const {G}=ctx,F=G.F,e=new THREE.Euler().setFromQuaternion(F.q,'YXZ');return{x:F.pos.x,z:F.pos.z,fx:-Math.sin(e.y),fz:-Math.cos(e.y),y:e.y,d:stangeAb()};},vor=(b,f,l)=>[b.x+b.fx*f+b.fz*l,b.z+b.fz*f-b.fx*l];/* l = nach links */
+function holeTug(eile){const {G}=ctx,b=bug(),A=vor(b,b.d+11,0),Z=vor(b,b.d,0),an=ctx.anfahrt&&ctx.anfahrt(A[0],A[1],eile?55:100),hb=ctx.haeuser&&ctx.haeuser(A[0],A[1],40);let P=an;
+  /* kein Weg aus einer Garage: geradeaus von vorn, so weit dort frei ist */if(!P){let w=11;while(hb&&w<34&&!hb(...vor(b,b.d+w+5,0),2))w+=3;P=[vor(b,b.d+w,0),A];}
+  neuerTug(P[0][0],P[0][1],b.y+Math.PI);TF.fahr(tf,[...(Math.hypot(P[0][0]-A[0],P[0][1]-A[1])>3?[{P,v:7,a:1.3}]:[]),{P:[A,vor(b,(b.d+b.d+11)/2,0),Z],v:2.4,a:.7,warte:.1}],{dann:()=>{G.tugDa=true;placeTug();}});}
+// weg vom Flugzeug: gerade zurücksetzen, dann im Bogen zur freien Seite
+function tugWeg(){const {G}=ctx;if(!tf||tf.G!==G)return;const b=bug(),hb=ctx.haeuser&&ctx.haeuser(b.x,b.z,75),st=G.standStart,s0=st&&((st.x-b.x)*b.fz-(st.z-b.z)*b.fx)<0?-1:1,K=s=>[[b.d+7,0],[b.d+4.6,s*.6],[b.d+3.4,s*7],[b.d+2,s*18],[b.d-6,s*31],[b.d-16,s*46],[b.d-30,s*60]].map(p=>vor(b,p[0],p[1])),
+    /* so weit fahren, wie es frei ist; die Seite mit dem längeren Weg */weit=s=>{if(!hb)return 99;const P=K(s);let n=2;for(;n<P.length;n++)if(hb(P[n][0],P[n][1],1.6)||hb((P[n][0]+P[n-1][0])/2,(P[n][1]+P[n-1][1])/2,1.6))break;return n;},w1=weit(s0),w2=weit(-s0),s=w2>w1?-s0:s0,n=Math.max(4,Math.max(w1,w2)),f=tf;TF.fahr(f,[{P:[vor(b,b.d,0),vor(b,b.d+7,0)],rueck:true,v:3.2,a:1.2},{P:K(s).slice(0,n),v:6,a:1.2,warte:.2}]);G.tugWeg=1;}
+function tugTick(dt){const {G,state}=ctx;if(!TF)TF=null;if(TF&&tf&&tf.G!==G){TF.leer();tf=null;}if(state!=='fly'||!G)return;
+  if(G.atGate&&G.standStart&&!G.tug&&!G.push&&AIRLINER[G.F.P.id]&&ctx.beladen&&ctx.beladen(G))holeTug(false);if(TF)TF.tick(dt);if(tf&&G.tugWeg&&!tf.an&&Math.hypot(tf.x-G.F.pos.x,tf.z-G.F.pos.z)>140){TF.weg(tf);tf=null;}}
+function setupGate(){const {G,AP}=ctx;const F=G.F;{const b=bug(),q=vor(b,b.d,0);neuerTug(q[0],q[1],b.y+Math.PI);G.tugDa=true;}placeTug();
   const o=G.obj.find(q=>q.type==='taxi');G.pushPlan=null;G.taxiRoute=null;if(o){const A=AP.ZRH16;const l0=toLocal(A,F.pos.x,F.pos.z);G.taxiPlan={A,l0,o};
     // echtes Rollwegnetz (OSM): Pushback-Weg und Rollweg zum Haltepunkt vorausplanen
     const net=taxiNet('LSZH');if(net&&o.hold!=null){const e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),C=AIRLINER[F.P.id];
       try{const pb=planPushback(net,F.pos.x,F.pos.z,[-Math.sin(e.y),-Math.cos(e.y)],C?C.L:30,o.hold,{jet:F.P.cls==='jet'});if(pb){G.pushPlan=pb;G.taxiRoute=pb.taxi;}}catch(err){console.warn('Pushback-Planung',err);}}}}
 function noseDist(){const {G}=ctx;const b=new THREE.Box3().setFromObject(G.model);return Math.max(8,-(b.min.z-G.model.position.z));}
-function placeTug(){const {G,S}=ctx;if(!G.tug)return;const F=G.F,e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),fx=-Math.sin(e.y),fz=-Math.cos(e.y),C=AIRLINER[F.P.id],d=C?7.6-C.ng:(G.noseD||(G.noseD=G.F.P.camDist*0.45))+6.5;/* Stange am Bugrad */
-  G.tug.position.set(F.pos.x+fx*d,S.groundAt(F.pos.x+fx*d,F.pos.z+fz*d),F.pos.z+fz*d);G.tug.rotation.y=e.y+Math.PI;}
+function placeTug(){const {G,S}=ctx;if(!G.tug||!G.tugDa)return;const F=G.F,e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),fx=-Math.sin(e.y),fz=-Math.cos(e.y),d=stangeAb();/* Stange am Bugrad */
+  G.tug.position.set(F.pos.x+fx*d,S.groundAt(F.pos.x+fx*d,F.pos.z+fz*d),F.pos.z+fz*d);G.tug.rotation.y=e.y+Math.PI;if(tf){tf.x=G.tug.position.x;tf.z=G.tug.position.z;tf.ry=G.tug.rotation.y;}}
 function startPushback(){const {G,atc,audio,toast}=ctx;if(G.push)return;G.atGate=false;const F=G.F,e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),o=G.obj.find(q=>q.type==='taxi');
   let dir=1;if(o){const back=[Math.sin(e.y)*45,Math.cos(e.y)*45],p=[F.pos.x+back[0],F.pos.z+back[1]],to=[o.x-p[0],o.z-p[1]];const nose=a=>[-Math.sin(e.y+a),-Math.cos(e.y+a)];const d1=nose(Math.PI/2),d2=nose(-Math.PI/2);dir=(d1[0]*to[0]+d1[1]*to[1])>(d2[0]*to[0]+d2[1]*to[1])?1:-1;}
   // weiter zurückstossen: Nase mindestens 25 m vor die Fluggastbrücke, dann in weitem Bogen drehen
@@ -26,14 +41,15 @@ function startPushback(){const {G,atc,audio,toast}=ctx;if(G.push)return;G.atGate
 // Punkt und Richtung auf dem Pushback-Weg bei Bogenlänge s
 function pathAt(p,s){const {P,cum}=p;while(p.i<P.length-2&&cum[p.i+1]<s)p.i++;while(p.i>0&&cum[p.i]>s)p.i--;const i=p.i,t=Math.min(1,Math.max(0,(s-cum[i])/((cum[i+1]-cum[i])||1)));
   const x=P[i][0]+(P[i+1][0]-P[i][0])*t,z=P[i][1]+(P[i+1][1]-P[i][1])*t,a=P[Math.max(0,i-3)],b=P[Math.min(P.length-1,i+4)];return[x,z,b[0]-a[0],b[1]-a[1]];}
-function pushTick(F,dt){const {G,S,audio,toast}=ctx;const p=G.push;let v=2.4;F.vel.set(0,0,0);F.thr=0;if(p.wart==null)p.wart=ctx.brueckeWeg?ctx.brueckeWeg(F):0;if(p.wart>0){p.wart-=dt;placeTug();return;}/* 16.33: zuerst löst sich die Fluggastbrücke */
+function pushTick(F,dt){const {G,S,audio,toast}=ctx;const p=G.push;let v=2.4;F.vel.set(0,0,0);F.thr=0;if(p.wart==null){p.wart=ctx.brueckeWeg?ctx.brueckeWeg(F):0;p.tw=0;if(!G.tug)holeTug(true);}/* steht noch ein Fahrzeug neben Bug oder Schlepper (Treppe, Bus), wartet er kurz */const eng=()=>{if(p.los||!ctx.nahe)return false;const b=bug(),q=vor(b,b.d-3,0);if((p.nw=(p.nw||0)+dt)<14&&ctx.nahe(q[0],q[1],12))return true;p.los=1;return false;};if(p.wart>0||G.tug&&!G.tugDa&&(p.tw+=dt)<45||eng()){p.wart-=dt;if(!p.ts&&p.wart<=0){p.ts=1;toast('Der Schlepper kuppelt an …',3000);}placeTug();return;}if(p.weg){p.weg-=dt;if(p.weg>0)return;G.push=null;fertigP();return;}/* 16.33: zuerst löst sich die Fluggastbrücke */
   if(p.mode==='path'&&p.ph===0){v=Math.max(0.3,Math.min(2.6,0.5+p.s*0.25,0.3+(p.L-p.s)*0.3));p.s=Math.min(p.L,p.s+v*dt);const [x,z,tx,tz]=pathAt(p,p.s);F.pos.x=x;F.pos.z=z;
     if(Math.hypot(tx,tz)>0.5){const y=Math.atan2(tx,tz);let d=y-p.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));p.yaw+=d*Math.min(1,dt*5);}if(p.s>=p.L-0.01)p.ph=2,p.t=0;}
   else if(p.mode==='path'){}
   else if(p.ph===0){const d=Math.min(dt*v,p.rem);F.pos.x+=Math.sin(p.yaw)*d;F.pos.z+=Math.cos(p.yaw)*d;p.rem-=d;if(p.rem<=0)p.ph=1;}
   else if(p.ph===1){const w=v/38*dt;p.yaw+=p.dir*w;p.ang+=w;F.pos.x+=Math.sin(p.yaw)*v*dt;F.pos.z+=Math.cos(p.yaw)*v*dt;if(p.ang>=Math.PI/2)p.ph=2,p.t=0;}
-  if(p.ph===2){p.t+=dt;if(p.t>2){G.push=null;if(G.tug)G.tug.visible=false;F.brake=false;{const A=G.startAP,rw=A?(G.startRev?A.rwyB:A.rwyA):'';toast(`Pushback beendet – Schub geben und den grünen Rolllichtern zur Piste ${rw} folgen.`,5000);}buildTaxiDots();audio.chime();}}
+  if(p.ph===2){p.t+=dt;if(p.t>2&&!p.weg){if(tf&&tf.G===G){G.tugDa=false;tugWeg();p.weg=7.5;toast('Der Schlepper kuppelt ab und fährt weg …',3500);buildTaxiDots();return;}G.push=null;buildTaxiDots();fertigP();}}
   F.q.setFromEuler(new THREE.Euler(0,p.yaw,0,'YXZ'));F.pos.y=S.heightAt(F.pos.x,F.pos.z)+F.P.gearH;placeTug();}
+function fertigP(){const {G,audio,toast}=ctx,A=G.startAP,rw=A?(G.startRev?A.rwyB:A.rwyA):'';G.F.brake=false;toast(`Pushback beendet – Schub geben und den grünen Rolllichtern zur Piste ${rw} folgen.`,5000);audio.chime();}
 // Rollweg zur Piste: kürzester Weg über befestigte Flächen im Luftbild, mit Abstand zu allen Gebäuden (halbe Spannweite)
 function planTaxi(x0,z0,x1,z1,half){const {world}=ctx;const C=6,pad=450,X0=Math.min(x0,x1)-pad,Z0=Math.min(z0,z1)-pad,NX=Math.ceil((Math.max(x0,x1)+pad-X0)/C),NZ=Math.ceil((Math.max(z0,z1)+pad-Z0)/C),N=NX*NZ;
   if(N>600000)return null;const occ=new Uint8Array(N),idx=(i,j)=>j*NX+i;
@@ -78,4 +94,4 @@ function buildTaxiDots(){const {G,S,AP,scene}=ctx;const o=G.obj.find(q=>q.type==
   else if(o)try{const t0=performance.now(),path=planTaxi(F.pos.x,F.pos.z,o.x,o.z,(F.P.wingTip||18));if(path&&path.length>1){segs=[];for(let i=0;i<path.length-1;i++)segs.push([path[i][0],path[i][1],path[i+1][0],path[i+1][1]]);}G.taxiPath=path;G.taxiMs=Math.round(performance.now()-t0);}catch(e){console.warn('Rollweg',e);}
   for(const [ax,az,bx,bz] of segs){const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/12);for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n;pos.push(x,S.heightAt(x,z)+0.3,z);col.push(0.15,1,0.35);sz.push(1.1);}}
   const d=makeGlow(pos,col,sz);scene.add(d);G.dyn.push(d);G.taxiDots=d;}
-return {setupGate,noseDist,placeTug,startPushback,pushTick,planTaxi,buildTaxiDots,routeToRunway};}
+return {setupGate,tugTick,noseDist,placeTug,startPushback,pushTick,planTaxi,buildTaxiDots,routeToRunway};}

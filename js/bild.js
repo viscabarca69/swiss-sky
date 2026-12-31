@@ -107,7 +107,15 @@ export function createBild({renderer,scene,cam,cam2,IGPU}){
   B.auge=(k,z,lo,hi)=>{if(B.aus)B.aus.material.uniforms.uEx.value.set(k,z,lo,hi);};B.augeNeu=()=>{if(B.aus)B.aus.auge.neu=true;};
   // eigenes Flugzeug und seine Grösse (für das zeitliche Hochrechnen)
   B.eigen=(m,k)=>{eM=m;eK=k;if(B.zeit)B.zeit.eigen(m,k);};
-  B.zeichne=(mitCk,model)=>{if(B.composer&&!window.__noComp){const z=B.zeit;if(z)z.vor();try{B.composer.render();}finally{if(z)z.nach();}}else renderer.render(scene,cam);if(mitCk)cockpit(model);};
+  // 17.28 (10): Probelauf fürs Cockpit. Übersetzte Programme allein reichen nicht: Beim ersten echten Zeichnen lädt der Browser noch alle Netze hoch und stellt den Zustand der Grafikkarte zusammen –
+  // auf Luis' Laptop stand das Bild beim ersten Blick ins Cockpit 1,6 s still. Darum wird das Cockpit vorher in Portionen in einen einzigen Bildpunkt gezeichnet, den das nächste Bild gleich überschreibt
+  let PR=null;B.probe=(root,model)=>new Promise(fertig=>{const L=[];root.traverse(o=>{if((o.isMesh||o.isLine||o.isPoints)&&o.visible)L.push(o);});PR={L,i:0,root,model,fertig};});
+  const probeTick=()=>{const q=PR,V=[],M=q.L.map(o=>o.layers.mask),T=q.L.slice(q.i,q.i+=3),au=renderer.shadowMap.autoUpdate,ac=renderer.autoClear;if(!T.length||!q.root.parent){PR=null;q.fertig();return;}
+    if(!q.licht){q.licht=1;scene.traverse(o=>{if(o.isLight)o.layers.enable(1);});}for(let o=q.root;o&&o!==scene;o=o.parent)if(!o.visible){o.visible=true;V.push(o);}
+    const f=T.map(o=>o.frustumCulled);for(const o of q.L)o.layers.mask=0;for(const o of T){o.layers.mask=2;o.frustumCulled=false;}
+    renderer.shadowMap.autoUpdate=false;renderer.autoClear=false;renderer.setRenderTarget(null);renderer.setScissor(0,0,1,1);renderer.setScissorTest(true);
+    try{nur(scene,q.model,()=>renderer.render(scene,cam2));}finally{renderer.setScissorTest(false);renderer.autoClear=ac;renderer.shadowMap.autoUpdate=au;q.L.forEach((o,i)=>{o.layers.mask=M[i];});T.forEach((o,i)=>{o.frustumCulled=f[i];});for(const o of V)o.visible=false;}};
+  B.zeichne=(mitCk,model)=>{if(PR){if(mitCk){PR.fertig();PR=null;}else probeTick();}if(B.composer&&!window.__noComp){const z=B.zeit;if(z)z.vor();try{B.composer.render();}finally{if(z)z.nach();}}else renderer.render(scene,cam);if(mitCk)cockpit(model);};
   // Programme schon beim Laden übersetzen, und zwar für die Fläche, auf die später wirklich gezeichnet wird. Alle zugleich im Hintergrund statt eines nach dem anderen
   B.vor=(obj,camera=cam,schirm)=>{const p=renderer.getRenderTarget();renderer.setRenderTarget(B.composer&&!schirm?B.composer.renderTarget1:null);try{return renderer.compile(obj,camera,scene);}finally{renderer.setRenderTarget(p);}};
   B.bereit=async(M,ms=4000)=>{const t0=performance.now(),P=renderer.properties;let L=[...(M||[])];while(L.length&&performance.now()-t0<ms){L=L.filter(m=>{const p=P.get(m).currentProgram;return p&&!p.isReady();});if(L.length)await new Promise(r=>setTimeout(r,20));}};

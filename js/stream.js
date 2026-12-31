@@ -19,9 +19,10 @@ const BCELL=1000,BGRID=new Set();for(const r of BORDER)for(let i=0;i<r.length;i+
 function crossesBorder(x0,z0,x1,z1){const a=Math.floor(Math.min(x0,x1)/BCELL),b=Math.floor(Math.max(x0,x1)/BCELL),c=Math.floor(Math.min(z0,z1)/BCELL),d=Math.floor(Math.max(z0,z1)/BCELL);
   for(let i=a;i<=b;i++)for(let j=c;j<=d;j++)if(BGRID.has(i+','+j))return true;return false;}
 // Grenzkachel zusammensetzen: Frankreich-Teil aus dem IGN-Bild, Schweizer Teil aus SWISSIMAGE (sonst zeigt swisstopo jenseits der Grenze ein grelles Fremdbild)
-function compose(bfr,bch,t,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+function compose(bfr,bch,t,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});/* im Hauptspeicher: crownTile liest das Bild gleich danach – von der Grafikkarte zurückzuholen, hielt das Spiel 200–300 ms an */
   if(bfr)x.drawImage(bfr,0,0,w,h);if(bch){if(bfr){x.save();x.beginPath();const sx=w/(t.x1-t.x0),sz=h/(t.z1-t.z0);
-      for(const r of BORDER){for(let i=0;i<r.length;i+=2){const X=(r[i]-t.x0)*sx,Z=(r[i+1]-t.z0)*sz;if(i)x.lineTo(X,Z);else x.moveTo(X,Z);}x.closePath();}x.clip('evenodd');}
+      /* 17.28 (Ruckler in Genf, bis 300 ms je Kachel): von der ganzen Landesgrenze braucht es nur das Stück an der Kachel. Punkte, die mit ihren Nachbarn auf derselben Aussenseite liegen, fallen weg – das Innere bleibt gleich */
+      for(const r of BORDER){const n=r.length,cd=i=>{const X=(r[i]-t.x0)*sx,Z=(r[i+1]-t.z0)*sz;return(X<-8?1:0)|(X>w+8?2:0)|(Z<-8?4:0)|(Z>h+8?8:0);};let a=cd((n-2)%n),b=cd(0),z=0;for(let i=0;i<n;i+=2){const c=cd((i+2)%n);if(!(a&b&c)){const X=(r[i]-t.x0)*sx,Z=(r[i+1]-t.z0)*sz;if(z++)x.lineTo(X,Z);else x.moveTo(X,Z);}a=b;b=c;}if(z)x.closePath();}x.clip('evenodd');}
     x.drawImage(bch,0,0,w,h);if(bfr)x.restore();}
   bfr&&bfr.close&&bfr.close();bch&&bch.close&&bch.close();return c;}
 const blank=new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1);blank.needsUpdate=true;

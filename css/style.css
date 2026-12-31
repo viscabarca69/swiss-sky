@@ -747,3 +747,6 @@ body.objzu #objbox{opacity:0;transition:opacity .8s;pointer-events:none}.handy #
 body.chud:not(.touchui) #hud.ck3 #objbox{top:76px}body.chud:not(.touchui) #cop{top:84px}body.chud:not(.touchui) #hud:has(#cop:not(.hidden)) #objbox{display:none}
 
 @media(max-width:480px){#cTabs{gap:0 2px;overflow:visible}#cTabs button{font-size:11.5px!important;padding:8px 0 9px!important;letter-spacing:-.02em}}
+/* 17.28: Angebot «flüssiger einstellen» */
+#tempo{position:fixed;right:16px;top:50%;transform:translate(20px,-50%);z-index:45;width:288px;padding:14px 16px 12px;border-radius:14px;background:rgba(14,18,26,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 40px rgba(0,0,0,.45);color:#eef2f7;font-size:13px;line-height:1.4;opacity:0;pointer-events:none;transition:.3s}
+#tempo.on{opacity:1;pointer-events:auto;transform:translate(0,-50%)}#tempo b{font-size:15px}#tempo p{margin:6px 0 10px;color:#cfd8e3}#tempo div{display:flex;gap:8px}#tempo button{flex:1;padding:9px 8px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:inherit;font:inherit;font-weight:700;cursor:pointer}#tempo .ja{background:#ffd23f;color:#16181d;border-color:#ffd23f}#tempo small{display:block;margin-top:8px;opacity:.6;font-size:11px}

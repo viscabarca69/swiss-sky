@@ -1,0 +1,6 @@
+Swiss Sky Flugbericht 31.12.2026, 16:28:58 · l320 ab GVA (Version 17.27, Winter)
+Grafik: Intel Iris Xe (0xA7A0) D3D11 · Fenster 1440×900 · Pixelverhältnis Welt 1.50 · Qualität ultra · Sparmodus aus · Stufen: keine
+Bilder/s im Mittel 15.7 · Grafikkarte 43.1 ms · 716 s geflogen
+Verteilung: ab 55: 0 % · 40–55: 1 % · 30–40: 2 % · 24–30: 1 % · 18–24: 35 % · 12–18: 51 % · 7–12: 8 % · unter 7: 2 %
+Ruckler: 164 (13.7 je Minute): Cockpit 3D 28-mal 6946 ms · Grafik/Browser 19-mal 6356 ms · Luftbild-Stream 27-mal 6053 ms · Rendern 4-mal 3299 ms · Luftbild 3-mal 678 ms · Physik 1-mal 222 ms
+Längste: 165 s 1878 ms Rendern 1603 (Kamera 1) · 22 s 1167 ms (lädt) · 446 s 544 ms Rendern 529 (838 m, 445 km/h, Kamera 2) · 23 s 322 ms Luftbild-Stream 299 · 169 s 311/300/289/289 ms Cockpit 3D 286/276/263/255 (Kamera 1) · 128 s 289 ms Luftbild-Stream 204
