@@ -20,6 +20,7 @@ export function createLeistung(ctx){// ctx: BILD, world(), env(), Q, save(), toa
     {n:'Schatten 1024',g:1,an:schatten(1024)},
     {n:'Auflösung 1',g:1,an:auf(1)},
     {n:'Sichtweite 2',c:1,g:1,an:weit(0.55)},
+    {n:'Bildschirm 1.25',g:1,not:1,an:()=>{/* 17.22 (129): das Cockpit wird in voller Schärfe des Bildschirms gezeichnet und kostet nachts am meisten */const v=BILD.k;if(!BILD.composer||!(v>1.3))return null;BILD.k=1.25;BILD.groesse();return()=>{BILD.k=v;BILD.groesse();};}},
     {n:'Wolken einfach',g:1,not:1,an:()=>{const h=h3();if(!h||!h.wolken||S().wolk3==='on')return null;h.setzeWolken(false);return()=>h.setzeWolken(true);}},
     {n:'Gelände einfach',g:1,not:1,an:()=>{const w=ctx.world();if(!w||!w.uEco||w.uEco.value)return null;w.uEco.value=1;return()=>{w.uEco.value=0;};}},
     {n:'Auflösung 0.85',g:1,not:1,an:auf(0.85)},

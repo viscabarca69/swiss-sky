@@ -45,11 +45,11 @@ void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z,s=gsize*uSc
 const glowFS=`uniform float uI;varying vec3 vC;varying float vF,vD;uniform sampler2D tWk,tWz;uniform vec3 uWa;
 void main(){vec2 c=gl_PointCoord-0.5;float r2=dot(c,c)*4.0;float a=exp(-r2*5.0)*0.8+exp(-r2*40.0)*1.6;if(a<0.01)discard;
  if(uWa.z>0.5){vec2 u=gl_FragCoord.xy*uWa.xy;float k=texture2D(tWk,u).a;if(k>0.01){vec4 z=texture2D(tWz,u);if(vD>z.r/max(z.g,1e-3))a*=1.0-min(1.0,k*1.05);}}/* 16.1: hinter räumlichen Wolken */
- gl_FragColor=vec4(vC*a*uI*vF,1.0);}`;
+ vec3 l=vC*a*uI*vF;gl_FragColor=vec4(l,min(1.0,max(l.r,max(l.g,l.b))/1.6));}/* 17.22: viele Lichter im gleichen Bildpunkt (Piste von weit weg) laufen auf einen Höchstwert zu, statt sich zu einem Scheinwerfer zu addieren */`;
 export function makeGlow(pos,col,size,uniforms){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('gcol',new THREE.Float32BufferAttribute(col,3));g.setAttribute('gsize',new THREE.Float32BufferAttribute(size,1));
-  const m=new THREE.ShaderMaterial({uniforms:Object.assign({},uniforms||glowU,WKU),vertexShader:glowVS,fragmentShader:glowFS,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});/* 16.28: Licht addiert nur Farbe, nicht Deckung (sonst schwarze Scheiben im Spiegelbild der nassen Piste) */
+  const m=new THREE.ShaderMaterial({uniforms:Object.assign({},uniforms||glowU,WKU),vertexShader:glowVS,fragmentShader:glowFS,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});/* 16.28: Licht addiert nur Farbe, nicht Deckung (sonst schwarze Scheiben im Spiegelbild der nassen Piste) */
   const p=new THREE.Points(g,m);p.frustumCulled=false;p.renderOrder=5;return p;
 }
 

@@ -1290,6 +1290,13 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Heimwege (127): js/depot.js rastert Gebäude und Flugzeuge (4 m), sucht die nächste erreichbare Hauswand und führt alle Fahrzeuge dorthin; heim=1 zählt nicht mehr als «fährt noch».
 - Vorfeld (178): Platten 7,5 m in Pistenrichtung (Uniform uVf = Richtung und Ort des nächsten Platzes, gesetzt in world3d update). Gemalte Linien: Attribut aB, im Eckpunkt-Shader auf mindestens 0,8 Bildpunkte verbreitert.
 
+## Version 17.22 (31.12.2026) – Kontrolle und Staumauern
+- Staumauern (194): js/damm.js. plan() legt Grundriss, Art und Tiefe je Mauer fest (ART: 1 Erddamm, 2 Steindamm; GERADE: Gewichtsmauer trotz Knick); die Kartenlinie wird auf die Krone im Höhenmodell geschoben. dammGrund() senkt danach das Feinraster (30 m) vor und hinter der Mauer ab und trägt trockene Knoten in TROCKEN ein (Aufruf in world3d.js gleich nach reussEin). shadowSide=BackSide, sonst Schattenflecken auf der Mauer.
+- Fugen (195): js/fugen.js legt Rillen (dunkler Spalt, gerundete Kanten) auf die Haut; kit().fus nimmt dafür G.lines, nur noch der grobe Verkehr malt sie. Griff: K.ln(TU,{griff:[X,Y]}).
+- Lampen (env.js glowFS): Mischung mit Deckung statt reiner Addition – viele Lichter im gleichen Bildpunkt laufen auf einen Höchstwert zu.
+- Cockpit (129): Versuch «Welt hinter dem Panel nicht zeichnen» (Tiefendeckel aus dem Cockpitnetz) brachte nur 4 % und ist wieder draussen. Der Aufwand steckt im Licht des Cockpits selbst.
+- Start am Stand: main.js gras() zieht Standplätze auf Belag vor.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

@@ -22,7 +22,10 @@ uniform highp sampler2DShadow tD;uniform mat4 uSM;uniform float uSh;uniform vec4
 varying vec3 vP;varying vec3 vN;varying vec2 vU;varying vec4 vC;varying vec4 vL;varying vec4 vE;varying float vR;varying vec3 vV;
 float schatten(vec3 p,vec3 n){if(uSh<0.5)return 1.0;float g=1.0-max(dot(n,uSun),0.0);vec4 s=uSM*vec4(p+n*(0.0025+0.007*g),1.0);vec3 c=s.xyz*0.5+0.5;if(c.x<0.0||c.x>1.0||c.y<0.0||c.y>1.0)return 1.0;c.z-=0.0006+0.0008*g;
  // Vogel-Spirale mit gedrehtem Rauschen, Halbschatten rund 5 mm
- float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))*6.2832,o=0.0,R=0.0018;for(int i=0;i<10;i++){float f=float(i)+0.5,r=sqrt(f*0.1)*R,t=f*2.39996+a;o+=texture(tD,vec3(c.xy+vec2(cos(t),sin(t))*r,c.z));}return o*0.1;}
+ float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))*6.2832,o=0.0,R=0.0018;vec2 w=vec2(cos(a),sin(a))*R;
+ // 17.22 (Punkt 129): zuerst vier Proben am Rand; sind sich alle einig, steht der Schatten fest (fast überall)
+ o=texture(tD,vec3(c.xy+w,c.z))+texture(tD,vec3(c.xy-w,c.z))+texture(tD,vec3(c.xy+vec2(-w.y,w.x),c.z))+texture(tD,vec3(c.xy+vec2(w.y,-w.x),c.z));if(o<0.001)return 0.0;if(o>3.999)return 1.0;
+ o=0.0;for(int i=0;i<10;i++){float f=float(i)+0.5,r=sqrt(f*0.1)*R,t=f*2.39996+a;o+=texture(tD,vec3(c.xy+vec2(cos(t),sin(t))*r,c.z));}return o*0.1;}
 void main(){vec4 m=uMap>0.5?texture2D(tM,vU,-0.7):vec4(1.0);/* 16.23: eine schärfere Texturstufe als üblich – Beschriftungen bleiben lesbar */vec3 al=m.rgb*pow(vC.rgb,vec3(2.2));float a=m.a*vC.a;if(a<0.03)discard;
  vec3 n=normalize(gl_FrontFacing?vN:-vN),v=normalize(vV);float ao=vL.x,sk=vL.y*vL.y,gr=vL.z*vL.z,gl=clamp(vR*2.0,0.0,1.0),ru=mix(0.82,0.32,gl);
  // 16.26 (Punkt 14): Oberfläche – feine Körnung, Flecken und Abrieb aus einer kleinen Rausch-Textur im Raum; Schmutz sammelt sich in den Ecken
@@ -30,11 +33,12 @@ void main(){vec4 m=uMap>0.5?texture2D(tM,vU,-0.7):vec4(1.0);/* 16.23: eine schä
  n=normalize(n+(k1.xyz-n*dot(k1.xyz,n))*0.075*mt);al*=(0.95+0.10*k2.a)*(1.0+0.05*k1.a*mt)*mix(0.84,1.0,smoothstep(0.08,0.55,ao));ru=clamp(ru+0.20*(k2.a-0.5),0.18,0.95);
  // Himmel und Boden durch die Scheiben, dazu Streulicht im Raum (mit Verdeckung)
  vec3 L=uSky*sk+uGnd*gr+uAmb*(0.35+0.65*ao)*ao;
- float nl=max(dot(n,uSun),0.0),sh=nl>0.0?schatten(vP,n):0.0;L+=uSunC*nl*sh;
- vec3 h=normalize(uSun+v);float nh=max(dot(n,h),0.0),k=ru*ru,dd=nh*nh*(k*k-1.0)+1.0,sp=k*k/(3.14159*dd*dd)*0.04*(1.0+5.0*gl);vec3 S=uSunC*nl*sh*min(sp,6.0);
+ vec3 S=vec3(0.0);float nl=dot(n,uSun);if(nl>0.0&&uSunC.g>0.004){float sh=schatten(vP,n);if(sh>0.0){L+=uSunC*nl*sh;
+ vec3 h=normalize(uSun+v);float nh=max(dot(n,h),0.0),k=ru*ru,dd=nh*nh*(k*k-1.0)+1.0,sp=k*k/(3.14159*dd*dd)*0.04*(1.0+5.0*gl);S=uSunC*nl*sh*min(sp,6.0);}}
  // Spiegelung des Himmels in glatten Teilen
- vec3 r=reflect(-v,n);float fr=0.03+0.25*pow(1.0-max(dot(n,v),0.0),5.0);S+=mix(uGnd,uSky,smoothstep(-0.2,0.5,r.y))*fr*(0.25+gl)*ao*max(sk*1.6,0.08);
- for(int i=0;i<6;i++){if(uLc[i].r+uLc[i].g+uLc[i].b<0.001)continue;vec3 d=uLp[i].xyz-vP;float l=length(d);d/=l;float c=uLd[i].w>0.0?smoothstep(uLd[i].w,mix(uLd[i].w,1.0,0.5),dot(-d,uLd[i].xyz)):1.0;float w=max(dot(n,d)*0.8+0.2,0.0)*c/(0.25+l*l*uLp[i].w);L+=uLc[i]*w*ao;S+=uLc[i]*w*pow(max(dot(n,normalize(d+v)),0.0),24.0)*0.25*gl;}
+ vec3 r=reflect(-v,n);float f5=1.0-max(dot(n,v),0.0),f2=f5*f5,fr=0.03+0.25*f2*f2*f5;S+=mix(uGnd,uSky,smoothstep(-0.2,0.5,r.y))*fr*(0.25+gl)*ao*max(sk*1.6,0.08);
+ for(int i=0;i<6;i++){vec3 lc=uLc[i];if(lc.r+lc.g<0.001)break;/* nach Helligkeit sortiert */vec3 d=uLp[i].xyz-vP;float l2=dot(d,d);d*=inversesqrt(l2);float w=dot(n,d)*0.8+0.2;if(w<=0.0)continue;w/=0.25+l2*uLp[i].w;if(uLd[i].w>0.0)w*=smoothstep(uLd[i].w,mix(uLd[i].w,1.0,0.5),dot(-d,uLd[i].xyz));if(w*lc.r<0.0006)continue;L+=lc*w*ao;
+  if(gl>0.02){float q=max(dot(n,normalize(d+v)),0.0);q*=q;q*=q;q*=q;S+=lc*(w*q*q*q*0.25*gl);}}
  vec3 c=al*L+S*(1.0-uFlat)+al*vE.rgb+al*vL.w*0.6;
  if(uSchr*uBel>0.001)c+=vec3(1.0,0.90,0.72)*uSchr*uBel*smoothstep(0.34,0.72,min(m.r,min(m.g,m.b)))*(0.55+0.45*m.rgb);/* 16.26 (Punkt 18): durchleuchtete Beschriftung bei Nacht */
  float f=vE.w;if(f>0.5)c+=vec3(1.0,0.78,0.25)*(f>1.5?0.28+0.28*sin(uT*7.0):0.10)*(0.4+al);

@@ -406,9 +406,9 @@ function startFlight(cfg){
   let gateP=null;if((mission?mission.gate:cfg.gate)&&P.cls==='jet'&&(mission||(AP[cfg.ap]&&AP[cfg.ap].icao==='LSZH'))){const cand=PARKED.filter(q=>q.A.icao==='LSZH'&&AIRLINER[q.id]);gateP=cand.find(q=>q.id===planeId&&q.along>1500)||cand.find(q=>q.id===planeId)||cand.sort((a,b)=>b.along-a.along)[0];
     if(gateP){parkVis(gateP,false);gateP.gate=true;pos=gateP.m.position.clone();yaw=gateP.m.rotation.y;air=false;}}
   // andere Flugplätze: Start auf einem echten Standplatz (OSM), Nase in die Box
-  let standS=null,standPB=null;if(!mission&&!lesson&&cfg.gate&&!gateP&&!P.heli&&AP[cfg.ap]){const A0=AP[cfg.ap],jet=P.cls==='jet'&&!!AIRLINER[planeId],L=standsFor(A0.icao,jet);
-    if(L.length){const occ=s=>PARKED.some(q=>Math.hypot(q.m.position.x-s.x,q.m.position.z-s.z)<(q.abs?45:30)),free=L.filter(s=>!occ(s)),pool=(free.length?free:L).map(s=>[s,Math.random()+(s.ap?0:1)]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
-      const back=AIRLINER[planeId]?AIRLINER[planeId].L*0.32:2.5,net=taxiNet(A0.icao),h=jet?holdFor(net,A0,cfg.rev?-1:1):null;
+  let standS=null,standPB=null;if(!mission&&!lesson&&cfg.gate&&!gateP&&AP[cfg.ap]){const A0=AP[cfg.ap],jet=P.cls==='jet'&&!!AIRLINER[planeId],L=standsFor(A0.icao,jet);
+    if(L.length){const C0=AIRLINER[planeId],back=C0?C0.L*0.32:2.5,vh=C0?[C0.L*.42,-C0.L*.1]:P.heli?[3,-3]:[3.2,-1.2],/* 17.22: Räder auf Belag statt in der Wiese (Buochs) */gras=s=>{let n=0;for(const v of vh)for(const q of[-1,1]){const w=(v>0?.6:C0?4:2)*q;if(!airports.osm.paved(A0.icao,s.x+s.fx*(v-back)-s.fz*w,s.z+s.fz*(v-back)+s.fx*w,-.5))n++;}return n/4;},occ=s=>PARKED.some(q=>Math.hypot(q.m.position.x-s.x,q.m.position.z-s.z)<(q.abs?45:30)),free=L.filter(s=>!occ(s)),pool=(free.length?free:L).map(s=>[s,Math.random()+(s.ap?0:1)+4*gras(s)]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
+      const net=taxiNet(A0.icao),h=jet?holdFor(net,A0,cfg.rev?-1:1):null;
       for(const s of pool.slice(0,12)){const x=s.x-s.fx*back,z=s.z-s.fz*back;let pb=null;
         if(jet&&h){try{pb=planPushback(net,x,z,[s.fx,s.fz],AIRLINER[planeId]?AIRLINER[planeId].L:30,h.n,{jet:true});}catch(e){pb=null;}if(!pb)continue;}
         standS=s;standPB=pb&&{pb,h};pos=new THREE.Vector3(x,S.heightAt(x,z)+P.gearH,z);yaw=Math.atan2(-s.fx,-s.fz);air=false;break;}}
@@ -417,7 +417,7 @@ function startFlight(cfg){
   // abgestellte Flugzeuge, die am Startplatz im Weg stehen, ausblenden (vorher konnte der eigene Jet in einem geparkten stecken)
   if(!air){const own=(AIRLINER[planeId]?AIRLINER[planeId].L:14)/2;for(const q of PARKED){if(!q.m.visible)continue;const ql=(AIRLINER[q.id]?AIRLINER[q.id].L:14)/2;if(Math.hypot(q.m.position.x-pos.x,q.m.position.z-pos.z)<(own+ql)*0.8+4){parkVis(q,false);q.gate=true;}}}
   let startAP=null,startRev=false;if(!(mission&&mission.air)){const st=mission?mission.start:lesson?[lesson.ap,lesson.rev]:[cfg.ap,cfg.rev];startAP=AP[st[0]];startRev=!!st[1];}
-  if(P.heli&&!air&&!(mission&&mission.air)){const st=mission?mission.start:lesson?[lesson.ap,lesson.rev]:[cfg.ap,cfg.rev];const A=AP[st[0]],s=st[1]?-1:1,p=fromLocal(A,-s*(A.len/2-120),A.side*Math.min(75,(A.flatW||100)-30));pos=new THREE.Vector3(p.x,S.heightAt(p.x,p.z)+P.gearH,p.z);}
+  if(P.heli&&!air&&!standS&&!(mission&&mission.air)){const st=mission?mission.start:lesson?[lesson.ap,lesson.rev]:[cfg.ap,cfg.rev];const A=AP[st[0]],s=st[1]?-1:1,p=fromLocal(A,-s*(A.len/2-120),A.side*Math.min(75,(A.flatW||100)-30));pos=new THREE.Vector3(p.x,S.heightAt(p.x,p.z)+P.gearH,p.z);}
   const F=P.heli?createHeli(P,pos,yaw,{air,assist:save.settings.assist,speed:25}):createFlight(P,pos,yaw,{air,assist:save.settings.assist,level:LEVEL[save.settings.level]??0.35,speed:P.Vref*1.3});
   if(air&&!P.heli){F.thr=F.eng=P.glider?0:P.prop?0.55:0.42;F.gammaT=mission&&mission.air?-1.5*DEG:-2.5*DEG;if(!P.prop){F.flaps=1;F.flapPos=1/3;}}
   else if(!air&&!P.prop&&!P.heli&&!gateP&&!lesson&&!F.cold){F.flaps=1;F.flapPos=1/3;}/* 15.25 (28n): Jets stehen auf der Piste mit Startklappen (vorher 0 → Abheben erst 30 kt später) */
