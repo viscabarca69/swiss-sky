@@ -1272,6 +1272,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Seilwinde: Seil hängt an parts.winde, vorher fest rechts.
 - Test: tw/acview_kl.mjs wie acview_tmp, zusätzlich kl:0…1 im Auftrag = Türen.
 
+## Version 17.19 (31.12.2026) – Türen und Hauben
+- Türen der Kleinen (139): Bauplan parts.tueren je Typ in aircraft.js, Mechanik js/klapptuer.js. Ohne netze sucht klapptuer selbst: alles, was im Umriss höchstens 5,5 cm neben der Haut (haut-Strahl) liegt, wird geschnitten; Kabine dahinter bleibt. art 'haube' dreht ganze Netze (teile) um eine Querachse. futter:1 kleidet den Rumpf innen aus, parts.tuerRaum baut einen Innenraum (Feuervogel: js/feuerraum.js).
+- optimizeModel ruft vorbereiten() auf: Hauben, Haut und Griffe dürfen nicht mit gleichen Materialien verschmolzen werden – sonst bleibt im Spiel der Haubenrahmen stehen (in acview nicht sichtbar, weil dort nicht zusammengefasst wird).
+- teilen() kennt jetzt xn (nichts weiter aussen als …), damit Flügel im gleichen Netz nicht mitgeschnitten werden.
+- Alpina: Türe unten vorne schräg, weil die Flügelstrebe dort sitzt.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

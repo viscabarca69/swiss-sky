@@ -331,7 +331,7 @@ function keyAction(code){
   if(CK.open&&/^(Digit|Numpad)[1-9]$/.test(code)&&CK.key(F,+code.slice(-1)))return;
   switch(code){
     case'KeyX':if(G.cam===5){G.paxS=-(G.paxS||1);G.look.set(0,0);audio.click();break;}CK.toggle();audio.click();break;
-    case'KeyR':if(G.tow&&G.tow.attached){G.tow.release();audio.click();}else tuerTaste(F);break;
+    case'KeyR':if(G.tow&&G.tow.attached&&!(F.onGround&&F.vel.length()<1.5)){G.tow.release();audio.click();}else tuerTaste(F);break;/* 17.19: im Stand öffnet R die Haube, unterwegs klinkt es aus */
     case'KeyZ':{if(G.lesson||(G.mission&&!G.mission.contract)){toast('Zeitraffer gibt es im Freiflug und bei Aufträgen');break;}const agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(F.onGround||agl<300){toast('Zeitraffer nur in der Luft, ab 300 m über Grund');break;}const w=(G.warp||1)>=4?1:(G.warp||1)*2;audio.click();setWarp(w,w>1?`Zeitraffer ${w}× – Z schaltet weiter`:'Zeitraffer aus');break;}
     case'KeyG':if(G.gearStuck){G.pump=(G.pump||0)+1;audio.click();pad.rumble(0.15,0.3,90);if(G.pump>=6){G.gearStuck=false;F.gear=true;audio.gear();toast('Fahrwerk ausgefahren und verriegelt ✓',2600);hideEmerg();}else toast(`Handpumpe: ${G.pump} / 6`,900);break;}
       if(F.P.fixedGear)toast('Festes Fahrwerk – immer ausgefahren');else if(F.onGround)toast('Am Boden bleibt das Fahrwerk unten');else{F.gear=!F.gear;audio.gear();toast(F.gear?'Fahrwerk wird ausgefahren':'Fahrwerk wird eingefahren');}break;
@@ -1297,7 +1297,7 @@ function finish(ok,reason){
 // ---------- Tastenbelegung ----------
 const ACTS=[['thrUp','Schub mehr','KeyW'],['thrDn','Schub weniger','KeyS'],['pUp','Nase hoch (ziehen)','ArrowDown'],['pDn','Nase runter','ArrowUp'],['rL','Kurve links','KeyA'],['rR','Kurve rechts','KeyD'],
   ['yL','Seitenruder links','KeyQ'],['yR','Seitenruder rechts','KeyE'],['fDn','Klappen aus','KeyF'],['fUp','Klappen ein','KeyV'],['gear','Fahrwerk','KeyG'],['brk','Bremse / Luftbremse','KeyB'],
-  ['drop','Abwurf','Space'],['cam','Kamera','KeyC'],['map','Karte','KeyM'],['pause','Pause','KeyP'],['assist','Flughilfe','KeyH'],['ap','Autopilot','KeyU'],['radio','Funk','KeyT'],['photo','Fotomodus','KeyK'],['push','Pushback','KeyJ'],['tuer','Türen auf / zu','KeyR'],['abrk','Autobrake','KeyO'],['units','Einheiten km/h ↔ kt','KeyI'],['check','Checkliste','KeyX'],['warp','Zeitraffer 1×/2×/4×','KeyZ']];
+  ['drop','Abwurf','Space'],['cam','Kamera','KeyC'],['map','Karte','KeyM'],['pause','Pause','KeyP'],['assist','Flughilfe','KeyH'],['ap','Autopilot','KeyU'],['radio','Funk','KeyT'],['photo','Fotomodus','KeyK'],['push','Pushback','KeyJ'],['tuer','Türen / Haube auf, zu','KeyR'],['abrk','Autobrake','KeyO'],['units','Einheiten km/h ↔ kt','KeyI'],['check','Checkliste','KeyX'],['warp','Zeitraffer 1×/2×/4×','KeyZ']];
 let REMAP={},REC=null;
 function buildRemap(){REMAP={};const k=save.settings.keys||{};for(const [a,,d] of ACTS){const p=k[a];if(p&&p!==d&&REMAP[d]===undefined)REMAP[d]='None';}for(const [a,,d] of ACTS){const p=k[a];if(p&&p!==d)REMAP[p]=d;}}
 const keyName=c=>!c?'–':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Leertaste',ShiftLeft:'Shift',ShiftRight:'Shift rechts',ControlLeft:'Ctrl',Enter:'Enter',Backspace:'⌫',Tab:'Tab'}[c]||c);
@@ -1526,9 +1526,9 @@ function formPose(fm,dt){const f=fm.s*fm.n,i=Math.floor(f)%fm.n,k=f-Math.floor(f
   fm.bank+=(clamp(Math.atan(fm.v*om/9.81),-0.9,0.9)-fm.bank)*Math.min(1,dt*2);fm.m.position.copy(fm.pos);fm.m.rotation.order='YXZ';fm.m.rotation.set(Math.asin(clamp(fw.y,-1,1))+2*DEG,yaw,fm.bank);
   animateModel(fm.m,{flapPos:0,gearPos:0,rpm:0.8,groundSpeed:0,landingLight:false,night:env.night},G.t,dt);}
 // 17.18 (170, 171): Türen mit R (am Handy Knopf «Türen»). Am Boden gehen alle auf, im Schwebeflug bis 100 km/h nur die Schiebetüre links; beim Anrollen, Abheben oder schnellen Flug schliessen sie von selbst. Bei der Seilwinde öffnet die linke Türe allein.
-function tuerTaste(F){const K=klappen(G.model);if(!K)return;if(K.ziel){K.ziel=0;K.auto=0;audio.click();toast('Türen gehen zu',1400);return;}const v=F.vel.length();
-  if(F.onGround&&v<1.5)K.ziel=1;else if(F.P.heli&&!F.onGround&&v<28)K.ziel=2;else{toast(F.P.heli?'Türen öffnen geht am Boden oder im Schwebeflug (unter 100 km/h)':'Türen öffnen geht nur im Stand');return;}K.auto=0;audio.click();toast(K.ziel===1?'Türen gehen auf':'Schiebetüre links geht auf',1400);}
-function tuerTick(F,dt){const K=klappen(G.model);if(G.tuerM!==G.model){G.tuerM=G.model;const b=document.querySelector('#tBtns [data-k="KeyR"]');if(b)b.classList.toggle('hidden',!K);}if(!K)return;const v=F.vel.length();if(K.ziel===1&&(!F.onGround||v>3))K.ziel=F.P.heli&&v<28?2:0;if(K.ziel===2&&v>31)K.ziel=0;
+function tuerTaste(F){const K=klappen(G.model);if(!K)return;const T=G.model.userData.parts.tueren,hb=T[0].art==='haube',w=hb?'Haube geht':T.length>1?'Türen gehen':'Türe geht';if(K.ziel){K.ziel=0;K.auto=0;audio.click();toast(w+' zu',1400);return;}const v=F.vel.length();
+  if((F.onGround||F.water)&&v<1.5)K.ziel=1;else if(F.P.heli&&!F.onGround&&v<28)K.ziel=2;else{toast(F.P.heli?'Türen öffnen geht am Boden oder im Schwebeflug (unter 100 km/h)':(hb?'Haube':T.length>1?'Türen':'Türe')+' öffnen geht nur im Stand');return;}K.auto=0;audio.click();toast(K.ziel===1?w+' auf':'Schiebetüre links geht auf',1400);}
+function tuerTick(F,dt){const K=klappen(G.model);if(G.tuerM!==G.model){G.tuerM=G.model;const b=document.querySelector('#tBtns [data-k="KeyR"]');if(b){b.classList.toggle('hidden',!K);if(K)(b.querySelector('span')||b).textContent=G.model.userData.parts.tueren[0].art==='haube'?'Haube':'Türen';}}if(!K)return;const v=F.vel.length();if(K.ziel===1&&(!F.onGround&&!F.water||v>3))K.ziel=F.P.heli&&v<28?2:0;if(K.ziel===2&&v>31)K.ziel=0;
   if(G.model.userData.parts.winde){const an=G.hw>.2&&!F.onGround;if(an&&!K.ziel){K.ziel=2;K.auto=1;}else if(!an&&K.auto&&K.ziel===2){K.ziel=0;K.auto=0;}}
   klappenTick(G.model,Math.min(dt,.1));}
 // Seilwinde: beim Schweben über dem Bergungsort fährt der Retter am Seil hinunter und kommt mit der Person wieder hoch

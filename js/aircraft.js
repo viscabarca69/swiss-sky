@@ -22,10 +22,12 @@ import {F18DFG} from './f18dfg.js';
 import {baueHeli} from './helis.js';
 import {baueM24} from './m24.js';
 import {FUGE} from './tuer.js';
+import {vorbereiten} from './klapptuer.js';
 import {kabFenster,hautNormalen} from './kabfenster.js';
 import {nahhaut} from './nahhaut.js';
 import {rund} from './rund.js';
 import {leitungen} from './fwdetail.js';
+import {feuerRaum} from './feuerraum.js';
 import {bugT12,bugPorter,einlass,uebergang,bremsklappen,bremsenBewegen} from './bugteile.js';
 import {feld,auflegen,vorfluegel,kanu,klappenLauf,aussen,innen,innenStoff,weich,wurzelLampe,zipfel,lippe,scharnierBlech,platte,streifen} from './linien.js';
 import {haut,mitte,tuerGitter,tuerPunkt,rundPfad,fensterNetz,wurzel747,randSteil,beule,weicheNormalen} from './tueren.js';
@@ -301,7 +303,7 @@ function livery(L,R,cfg){
       x.globalAlpha=1;
       /* 15.0.3: Fensterreihe und Türen frei lassen (Linien quer durch die Fenster wirkten unruhig – Rückmeldung Luis) */
       for(const wn of cfg.wins||[]){const hb=(wn.wh/2+0.14)*pr;for(const yc of [h*wn.a,h*(1-wn.a)])x.clearRect(0,yc-hb,w,2*hb);}
-      for(const d0 of cfg.doors||[]){const dx=(typeof d0==='number'?d0:d0.x)*w,da=typeof d0==='number'?0.25:(d0.a||0.25);if(d0.g){/* 17.14: genau das Türblatt frei lassen */const[b,k]=DOORT[d0.t];x.save();x.globalCompositeOperation='destination-out';x.fillStyle='#000';for(const e of [1,-1]){rundPfad(x,tuerPunkt(d0.g,dx,pa,h,e),-b/2-.03,-k/2-.03,b+.06,k+.06,.18);x.fill();}x.restore();continue;}for(const yc of [h*da,h*(1-da)])x.clearRect(dx-0.75*pa,yc-1.15*pr,1.5*pa,2.3*pr);}
+      /* 17.19 (196, Luis: «nimm die lackierung drüber»): Muster läuft über die Türen weiter */
       X0.drawImage(oc,0,0);x=X0;}
     if(cfg.facets&&cfg.finGeo){const F=cfg.finGeo,pal=facetPal(cfg.facets.c1,cfg.facets.c2),T=Math.max(0.55,R*0.42),C2=2*Math.PI*R,X0=x,oc=document.createElement('canvas');oc.width=w;oc.height=h;x=oc.getContext('2d');
       const zB=a=>F.zLE-F.slope*F.rv*(1-Math.cos(a/R)),hsh=(a,b)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v);},tz=z=>(z+L/2)*pa;
@@ -313,7 +315,7 @@ function livery(L,R,cfg){
           if(k){x.moveTo(tz(gz+T),Y(ga));x.lineTo(tz(gz+T),Y(ga+T));x.lineTo(tz(gz),Y(ga+T));}else{x.moveTo(tz(gz),Y(ga));x.lineTo(tz(gz+T),Y(ga));x.lineTo(tz(gz),Y(ga+T));}
           x.closePath();x.fill();x.strokeStyle=pal[ci];x.lineWidth=1;x.stroke();/* ohne Haarfugen */}}
       for(const wn of cfg.wins||[]){const hb=(wn.wh/2+0.14)*pr;for(const yc of [h*wn.a,h*(1-wn.a)])x.clearRect(0,yc-hb,w,2*hb);}
-      for(const d0 of cfg.doors||[]){const dx=(typeof d0==='number'?d0:d0.x)*w,da=typeof d0==='number'?0.25:(d0.a||0.25);if(d0.g){/* 17.14: genau das Türblatt frei lassen */const[b,k]=DOORT[d0.t];x.save();x.globalCompositeOperation='destination-out';x.fillStyle='#000';for(const e of [1,-1]){rundPfad(x,tuerPunkt(d0.g,dx,pa,h,e),-b/2-.03,-k/2-.03,b+.06,k+.06,.18);x.fill();}x.restore();continue;}for(const yc of [h*da,h*(1-da)])x.clearRect(dx-0.75*pa,yc-1.15*pr,1.5*pa,2.3*pr);}
+      /* 17.19 (196, Luis: «nimm die lackierung drüber»): Muster läuft über die Türen weiter */
       X0.drawImage(oc,0,0);x=X0;}
     // A350-Maske um die Cockpitscheiben
     if(cfg.mask&&MASKF[cfg.mask]){const fn=MASKF[cfg.mask],X1=Math.ceil(fn.tMax*w),Y1=Math.ceil(0.3*h),im=x.getImageData(0,0,X1,h),D=im.data,mc=parseInt((cfg.maskCol||'#14161a').slice(1),16);
@@ -722,6 +724,7 @@ function bladeGeo(R){const k=R.toFixed(2);if(BLG[k])return BLG[k];const N=9,secs
 function bladeMat(){return BLM||(BLM=new THREE.MeshStandardMaterial({map:canvasTex(128,8,(x,w,h)=>{x.fillStyle='#202226';x.fillRect(0,0,w,h);x.fillStyle='#f2c200';x.fillRect(w*0.9,0,w*0.1,h);x.fillStyle='rgba(255,255,255,0.06)';x.fillRect(0,0,w,2);}),roughness:0.45,metalness:0.35,side:THREE.DoubleSide}));}
 // 15.35 PC-12 NGX: dunkle Verbundblätter mit weisser Spitze und feinem rotem Ring
 let BLW=null;function bladeMatW(){return BLW||(BLW=new THREE.MeshStandardMaterial({map:canvasTex(256,8,(x,w,h)=>{x.fillStyle='#1d1f23';x.fillRect(0,0,w,h);x.fillStyle='#b3202a';x.fillRect(w*0.9,0,w*0.02,h);x.fillStyle='#eceef0';x.fillRect(w*0.92,0,w*0.08,h);}),roughness:0.4,metalness:0.3,side:THREE.DoubleSide}));}
+const chromSp=()=>M.chromeSp||(M.chromeSp=new THREE.MeshStandardMaterial({color:0xd6dade,roughness:0.2,metalness:0.6,envMapIntensity:1.3}));// polierter Spinner
 function prop(parent,x,y,z,R,blades,col,spn){
   const g=new THREE.Group();g.position.set(x,y,z);const bl=new THREE.Group();
   for(let i=0;i<blades;i++){const b=new THREE.Mesh(bladeGeo(R),spn&&spn.tip?bladeMatW():bladeMat());b.rotation.z=i*Math.PI*2/blades;bl.add(b);}
@@ -2142,7 +2145,10 @@ function buildOld(id,body,parts,root,L){const ju=id==='ju52',D=ju?JU52FG:PC6FG;D
   parts.gear.push({g:gr,fixed:true});
   // Propeller
   if(ju)for(const [x,y,z] of [[0,0,0.12],[3.73,-0.80,2.18],[-3.73,-0.80,2.18]])parts.props.push(prop(body,x,y,z,1.45,2,M.metal,{r:0.13,f:0.16,b:0.16,p:0.7}));
-  else parts.props.push(prop(body,0,0.005,0.30,1.28,4,M.metal,{r:0.228,f:0.33,b:0.12,bp:0.02,og:1,tip:1}));if(!ju)bugPorter(body,L&&L.base);
+  else parts.props.push(prop(body,0,0.005,0.30,1.28,4,chromSp(),{r:0.228,f:0.33,b:0.12,bp:0.02,og:1,tip:1}));if(!ju)bugPorter(body,L&&L.base);
+  {/* 17.19 (139): Türen – Ju 52 links hinten, Porter zwei Cockpittüren und zwei Schiebetüren (Umriss in z, y des Rumpfs) */const haut=b=>b.children[0];
+    if(ju)parts.tueren=[{s:-1,U:[[8.998,-.743],[9.905,-.743],[9.905,.682],[8.998,.682]],art:'schwenk',winkel:1.5,haut}];
+    else parts.tueren=[-1,1].flatMap(s=>[{s,U:[[3.27,-.42],[3.80,-.42],[3.80,.715],[3.60,.715],[3.27,.44]],art:'schwenk',winkel:1.2,haut,xb:.9},{s,U:[[4.0,-.42],[5.56,-.42],[5.60,-.38],[5.60,.62],[5.54,.68],[4.03,.68],[3.99,.64],[3.99,-.38]],art:'schiebe',weg:1.5,haut,xb:.9}]);}
   parts.body=body;parts.eye=ju?V(-0.36,3.05,0.93):V(-0.3,3.62,0.55);
   const w=ju?[14.45,5.6,0.36,18.85,3.0]:[8.42,4.4,1.04,10.68,0.5];
   parts.lights=navLights(body,[{p:[-w[0],w[2],w[1]],c:[1,0.05,0.05],s:0.8},{p:[w[0],w[2],w[1]],c:[0.05,1,0.2],s:0.8},{p:[0,w[4],w[3]],c:[1,1,1],s:0.7},{p:ju?[0,1.45,8]:[0,1.02,4.3],c:[1,0.1,0.05],beacon:1,s:0.7},...(ju?[]:[{p:[-w[0],w[2],w[1]+0.1],c:[0,0,0],strobe:1,s:1.2},{p:[w[0],w[2],w[1]+0.1],c:[0,0,0],strobe:1,s:1.2}])]);
@@ -2163,7 +2169,8 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
       [6.8,-0.274,-0.65,0.148,0.8],[6.95,-0.29,-0.64,0.118,0.82],[7.05,-0.302,-0.632,0.075,0.85],[7.12,-0.31,-0.625,0.03,0.9]];
     const K=kit({X0:0.40,X1:7.12,zo:4.15,yo:0.02,rows:RW}),{ZX,YY,V}=K;
     // Fugen: Türen links und rechts, Gepäckklappe links, Motorhaube
-    const lines=[K.ln([[2.02,-0.6],[2.09,-0.69],[2.87,-0.69],[2.95,-0.6],[2.99,-0.2],[3.02,0.22],[2.96,0.29],[2.27,0.36],[2.21,0.31],[2.04,-0.34]]),
+    const TU=[[2.03,-0.30],[2.09,-0.38],[2.62,-0.58],[2.70,-0.68],[2.87,-0.69],[2.95,-0.6],[2.99,-0.2],[3.02,0.22],[2.96,0.29],[2.27,0.36],[2.21,0.31]];/* 17.19: untere vordere Ecke schräg wie beim Vorbild – die Strebe sitzt davor */parts.tueren=[-1,1].map(s=>({s,U:TU.map(([X,Y])=>[ZX(X),YY(Y)]),art:'schwenk',winkel:1.25,haut:b=>b.children[0]}));
+    const lines=[K.ln(TU),
       K.ln([[3.56,-0.72],[3.98,-0.72],[4.03,-0.21],[3.97,-0.17],[3.64,-0.14],[3.6,-0.18]],{side:'L'}),
       K.ln([[1.47,0.19],[1.47,-0.2],[1.5,-0.78]],{closed:false,col:'rgba(40,46,56,0.35)'}),K.ln([[0.52,0.11],[1.45,0.11]],{closed:false,col:'rgba(40,46,56,0.28)',w:0.008})];
     PT=K.fus(body,{R:0.53,a0:0.27,st:{a:0.283,t1:0.075,t2:0.035,da:0.03,x0:0.03,x1:0.99},tip:0.5,wb:0.2,reg:{str:'HB-KLS',a:0.293,x:0.75,size:0.26},belly:{col:'#e3e4e6',w:0.09},swT:0.42,lines,
@@ -2296,7 +2303,8 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
       [6.8,0.192,-0.407,0.086,0.88],[7.0,0.172,-0.407,0.075,0.88],[7.15,0.155,-0.407,0.055,0.9],[7.22,0.145,-0.405,0.02,0.92]];
     const K=kit({X0:0.44,X1:7.22,zo:4.0,yo:0.109,rows:RW}),{ZX,YY,V}=K;
     // Fugen: Flügeltüren (vorn angeschlagen), Gepäckklappe links, Haube, Fallschirm-Abdeckung oben
-    const lines=[K.ln([[2.11,-0.01],[2.22,-0.2],[2.34,-0.25],[2.91,-0.27],[3.1,-0.22],[3.19,-0.09],[3.21,-0.02],[3.4,0.59],[3.37,0.64],[3.21,0.68],[2.97,0.7],[2.68,0.69],[2.45,0.64],[2.42,0.62]]),
+    const TU=[[2.15,-0.06],[2.24,-0.2],[2.34,-0.25],[2.91,-0.27],[3.1,-0.22],[3.19,-0.09],[3.21,-0.02],[3.4,0.59],[3.37,0.64],[3.21,0.68],[2.97,0.7],[2.72,0.69],[2.60,0.60]];parts.tueren=[-1,1].map(s=>({s,U:TU.map(([X,Y])=>[ZX(X),YY(Y)]),art:'schwenk',winkel:1.15,achse:[0,.9,.44],haut:b=>b.children[0]}));/* 17.19: Achse nach hinten geneigt – die Türe geht nach aussen und oben */
+    const lines=[K.ln(TU),
       K.ln([[4.02,-0.47],[4.11,-0.52],[4.43,-0.53],[4.58,-0.45],[4.61,-0.02],[4.51,0.08],[4.32,0.1],[4.14,0.06],[4.02,-0.03],[3.99,-0.31]],{side:'L'}),
       K.ln([[1.62,0.24],[1.6,-0.1],[1.62,-0.7]],{closed:false,col:'rgba(40,46,56,0.32)'}),K.ln([[0.5,0.02],[1.58,0.02]],{closed:false,col:'rgba(40,46,56,0.26)',w:0.008})];
     PT=K.fus(body,{bandAdj:{below:1,cap:0.85,x:0.42},R:0.62,a0:0.25,st:{a:0.3,t1:0.07,t2:0.03,da:0.028,x0:0.04,x1:0.99},tip:0.6,wb:0.2,reg:{str:'HB-LUS',a:0.272,x:0.75,size:0.26},swT:0.38,lines,
@@ -2335,7 +2343,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
       for(const sd of [1,-1]){strut(gr,V(sd*0.6,3.7,-0.58),V(sd*0.62,3.92,-0.9),0.012,M.metal);const st=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.015,0.12),M.metal);st.position.copy(V(sd*0.62,3.96,-0.905));gr.add(st);}}
     parts.gear.push({g:gr,fixed:true});
     // Dreiblatt-Propeller (Hartzell, 1,98 m) mit rundem Spinner
-    parts.props.push(prop(body,0,YY(-0.115),ZX(0.38),0.98,3,M.chromeSp||(M.chromeSp=new THREE.MeshStandardMaterial({color:0xd6dade,roughness:0.2,metalness:0.6,envMapIntensity:1.3})),{r:0.171,f:0.40,b:0.045,bp:.02,og:1}));
+    parts.props.push(prop(body,0,YY(-0.115),ZX(0.38),0.98,3,chromSp(),{r:0.171,f:0.40,b:0.045,bp:.02,og:1}));
     // Antennen auf dem Heckkonus, Rundumlicht auf der Flosse
     {const bk=new THREE.MeshStandardMaterial({color:0x1a1b1d,roughness:0.6});
       for(const X of [4.75,5.3]){const a=new THREE.Mesh(new THREE.BoxGeometry(0.008,0.2,0.08),bk);a.position.copy(V(0,X,0.43-(X-4.75)*0.25));a.rotation.x=0.35;body.add(a);}
@@ -2402,7 +2410,7 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     {const g=new THREE.Group();g.position.copy(V(0,2.63,-1.008));body.add(g);strut(g,new THREE.Vector3(0,0,0),new THREE.Vector3(0,-0.83,-0.135),0.055);
       parts.wheels.push(wheel(0.2225,0.159,g,0,-0.8825,-0.116,0.36));/* 17.5x6.25-6 */parts.gear.push({g,axis:'x',dir:1});}
     // Fünfblatt-Verbundpropeller (2,67 m), Spinner wie gemessen
-    parts.props.push(prop(body,0,YY(-0.401),ZX(0.47),1.335,5,M.chromeSp||(M.chromeSp=new THREE.MeshStandardMaterial({color:0xd6dade,roughness:0.2,metalness:0.6,envMapIntensity:1.3})),{r:0.24,f:0.49,b:0.105,bp:0.02,og:1,tip:1}));
+    parts.props.push(prop(body,0,YY(-0.401),ZX(0.47),1.335,5,chromSp(),{r:0.24,f:0.49,b:0.105,bp:0.02,og:1,tip:1}));
     parts.eye=V(-0.38,3.85,0.25);
     parts.lights=navLights(body,[{p:V(-8.05,6.55,0.36).toArray(),c:[1,0.05,0.05],s:0.8},{p:V(8.05,6.55,0.36).toArray(),c:[0.05,1,0.2],s:0.8},{p:V(0,14.4,2.0).toArray(),c:[1,1,1],s:0.7},
       {p:V(0,13.3,2.1).toArray(),c:[1,0.1,0.05],beacon:1,s:0.7},{p:V(0,6.5,-1.2).toArray(),c:[1,0.1,0.05],beacon:1,s:0.7},{p:V(-8.08,6.75,0.36).toArray(),c:[0,0,0],strobe:1,s:1.3},{p:V(8.08,6.75,0.36).toArray(),c:[0,0,0],strobe:1,s:1.3}]);
@@ -2472,7 +2480,8 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
     const K=kit({X0:0,X1:6.42,zo:2.15,yo:-0.024,rows:RW}),{ZX,YY,V}=K;
     PT=K.fus(body,{R:0.3,a0:0.2,st:{a:0.3,t1:0.05,t2:0.025,da:0.025,x0:0.08,x1:0.96},tip:0.3,wb:0.12,reg:{str:'HB-3418',a:0.235,x:0.68,size:0.2},swT:0.42,
       af:K.af(X=>-0.12+0.1*Math.max(0,Math.min(1,(X-1.5)/4.5)))},LV,0.3,{roughness:0.12,metalness:0.04});parts.body=body;
-    // Einteilige Haube bis weit nach vorn
+    // Einteilige Haube bis weit nach vorn; 17.19: vorne angeschlagen, klappt nach vorne oben
+    parts.tueren=[{art:'haube',P:[ZX(.34),YY(.12)],winkel:-1.0,teile:b=>b.children.filter(m=>m.isMesh&&m.material.transparent&&(m.material.name==='ckGlas'||m.geometry.attributes.position.count>9000))}];
     K.glass(body,[[[2.02,0.56],[1.5,0.62],[0.9,0.52],[0.32,0.178],[0.485,-0.042],[0.515,-0.062],[1.73,0.068],[1.775,0.093]]],0.3,2.05,[0.0,0.43],'cgSegler',{R:0.3,di:.007,pa:125,rc:0.06,nt:90,deck:.50,haut:0x6b6f74,innen:()=>({x:0,y:.255,z:ZX(1.33),w:.26,vorn:ZX(.55),brett:.07,brettZ:ZX(.80),brettB:.17,brettV:.10,hinten:ZX(1.78),wandH:.42,wandC:0x70747a,knueppel:1,leute:[[0,ZX(1.33),'hut']],sitzB:.36,c:0x34373c,schirme:[0]})});
     const wm=wingMat(0xfbfbfa,{smooth:1});
     // Doppelt trapezförmiger Flügel, V-Form 3,4°, aufgebogene Winglets; Querruder aussen, Schempp-Hirth-Bremsklappen oben
@@ -2499,6 +2508,9 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
   if(LV&&LV.tpl==='schwarz')nachtAll(body);
   delete parts.fgWinSpec;delete parts.fgCk;
   if(id==='fl18')buildFighter(body,parts,LV);
+  if(id==='fl18')parts.tueren=[{art:'haube',P:[-.30,1.18],winkel:.62,teile:b=>{const q=new THREE.Box3();return b.children.filter(m=>{if(!m.isMesh||!m.visible)return false;m.geometry.computeBoundingBox();q.copy(m.geometry.boundingBox);return q.min.y>.8&&q.max.y>1.6&&q.min.z>-4;});}}];/* 17.19 (166): Haube hinten angeschlagen */
+  if(id==='feuer'){const rund=(z,y,b,h,r)=>{const P=[];for(const[cx,cy,a0]of[[z+b-r,y+r,-90],[z+b-r,y+h-r,0],[z+r,y+h-r,90],[z+r,y+r,180]])for(let i=0;i<=5;i++){const a=(a0+i*18)*Math.PI/180;P.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}return P;},haut=b=>b.children.filter(m=>m.isMesh&&m.material.isMeshPhysicalMaterial&&m.material.map&&!m.material.transparent);
+    parts.tueren=[{s:-1,U:rund(-4.14,-.34,1,1.33,.12),art:'schwenk',winkel:1.7,haut,futter:1},{s:-1,U:rund(3.66,-.06,.92,1.1,.1),art:'schwenk',winkel:1.6,haut,futter:1},{s:1,U:rund(3.66,-.06,.92,1.1,.1),art:'schwenk',winkel:1.6,haut,futter:1}];parts.tuerRaum=feuerRaum;}
   if(AIRLINER[id])buildAirliner(AIRLINER[id],body,parts,root,P);
   body.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.userData.nc)o.castShadow=true;});
   // Landescheinwerfer: KEIN eigenes Licht im Modell (jede Änderung der Lichterzahl übersetzt alle Shader neu = sekundenlanges Einfrieren).
@@ -2532,7 +2544,7 @@ function hautNah(id,body,P){const C=AIRLINER[id],art=C||id==='foehn'?'linie':NAH
 // Abgestellte Flugzeuge: alle starren Teile je Material zu einem Mesh zusammenfassen (viel weniger Draw-Calls)
 // 15.0: eigenes Flugzeug – unbewegliche Teile gleicher Materialien zusammenfassen (vorher ~300 Zeichenaufrufe inkl. Schatten nur fürs eigene Flugzeug).
 // Alles, was in parts steht (Fahrwerk, Klappen, Ruder, Fans, Lichter …), bleibt einzeln und beweglich. Kleine Teile werfen keinen Schatten mehr.
-export function optimizeModel(root){const P=root.userData.parts||{},body=root.children[0];if(!body)return root;const keep=new Set();
+export function optimizeModel(root){const P=root.userData.parts||{},body=root.children[0];if(!body)return root;vorbereiten(root);const keep=new Set();
   const mark=(v,d)=>{if(!v||d>4)return;if(v.isObject3D){v.traverse(o=>keep.add(o));for(let q=v;q;q=q.parent)keep.add(q);return;}if(v.isMaterial||v.isTexture||typeof v!=='object')return;
     if(Array.isArray(v)){for(const e of v)mark(e,d+1);return;}for(const k of Object.keys(v))mark(v[k],d+1);};
   for(const k of Object.keys(P))if(k!=='body')mark(P[k],0);
