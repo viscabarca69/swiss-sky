@@ -2,7 +2,7 @@
 //   node tools/mkflug.mjs <repo> [typ,typ]   (im Ordner mit node_modules/playwright, meshoptimizer 1.x (MIT) und three; Umgebung: CHROME, THREE_DIR)
 // Jedes Modell wird im Spiel gebaut (tools/flugbake.js), aus sechs Richtungen fotografiert (Farben ohne Licht), vereinfacht (3 Stufen) und als ein Netz mit einer Textur gespeichert.
 // Nach jeder Änderung an einem Flugzeugmodell oder der LUIS-Lackierung laufen lassen, danach tools/mkdata.mjs.
-import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import zlib from 'node:zlib';import {createRequire} from 'node:module';import {pathToFileURL} from 'node:url';
+import {einpacken,auspacken} from '../js/flugpack.js';import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import zlib from 'node:zlib';import {createRequire} from 'node:module';import {pathToFileURL} from 'node:url';
 const rq=createRequire(path.join(process.cwd(),'x.js')),{chromium}=await import(pathToFileURL(rq.resolve('playwright')).href.replace(/index\.js$/,'index.mjs')),{MeshoptSimplifier:MS}=await import(pathToFileURL(path.join(process.cwd(),'node_modules/meshoptimizer/index.js')).href);await MS.ready;
 const ROOT=path.resolve(process.argv[2]||'.'),MT={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.txt':'text/plain','.woff2':'font/woff2'},TMP='/tmp/flug';fs.mkdirSync(TMP,{recursive:true});
 const TYP=['l320','l32n','l330','l340','l346','l350','l747','l380','foehn','titlis','m24','alpina','saentis','segler'],NUR=process.argv[3]?process.argv[3].split(','):TYP;
@@ -44,6 +44,7 @@ for(const id of TYP){if(!fs.existsSync(`${TMP}/${id}.json`)){console.log('fehlt'
     G.push({n,c:cnt,by,p:put(Buffer.from(Uint16Array.from(pos).buffer)),o:put(Buffer.from(Int8Array.from(nor).buffer)),u:put(Buffer.from(Uint16Array.from(uv).buffer)),f:put(Buffer.from(Uint8Array.from(col).buffer)),m:put(Buffer.from(Uint8Array.from(rm).buffer)),i:put(Buffer.from((by===4?Uint32Array:Uint16Array).from(ix).buffer))});});
   J[id]={box:bx,s:sc,W:R.W,H:R.H,em:R.em.map(x=>+x.toFixed(6)),...(R.em2&&R.em2[0]<2?{e2:R.em2.map(x=>+x.toFixed(6))}:{}),li:R.li,pr:R.props,G};console.log(id.padEnd(8),st.join(' | '));}
 // Aufbau: u32 Länge Kopf · Kopf (JSON) · gzip(Netze) · Bilder
-const net=zlib.gzipSync(Buffer.concat(BL),{level:9}),img=[];let io=0;for(const id in J){const b=fs.readFileSync(`${TMP}/${id}.webp`);J[id].t=[io,b.length];img.push(b);io+=b.length;}
-const h=Buffer.from(JSON.stringify({v:1,net:net.length,typ:J})),l=Buffer.alloc(4);l.writeUInt32LE(h.length,0);fs.writeFileSync(path.join(ROOT,'data/ck/flug.bin'),Buffer.concat([l,h,net,...img]));
+const roh=Buffer.concat(BL),nb=roh.buffer.slice(roh.byteOffset,roh.byteOffset+roh.length);for(const id in J)einpacken(nb,J[id].G);{const p=nb.slice(0);for(const id in J)auspacken(p,J[id].G);if(Buffer.compare(Buffer.from(p),roh))throw new Error('flugpack: Rückweg stimmt nicht');}
+const net=zlib.gzipSync(Buffer.from(nb),{level:9}),img=[];let io=0;for(const id in J){const b=fs.readFileSync(`${TMP}/${id}.webp`);J[id].t=[io,b.length];img.push(b);io+=b.length;}
+const h=Buffer.from(JSON.stringify({v:2,net:net.length,typ:J})),l=Buffer.alloc(4);l.writeUInt32LE(h.length,0);fs.writeFileSync(path.join(ROOT,'data/ck/flug.bin'),Buffer.concat([l,h,net,...img]));
 console.log('data/ck/flug.bin',((4+h.length+net.length+io)/1e6).toFixed(2),'MB (Netze',(net.length/1e6).toFixed(2),'· Bilder',(io/1e6).toFixed(2)+')');
