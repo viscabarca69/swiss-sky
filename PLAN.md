@@ -351,7 +351,7 @@ Alle oben eingeordnet (Punkte 7–53).
 123. [x] (17.22 geprüft: alle 20 Flugzeuge von aussen und im Cockpit angeschaut) (Luis 26.12.: «alle windschutzscheiben nochmals kontrollieren») Windschutzscheiben aller 20 Flugzeuge prüfen, von aussen und aus dem Cockpit
 124. [x] (17.22 geprüft: alle 20 aus- und eingefahren angeschaut) (Luis 26.12.: «klappen und räder aller fahrzeuge») Klappen, Fahrwerk, Räder und Fahrwerksklappen aller 20 Flugzeuge prüfen: ein- und ausgefahren und während der Bewegung
 125. [x] (17.22 geprüft) (17.13 gebaut, Luis prüft: js/jaeger.js) (Luis 26.12.: «überarbeitung des FL18 also die düsen und wie die flammen aussehen») F/L-18: Düsen und Nachbrennerflammen neu
-126. [ ] (Luis 26.12.: «geräusche auch nochmals erheblich überarbeiten») Klang aller Flugzeuge erheblich überarbeiten, F/L-18 zuerst
+126. [x] (17.25: Tonhöhen je Triebwerk aus echten Drehzahlen, Bodenreflexion, Luftunruhe, Nachbrenner-Knattern; Pegel gemessen (tontest.mjs). Ob es gefällt, hört nur Luis) (Luis 26.12.: «geräusche auch nochmals erheblich überarbeiten») Klang aller Flugzeuge erheblich überarbeiten, F/L-18 zuerst
 127. [x] (17.21 geprüft) (17.21 gebaut und im Spiel geprüft (Genf, Zürich, Basel: kein Fahrzeug fährt durch ein Flugzeug): js/depot.js Heimwege) (Luis 26.12.: «fahrzeuge fahren durch flugzeuge oder kommen und gehen aus dem nichts») Fahrzeuge auf dem Flughafen: um Flugzeuge herumfahren, aus Garagen oder Strassen kommen und dorthin zurückfahren
 128. [x] (17.22 geprüft) (17.7 gebaut, Luis prüft: Kabinenaufnahme weg, Ansagen standardmässig aus) (Luis 26.12.: «die menschen sollen keine geräusche machen das stört nur») Geräusche von Leuten (Stimmen, Schritte, Einsteigen) entfernen
 129. [x] (17.22: Beleuchtung im Cockpit 10–17 % schneller gerechnet (fgcockpit.js), dazu Sparstufe «Bildschirm 1.25» (leistung.js); L-340 Stretch braucht jetzt gleich viel wie die anderen. Bildrate auf Luis' Laptop: Punkt 10) (selbst bemerkt, Bild ref/luis-bugs/2026-12-26-l346-cockpit-11fps-punkt-scheibe.jpg) Cockpit L-340 Stretch nachts: 11 FPS, Grafikkarte 62 ms, Prozessor 61 ms (Flügelansicht im gleichen Flug 31 FPS)
@@ -420,7 +420,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 139. [x] (17.22 geprüft: alle Türen offen gesehen, auch M-24 und T-12) (17.19 und 17.20: alle Türen aller Flugzeuge) (17.19: die 9 kleinen Typen fertig, Taste R; offen: die 11 mit Abfertigungstüre prüfen, zusammen mit 195) Türen (Luis: «Türen, die nicht richtig aufgehen»): die 11 Flugzeuge mit beweglicher Türe prüfen (Scharnier, Weg, Spalt, Innenraum); bei den anderen 9 (Alpina, Säntis, Segler, Porter, Tante Ju, Feuerwehr, F/L-18, Rega, E-160) Türe oder Haube neu bauen
 150. [x] (17.22 geprüft) (Luis 26.12.: «bei manchen Flugzeugen sind die Fenster auch schräg») Fensterreihen aller Flugzeuge gerade und in richtiger Form
 123. (oben) Alle Scheiben aussen und innen: Form, Rahmen, Tönung
-146. [ ] Cockpits aller Flugzeuge nach Fotos prüfen: Schalter, Anzeigen, Schrift, Licht bei Nacht, Blick durch die Scheiben
+146. [x] (17.25: alle 20 Cockpits bei Tag und 8 bei Nacht angesehen; Propellerscheibe im Cockpit schwächer. Offen bleibt nur ein leeres Blatt auf dem Klemmbrett der L-747) Cockpits aller Flugzeuge nach Fotos prüfen: Schalter, Anzeigen, Schrift, Licht bei Nacht, Blick durch die Scheiben
 193. [ ] (Luis 30.12.: «noch eine aufgabe für die liste füge die b777 und b787 hinzu genau so detailliert wie alle andren flugzeuge») Zwei neue Flugzeuge: L-777 (Vorbild 777-300ER) und L-787 (Vorbild 787-9). Gleich gründlich wie die anderen: Aussenmodell nach Fotos und Massen, LUIS-Lackierung, Fahrwerk mit Klappen (777: Dreiachs-Hauptfahrwerk), Landeklappen, Triebwerke (GE90 gross, 787 mit gezackter Düse), stark gebogene Flügel beim 787, Cockpit, Kabine, Klang, Flugwerte, abgestellt und im Verkehr, Bilder. Zuerst prüfen: freie Vorlage mit GPL-kompatibler Lizenz; Speicherplatz im Artifact (nur rund 1,3 MB frei, vorher Platz schaffen)
 195. [x] (17.22: auch bei Alpina und Säntis echte Fugen und Griffe (js/fugen.js)) (17.20 gebaut: jettuer.js (Türen, Notausstiege, Deckel, Schrift), frachtraum.js (Frachttüren mit Raum)) (Luis 30.12.: «linien entfernen die fenster oder türen sein sollen und durch echte ersetzen») Alle nur gemalten Tür- und Fensterlinien suchen und durch echte Bauteile ersetzen: Türblatt mit Fuge, Rahmen, Scheibe und Griff, Fenster mit Rahmen und Glas. Alle Türen, nicht nur die vordere linke (js/tuer.js), auch Notausstiege, Frachttüren und die kleinen Flugzeuge
 196. [x] (17.22 geprüft) (17.19 gebaut, Luis prüft: livery() lässt das Türblatt nicht mehr frei) (Luis 30.12.: «747 hinterste türe sieht schlecht aus nimm die lackierung drüber») L-747: die hinterste Türe (Türe 5) ist rein weiss und schneidet ein weisses Rechteck ins Dreiecksmuster am Heck. Muster über das Türblatt weiterführen, nur Fuge, Fenster und Griff bleiben. Bei den anderen Linienjets gleich prüfen, wo eine Türe im Muster liegt
@@ -437,7 +437,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
    Im Spiel schon als Piste vorhanden: Payerne, Emmen, Meiringen, Alpnach. Es fehlen Dübendorf und Locarno.
 
 ### 6. Klang
-142. [ ] Geräuschkulisse (mit 126, 128): jedes Triebwerk einzeln nach Aufnahmen, Fahrwerk, Klappen, Wind, Rollen, Aufsetzen, Cockpit, Helikopter, Flughafen; Lautstärken und Übergänge
+142. [x] (17.25: mit 126; dazu Störklappen, Fahrwerk und Klappen im Wind, F/L-18 Anlassen und Abstellen) Geräuschkulisse (mit 126, 128): jedes Triebwerk einzeln nach Aufnahmen, Fahrwerk, Klappen, Wind, Rollen, Aufsetzen, Cockpit, Helikopter, Flughafen; Lautstärken und Übergänge
    Berichtigt 30.12.: Es gibt schon echte Aufnahmen (js/ton.js, data/ton.bin, 130 Klänge, frei nach GPL/CC0). Aber: 10 Jets teilen sich zwei Grundaufnahmen und unterscheiden sich fast nur in der Tonhöhe, T-12, Porter und Feuerwehr teilen sich eine, beide Helikopter auch. Ziel: hörbar eigene Stimmen, bessere Mischung.
 
 ### 7. Welt
@@ -460,7 +460,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 
 ### 8. Tempo und Anzeige
 Punkte 62, 79, 10, 129: Laptop am Flughafen 25 FPS, L-340 Stretch im Cockpit 11 FPS; Ziel 60, am Flughafen mindestens 40. Braucht «Bericht vom letzten Flug».
-148. [ ] Anzeige und Menüs auf Laptop und Handy: nichts überlappt, nichts bleibt hängen (mit 119, 130)
+148. [x] (17.25: Prüfprogramm für Überlappung und abgeschnittenen Text über 13 Menüseiten (Laptop, Handy quer und hoch) und 9 Flugansichten; Unterreiter der Karriere korrigiert) Anzeige und Menüs auf Laptop und Handy: nichts überlappt, nichts bleibt hängen (mit 119, 130)
 
 Reihenfolge: 1 → 2 → 3 → 4 (zuerst Feuerwehr, F/L-18, M-24, L-350) → 5 und 6 → 7. Teil 8 läuft bei jedem Schritt mit.
 

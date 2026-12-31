@@ -30,7 +30,7 @@ export function autoGeo(){const N=new Netz();
   return N.geo();}
 // Lackfarbe je Exemplar nur dort, wo aTint = 1; Glas ist dunkel und glatt
 const lack=(m,k)=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aTint;').replace('#include <color_vertex>','vColor=color;\n#ifdef USE_INSTANCING_COLOR\nvColor*=mix(vec3(1.0),instanceColor,aTint);\n#endif');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(max(vColor.r,max(vColor.g,vColor.b))<0.075)roughnessFactor=0.12;');};m.customProgramCacheKey=()=>'lack'+k;return m;};
+    sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(max(vColor.r,max(vColor.g,vColor.b))<0.085)roughnessFactor=0.12;');};m.customProgramCacheKey=()=>'lack'+k;return m;};
 export const autoStoff=()=>lack(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.25}),'auto');
 export const autoTyp=r=>r<.40?0:r<.80?1:r<.90?2:r<.96?3:4;
 export const FARBEN=[[0,0,.05],[0,0,.62],[0,0,.32],[0,0,.03],[.6,.55,.16],[0,0,.75],[0,0,.18],[.99,.72,.25],[.6,.3,.35],[.36,.35,.13],[.1,.25,.45],[0,0,.45]];

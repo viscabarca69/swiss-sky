@@ -2638,7 +2638,7 @@ export function animateModel(root,st,t,dt){
   if(p.wheels&&st.groundSpeed!==undefined)for(const w of p.wheels)w.rotation.x-=st.groundSpeed*dt/(w.userData.r||0.4);
   if(p.cabin&&st.night!==undefined)for(const m of p.cabin)m.emissiveIntensity=st.night*1.1;
   if(p.lights&&st.night!==undefined)p.lights.u.uI.value=lichtPos(st.night);
-  if(p.props&&st.night!==undefined)for(const pr of p.props)if(pr.disc){pr.disc.material.color.setScalar(Math.max(0.004,1-1.9*st.night));pr.disc.material.opacity=1-0.55*Math.min(1,st.night*1.8);}/* 17.7 (120): die Propellerscheibe leuchtete nachts als heller Bogen */
+  if(p.props&&st.night!==undefined)for(const pr of p.props)if(pr.disc){pr.disc.material.color.setScalar(Math.max(0.004,1-1.9*st.night));pr.disc.material.opacity=(1-0.55*Math.min(1,st.night*1.8))*(st.innen?0.38:1);/* 17.25: vom Pilotensitz aus ist die Scheibe kaum zu sehen */}/* 17.7 (120): die Propellerscheibe leuchtete nachts als heller Bogen */
   if(p.lights){const c=p.lights.P.geometry.attributes.gcol;p.lights.pts.forEach((q,k)=>{if(q.beacon){const on=(t%1.3)<0.12;c.setXYZ(k,on?1:0.05,on?0.12:0,on?0.05:0);}
       else if(q.strobe){const ph=t%1.2,on=ph<0.05||(ph>0.14&&ph<0.18);{const h=st.night<0.25?5:1.6;c.setXYZ(k,on?h:0,on?h:0,on?h*1.05:0);}}});c.needsUpdate=true;}
   if(p.spot)p.spot.intensity=st.landingLight?600:0;

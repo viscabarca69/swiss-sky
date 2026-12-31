@@ -1310,6 +1310,11 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Strassen: vRd.w Nachkommastellen × 10 = Trottoirbreite; opt.see + quai = Uferstrassen.
 - Werkzeuge (nicht im Repo): tw/vm.sh (Fahrzeuge ansehen), tw/ort2.sh (beliebige Orte, WX=clear), tw/zeitort.sh (Bildzeit).
 
+## Version 17.25 (31.12.2026) – Klang, Cockpits, Menüs
+- Klang (126/142): ton.js JET hat jetzt p (Pfeifen), bp (Kreissäge = Verhältnis der Wellendrehzahl zum CFM56), rp (Strahl). Bodenreflexion = boD/boG (Verzögerung aus Höhe Flugzeug ho und Höhe Kamera agl). Gerechnete Klänge B.krach (Nachbrenner) und B.heul (Getriebefan, nur l32n). audio.update bekommt spo, kl, starr, kalt, ho. data/ton.bin neu gebaut (fStart, fStop), Adresse ?v=2.
+- Prüfen: tools/tontest.mjs <repo> <ordner> [filter] in beiden Ständen, Pegel vergleichen.
+- Menüs (148): tw/ueber.js.txt meldet Text über dem Rand, abgeschnittenen und übereinanderliegenden Text; tw/menuschau.sh geht alle Seiten durch; repl.mjs mit IPH=1 = iPhone.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

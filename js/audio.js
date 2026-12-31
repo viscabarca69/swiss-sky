@@ -1,7 +1,7 @@
 // Klang (WebAudio): seit 16.29 echte Aufnahmen über ton.js; was hier synthetisch ist, dient als Ersatz, solange data/ton.bin noch lädt, und für kurze Töne
 import {tonwerk,ansage} from './ton.js';
 // data/ton.bin laden (offline aus dem Textblock)
-function ladeTon(){const O=typeof window!=='undefined'&&window.__OFF;if(O){const t=O.ton;return Promise.resolve(t?Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer:null);}return fetch('data/ton.bin?v=1').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();});}
+function ladeTon(){const O=typeof window!=='undefined'&&window.__OFF;if(O){const t=O.ton;return Promise.resolve(t?Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer:null);}return fetch('data/ton.bin?v=2').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();});}
 export function createAudio(){
   const A={on:false,vol:0.7,muted:false};let ctx=null,master,eng={},wind,windF,stallO,stallG,noiseBuf,mess=null;
   function noise(){const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=(l+0.02*w)/1.02;d[i]=w*0.6+l*3;}return b;}
