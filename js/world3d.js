@@ -211,7 +211,10 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gh(
 float detH(vec2 p){return vn(p*0.07)+vn(p*0.31)*0.35;}
 // 16.28 (Punkt 33): Felswand aus der Nähe – Relief aus dem kachelbaren Bild (foB.rgb) in zwei Grössen: 48 m und 254 m; xy = Steigung entlang/senkrecht, z = Lichteinfall
 vec3 fT(vec2 q,vec2 a,vec2 b,float m){float l=log2(max(sqrt(length(a)*length(b)),max(length(a),length(b))*0.35)*1024.0/m);vec3 t=textureLod(foB,q/m,l).rgb*2.0-1.0;vec2 v=clamp(t.xy,vec2(-0.985),vec2(0.985));return vec3(0.8*log((1.0+v)/(1.0-v)),(t.z+1.0)*0.625);}
-vec3 felsT(vec2 q,vec2 a,vec2 b){vec3 n=fT(q,a,b,48.0),g=fT(q+vec2(94.0,28.0),a,b,254.0);return vec3(n.xy+g.xy*1.15,n.z*g.z);}`)
+// 17.24 (Punkt 182): Wiederholung gebrochen – Koordinaten leicht verzogen, zwei verschieden gedrehte Lagen nach weichem Rauschen gewechselt, dazu Grossformen (1,1 km); vorher sah die Wand aus der Ferne wie Mauerwerk aus
+const mat2 FR=mat2(0.927,0.375,-0.375,0.927);
+vec3 fT2(vec2 q,vec2 a,vec2 b,float m,float w){vec3 A=vec3(0.0),B=vec3(0.0);if(w<0.99)A=fT(q,a,b,m);if(w>0.01){B=fT(FR*q+vec2(m*0.37,m*0.61),a,b,m);B.xy=B.xy*FR;}return mix(A,B,w);}
+vec3 felsT(vec2 q,vec2 a,vec2 b){vec2 qw=q+(vec2(gn(q*0.0071),gn(q*0.0071+9.0))-0.5)*46.0;float w=smoothstep(0.40,0.60,gn(q*0.0093+3.0)),w2=smoothstep(0.40,0.60,gn(q*0.0031+21.0));vec3 n=fT2(qw,a,b,48.0,w),g=fT2(qw+vec2(94.0,28.0),a,b,254.0,w2),k=vec3(0.0,0.0,1.0);float kw=smoothstep(0.25,0.9,max(length(a),length(b)));if(kw>0.01)k=mix(k,fT(qw*vec2(1.0,0.8)+vec2(310.0,77.0),a,b,1130.0),kw);return vec3(n.xy+g.xy*1.05+k.xy*0.85,n.z*g.z*mix(1.0,k.z,0.55));}`)
     .replace('#include <map_fragment>',`#include <map_fragment>
 float dCam=length(vWP-cameraPosition);float fK=0.0,fSp=0.0;vec3 fRe=vec3(0.0);float gHo=0.0,rkF=0.0,glF=0.0;float near=1.0-smoothstep(500.0,7000.0,dCam);float mpp=length(fwidth(vWP.xz));
 // 15.25 (28o): Luftbild zuerst – wo es ganz deckt, entfällt die ganze Berechnung des gemalten Bodens (rund 40 Rauschwerte je Pixel)
@@ -272,23 +275,24 @@ if(o4P.a<0.998-uEco*0.6){
  float rock=smoothstep(0.16,0.3,slope+(n-0.5)*0.12)*smoothstep(650.0,1100.0,vWP.y);rock=max(rock*${LA?'0.55':'1.0'},rkF*0.92);rock*=1.0-0.8*cl.g*(1.0-smoothstep(0.3,0.46,slope));// auf steilen Hängen wächst in der Schweiz Wald: Fels erst, wo es wirklich senkrecht wird
  // Fels: Gesteinsschichten (Bänderung), Farbwechsel Kalk/Gneis, dunkle Klüfte; Geröllhalden am Hangfuss
  float geo=vn(vWP.xz*0.00035);vec3 rc0=mix(vec3(0.5,0.49,0.46),vec3(0.4,0.38,0.36),smoothstep(0.35,0.65,geo));
- float bAA=1.0-smoothstep(6.0,22.0,mpp);float band=1.0+bAA*(0.14*sin(vWP.y*0.11+vn(vWP.xz*0.004)*9.0)+0.07*sin(vWP.y*0.37+n*5.0)-0.04);float flw=1.0-smoothstep(0.13,0.34,slope);band=mix(band,1.0,flw);// 17.2: auf flacheren Felsflächen Muster von oben statt seitlich (seitlich wurden daraus lange Striche entlang der Höhenlinien)
+ float bAA=1.0-smoothstep(6.0,22.0,mpp);float bw=vWP.y+dot(vWP.xz,vec2(0.21,-0.13))+(vn(vWP.xz*0.0041)-0.5)*170.0+(vn(vWP.xz*0.017)-0.5)*38.0;float band=1.0+(0.34*(gn(vec2(bw*0.0085,vn(vWP.xz*0.0016)*5.0))-0.5)+0.24*(gn(vec2(bw*0.031,vn(vWP.xz*0.0033)*7.0+3.0))-0.5)+0.16*bAA*(gn(vec2(bw*0.11,n*2.0+9.0))-0.5));/* 17.24: Schichten schräg, ungleich dick und gewellt statt gleichmässiger waagrechter Linien */float flw=1.0-smoothstep(0.13,0.34,slope);band=mix(band,1.0,flw);// 17.2: auf flacheren Felsflächen Muster von oben statt seitlich (seitlich wurden daraus lange Striche entlang der Höhenlinien)
  // Wandkoordinate quer zur Falllinie: von zwei Seiten gemischt (x+z allein zog auf schrägen Wänden endlose waagrechte Striche)
  float wz=vWN.z*vWN.z/max(1e-4,vWN.x*vWN.x+vWN.z*vWN.z);wz=smoothstep(0.35,0.65,wz);float ry=vWP.y+vn(vWP.xz*0.013)*22.0;
- float crack=smoothstep(0.62,0.8,mix(mix(vn(vec2(vWP.z*1.5,ry*0.9)*0.06),vn(vec2(vWP.x*1.5,ry*0.9)*0.06),wz),vn(mat2(0.8,0.6,-0.6,0.8)*vWP.xz*0.083+vn(vWP.xz*0.02)*1.5),flw))*(1.0-0.78*flw);
- vec3 rcol=pow(mix(rc0,vec3(dot(rc0,vec3(0.34)))+vec3(0.055,0.05,0.045),rkF*0.6),vec3(2.2))*(0.7+0.5*mix(mix(vn(vec2(vWP.z*1.2,ry*1.6)*0.07),vn(vec2(vWP.x*1.2,ry*1.6)*0.07),wz),vn(vWP.xz*0.061+4.0)*0.6+vn(vWP.xz*0.21)*0.4,flw))*(0.85+0.3*n2)*band*(1.0-0.45*crack*near)*1.4;
+ const mat2 FQ=mat2(0.79,0.61,-0.61,0.79);float crack=smoothstep(0.62,0.8,mix(mix(vn(FQ*vec2(vWP.z*1.5,ry*0.9)*0.06),vn(FQ*vec2(vWP.x*1.5,ry*0.9)*0.06),wz),vn(mat2(0.8,0.6,-0.6,0.8)*vWP.xz*0.083+vn(vWP.xz*0.02)*1.5),flw))*(1.0-0.78*flw);
+ vec3 rcol=pow(mix(rc0,vec3(dot(rc0,vec3(0.34)))+vec3(0.055,0.05,0.045),rkF*0.6),vec3(2.2))*(0.7+0.5*mix(mix(vn(FQ*vec2(vWP.z*1.2,ry*1.4)*0.07)*0.6+vn(FQ*vec2(vWP.z,ry)*0.019+7.0)*0.4,vn(FQ*vec2(vWP.x*1.2,ry*1.4)*0.07)*0.6+vn(FQ*vec2(vWP.x,ry)*0.019+7.0)*0.4,wz),vn(vWP.xz*0.061+4.0)*0.6+vn(vWP.xz*0.21)*0.4,flw))*(0.85+0.3*n2)*band*(1.0-0.45*crack*near)*1.4;
  base=mix(base,rcol,rock*0.85);
  {float scree=smoothstep(0.1,0.16,slope)*(1.0-smoothstep(0.24,0.32,slope))*smoothstep(1650.0,2150.0,vWP.y)*smoothstep(0.47,0.60,vn(vWP.xz*0.003)*0.75+vn(vWP.xz*0.019)*0.25);
   float sf=1.0-smoothstep(4.0,16.0,mpp);vec3 sc=pow(vec3(0.53,0.51,0.47),vec3(2.2))*(0.78+0.44*mix(0.5,vn(vWP.xz*0.16),sf))*(0.80+0.40*vn(vWP.xz*0.034))*(0.9+0.2*n);base=mix(base,sc,max(scree*${LA?'0.0':'0.7'},scF*0.86)*(1.0-0.35*smoothstep(3.0,12.0,mpp)));}
  // Gletscher: unten blankes, graublaues Eis mit Schuttstreifen in Fliessrichtung, oben Firn
- if(glF>0.0){vec2 gd=normalize(vWN.xz+vec2(1e-4)),gq=vec2(dot(vWP.xz,vec2(-gd.y,gd.x)),dot(vWP.xz,gd));vec3 ic=mix(vec3(0.27,0.33,0.37),vec3(0.47,0.53,0.57),n)*(0.86+0.28*n2);{// Mittelmoränen: dunkle Bänder im festen Abstand zum Rand, also in Fliessrichtung; dazu Schutt am Rand
-   float mk=(1.0-sampledDiffuseColor.a)*2.0-1.004+(vn(vWP.xz*0.0021)-0.5)*0.045+(vn(vWP.xz*0.025)-0.5)*0.010,ms=max(0.012,fwidth(mk)*1.2),mo=(1.0-smoothstep(0.004,0.004+ms,abs(mk-0.165)))*0.85+(1.0-smoothstep(0.003,0.003+ms,abs(mk-0.345)))*0.75+(1.0-smoothstep(0.0,0.05,mk))*0.7;ic=mix(ic,vec3(0.17,0.16,0.148)*(0.8+0.4*n2),clamp(mo*(0.55+0.45*vn(vWP.xz*0.05)),0.0,0.88));}ic=mix(ic,vec3(0.80,0.85,0.91)*(0.92+0.10*n2),smoothstep(2620.0,2950.0,vWP.y+(n-0.5)*260.0));base=mix(base,ic,glF);}
+ if(glF>0.0){vec2 gd=normalize(vWN.xz+vec2(1e-4)),gq=vec2(dot(vWP.xz,vec2(-gd.y,gd.x)),dot(vWP.xz,gd));vec3 ic=mix(vec3(0.34,0.40,0.44),vec3(0.60,0.65,0.68),n)*(0.86+0.28*n2);{// Mittelmoränen: dunkle Bänder im festen Abstand zum Rand, also in Fliessrichtung; dazu Schutt am Rand
+   float mk=(1.0-sampledDiffuseColor.a)*2.0-1.004+(vn(vWP.xz*0.0012)-0.5)*0.020+(vn(vWP.xz*0.025)-0.5)*0.008,ms=max(0.012,fwidth(mk)*1.2),mo=(1.0-smoothstep(0.004,0.016+ms,abs(mk-0.165)))*0.80+(1.0-smoothstep(0.003,0.012+ms,abs(mk-0.345)))*0.70+(1.0-smoothstep(0.0,0.05,mk))*0.7;ic=mix(ic,vec3(0.17,0.16,0.148)*(0.8+0.4*n2),clamp(mo*(0.55+0.45*vn(vWP.xz*0.05)),0.0,0.88));}{float ax=dot(vWP.xz,vec2(0.62,0.78))+(vn(vWP.xz*0.0035)-0.5)*160.0,bx=dot(vWP.xz,vec2(-0.78,0.62)),cg=1.0-abs(gn(vec2(ax*0.021,bx*0.0042))*2.0-1.0);ic=mix(ic,ic*vec3(0.58,0.71,0.82),smoothstep(0.80,0.95,cg)*smoothstep(0.40,0.58,gn(vWP.xz*0.0028+5.0))*(1.0-smoothstep(9.0,28.0,mpp))*0.8);}/* 17.24: Spaltenfelder aus der Höhe */ic=mix(ic,vec3(0.80,0.85,0.91)*(0.92+0.10*n2),smoothstep(2620.0,2950.0,vWP.y+(n-0.5)*260.0));base=mix(base,ic,glF);}
  // Nordhänge halten den Schnee länger: Schneegrenze dort bis 300 m tiefer, Südhänge etwas höher
  float asp=clamp(-vWN.z/max(0.05,length(vWN.xz))*smoothstep(0.08,0.25,slope),-1.0,1.0);float sl0=orMo.x-(1.0-uWin)*(asp>0.0?300.0*asp:120.0*asp);float snow=smoothstep(sl0,sl0+(uWin>0.5?120.0:300.0),vWP.y+(n-0.5)*260.0)*(1.0-smoothstep(0.22+0.3*uWin,0.37+0.42*uWin,slope+(n2-0.5)*0.08));
  snow*=1.0-(1.0-uWin)*0.55*smoothstep(0.62,0.8,n)*smoothstep(0.16,0.3,slope);
  snow*=1.0-0.12*uWin*cl.b;
  if(uWin>0.5)snow*=mix(0.88+0.1*n,1.0,smoothstep(700.0,1100.0,vWP.y))*(1.0-mix(0.62,0.26,smoothstep(orMo.x+100.0,orMo.x+700.0,vWP.y))*cl.g);// Waldboden: knapp über der Schneegrenze noch dunkel, weiter oben geschlossene Schneedecke
  base=mix(base,vec3(0.82,0.86,0.92)*(0.9+0.12*n2)*(1.0-0.16*smoothstep(0.08,0.38,slope))*(1.0-0.14*uWin*(1.0-smoothstep(600.0,1200.0,vWP.y))),snow);
+ /* 17.24: schmale Schnee- und Eisbänder in hohen Nordwänden (Eiger, Matterhorn) */{float sb=rock*(1.0-glF)*(1.0-snow)*smoothstep(2650.0,3300.0,vWP.y+(n-0.5)*300.0)*smoothstep(-0.2,0.8,asp)*smoothstep(0.56,0.70,gn(vec2(bw*0.017,vn(vWP.xz*0.006)*6.0+30.0))*0.6+gn(vec2(bw*0.06,vn(vWP.xz*0.02)*4.0))*0.4);base=mix(base,vec3(0.74,0.79,0.86),sb*0.75);}
  // Gletscher: flache Firn-/Eisflächen hoch oben leicht bläulich, mit Spaltenmustern
  {float gl=snow*smoothstep(2500.0,2900.0,vWP.y)*(1.0-smoothstep(0.12,0.22,slope))*(1.0-uWin*0.6);
   float crev=smoothstep(0.82,0.95,abs(sin(dot(vWP.xz,vec2(0.21,0.13))+vn(vWP.xz*0.02)*9.0)))*smoothstep(0.06,0.12,slope)*smoothstep(0.45,0.7,vn(vWP.xz*0.006));
@@ -303,12 +307,17 @@ ${ORTHO_GLSL_BODY}
   // 17.2: flachere Felsflächen von oben belegen – seitlich belegt zog sich das Bild dort zu langen Strichen
   float wy=smoothstep(0.60,0.84,vWN.y);if(wy>0.01){vec3 C=felsT(vWP.xz,fdx.xz,fdy.xz);fRe=mix(fRe,-vec3(C.x,0.0,C.y),wy);ao=mix(ao,C.z,wy);}
   // Farbe: Kalk hellgrau bis ocker, Gneis dunkler; Klüfte dunkel, Wasserstreifen, Flechten; Ton vom Luftbild (das an Wänden sonst in Streifen verschmiert)
-  float ge=vn(vWP.xz*0.00035),oc=mix(gn(vec2(vWP.z*0.021,vWP.y*0.008)),gn(vec2(vWP.x*0.021,vWP.y*0.008)),wz),ws=mix(mix(gn(vec2(vWP.z*0.24,vWP.y*0.012)),gn(vec2(vWP.x*0.24,vWP.y*0.012)),wz),0.5,wy);vec3 rc=mix(vec3(0.255,0.248,0.232),vec3(0.150,0.143,0.136),smoothstep(0.35,0.65,ge));rc=mix(rc,vec3(0.30,0.235,0.155),smoothstep(0.58,0.80,oc)*0.55);rc*=0.30+0.72*ao;rc*=1.0-0.38*smoothstep(0.62,0.82,ws);
+  float ge=vn(vWP.xz*0.00035),oc=mix(gn(vec2(vWP.z*0.021,vWP.y*0.008)),gn(vec2(vWP.x*0.021,vWP.y*0.008)),wz),ws=mix(mix(gn(vec2(vWP.z*0.24,vWP.y*0.012)),gn(vec2(vWP.x*0.24,vWP.y*0.012)),wz),0.5,wy);vec3 rc=mix(vec3(0.255,0.248,0.232),vec3(0.150,0.143,0.136),smoothstep(0.35,0.65,ge));rc=mix(rc,vec3(0.30,0.235,0.155),smoothstep(0.58,0.80,oc)*0.55);rc*=0.44+0.80*ao;rc*=1.0-0.38*smoothstep(0.62,0.82,ws);
   float lp=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));rc*=mix(1.0,clamp(lp/0.17,0.55,1.7),0.55);float sn=smoothstep(0.42,0.62,lp)*smoothstep(1700.0,2300.0,vWP.y);diffuseColor.rgb=mix(diffuseColor.rgb,rc,fK*0.86*(1.0-0.85*sn));}
  // Gletscher: Spalten quer zum Fliessen, bläulich und dunkel, nur auf Eis über 2300 m
  {float lp=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));fSp=smoothstep(0.40,0.60,lp)*smoothstep(2250.0,2600.0,vWP.y)*(1.0-fK)*(1.0-smoothstep(700.0,2200.0,dCam))*(1.0-smoothstep(1.2,4.0,mp3))*(1.0-uEco)*glF*0.4;/* 17.3: im Luftbild sind echte Spalten schon da; ausserhalb der Gletscher gar keine (blaue Schlaufen im Schneehang) */fSp=max(fSp,glF*(1.0-oM)*(1.0-smoothstep(700.0,2200.0,dCam))*(1.0-smoothstep(1.2,4.0,mp3))*(1.0-uEco));
-  if(fSp>0.01){vec2 d=normalize(vWN.xz+vec2(1e-4)),t=vec2(-d.y,d.x);vec2 q=vWP.xz+vec2(gn(vWP.xz*0.011),gn(vWP.xz*0.011+8.0))*34.0;float a=dot(q,normalize(vec2(0.62,0.78))),c=1.0-abs(gn(vec2(a*0.055,dot(q,vec2(-0.78,0.62))*0.0105))*2.0-1.0),w=smoothstep(0.945,0.985,c)*smoothstep(0.035,0.10,sl)*(1.0-smoothstep(0.12,0.21,sl))*smoothstep(0.42,0.62,gn(vWP.xz*0.0052+2.0))*smoothstep(0.44,0.60,gn(vWP.xz*0.024+5.0));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.10,0.21,0.30),w*fSp*0.85);diffuseColor.rgb*=1.0+fSp*0.10*(gn(vWP.xz*vec2(0.9,0.33))-0.5);}}}
+  fSp*=smoothstep(0.45,0.85,glF);/* 17.24: an Grenzen Fels/Wiese läuft die Kennung durch den Wert für Eis – dort keine Spalten */
+  if(fSp>0.01){vec2 d=normalize(vWN.xz+vec2(1e-4)),t=vec2(-d.y,d.x);vec2 q=vWP.xz+vec2(gn(vWP.xz*0.011),gn(vWP.xz*0.011+8.0))*34.0;float a=dot(q,normalize(vec2(0.62,0.78))),c=1.0-abs(gn(vec2(a*0.055,dot(q,vec2(-0.78,0.62))*0.0105))*2.0-1.0),zo=smoothstep(0.30,0.52,gn(vWP.xz*0.0052+2.0)),w=smoothstep(0.90,0.965,c)*smoothstep(0.0015,0.008,sl)*(1.0-smoothstep(0.16,0.27,sl))*zo*smoothstep(0.34,0.52,gn(vWP.xz*0.024+5.0));
+   // 17.24 (117): zweite Schar schräg dazu (Bruchzonen), feine Risse, helle Schneekante auf der Bergseite, Schmelzwasserrinnen in Fliessrichtung
+   float a2=dot(q,normalize(vec2(-0.35,0.94))),c2=1.0-abs(gn(vec2(a2*0.083,dot(q,vec2(0.94,0.35))*0.017)+40.0)*2.0-1.0),c9=1.0-abs(gn(vec2((a+3.2)*0.055,dot(q,vec2(-0.78,0.62))*0.0105))*2.0-1.0);
+   w=max(w,smoothstep(0.925,0.975,c2)*smoothstep(0.006,0.03,sl)*(1.0-smoothstep(0.20,0.30,sl))*smoothstep(0.50,0.66,gn(vWP.xz*0.0071+11.0)));float hk=smoothstep(0.90,0.965,c9)*zo*(1.0-w)*smoothstep(0.0015,0.008,sl)*(1.0-smoothstep(0.16,0.27,sl));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.66,0.72,0.78),hk*fSp*0.55);
+   float ri=1.0-abs(gn(vec2(dot(q,t)*0.045,dot(q,d)*0.006)+60.0)*2.0-1.0);diffuseColor.rgb*=1.0-0.30*fSp*smoothstep(0.93,0.985,ri)*(1.0-smoothstep(0.05,0.12,sl))*(1.0-smoothstep(2600.0,2900.0,vWP.y));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.055,0.15,0.23),w*min(1.0,fSp*1.6)*0.9);diffuseColor.rgb*=1.0+fSp*0.10*(gn(vWP.xz*vec2(0.9,0.33))-0.5);}}}
 // 15.39 (Punkt 26): Körnung von Gras und Boden nahe der Kamera – ein Luftbildpunkt ist 0,5 m gross und sah neben der Piste verschmiert aus
 {float dn=1.0-smoothstep(70.0,300.0,dCam);if(dn>0.01){vec2 p=mod(vWP.xz,400.0);float mq=mpp*0.45,a=1.0-smoothstep(0.06,0.22,mq),b=1.0-smoothstep(0.2,0.8,mq);vec3 c0=diffuseColor.rgb;
  float veg=smoothstep(-0.02,0.14,(c0.g-c0.r)/max(c0.g,0.004));vec2 w=vec2(gn(p*0.37),gn(p*0.37+11.0))*3.0;// Gitter der Rauschfunktion brechen: gedreht und verzogen
@@ -320,7 +329,7 @@ ${ORTHO_GLSL_BODY}
    pv=nb*(1.0-smoothstep(0.20,0.34,(mx-mn)/max(mx,0.01)))*smoothstep(0.030,0.070,wl)*(1.0-smoothstep(0.42,0.60,wl));if(pv>0.01){vec3 ph=c0,pc=mix(wb,ph,0.16);float fp=1.0-smoothstep(0.02,0.10,mpp),mt=1.0-smoothstep(0.10,0.6,mpp);
     pc*=1.0+fp*0.20*(gh(floor(p*28.0))-0.5)+0.13*mt*(gn(p*0.9)-0.5)+0.12*(gn(p*0.11+7.0)-0.5);
     // 17.21 (Punkt 178): Betonplatten 7,5 × 7,5 m in Pistenrichtung mit vergossenen Fugen, je Platte ein eigener Ton, einzelne neue Platten, Schmutzbahnen, kleine Tropfen – statt grosser dunkler Flecken und Rechtecke
-    vec2 q=mat2(uVf.x,-uVf.y,uVf.y,uVf.x)*(vWP.xz-uVf.zw),sc=floor(q/7.5),sq=q-sc*7.5;float bt=smoothstep(0.10,0.17,wl),r1=gh(sc+19.0),r2=gh(sc.yx+57.0),m2=1.0-smoothstep(0.35,1.6,mpp);
+    vec2 q=mat2(uVf.x,-uVf.y,uVf.y,uVf.x)*(vWP.xz-uVf.zw),sc=floor(q/7.5),sq=q-sc*7.5;float bt=smoothstep(0.10,0.17,wl)*(1.0-smoothstep(2400.0,2900.0,length(vWP.xz-uVf.zw))),/* 17.24: Betonplatten nur am Flugplatz, Plätze in der Stadt sind asphaltiert */r1=gh(sc+19.0),r2=gh(sc.yx+57.0),m2=1.0-smoothstep(0.35,1.6,mpp);
     pc*=1.0+bt*m2*(0.085*(r1-0.5)+0.10*step(0.955,r2)-0.07*step(r2,0.05));vec2 fd=min(sq,7.5-sq);float fu=min(fd.x,fd.y),fb=0.020+0.012*gn(q*1.7);
     float fl=(1.0-smoothstep(fb,fb+max(mpp*0.7,0.012),fu))*clamp(fb*2.2/max(mpp,0.02),0.0,1.0),ra=1.0-smoothstep(0.02,0.30+0.35*gn(q*0.7+9.0),fu);pc*=1.0-bt*(0.46*fl*(1.0-smoothstep(0.20,0.75,mpp))+0.055*ra*m2);
     pc*=1.0-0.10*m2*smoothstep(0.50,0.86,gn(vec2(q.x*0.42,q.y*0.035)+3.0)*0.65+gn(q*0.23+21.0)*0.35);
@@ -341,7 +350,7 @@ if(gHo>0.0){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,nor
  vec3 dW=vec3(-(hx-h0)/e,0.0,-(hz-h0)/e)*6.0;normal=normalize(normal+(viewMatrix*vec4(dW,0.0)).xyz*s);}}
 // 16.28: Relief der nahen Felswand
 if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(viewMatrix*vec4(dW*0.80*fK,0.0)).xyz);
- float up=(vec4(normal,0.0)*viewMatrix).y,sg=mix(2650.0,500.0,uWin),fl=gn(vWP.xz*0.021+vWP.y*0.017);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.80,0.84,0.90),fK*smoothstep(0.66,0.88,up+(fl-0.5)*0.5)*smoothstep(sg,sg+450.0,vWP.y));/* Schnee auf den Bändern */}
+ float up=(vec4(normal,0.0)*viewMatrix).y,sg=mix(2650.0,500.0,uWin),fl=gn(vWP.xz*0.021+vWP.y*0.017);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.80,0.84,0.90),fK*smoothstep(0.66,0.88,up+(fl-0.5)*0.5+0.13*smoothstep(2800.0,3600.0,vWP.y))*smoothstep(sg,sg+450.0,vWP.y));/* Schnee auf den Bändern */}
 // Grat- und Rinnenrelief in Fels/Schnee: zerklüftete Berge auch aus der Ferne (nur Schattierung, keine Geometrie)
 {float sl2=1.0-vWN.y;float k=smoothstep(0.05,0.2,sl2)*mix(0.35,1.0,smoothstep(1000.0,1700.0,vWP.y))*(1.0-oM*0.45)*(1.0-smoothstep(14000.0,30000.0,dCam))*(1.0-smoothstep(40.0,120.0,mpp))*(1.0-uEco);
  if(k>0.01){vec2 p=vWP.xz;float e=6.0;
@@ -549,7 +558,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
     return L;};
   W.grund=(...q)=>real&&real.grund?real.grund(...q):[];W.hitHaus=(x,z,y,r)=>!!(osm&&osm.hit(x,z,y,r));
   W.hitBuilding=(x,z,y,r)=>(osm&&osm.hit(x,z,y,r))||(real&&real.hit&&real.hit(x,z,y,r))||(W.extras&&W.extras.ships&&W.extras.ships.hit(x,z,y,r))||null;
-  let lines=null;if(LD){try{lines=createLines(scene,LD,{S,radius:Math.max(4000,Math.min(9000,(Q.houseR||6000)*1.4)),photo:(x,z)=>inOrtho(x,z,-150)&&!airportNear(x,z,0),skip:(x,z)=>S.isLake(x,z)||!!airportNear(x,z,0),
+  let lines=null;if(LD){try{lines=createLines(scene,LD,{S,radius:Math.max(4000,Math.min(9000,(Q.houseR||6000)*1.4)),photo:(x,z)=>inOrtho(x,z,-150)&&!airportNear(x,z,0),skip:(x,z)=>S.isLake(x,z)||!!airportNear(x,z,0),see:(x,z)=>S.isLake(x,z)&&!airportNear(x,z,0),
     // Stromleitungen am Flugplatz (Piste, Vorfeld, An- und Abflugbereich) weglassen – sie standen den Flugzeugen im Weg
     noPower:(x,z)=>{const A=airportNear(x,z,350);if(A)return true;for(const B of FLATS){const l=toLocal(B,x,z);if(Math.abs(l.across)<B.flatW+250&&Math.abs(l.along)<B.flatL+1500)return true;}return false;}});W.osmLines=lines;}catch(e){console.warn('Linien (OSM):',e);}}
   W.hitWire=(px,py,pz,qx,qy,qz,r)=>!!(lines&&lines.hit(px,py,pz,qx,qy,qz,r));W.lineT=0;W.lineNight=0;

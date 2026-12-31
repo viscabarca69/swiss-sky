@@ -342,7 +342,7 @@ Alle oben eingeordnet (Punkte 7–53).
 114. [x] (17.4: js/ortho.js) Goldene Lärchenflächen im Luftbild ohne graue Säume
 115. [x] (17.5: js/insassen.js, Schalter in Optionen und Pausenmenü) (Luis 26.12.: «ich finde generell die leute in den kabinen manchmal unnötig, kannst du einen button machen, in dem man entscheiden kann, ob man menschen in den fahrzeugen sieht oder nicht») Schalter in den Optionen «Leute in den Flugzeugen»: ein/aus, gilt für Piloten und Gäste in allen Flugzeugen und in den Vorschaubildern des Hangars, wirkt sofort, bleibt gespeichert, auch am Handy
 116. [x] (17.5: js/flugbild.js, bilder/flug.bin, tools/mkflugbilder.mjs) (Luis 26.12.: «die Flugzeugauswahl sollte nicht mit den Werbebildern sein, sondern einfach normale Bilder») Handy, Flugzeugauswahl: normale Flugzeugbilder (wie im Hangar) statt der Werbebilder
-117. [ ] (Luis 26.12. zum Bild L-340 Stretch Aletsch: «L340 mit gletscher ein bisschen surreal») Gletscher und Felswände aus der Nähe echter: Fels unscharf und verschmiert, Eis wie graue Streifen, Licht flach, kaum Spalten und Schatten; Vergleich mit Fotos vom Aletschgletscher
+117. [x] (17.24: Fels (182) und Gletscher mit Spaltenfeldern, glatten Moränen) (Luis 26.12. zum Bild L-340 Stretch Aletsch: «L340 mit gletscher ein bisschen surreal») Gletscher und Felswände aus der Nähe echter: Fels unscharf und verschmiert, Eis wie graue Streifen, Licht flach, kaum Spalten und Schatten; Vergleich mit Fotos vom Aletschgletscher
 118. [x] (17.6: js/warte.js) (selbst bemerkt 26.12. bei den neuen Screenshots) Keine 3D-Wolken im ganzen Flug, wenn man losfliegt, bevor die Wolken geladen sind
 119. [x] (17.22 geprüft: verschwindet beim Abheben) (17.7 gebaut, Luis prüft: js/copilot.js) (Luis 26.12., Bild ref/luis-bugs/2026-12-26-vor-dem-start-bleibt.jpg: «vor dem start liste geht nicht weg») Copilot «Vor dem Start» 8/8 «Bremse lösen» steht nach fast 10 Minuten Flug noch im Bild; muss spätestens beim Abheben verschwinden, die letzten Schritte gelten dann als erledigt
 120. [x] (17.22 geprüft) (17.7/17.9 gebaut: Propellerscheibe aussen und im Cockpit geprüft) (17.7 gebaut: Propellerscheibe) (selbst bemerkt im gleichen Bild) Flügelansicht in der Nacht: heller, durchsichtiger Bogen mitten im Bild
@@ -431,7 +431,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 144. [x] (17.21 geprüft) (17.21 gebaut: Mannschaft neu (fzdetail.js person), gehende Leute mit Warnweste) Menschen am Flughafen: Aussehen, Gang, Wege (nicht durch Dinge hindurch), Treppensteigen
    Gesehen: Arme kleben am Körper, Köpfe und Kleider sind Klötze, vor der Treppe steht niemand an.
 127. (oben) Fahrzeuge fahren durch Flugzeuge oder kommen aus dem Nichts
-145. [~] (17.21: Flughafenfahrzeuge fertig (fzbild.js, fzdetail.js); offen: Autos, Züge, Schiffe, Seilbahnen) Alle anderen Fahrzeuge nach dem gleichen Massstab: Flughafenfahrzeuge, Autos, Züge, Schiffe, Seilbahnen
+145. [x] (17.24 fertig: js/verkehrsmittel.js (Autos, Züge, Kabinen, Stationen); Schiffe waren schon seit 15.46 ausgearbeitet) (17.21: Flughafenfahrzeuge fertig (fzbild.js, fzdetail.js); offen: Autos, Züge, Schiffe, Seilbahnen) Alle anderen Fahrzeuge nach dem gleichen Massstab: Flughafenfahrzeuge, Autos, Züge, Schiffe, Seilbahnen
 178. [x] (17.23 fertig: Tore, Fensterbänder und Glasfassaden (realcity.js), Achswahl bei 45-Grad-Wänden) (17.21 gebaut: Betonplatten (world3d.js uVf), Linien (taxirender.js schmal); offen: Hallenwände in Genf) Vorfeld und Hallen: Riesenhalle in Genf als leere graue Wand, Fenster der Gebäude ausgefranst, Belag mit dunklen Flecken, gelbe Linien brechen in der Ferne ab
 190. [x] (17.23 gebaut und im Spiel geprüft: js/militaer.js; Dübendorf und Locarno neu, ohne Rollwege aus der Karte) (Luis 30.12.: «militär flughäfen auch machen auf die liste») Militärflugplätze nach Fotos und Karten: Payerne, Emmen, Meiringen (Kaverne im Fels), Alpnach, Dübendorf, dazu Sitten und Locarno mit ihrem Militärteil. Flugzeugunterstände, Rollwege, Kampfjets und Helikopter der Armee, Tarnanstrich
    Im Spiel schon als Piste vorhanden: Payerne, Emmen, Meiringen, Alpnach. Es fehlen Dübendorf und Locarno.
@@ -441,12 +441,12 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
    Berichtigt 30.12.: Es gibt schon echte Aufnahmen (js/ton.js, data/ton.bin, 130 Klänge, frei nach GPL/CC0). Aber: 10 Jets teilen sich zwei Grundaufnahmen und unterscheiden sich fast nur in der Tonhöhe, T-12, Porter und Feuerwehr teilen sich eine, beide Helikopter auch. Ziel: hörbar eigene Stimmen, bessere Mischung.
 
 ### 7. Welt
-151. [ ] (Luis 26.12.: «auch die Welt sonst soll mehr Details erhalten») Mehr Details in der ganzen Welt, mit 147
-179. [ ] Boden zwischen Häusern ist verwaschenes Luftbild (Zofingen, Langnau): Strassen, Trottoirs, Plätze, Zäune, Hecken, parkierte Autos
-180. [ ] Häuser: Fenster nur aufgemalt, viele weisse Blöcke, nachts alle Fenster gleich beige; Rahmen, Läden, Vordächer, Kamine, Innenlicht verschieden
-181. [ ] Bäume aus der Nähe: runde Kugeln mit grossem Blattmuster, zu dunkle Schatten; mehr Arten und Formen
-182. [ ] Fels (117) sieht aus der Nähe aus wie eine Ziegelmauer, Grat mit eckigen Zacken, zu dunkel, kaum Schnee
-183. [ ] Seeufer: harte Kante und flacher braun-grüner Streifen; Schilf, Steine, Stege, Mauern
+151. [~] (17.24: mehr Einzelheiten in Quartieren; in der Schlusskontrolle nochmals ansehen) (Luis 26.12.: «auch die Welt sonst soll mehr Details erhalten») Mehr Details in der ganzen Welt, mit 147
+179. [x] (17.24: Trottoirs, parkierte Autos, scharfe Strassen über dem Luftbild, Asphalt statt Betonplatten in der Stadt) Boden zwischen Häusern ist verwaschenes Luftbild (Zofingen, Langnau): Strassen, Trottoirs, Plätze, Zäune, Hecken, parkierte Autos
+180. [x] (17.24: Fassaden mit Tiefe, Dächer aus der Nähe mit Dicke (osmhouses.js, realcity.js)) Häuser: Fenster nur aufgemalt, viele weisse Blöcke, nachts alle Fenster gleich beige; Rahmen, Läden, Vordächer, Kamine, Innenlicht verschieden
+181. [x] (17.24: baeume.js laub(), BAUMFORM, Licht durch die Blätter) Bäume aus der Nähe: runde Kugeln mit grossem Blattmuster, zu dunkle Schatten; mehr Arten und Formen
+182. [x] (17.24: felsT ohne sichtbare Wiederholung, Schichten schräg, Schneebänder) Fels (117) sieht aus der Nähe aus wie eine Ziegelmauer, Grat mit eckigen Zacken, zu dunkel, kaum Schnee
+183. [x] (17.24: Uferstrassen durchgehend auf Quaimauern; Ufer mit Kies und Böschung im Spiel geprüft) Seeufer: harte Kante und flacher braun-grüner Streifen; Schilf, Steine, Stege, Mauern
    Dazu (gesehen 30.12. beim Prüfen der Feuerwehr): Spiegelung im See bricht unten am Bild mit einer gezackten waagrechten Kante ab
 194. [x] (17.22: alle Mauern neu (js/damm.js), Gelände wird abgesenkt, Wichelsee bis ans Ufer) (Luis 30.12., Bild ref/luis-bugs/2026-12-30-alpnach-see.png: «was ist das bei meiringen») Staudamm am Wichelsee, südlich vom Flugplatz Alpnach: glatte grüne und graue Platte ohne Mauerwerk, Gras und Strasse; ein Ende erreicht das Ufer nicht, das Wasser läuft daran vorbei. Ufer des Sees ist treppenförmig (Kartenraster, mit 183). Alle Dämme aus js/damm.js gleich prüfen
 184. [x] (17.22 geprüft) (17.8/17.9 gebaut, Luis prüft: js/luzern.js, js/luzern_geo.js; offen: gleichförmige Häuser (180), Boden (179)) (17.8 gebaut, Luis prüft: js/luzern.js, js/luzern_geo.js) (Luis 30.12.: «Luzern sieht scheisse aus», «Kapellbrücke komplett falsch») Luzern neu, nach Fotos und Karte. Gefunden (js/attractions.js, tw/welt18.sh Bild b2):
@@ -456,7 +456,7 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
    - Reuss fehlt in der Altstadt (graue Fläche)
    - KKL nur ein grauer Quader, ohne das grosse Vordach
    - Altstadt: gleiche Häuser mit aufgemalten Fenstern, Museggmauer, Hofkirche, Jesuitenkirche, Seebrücke und Quai prüfen
-147. [ ] Welt aus der Nähe (mit 117, 133): Fels, Eis, Pisten, Gebäude, Bäume, Wasser
+147. [~] (17.24: Fels, Eis, Gebäude, Bäume, Strassen fertig; Pisten und Wasser in der Schlusskontrolle nochmals ansehen) Welt aus der Nähe (mit 117, 133): Fels, Eis, Pisten, Gebäude, Bäume, Wasser
 
 ### 8. Tempo und Anzeige
 Punkte 62, 79, 10, 129: Laptop am Flughafen 25 FPS, L-340 Stretch im Cockpit 11 FPS; Ziel 60, am Flughafen mindestens 40. Braucht «Bericht vom letzten Flug».

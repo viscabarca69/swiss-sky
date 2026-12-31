@@ -1,5 +1,6 @@
 // Strassenverkehr und SBB-Züge
 import {RAILS_EXT} from './rails_ext.js';
+import {autoGeo,autoStoff,autoFarbe,zugGeo,zugStoff,zugGlas} from './verkehrsmittel.js';
 import * as THREE from 'three';
 import {ROADS,toXZ,AREA_ID,AIRPORTS,toLocal} from './worldgen.js';
 import {inAirportArea} from './ortho.js';
@@ -70,13 +71,11 @@ export function createGround(scene,S,Q,W){
   const paths=ROADS.flatMap(R=>(OSM?outsideRuns(smoothPts(R.pts,30),inCH):[smoothPts(R.pts,30)]).map(pts=>({...polyPath(pts),mw:R.w>2}))).filter(p=>p.len>900);// in der Schweiz fahren die Autos auf den OSM-Strassen (osmlines.js)
   if(!paths.length)paths.push({...polyPath([[0,0],[1,0]]),mw:false});
   const NC=Math.round((Q.house||1)*(OSM?140:420)),tot=paths.reduce((a,p)=>a+p.len*(p.mw?3:1),0);
-  const body=new THREE.BoxGeometry(1.8,1.25,4.4).translate(0,0.75,0),cab=new THREE.BoxGeometry(1.6,0.6,2.3).translate(0,1.65,-0.2);
-  const cgeo=mergeBoxes([body,cab]);
-  const cars=new THREE.InstancedMesh(cgeo,new THREE.MeshStandardMaterial({roughness:0.35,metalness:0.5}),NC);cars.frustumCulled=false;cars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const cars=new THREE.InstancedMesh(autoGeo()[1],autoStoff(),NC);cars.frustumCulled=false;cars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const C=[];const col=new THREE.Color();
   for(let i=0;i<NC;i++){let x=Math.random()*tot,p=paths[0];for(const P of paths){x-=P.len*(P.mw?3:1);if(x<=0){p=P;break;}}
     const dir=Math.random()<0.5?1:-1,sp=(p.mw?27:15)+Math.random()*(p.mw?8:6);C.push({p,s:Math.random()*p.len,dir,sp,off:(p.mw?3.6:1.9)*dir,h:0});
-    const r=Math.random();col.setHSL(r<0.35?0:Math.random(),r<0.35?0:0.25+Math.random()*0.5,r<0.35?0.08+Math.random()*0.8:0.25+Math.random()*0.35);cars.setColorAt(i,col);}
+    cars.setColorAt(i,autoFarbe(col,i,1));}
   scene.add(cars);
   const lp=new Float32Array(NC*6),lc=[],ls=[];for(let i=0;i<NC;i++){lc.push(1,0.92,0.75,1,0.08,0.04);ls.push(2.4,1.6);}
   const lights=makeGlow(Array.from(lp),lc,ls);lights.visible=false;scene.add(lights);
@@ -99,14 +98,12 @@ export function createGround(scene,S,Q,W){
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
     const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x4a4640,roughness:1,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-60}));m.receiveShadow=true;scene.add(m);}
   const NCAR=6,TR=[];RP.forEach(P=>{for(let k=0;k<2;k++)TR.push({P,s:Math.max(130,P.len*(k?0.7:0.15)),dir:k?-1:1,sp:30+Math.random()*6,wait:0,hint:0});});
-  const NT=TR.length*NCAR;
-  const tb=new THREE.BoxGeometry(2.95,3.6,24.6).translate(0,2.15,0),band=new THREE.BoxGeometry(3.0,0.85,23.2).translate(0,2.75,0),roof=new THREE.BoxGeometry(2.6,0.35,24).translate(0,4.05,0);
-  const trainM=new THREE.MeshStandardMaterial({color:0xd5101e,roughness:0.4,metalness:0.2}),bandM=new THREE.MeshStandardMaterial({color:0x1b2128,roughness:0.15,metalness:0.6,emissive:0xffc070,emissiveIntensity:0}),roofM=new THREE.MeshStandardMaterial({color:0xb8bcc2,roughness:0.6});
-  const tI=new THREE.InstancedMesh(tb,trainM,NT),bI=new THREE.InstancedMesh(band,bandM,NT),rI=new THREE.InstancedMesh(roof,roofM,NT);[tI,bI,rI].forEach(m=>{m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.castShadow=true;scene.add(m);});
+  // 17.24: Triebzug – Steuerwagen mit Nase an beiden Enden, dazwischen Reisewagen; je Art Kasten und Fenster (nachts hell)
+  const ZG=zugGeo(),trainM=zugStoff(),bandM=zugGlas(),ZI=[0,1].map(a=>[[ZG[0][a],trainM],[ZG[1][a],bandM]].map(([g,m])=>{const M=new THREE.InstancedMesh(g,m,TR.length*(a?NCAR-2:2));M.frustumCulled=false;M.instanceMatrix.setUsage(THREE.DynamicDrawUsage);M.castShadow=m===trainM;M.name='zug'+a;scene.add(M);return M;})),rot=new THREE.Color(.62,.03,.05);for(let a=0;a<2;a++)for(let i=0;i<ZI[a][0].instanceMatrix.count;i++)ZI[a][0].setColorAt(i,rot);
   const hl=makeGlow(new Array(TR.length*6).fill(0),TR.flatMap(()=>[1,0.95,0.8,1,0.95,0.8]),TR.flatMap(()=>[4,4]));hl.visible=false;scene.add(hl);
   GR.TR=TR;GR.C=C;
   let fr=0,nL=null;
-  GR.update=(dt,camPos,night)=>{
+  GR.update=(dt,camPos,night)=>{if(window.__HALT)dt=0;
     // Autos
     const L=lights.geometry.attributes.position.array;
     // 16.22: weit entfernte Autos und Züge nur jedes sechste Bild bewegen, Züge ab 14 km gar nicht zeichnen (vorher jedes Bild rund 900 Wagen neu gerechnet und hochgeladen)
@@ -116,16 +113,14 @@ export function createGround(scene,S,Q,W){
       if(night){const o=i*6;L[o]=px+hx*2.3;L[o+1]=y+0.7;L[o+2]=pz+hz*2.3;L[o+3]=px-hx*2.3;L[o+4]=y+0.8;L[o+5]=pz-hz*2.3;}}
     nL=night;cars.instanceMatrix.needsUpdate=true;lights.visible=night;if(night)lights.geometry.attributes.position.needsUpdate=true;
     // Züge
-    const H=hl.geometry.attributes.position.array;let n=0;
+    const H=hl.geometry.attributes.position.array;const n=[0,0];
     TR.forEach((t,ti)=>{const lenT=(NCAR-1)*25;if(t.wait>0)t.wait-=dt;else{t.s+=t.sp*dt*t.dir;if(t.dir>0&&t.s>=t.P.len){t.s=t.P.len-lenT;t.dir=-1;t.wait=25;}else if(t.dir<0&&t.s<=0){t.s=lenT;t.dir=1;t.wait=25;}}
       {const nah=t.x===undefined||(t.x-camPos.x)**2+(t.z-camPos.z)**2<2e8;if(!nah&&(ti+fr)%12)return;if(!nah){at(t.P,Math.max(0,Math.min(t.P.len,t.s)),t.hint,tmp);t.hint=tmp.i;t.x=tmp.x;t.z=tmp.z;const o=ti*6;H[o+1]=H[o+4]=-9999;return;}}
       for(let k=0;k<NCAR;k++){const sk=Math.max(0,Math.min(t.P.len,t.s-t.dir*k*25));at(t.P,sk,t.hint,tmp);if(k===0){t.hint=tmp.i;t.x=tmp.x;t.z=tmp.z;}
-        const hy=t.P.h[tmp.i]*(1-tmp.u)+t.P.h[Math.min(t.P.h.length-1,tmp.i+1)]*tmp.u;e.set(0,Math.atan2(-tmp.dx,-tmp.dz),0);q.setFromEuler(e);v.set(tmp.x,hy,tmp.z);m4.compose(v,q,sc);tI.setMatrixAt(n,m4);bI.setMatrixAt(n,m4);rI.setMatrixAt(n,m4);n++;
+        const hy=t.P.h[tmp.i]*(1-tmp.u)+t.P.h[Math.min(t.P.h.length-1,tmp.i+1)]*tmp.u;const ende=k===0||k===NCAR-1,um=ende&&(k===0)!==(t.dir>0)?-1:1,a=ende?0:1;e.set(0,Math.atan2(-tmp.dx*um,-tmp.dz*um),0);q.setFromEuler(e);v.set(tmp.x,hy,tmp.z);m4.compose(v,q,sc);ZI[a][0].setMatrixAt(n[a],m4);ZI[a][1].setMatrixAt(n[a]++,m4);
         if(k===0){const o=ti*6,fx=tmp.dx*t.dir,fz=tmp.dz*t.dir;H[o]=tmp.x+fx*12.5-tmp.dz*1;H[o+1]=hy+1.2;H[o+2]=tmp.z+fz*12.5+tmp.dx*1;H[o+3]=tmp.x+fx*12.5+tmp.dz*1;H[o+4]=hy+1.2;H[o+5]=tmp.z+fz*12.5-tmp.dx*1;}}});
-    tI.count=bI.count=rI.count=n;for(const m of [tI,bI,rI]){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,Math.max(1,n)*16);}
-    tI.instanceMatrix.needsUpdate=bI.instanceMatrix.needsUpdate=rI.instanceMatrix.needsUpdate=true;hl.visible=night;if(night)hl.geometry.attributes.position.needsUpdate=true;bandM.emissiveIntensity=night?0.9:0;
+for(let a=0;a<2;a++)for(const m of ZI[a]){m.count=n[a];m.visible=n[a]>0;m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,Math.max(1,n[a])*16);m.instanceMatrix.needsUpdate=true;}
+    hl.visible=night;if(night)hl.geometry.attributes.position.needsUpdate=true;bandM.emissiveIntensity=night?0.9:0;
   };
   return GR;
 }
-function mergeBoxes(gs){const pos=[],nor=[],idx=[];let o=0;for(const g of gs){const p=g.attributes.position.array,n=g.attributes.normal.array,ix=g.index.array;for(let i=0;i<p.length;i++){pos.push(p[i]);nor.push(n[i]);}for(const i of ix)idx.push(i+o);o+=p.length/3;}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setIndex(idx);return g;}

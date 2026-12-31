@@ -259,9 +259,9 @@ export function windowShader(mat){
     sh.uniforms.uNight=nightU;sh.uniforms.uLit=litU;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vL;varying vec3 vNo;varying vec3 vSz;varying vec2 vSeed;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvSz=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vSeed=instanceMatrix[3].xz;\n#else\nvSz=vec3(1.0);vSeed=vec2(0.0);\n#endif\nvL=position*vSz;vNo=normal;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uNight;uniform float uLit;varying vec3 vL;varying vec3 vNo;varying vec3 vSz;varying vec2 vSeed;\nfloat wh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\nfloat winMask;float winLit;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uNight;uniform float uLit;varying vec3 vL;varying vec3 vNo;varying vec3 vSz;varying vec2 vSeed;\nfloat wh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\nfloat winMask;float winLit;float winTon;')
       .replace('#include <map_fragment>',`#include <map_fragment>
-winMask=0.0;winLit=0.0;
+winMask=0.0;winLit=0.0;winTon=0.35;
 if(abs(vNo.y)<0.5){float u=abs(vNo.x)>0.5?vL.z:vL.x;float tall=step(16.0,vSz.y);float fh=tall>0.5?3.3:2.7;float cw=tall>0.5?2.6:3.4;
  vec2 g=vec2(u/cw,(vL.y-0.9)/fh);vec2 f=fract(g);vec2 id=floor(g);
  float aa=fwidth(g.x)+fwidth(g.y);float fade=1.0-smoothstep(0.25,0.9,aa);
@@ -270,7 +270,7 @@ if(abs(vNo.y)<0.5){float u=abs(vNo.x)>0.5?vL.z:vL.x;float tall=step(16.0,vSz.y);
  float r=wh(id+vSeed*0.37+vNo.xz*3.1);{float oc=clamp(uLit*(0.15+1.7*pow(wh(vSeed*0.731),1.5)),0.0,0.92),hb=wh(id*1.7+vSeed);winLit=winMask*step(1.0-oc,r)*(0.12+1.2*hb*hb*hb+0.25*hb);}/* 17.4: Belegung je Haus, wenige Fenster hell */
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.035,0.05,0.07)+vec3(0.06,0.08,0.1)*tall,winMask*0.82);}
 else if(vNo.y>0.5&&vSz.y>16.0){diffuseColor.rgb*=0.55;}`)
-      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.0,0.72,0.42)*winLit*uNight*1.6*(0.55+0.75*wh(floor(vSeed*0.1)+floor(vL.y*0.35)));\n/* 17.2 (Punkt 93): Strassenlampen hellen die unteren Geschosse auf */totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.0,0.64,0.34)*exp(-max(vL.y,0.0)/7.5)*0.13*uNight;')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=(winTon<0.55?vec3(1.0,0.68,0.36):winTon<0.80?vec3(1.0,0.82,0.58):winTon<0.94?vec3(0.95,0.95,0.90):vec3(0.45,0.62,1.0))*winLit*uNight*1.6*(0.55+0.75*wh(floor(vSeed*0.1)+floor(vL.y*0.35)));\n/* 17.2 (Punkt 93): Strassenlampen hellen die unteren Geschosse auf */totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.0,0.64,0.34)*exp(-max(vL.y,0.0)/7.5)*0.13*uNight;')
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.12,winMask);');
   };
   return mat;

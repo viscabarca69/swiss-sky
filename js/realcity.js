@@ -126,8 +126,8 @@ if(abs(nW.y)<0.4&&k>15.5){
   if(sub>0.5&&(sub<1.5||sub>2.5&&sub<3.5))for(int i=0;i<6;i++)if(distance(vWP.xz,uMil[i].xy)<uMil[i].z){c=mix(vec3(dot(c,vec3(0.33))),c,0.45)*mix(vec3(0.84,0.92,0.70),vec3(0.93,0.88,0.73),step(0.55,vr));break;}
   c*=mix(0.70,1.0,smoothstep(-0.2,2.6,hA))*mix(1.0,0.86,smoothstep(hb-2.4,hb-1.1,hA)*(1.0-top));
 }else if(abs(nW.y)<0.4){
-  vec3 w0=vec3(0.86,0.83,0.77),w1=vec3(0.82,0.76,0.66),w2=vec3(0.90,0.89,0.86),w3=vec3(0.76,0.73,0.69),w4=vec3(0.88,0.80,0.64);
-  c=t<0.25?w0:t<0.45?w1:t<0.65?w2:t<0.85?w3:w4;
+  // 17.24: verputzte Wände in den Farben einer Schweizer Kleinstadt (vorher fast alle weiss)
+  {float t9=fract(t*51.0)*9.0;c=t9<1.0?vec3(0.80,0.77,0.71):t9<2.0?vec3(0.77,0.71,0.61):t9<3.0?vec3(0.83,0.82,0.78):t9<4.0?vec3(0.70,0.68,0.64):t9<5.0?vec3(0.81,0.74,0.57):t9<6.0?vec3(0.76,0.64,0.55):t9<7.0?vec3(0.68,0.71,0.71):t9<8.0?vec3(0.80,0.71,0.65):vec3(0.68,0.69,0.60);}
   if(k>0.5&&k<1.5)c=mix(vec3(0.55,0.62,0.68),vec3(0.78,0.78,0.76),step(0.5,t));
   else if(k>1.5&&k<2.5)c=vec3(0.80,0.76,0.68);
   else if(k>2.5&&k<3.5)c=vec3(0.78,0.78,0.77);
@@ -150,14 +150,21 @@ if(abs(nW.y)<0.4&&k>15.5){
   if(k<1.5||(k>1.5&&k<2.5)){
     float u=abs(nW.x)*1.17>abs(nW.z)?vWP.z:vWP.x;float tall=step(0.5,k)*step(k,1.5);
     // 15.24 (20): flächengetreu gefilterte Fenster mit hellem Rahmen, Wohnhäuser teils mit Fensterläden, Hochhäuser mit Bändern
-    float fh=tall>0.5?3.4:2.9,cw=tall>0.5?2.4:3.0+0.9*fract(t*5.3),ww=tall>0.5?1.95:1.05+0.35*fract(t*9.1),hw=tall>0.5?1.7:1.35,sl=tall>0.5?1.0:0.95,y=vWP.y-0.8;vec2 ff=vec2(max(fwidth(u),1e-3),max(fwidth(vWP.y),1e-3));
+    float fh=tall>0.5?3.4:2.9,cw=tall>0.5?2.4:3.0+0.9*fract(t*5.3),ww=tall>0.5?1.95:1.05+0.35*fract(t*9.1),hw=tall>0.5?1.7:1.35,sl=tall>0.5?1.0:0.95,y=vWP.y-0.8;vec2 ff=vec2(max(fwidth(u),0.012),max(fwidth(vWP.y),0.012));
     vec2 id=vec2(floor(u/cw),floor(y/fh));float nr=1.0-smoothstep(0.12,0.6,max(ff.x,ff.y)),o=(cw-ww)*0.5;float has=mix(0.9,step(0.1,hh(id*1.3+t*17.0)),nr);if(tall>0.5)has=1.0;
-    float wy=fst(y-sl,ff.y,fh,hw),w=fst(u-o,ff.x,cw,ww)*wy*has,ig=fst(u-o-0.08,ff.x,cw,ww-0.16)*fst(y-sl-0.08,ff.y,fh,hw-0.16)*has;if(tall<0.5)ig*=1.0-0.9*fst(u-cw*0.5+0.03,ff.x,cw,0.06);
+    float wy=fst(y-sl,ff.y,fh,hw),w=fst(u-o,ff.x,cw,ww)*wy*has,ig,wi;
+    // 17.24: Fenster sitzen 16 cm tief in der Wand (Rahmen und Glas entlang des Blickstrahls verschoben)
+    vec3 vd=vWP-cameraPosition,rs_=vd/max(0.08*length(vd),-dot(vd,nW))+nW;vec2 pr=clamp(vec2(abs(nW.x)*1.17>abs(nW.z)?rs_.z:rs_.x,rs_.y),-4.0,4.0)*nr,p2=vec2(u,y)+pr*0.16,p3=vec2(u,y)+pr*0.42;
+    wi=fst(p2.x-o,ff.x,cw,ww)*fst(p2.y-sl,ff.y,fh,hw)*w;ig=fst(p2.x-o-0.08,ff.x,cw,ww-0.16)*fst(p2.y-sl-0.08,ff.y,fh,hw-0.16)*w;if(tall<0.5)ig*=1.0-0.9*fst(p2.x-cw*0.5+0.03,ff.x,cw,0.06);
     float st_=k>1.5?0.35:1.0;/* 17.4: jedes Haus hat seine eigene Belegung (manche ganz dunkel), zwei Fenster gehören zu einem Zimmer, wenige sind hell, die meisten gedämpft; Rollläden halb oder ganz unten */float oc=clamp(uLit*(0.12+1.75*pow(hh(vec2(t*413.0,3.0)),1.5)),0.0,0.92),hf=hh(floor(vWP.xz/5.0)+floor(vWP.y/3.0)*3.1+t);winMask=ig*st_;farLit=smoothstep(0.6,1.7,max(ff.x,ff.y))*step(1.0-oc*0.75,hf)*(0.05+0.30*hf*fract(hf*37.0))*(k>1.5?0.3:1.0);/* 17.2: erst, wenn die Fenster selbst nicht mehr zu sehen sind – vorher leuchteten ganze Wandfelder */
     vec2 rm=vec2(floor(id.x*0.5),id.y);float r=hh(rm+vec2(t*91.0,t*37.0)),hb2=hh(rm*1.7+t),wf=clamp((mod(y,fh)-sl)/hw,0.0,1.0),ro=hh(id*3.1+t*5.0),roll=ro>0.62?smoothstep(0.0,0.04,wf-(1.0-ro)*2.4)*(1.0-0.05):0.0;winLit=winMask*mix(oc*0.42,step(1.0-oc,r)*(0.10+1.15*hb2*hb2*hb2+0.22*hb2)*(0.62+0.55*wf)*(1.0-roll*nr),1.0-smoothstep(0.55,1.5,max(ff.x,ff.y)));cool=nr*pow(hh(rm*2.3+t*3.0),3.0);
-    c*=0.96+0.04*hh(floor(vec2(u,y)*2.0))*nr;
+    {vec2 pq=vec2(u,y)+t*97.0;c*=0.93+0.07*vrn(pq*0.55)+0.035*vrn(pq*3.1)*nr;c*=1.0-0.07*smoothstep(0.55,0.95,vrn(vec2(pq.x*1.9,y*0.16+t*71.0)))*nr;}
     if(k<0.5){float lad=step(0.55,fract(t*13.7))*(fst(u-o+0.5,ff.x,cw,ww+1.0)*wy*has-w);float s3=fract(t*31.0);vec3 lc=s3<0.35?vec3(0.27,0.40,0.32):s3<0.65?vec3(0.42,0.30,0.22):vec3(0.46,0.48,0.49);c=mix(c,lc*(0.85+0.15*fst(y,ff.y,0.12,0.09)),clamp(lad,0.0,1.0));}
-    c=mix(c,vec3(0.80,0.79,0.77),clamp(w-ig,0.0,1.0)*st_*(tall>0.5?0.5:1.0));c=mix(c,vec3(0.21,0.24,0.28)+vec3(0.08,0.10,0.12)*tall,winMask*0.92);}
+    if(k<0.5){float si=fst(u-o+0.07,ff.x,cw,ww+0.14)*has;c*=1.0-0.15*si*fst(y-sl+0.24,ff.y,fh,0.16);c=mix(c,vec3(0.73,0.72,0.70),si*fst(y-sl+0.09,ff.y,fh,0.09));}/* Fensterbank */
+    c=mix(c,c*(p2.y-sl-floor((y-sl)/fh)*fh>hw?0.66:0.82),clamp(w-wi,0.0,1.0)*st_);float fa=fract(t*23.0);c=mix(c,fa<0.62?vec3(0.80,0.79,0.77):fa<0.82?vec3(0.33,0.34,0.35):vec3(0.52,0.41,0.31),clamp(wi-ig,0.0,1.0)*st_*(tall>0.5?0.5:1.0));
+    vec3 gl=vec3(0.21,0.24,0.28)+vec3(0.08,0.10,0.12)*tall;if(nr>0.0&&k<1.5){float xw=(mod(p3.x,cw)-o)/ww,yw=(mod(p3.y,fh)-sl)/hw,k1=hh(id*2.3+t),k2=hh(id*4.1+t);gl=mix(gl,vec3(0.18,0.20,0.23)+vec3(0.10,0.08,0.06)*k2*(1.0-yw),nr*(1.0-tall));
+      if(tall<0.5)gl=mix(gl,mix(vec3(0.63,0.61,0.58),vec3(0.57,0.51,0.44),k2)*(0.86+0.14*fst(p3.x,ff.x,0.11,0.06)),step(0.52,k1)*(1.0-smoothstep(0.20,0.27,min(xw,1.0-xw)))*nr);gl=mix(gl,vec3(0.66,0.65,0.63)*(0.90+0.10*fst(p3.y,ff.y,0.07,0.05)),step(k1,0.18)*smoothstep(k2*0.8-0.02,k2*0.8+0.02,yw)*nr);}
+    c=mix(c,gl,winMask*0.94);}
 }else if(nW.y>0.985){
   c=mix(vec3(0.50,0.50,0.49),vec3(0.62,0.61,0.58),fract(t*7.0));
   if(t>0.86&&k<0.5)c=vec3(0.36,0.45,0.30);

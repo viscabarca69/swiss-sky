@@ -1303,6 +1303,13 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Hallen (178): realcity.js – Art 0 (Glas) nur noch in Zürich und an den Brücken in Genf (amGate), sonst Halle; flugNah() erfasst grosse Bauten neben der Piste auch ohne Vorfeld. Wandachse: Grenze bei 40 statt 45 Grad, weil in Genf alles auf 45 Grad steht (Rauschen in den Fenstern). OSM-Häuser: opt.flug.
 - Werkzeug: /tmp/mil.sh (Bilder in Pistenkoordinaten).
 
+## Version 17.24 (31.12.2026) – Autos, Züge, Häuser, Berge
+- Fahrzeuge (145): js/verkehrsmittel.js. Netz je Typ, aTint = wo die Farbe des Exemplars gilt. autosNah(scene) sammelt je Bild die Autos bis 420 m (5 Netze + weicher Schatten), weiter weg bleiben Quader in Typgrösse (AUTOMASS). osmlines.js füllt es; parkierte Autos je Block in L.park (Netz 'parkiert'). Züge: ground.js ZI[0] Steuerwagen, ZI[1] Reisewagen, je Kasten und Fenster. Test: window.__HALT = 1 hält den Verkehr an.
+- Häuser (180): FACADE in osmhouses.js – vVl = Blickstrahl im Hausrahmen, p2/p3 = Fensterebene 16 cm und Vorhang 42 cm tief. roofNah() = Dach mit Dicke für Blöcke bis 440 m (userData.dach tauscht die Netze); iRid + 2 = schmaler Dachvorsprung. realcity.js gleich. winTon = Lichtfarbe je Fenster.
+- Bäume (181): BAUMFORM(k) muss im Bild- und im Schattenstoff gleich sein. Fels (182): fT2 wechselt zwei gedrehte Lagen, bw = Schichtkoordinate. Kennung an Rändern läuft durch den Wert für Eis – Spalten nur bei glF > 0,45.
+- Strassen: vRd.w Nachkommastellen × 10 = Trottoirbreite; opt.see + quai = Uferstrassen.
+- Werkzeuge (nicht im Repo): tw/vm.sh (Fahrzeuge ansehen), tw/ort2.sh (beliebige Orte, WX=clear), tw/zeitort.sh (Bildzeit).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`
