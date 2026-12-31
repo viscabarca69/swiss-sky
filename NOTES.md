@@ -1278,6 +1278,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - teilen() kennt jetzt xn (nichts weiter aussen als …), damit Flügel im gleichen Netz nicht mitgeschnitten werden.
 - Alpina: Türe unten vorne schräg, weil die Flügelstrebe dort sitzt.
 
+## Version 17.20 (31.12.2026) – Echte Türen der Linienjets
+- Türen der Linienjets (139, 195): js/jettuer.js baut aus Strahlen auf die Haut (tueren.js/haut) Blatt, Fuge, Rahmen, Fenster, Griff, Schwelle, Deckel, statische Öffnungen und Beschriftung; je Stoff ein Netz (FGG «|tuer_haut» usw., k:'tuer' in fgModel). Die Lackierung läuft über die gleiche Abwicklung weiter. livery() malt für Türen mit g nichts mehr.
+- Die Rümpfe von A330/A340 der FlightGear-Vorlage sind links bis 12 cm breiter als rechts: rumpfHaut(D,1) ist die linke Seite.
+- Föhn, T-12, M-24: KTUER und kleinTueren in aircraft.js; Türen bis nahe an den Scheitel laufen in Winkeln (a) statt waagrecht. T-12: Türe liegt neu genau auf dem Türteil des FG-Modells (FUGE angepasst).
+- Frachttüren: js/frachtraum.js, klapptuer art 'klappe' mit Innenseite (innen:1). Sie teilen sich das Hautnetz mit der Fluggasttüre (tuer.js): deshalb klappenHalt() VOR createTuer, und erst nach T.weg() wieder lösen.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

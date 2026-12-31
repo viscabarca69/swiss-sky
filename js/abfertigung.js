@@ -4,13 +4,14 @@
 import * as THREE from 'three';
 import {fussweg} from './fussweg.js';
 import {createTuer,FUGE} from './tuer.js';
+import {klappen,klappenHalt} from './klapptuer.js';
 import {createLeute} from './leute.js';
 import {createFahrten} from './fahrten.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v;
 export function createAbfertigung({scene,terrain,VF,AIRLINER,toast,audio,bruecken,loesen,geparkt}){let B=null,S=null;const A={},M=new THREE.Matrix4(),Q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),V=new THREE.Vector3(),E1=new THREE.Vector3(1,1,1),el=()=>document.getElementById('abf');
   let wt=null;const weich=()=>{if(wt)return wt;const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d'),g=x.createRadialGradient(24,24,0,24,24,24);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,48,48);return wt=new THREE.CanvasTexture(c);};
   const FA=createFahrten({scene,hoehe:(x,z)=>S.heightAt(x,z),frei:(x,z,r)=>B.frei(x,z,r)});
-  A.weg=()=>{if(B){if(B.bw)for(const q of B.bw.L)q.weg();if(B.tu)B.tu.weg();for(const m of B.D)scene.remove(m);B.lt.dispose();FA.leer();if(B.FZ)VF.FP.entferne(e=>B.FZ.includes(e));if(B.crew)VF.FP.entferne(e=>B.crew.includes(e));for(const e of B.alt)VF.FP.stell(e.typ,e.x,e.y,e.z,e.ry,{hub:e.hub});}B=null;const e=el();if(e)e.className='';};
+  A.weg=()=>{if(B){if(B.bw)for(const q of B.bw.L)q.weg();if(B.tu)B.tu.weg();if(B.G&&B.G.model&&klappen(B.G.model)){klappen(B.G.model).ziel=0;klappenHalt(B.G.model,false);}for(const m of B.D)scene.remove(m);B.lt.dispose();FA.leer();if(B.FZ)VF.FP.entferne(e=>B.FZ.includes(e));if(B.crew)VF.FP.entferne(e=>B.crew.includes(e));for(const e of B.alt)VF.FP.stell(e.typ,e.x,e.y,e.z,e.ry,{hub:e.hub});}B=null;const e=el();if(e)e.className='';};
   A.an=()=>!!B;A.dbg=()=>B;A.FA=FA;A.blick=G=>B&&B.G===G&&!B.bru&&!B.eil&&!B.los&&B.ph<5&&!G.push&&G.F.thr<.12?-2.15:0;
   // 16.33: Pushback – die Fluggastbrücken lösen sich zuerst vom Rumpf (Kabine fährt ein, dann schwenkt der Tunnel weg); gibt die Wartezeit in Sekunden zurück
   // 17.2 (Punkt 84): am Ziel – Treppe fährt an, Türe auf, alle steigen aus
@@ -25,6 +26,7 @@ export function createAbfertigung({scene,terrain,VF,AIRLINER,toast,audio,bruecke
     const [bx,bz]=R.p(f,Rb+1.5),bru=!!C&&bruecken().some(b=>Math.hypot(b.x-bx,b.z-bz)<7);
     // Türe: am Flugzeug mit Fluggastbrücke verdeckt der Faltenbalg alles, dort bleibt der Rumpf ganz
     let T=null;const dh=(ov+oh)/2-yS,db=z1-z0;G.model.position.copy(F.pos);G.model.quaternion.copy(F.q);G.model.updateMatrixWorld(true);
+    if(C)try{klappenHalt(G.model,true);/* 17.20: Frachttüren zuerst aufschneiden, dann die Fluggasttüre aus demselben Netz */}catch(err){console.warn('Frachttüren',err);}
     if(!bru)try{const kl=!C&&P.id!=='foehn';T=createTuer(G.model,{E:[[z1,uh],[z1,oh],[z0,ov],[z0,uv]].map(q=>[q[0]+cg,q[1]]),r:re,zM:cg-f,y0:yS,y1:yS+dh,b:db,art:kl?'klapp':'gleit',klapp:kl?Math.PI/2+Math.asin(Math.min(.98,sill/dh)):0,innen:true,klein:kl,hoch:C?2.12:kl?dh-.03:1.92,breit:C&&C.R>2.5,R:Rb});}catch(err){console.warn('Türe',err);}
     // eingebaute Treppe: beim Föhn klappt sie aus der Kabine, bei Titlis und M-24 sitzt sie auf der Türe
     let tr=null;if(!C&&T){const g=new THREE.Group(),mt=[new THREE.MeshLambertMaterial({color:0xd9dde2}),new THREE.MeshLambertMaterial({color:0x2a2e35}),new THREE.MeshLambertMaterial({color:0xb8bec6})],add=(ge,m,x,y,z)=>{const q=new THREE.Mesh(ge,mt[m]);q.position.set(x,y,z);q.castShadow=true;g.add(q);return q;},x0=T.wx(yS);
@@ -102,6 +104,7 @@ export function createAbfertigung({scene,terrain,VF,AIRLINER,toast,audio,bruecke
     for(let i=0;i<12;i++){const w=((t-5)*.42-i*.95)%11.4;if(t<5||s.koffer>=1||B.eil||w<0||w>8.2){B.bk.setMatrixAt(i,M.makeScale(0,0,0));continue;}const u=B.raus?1-w/8.2:w/8.2;V.set(B.kp[0][0]+(B.kp[1][0]-B.kp[0][0])*u,B.y0+.85+(B.hB-.6)*cl((u-.12)/.8,0,1),B.kp[0][1]+(B.kp[1][1]-B.kp[0][1])*u);Q.setFromAxisAngle(UP,B.R.ry);B.bk.setMatrixAt(i,M.compose(V,Q,E1));}B.bk.instanceMatrix.needsUpdate=true;
     if(B.winter&&t>14&&(B.sp||VF.fertig)){if(!B.sp){enteiser();B.te=t;}s.eis=cl((t-B.te-2)/34,0,1);F.eis=1-s.eis;const q=B.sp;if(s.eis<1&&t>B.te+2){for(let k=0;k<Math.min(26,Math.ceil(dt*320));k++){const [si,sp]=B.EZ[k%2],i=q.i=(q.i+1)%q.N,l=si*(sp*(1.5-1.25*s.eis)+(Math.random()-.5)*1.4+1),[x,z]=B.R.p(-1+(Math.random()-.5)*.6,l+si*3.5),[tx,tz]=B.R.p(-1.5+(Math.random()-.5)*4,l-si*2.5);q.p[i*3]=x;q.p[i*3+1]=B.y0+B.P.gearH+3.6;q.p[i*3+2]=z;q.v[i*3]=(tx-x)*1.5;q.v[i*3+1]=-4.2-Math.random();q.v[i*3+2]=(tz-z)*1.5;}}
       for(let i=0;i<q.N;i++){if(q.p[i*3+1]<-900)continue;q.p[i*3]+=q.v[i*3]*dt;q.p[i*3+1]+=q.v[i*3+1]*dt;q.p[i*3+2]+=q.v[i*3+2]*dt;if(q.p[i*3+1]<B.y0+B.P.gearH-.2)q.p[i*3+1]=-999;}q.g.attributes.position.needsUpdate=true;}
+    {const K=klappen(G.model);if(K&&K.halt){K.ziel=t>5&&s.koffer<1&&B.fz.some(q=>/lader|band/.test(q.typ)&&!q.raus)?1:0;}}/* 17.20: Frachttüren offen, solange verladen wird */
     const bereit=B.ph>=5&&s.tank>=1&&s.koffer>=1&&(!B.winter||s.eis>=1)&&B.w4&&![...B.fz].some(q=>q.an);if(B.ph===5&&bereit&&tp()>2){ph(6);fahrWeg(/strom/);if(B.crew)VF.FP.entferne(q=>B.crew.includes(q)&&/klotz|kegel/.test(q.typ));}
     const f=B.ph>=5&&s.tank>=1&&s.koffer>=1&&s.pax>=1&&(!B.winter||s.eis>=1);if(f&&!B.fertig){B.fertig=true;F.eis=0;audio.dingdong();toast(B.raus?'Alle ausgestiegen, Türe zu':'Einsteigen abgeschlossen, Türe zu. Bereit zum Abrollen',4200);if(B.FZ)VF.FP.entferne(e2=>B.FZ.includes(e2));B.FZ=null;}
     if((B.ut=(B.ut||0)+dt)>.4){B.ut=0;zeig();}if(B.fertig&&(B.ft=(B.ft||0)+dt)>7){const e=el();if(e)e.className='';}};

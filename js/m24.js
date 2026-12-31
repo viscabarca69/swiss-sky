@@ -43,10 +43,9 @@ export function baueM24(C){const {body,parts,LV,paintMat,canvasTex,navLights,win
     else if(LV.tpl!=='voll'&&LV.tpl!=='clean')for(const s of [1,-1]){const L=[];for(let i=0;i<=90;i++){const [z,y]=lin(i/90);L.push([z,s*R.aVon(z,y)]);}m.pfadA([...L,[R.z1,s],[R.z0,s]]).fuell(unten);m.pfadA(L,false).strich(gold,.045);
       const L2=L.slice(22,86).map(([z,a],i)=>[z,a-s*(.012+.030*Math.sin(Math.PI*i/63))]);m.pfadA(L2,false).strich(gold,.016);}
     for(const s of [1,-1]){m.pfadA(mk(s)).fuell(gl);const hell=LV.tpl==='schwarz'?'rgba(170,176,184,.35)':'rgba(0,0,0,.42)';
-      for(const F of s>0?FR:FL){const z=F-ZF,ex=Math.abs(F-7.47)<.01;if(ex)m.pfad(runde([[z-.235,yF-.34],[z+.235,yF-.34],[z+.235,yF+.33],[z-.235,yF+.33]],.10),s).strich('rgba(150,156,164,.9)',.022);
-        const w=runde([[z-.145,yF-.20],[z+.145,yF-.20],[z+.145,yF+.205],[z-.145,yF+.205]],.105);m.pfad(w,s).strich('#3a3f46',.05);m.pfad(w,s).strich(gl,.022);m.pfad(w,s).loch();}
+      for(const F of s>0?FR:FL){const z=F-ZF;const w=runde([[z-.145,yF-.20],[z+.145,yF-.20],[z+.145,yF+.205],[z-.145,yF+.205]],.105);m.pfad(w,s).strich('#3a3f46',.05);m.pfad(w,s).strich(gl,.022);m.pfad(w,s).loch();}
       m.fenster(sf,s,.016,gl);m.pfadA(scheibe(s)).strich(gl,.03);m.pfadA(scheibe(s)).loch();
-      if(s<0){m.pfad(runde([[4.32-ZF,-.62],[4.98-ZF,-.62],[4.98-ZF,.86],[4.32-ZF,.86]],.10),s).strich('rgba(120,126,134,.85)',.018);m.rechteck(4.42-ZF,.18,.05,.16,s,'#6a7078');m.fuge(runde([[10.2-ZF,-.52],[11.45-ZF,-.52],[11.45-ZF,.78],[10.2-ZF,.78]],.08),s);}
+      /* 17.20: Türe, Notausstieg und Gepäckklappe sind echte Teile (aircraft.js KTUER) */
       m.x.globalAlpha=1;for(const [u0,v0,v1] of [[1022,284,372],[875,220,372],[430,70,372]]){m.pfad(A([[u0,v0],[u0,v1]]),s,false).strich(hell,.005);}m.pfad([[zB(440),yB(94)],[zB(440),yB(398)]],s,false).strich(hell,.005);m.punkte(A([[1016,286],[1016,366]]),s,.05);
       {const [px_,py_]=m.px(zB(358),s*R.aVon(zB(358),yB(280)));x.save();x.translate(px_,py_);x.scale(1,m.qm(zB(358))/m.pm);x.beginPath();x.arc(0,0,.12*m.pm,0,7);x.fillStyle='#17191c';x.fill();x.strokeStyle='#5a6068';x.lineWidth=1.4;for(let i=-4;i<5;i++){x.beginPath();x.moveTo(-.11*m.pm,i*.024*m.pm);x.lineTo(.11*m.pm,i*.024*m.pm);x.stroke();}x.restore();}
       if(LV.name)m.schrift(LV.name.toUpperCase(),6.9-ZF,.92,.13,s,{farbe:istF||LV.tpl==='clean'?'#1a1d22':edel?mix(unten,'#ffffff',.1):'#1a1d22',font:'600 {h}px Inter,Arial,sans-serif'});}});
