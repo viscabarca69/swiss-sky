@@ -1266,6 +1266,12 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Ju 52: Textur und Relief im Atlas geändert (Bauchstreifen aus dem Dach gekachelt, eingebackene Schatten der Seiten ausgeglichen).
 - nahhaut fluegel: Raster einstellbar (rs, l1, l2, tk).
 
+## Version 17.18 (31.12.2026) – Rega, E-160 und Türen
+- js/klapptuer.js (170, 171, 139): Türen ohne Abfertigung. Bauplan in parts.tueren (Seite, Umriss, Art schiebe/schwenk, Netze, halbe Breite als Funktion); geschnitten wird mit teilen() aus tuer.js erst beim ersten Öffnen, zu = Originalnetze. Umriss muss gewölbt sein (Hülle wird gebildet). Kleinteile auf dem Blatt (Griffe) gehen mit. Taste R (Schleppseil hat Vorrang), main.js tuerTaste/tuerTick.
+- Rega: Innenraum in js/regakabine.js mit Teile/mensch aus e160.js; mensch() kennt jetzt helm und fuss (Füsse einziehen, sonst schauen die Schuhe durch die Nase). rotorKopf() aus e160.js für beide Helikopter.
+- Seilwinde: Seil hängt an parts.winde, vorher fest rechts.
+- Test: tw/acview_kl.mjs wie acview_tmp, zusätzlich kl:0…1 im Auftrag = Türen.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

@@ -415,8 +415,8 @@ Punkte 119 (Liste «Vor dem Start» geht nicht weg; Ursache bekannt), 132 (Schat
 167. [~] (17.17 gebaut, Luis prüft: bugteile.js bremsklappen, uebergang; kabine.js Hut und Brille; offen: Haube zum Öffnen) Segler: Pilot mit Uniformmütze und schwarzem Balken statt Brille, keine Bremsklappen und Ruder sichtbar, Haube zum Öffnen
 168. [~] (17.17 gebaut, Luis prüft: bugteile.js einlass, pant() weich, nahhaut fluegel; offen: Türe zum Öffnen) Alpina: Radverkleidungen hinten abgeschnitten, Lufteinlässe als schwarze Löcher, dicke schwarze Fensterrahmen, Haube und Blech ohne Details, Türe zum Öffnen
 169. [~] (17.17 gebaut, Luis prüft: bugteile.js einlass, uebergang; offen: Türe zum Öffnen) Säntis: wie Alpina, dazu Flügelübergang und Türe zum Öffnen
-170. [ ] Rega (138): Grundform gut; Scheiben unten an der Nase gezackt, Kabine und Rotorkopf einfacher als beim E-160, Türen zum Öffnen
-171. [ ] E-160: Türen zum Öffnen, sonst Schlusskontrolle
+170. [~] (17.18 gebaut, Luis prüft: js/regakabine.js, js/klapptuer.js, Rotorkopf aus e160.js) Rega (138): Grundform gut; Scheiben unten an der Nase gezackt, Kabine und Rotorkopf einfacher als beim E-160, Türen zum Öffnen
+171. [~] (17.18 gebaut, Luis prüft: Schiebe- und Cockpittüren (js/klapptuer.js), sonst unverändert) E-160: Türen zum Öffnen, sonst Schlusskontrolle
 139. [ ] Türen (Luis: «Türen, die nicht richtig aufgehen»): die 11 Flugzeuge mit beweglicher Türe prüfen (Scharnier, Weg, Spalt, Innenraum); bei den anderen 9 (Alpina, Säntis, Segler, Porter, Tante Ju, Feuerwehr, F/L-18, Rega, E-160) Türe oder Haube neu bauen
 150. [ ] (Luis 26.12.: «bei manchen Flugzeugen sind die Fenster auch schräg») Fensterreihen aller Flugzeuge gerade und in richtiger Form
 123. (oben) Alle Scheiben aussen und innen: Form, Rahmen, Tönung

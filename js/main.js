@@ -41,7 +41,7 @@ import {createWeather,WIND_PRESETS} from './weather.js';
 import {createATC,CALLSIGN,setAtcLang,qnhFor} from './atc.js';
 import {createTraffic} from './traffic.js';
 import {createParkiert} from './parkiert.js';
-import {createAbfertigung} from './abfertigung.js';import {createStartlauf} from './startlauf.js';import {createRundbild} from './rundbild.js';import {createEinwinker} from './einwinker.js';import {createWaechten} from './waechten.js';import {createSpuren} from './spuren.js';import {createHandy} from './handy.js';
+import {createAbfertigung} from './abfertigung.js';import {klappen,klappenTick} from './klapptuer.js';import {createStartlauf} from './startlauf.js';import {createRundbild} from './rundbild.js';import {createEinwinker} from './einwinker.js';import {createWaechten} from './waechten.js';import {createSpuren} from './spuren.js';import {createHandy} from './handy.js';
 import {createAnlauf} from './anlauf.js';
 import {createVollbild} from './vollbild.js';import {createRuckler} from './ruckler.js';
 import {createFlutlicht} from './flutlicht.js';
@@ -331,7 +331,7 @@ function keyAction(code){
   if(CK.open&&/^(Digit|Numpad)[1-9]$/.test(code)&&CK.key(F,+code.slice(-1)))return;
   switch(code){
     case'KeyX':if(G.cam===5){G.paxS=-(G.paxS||1);G.look.set(0,0);audio.click();break;}CK.toggle();audio.click();break;
-    case'KeyR':if(G.tow&&G.tow.attached){G.tow.release();audio.click();}break;
+    case'KeyR':if(G.tow&&G.tow.attached){G.tow.release();audio.click();}else tuerTaste(F);break;
     case'KeyZ':{if(G.lesson||(G.mission&&!G.mission.contract)){toast('Zeitraffer gibt es im Freiflug und bei Aufträgen');break;}const agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(F.onGround||agl<300){toast('Zeitraffer nur in der Luft, ab 300 m über Grund');break;}const w=(G.warp||1)>=4?1:(G.warp||1)*2;audio.click();setWarp(w,w>1?`Zeitraffer ${w}× – Z schaltet weiter`:'Zeitraffer aus');break;}
     case'KeyG':if(G.gearStuck){G.pump=(G.pump||0)+1;audio.click();pad.rumble(0.15,0.3,90);if(G.pump>=6){G.gearStuck=false;F.gear=true;audio.gear();toast('Fahrwerk ausgefahren und verriegelt ✓',2600);hideEmerg();}else toast(`Handpumpe: ${G.pump} / 6`,900);break;}
       if(F.P.fixedGear)toast('Festes Fahrwerk – immer ausgefahren');else if(F.onGround)toast('Am Boden bleibt das Fahrwerk unten');else{F.gear=!F.gear;audio.gear();toast(F.gear?'Fahrwerk wird ausgefahren':'Fahrwerk wird eingefahren');}break;
@@ -666,7 +666,7 @@ function step(dt){
   G.recT+=dt;if(G.recT>=0.1){G.recT=0;/* 15.48: die letzten 15–20 Minuten statt nur die ersten 15 */if(G.rec.length>=12000){G.rec.splice(0,3000);if(G.recTd!=null)G.recTd-=3000;if(G.recTo!=null)G.recTo-=3000;}if(G.recAir!==!F.onGround){if(G.recAir===false)G.recTo=G.rec.length;G.recAir=!F.onGround;}G.rec.push([F.pos.x,F.pos.y,F.pos.z,F.q.x,F.q.y,F.q.z,F.q.w,F.flapPos,F.gearPos,F.eng,F.onGround?F.vel.length():0,F.ail,F.elev,F.rud,(F.spoiler?1:0)|(F.reversing?2:0)|(F.airbrake?4:0)|(F.onGround?8:0)]);}
   if(G.lesson&&!G.done){const r=tutorTick(G.lesson,G.tut,tutCtx(F),dt);if(r.stepDone&&!r.done){audio.chime();toast('✓ Gut gemacht!',1600);}if(r.done){audio.chime();return finishLesson();}}
   if(G.P.glider){F.thr=0;F.eng=0;if(!F.onGround&&G.t-(G.varT||0)>0.45){G.varT=G.t;audio.vario(F.vel.y);}}
-  emergTick(F);stage3Tick(F,dt);calloutTick(F,dt);guideTick(F,dt);ABF.tick(G,F,dt);EW.tick(G,F,dt,dk,naseVor(F.P));if(ALB){ALB.tick(F,dt);LAG.tick(F,G,dt);PAX.tick(G,F,S,dt,env.night);}if(F.P.heli||(G.obj[G.oi]&&G.obj[G.oi].type==='hland'))regaTick(F,dt);formTick(F,dt);{const o=G.obj[G.oi];if(o&&o.type==='show'){if(!SHOW6)SHOW6=createShow({scene,buildModel,animateModel,S,toast:(t,d)=>toast(t,d),audio,pad});const R=SHOW6.tick(G,F,o,dt,innerHeight*renderer.getPixelRatio()/(2*Math.tan(cam.fov*DEG/2)),0.25+0.75*Math.min(1,env.sun.intensity/3));if(R){G.showR=R;G.oi++;SHOW6.weg();}}}
+  emergTick(F);stage3Tick(F,dt);calloutTick(F,dt);guideTick(F,dt);ABF.tick(G,F,dt);EW.tick(G,F,dt,dk,naseVor(F.P));tuerTick(F,dt);if(ALB){ALB.tick(F,dt);LAG.tick(F,G,dt);PAX.tick(G,F,S,dt,env.night);}if(F.P.heli||(G.obj[G.oi]&&G.obj[G.oi].type==='hland'))regaTick(F,dt);formTick(F,dt);{const o=G.obj[G.oi];if(o&&o.type==='show'){if(!SHOW6)SHOW6=createShow({scene,buildModel,animateModel,S,toast:(t,d)=>toast(t,d),audio,pad});const R=SHOW6.tick(G,F,o,dt,innerHeight*renderer.getPixelRatio()/(2*Math.tan(cam.fov*DEG/2)),0.25+0.75*Math.min(1,env.sun.intensity/3));if(R){G.showR=R;G.oi++;SHOW6.weg();}}}
   // Ziele
   if(o){
     if(o.type==='ring'){const d=Math.hypot(F.pos.x-o.x,F.pos.y-o.y,F.pos.z-o.z);if(d<o.r*1.2+12){audio.chime();ringPop(o);G.oi++;refreshRings();const left=G.obj.slice(G.oi).filter(x=>x.type==='ring').length;toast(left?`Ring geschafft – noch ${left}`:'Alle Ringe geschafft!');}}
@@ -1227,8 +1227,8 @@ function renderPause(){if(!G)return;const o=G.obj[G.oi];$('pEye').textContent='P
   chips('pLeute',[['1','Zeigen'],['0','Ausblenden']],save.settings.leute===false?'0':'1',v=>{save.settings.leute=v==='1';zeigLeute(v==='1');persist();});
   if(MOBILE)chips('pQual',[['low','Sparsam'],['medium','Mittel'],['high','Hoch']],qualPend||HQW,setQualPause);else chips('pQual',[['lite','Sparmodus'],['low','Niedrig'],['medium','Mittel'],['high','Hoch'],['ultra','Ultra']],qualPend||(LOWMEM?'lite':save.settings.quality||'high'),setQualPause);
   $('pVol').value=save.settings.vol??0.7;
-  const k=save.settings.keys||{},gp=pad.connected,skip=gp?['photo','push']:[];
-  $('pKeys').innerHTML=(gp?'<p class="hint">Controller</p>':'')+'<div class="kgrid">'+ACTS.filter(a=>!skip.includes(a[0])&&!(a[0]==='drop'&&!G.crates&&!G.P.amphib)&&!(a[0]==='push'&&!G.atGate)).map(([a,n,d])=>`<span>${n}</span><kbd>${gp?padN(PADK[a]):keyName(k[a]||d)}</kbd>`).join('')+'</div>';}
+  const k=save.settings.keys||{},gp=pad.connected,skip=gp?['photo','push','tuer']:[];
+  $('pKeys').innerHTML=(gp?'<p class="hint">Controller</p>':'')+'<div class="kgrid">'+ACTS.filter(a=>!skip.includes(a[0])&&!(a[0]==='drop'&&!G.crates&&!G.P.amphib)&&!(a[0]==='push'&&!G.atGate)&&!(a[0]==='tuer'&&!klappen(G.model))).map(([a,n,d])=>`<span>${n}</span><kbd>${gp?padN(PADK[a]):keyName(k[a]||d)}</kbd>`).join('')+'</div>';}
 // 15.47: Entfernung und Dopplereffekt für die Vorbeiflug-Kamera (die anderen Kameras fliegen mit)
 const _cs=new THREE.Vector3();// 15.49 (Punkt 39): Andockhilfe wie an echten Gates – Abstand bis zum Halt, Abweichung von der Mittellinie, STOPP
 function dockTick(F){const el=$('dock'),H=G.taxiHold;if(!H||!H.stand||H.fx==null||G.parked||!F.onGround){if(!el.classList.contains('hidden'))el.classList.add('hidden');return null;}
@@ -1297,7 +1297,7 @@ function finish(ok,reason){
 // ---------- Tastenbelegung ----------
 const ACTS=[['thrUp','Schub mehr','KeyW'],['thrDn','Schub weniger','KeyS'],['pUp','Nase hoch (ziehen)','ArrowDown'],['pDn','Nase runter','ArrowUp'],['rL','Kurve links','KeyA'],['rR','Kurve rechts','KeyD'],
   ['yL','Seitenruder links','KeyQ'],['yR','Seitenruder rechts','KeyE'],['fDn','Klappen aus','KeyF'],['fUp','Klappen ein','KeyV'],['gear','Fahrwerk','KeyG'],['brk','Bremse / Luftbremse','KeyB'],
-  ['drop','Abwurf','Space'],['cam','Kamera','KeyC'],['map','Karte','KeyM'],['pause','Pause','KeyP'],['assist','Flughilfe','KeyH'],['ap','Autopilot','KeyU'],['radio','Funk','KeyT'],['photo','Fotomodus','KeyK'],['push','Pushback','KeyJ'],['abrk','Autobrake','KeyO'],['units','Einheiten km/h ↔ kt','KeyI'],['check','Checkliste','KeyX'],['warp','Zeitraffer 1×/2×/4×','KeyZ']];
+  ['drop','Abwurf','Space'],['cam','Kamera','KeyC'],['map','Karte','KeyM'],['pause','Pause','KeyP'],['assist','Flughilfe','KeyH'],['ap','Autopilot','KeyU'],['radio','Funk','KeyT'],['photo','Fotomodus','KeyK'],['push','Pushback','KeyJ'],['tuer','Türen auf / zu','KeyR'],['abrk','Autobrake','KeyO'],['units','Einheiten km/h ↔ kt','KeyI'],['check','Checkliste','KeyX'],['warp','Zeitraffer 1×/2×/4×','KeyZ']];
 let REMAP={},REC=null;
 function buildRemap(){REMAP={};const k=save.settings.keys||{};for(const [a,,d] of ACTS){const p=k[a];if(p&&p!==d&&REMAP[d]===undefined)REMAP[d]='None';}for(const [a,,d] of ACTS){const p=k[a];if(p&&p!==d)REMAP[p]=d;}}
 const keyName=c=>!c?'–':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Leertaste',ShiftLeft:'Shift',ShiftRight:'Shift rechts',ControlLeft:'Ctrl',Enter:'Enter',Backspace:'⌫',Tab:'Tab'}[c]||c);
@@ -1525,6 +1525,12 @@ function formPose(fm,dt){const f=fm.s*fm.n,i=Math.floor(f)%fm.n,k=f-Math.floor(f
   const fw=b.clone().sub(a).normalize();const yaw=Math.atan2(-fw.x,-fw.z);let dy=yaw-(fm.yaw??yaw);dy=Math.atan2(Math.sin(dy),Math.cos(dy));const om=dt>0?dy/dt:0;fm.yaw=yaw;fm.fw=fw;
   fm.bank+=(clamp(Math.atan(fm.v*om/9.81),-0.9,0.9)-fm.bank)*Math.min(1,dt*2);fm.m.position.copy(fm.pos);fm.m.rotation.order='YXZ';fm.m.rotation.set(Math.asin(clamp(fw.y,-1,1))+2*DEG,yaw,fm.bank);
   animateModel(fm.m,{flapPos:0,gearPos:0,rpm:0.8,groundSpeed:0,landingLight:false,night:env.night},G.t,dt);}
+// 17.18 (170, 171): Türen mit R (am Handy Knopf «Türen»). Am Boden gehen alle auf, im Schwebeflug bis 100 km/h nur die Schiebetüre links; beim Anrollen, Abheben oder schnellen Flug schliessen sie von selbst. Bei der Seilwinde öffnet die linke Türe allein.
+function tuerTaste(F){const K=klappen(G.model);if(!K)return;if(K.ziel){K.ziel=0;K.auto=0;audio.click();toast('Türen gehen zu',1400);return;}const v=F.vel.length();
+  if(F.onGround&&v<1.5)K.ziel=1;else if(F.P.heli&&!F.onGround&&v<28)K.ziel=2;else{toast(F.P.heli?'Türen öffnen geht am Boden oder im Schwebeflug (unter 100 km/h)':'Türen öffnen geht nur im Stand');return;}K.auto=0;audio.click();toast(K.ziel===1?'Türen gehen auf':'Schiebetüre links geht auf',1400);}
+function tuerTick(F,dt){const K=klappen(G.model);if(G.tuerM!==G.model){G.tuerM=G.model;const b=document.querySelector('#tBtns [data-k="KeyR"]');if(b)b.classList.toggle('hidden',!K);}if(!K)return;const v=F.vel.length();if(K.ziel===1&&(!F.onGround||v>3))K.ziel=F.P.heli&&v<28?2:0;if(K.ziel===2&&v>31)K.ziel=0;
+  if(G.model.userData.parts.winde){const an=G.hw>.2&&!F.onGround;if(an&&!K.ziel){K.ziel=2;K.auto=1;}else if(!an&&K.auto&&K.ziel===2){K.ziel=0;K.auto=0;}}
+  klappenTick(G.model,Math.min(dt,.1));}
 // Seilwinde: beim Schweben über dem Bergungsort fährt der Retter am Seil hinunter und kommt mit der Person wieder hoch
 function winchTick(F,dt){const o=G.obj[G.oi],on=o&&o.type==='hover'&&G.model&&G.model.userData.parts;
   if(!on){if(G.winch){G.winch.g.visible=false;}return;}
@@ -1532,7 +1538,7 @@ function winchTick(F,dt){const o=G.obj[G.oi],on=o&&o.type==='hover'&&G.model&&G.
     const man=()=>{const m=new THREE.Group(),b=new THREE.Mesh(new THREE.CapsuleGeometry(0.22,0.9,4,8),new THREE.MeshStandardMaterial({color:0xd7263d,roughness:0.6}));b.position.y=-0.75;m.add(b);
       const h=new THREE.Mesh(new THREE.SphereGeometry(0.16,10,8),new THREE.MeshStandardMaterial({color:0xf2f2f2}));h.position.y=-0.1;m.add(h);return m;};
     const m1=man(),m2=man();m2.children[0].material=new THREE.MeshStandardMaterial({color:0x2a5ea8});m2.position.x=0.4;g.add(rope,m1,m2);scene.add(g);G.dyn.push(g);G.winch={g,rope,m1,m2};}
-  const W=G.winch,hp=new THREE.Vector3(1.37,0.95,-1.6);G.model.localToWorld(hp);const gy=o.y,L0=Math.max(2,hp.y-gy-1.6);
+  const W=G.winch,wi=G.model.userData.parts.winde,hp=wi?wi.clone():new THREE.Vector3(1.37,0.95,-1.6);/* 17.18: Seil kommt aus der Winde links (vorher rechts aus der Luft) */G.model.localToWorld(hp);const gy=o.y,L0=Math.max(2,hp.y-gy-1.6);
   const f=clamp((G.hw||0)/o.wait,0,1),down=f<0.5?f*2:2-f*2,L=Math.max(0.6,L0*down);W.g.visible=true;W.g.position.copy(hp);
   W.rope.scale.y=L;W.m1.position.y=-L;W.m2.visible=f>0.5;W.m2.position.y=-L-0.1;}
 // ---------- Gewitter ----------

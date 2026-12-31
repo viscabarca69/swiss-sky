@@ -10,7 +10,7 @@ export const FUGE={l32n:[-14.216,-13.144,1.163,1.163,-.774,-.776,.16],l320:[-17.
 // Umriss in (z, y) aus vier Ecken [hinten unten, hinten oben, vorn oben, vorn unten], gegen den Uhrzeiger, Ecken rund
 export function umriss(E,r){const P=[],n=4,V=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/d,(b[1]-a[1])/d];};E.forEach((c,i)=>{const u=V(c,E[(i+3)%4]),v=V(c,E[(i+1)%4]);for(let k=0;k<=n;k++){const w=k/n*Math.PI/2,a=1-Math.sin(w),b=1-Math.cos(w);P.push([c[0]+(u[0]*a+v[0]*b)*r,c[1]+(u[1]*a+v[1]*b)*r]);}});return P;}
 // Netz am Umriss teilen: aussen (bleibt) und innen (Türflügel). M = Netz → Modell, nur die Seite x < xm
-function teilen(g,M,U,bb,xm){const pos=g.attributes.position,I=g.index?g.index.array:null,nT=(I?I.length:pos.count)/3,p=new V3(),X=new Float32Array(pos.count),Y=new Float32Array(pos.count),Z=new Float32Array(pos.count);for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i).applyMatrix4(M);X[i]=p.x;Y[i]=p.y;Z[i]=p.z;}
+export function teilen(g,M,U,bb,xm){const pos=g.attributes.position,I=g.index?g.index.array:null,nT=(I?I.length:pos.count)/3,p=new V3(),X=new Float32Array(pos.count),Y=new Float32Array(pos.count),Z=new Float32Array(pos.count);for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i).applyMatrix4(M);X[i]=p.x;Y[i]=p.y;Z[i]=p.z;}
   const rest=[],neu=[],aus=[],inn=[];let ge=0;/* Ecke = [i0,i1,i2,w0,w1,w2] */
   for(let t=0;t<nT;t++){const a=I?I[t*3]:t*3,b=I?I[t*3+1]:t*3+1,c=I?I[t*3+2]:t*3+2;
     if(X[a]>xm&&X[b]>xm&&X[c]>xm||Z[a]<bb[0]&&Z[b]<bb[0]&&Z[c]<bb[0]||Z[a]>bb[1]&&Z[b]>bb[1]&&Z[c]>bb[1]||Y[a]<bb[2]&&Y[b]<bb[2]&&Y[c]<bb[2]||Y[a]>bb[3]&&Y[b]>bb[3]&&Y[c]>bb[3]){rest.push(a,b,c);continue;}
