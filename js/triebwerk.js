@@ -2,7 +2,8 @@
 // Breite, blank polierte Lippe aus einem Stück, Einlaufkanal mit Lochblech und Einlaufring, Fan tief im Kanal, einzelne S-förmige Schaufeln mit
 // heller Vorderkante, stumpfer Spinner mit Wirbel, dahinter die Leitschaufeln; bei Drehzahl verwischen die Schaufeln zur Scheibe.
 import * as THREE from 'three';
-const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
+import {einmal} from './device.js';
+const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return einmal(t);};
 const S=THREE.MeshStandardMaterial,C={},merk=(k,f)=>C[k]||(C[k]=f());
 // je Triebwerk (Einheit: Gondelradius): rh Vorderkante, th engster Querschnitt, la/li Lippe aussen/innen (Länge), fd Fan-Ebene, n Schaufeln, cd Sehne, sw Pfeilung, sp Spinner [Radius, Länge], ring Farbe des Einlaufrings
 export const TW={

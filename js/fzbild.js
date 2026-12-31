@@ -1,10 +1,11 @@
 // 17.21 (Punkte 143, 145): Bildtafel der Bodenfahrzeuge – oberste Zeile Farbtafel (64 Felder), darunter Beschriftung, Lüftungsgitter, Warnstreifen, Rollenbahn, Gurt, Bedienpult, Kontrollschild …
 // Ein Bild und ein Material für alle Fahrzeuge. LAGE: Name → [x, y, b, h] im Bild (1024 × 1024).
 import * as THREE from 'three';
+import {einmal,LOWMEM} from './device.js';
 export const N=1024,LAGE={luis:[0,32,512,96],luisb:[512,32,512,96],grill:[0,136,256,128],gitter:[256,136,256,128],warn:[512,136,512,64],warng:[512,204,512,60],rollen:[0,272,256,256],gurt:[256,272,128,256],pult:[384,272,256,160],jet:[640,272,256,96],flamm:[896,272,128,128],kz:[640,376,256,56],nr1:[640,440,96,64],nr2:[736,440,96,64],nr3:[832,440,96,64],koch:[0,536,512,160],luke:[512,536,256,256],lampe:[768,536,64,64],rueck:[832,536,64,64],blech:[0,704,256,256],plane:[256,704,256,256],cargo:[512,800,384,96],hoch:[512,904,384,56],tuer:[768,608,128,176],feuer:[512,964,384,44]};
 export const farbUV=i=>[(i+.5)/64,1-8/N];
 let T=null;
-export function fzBild(FARBEN){if(T)return T;const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:false}),hex=v=>'#'+v.toString(16).padStart(6,'0');x.fillStyle='#8b9096';x.fillRect(0,0,N,N);FARBEN.forEach((v,i)=>{x.fillStyle=hex(v);x.fillRect(i*16,0,16,20);});
+export function fzBild(FARBEN){if(T)return T;const c=document.createElement('canvas');const kl=LOWMEM?.5:1;c.width=c.height=N*kl;const x=c.getContext('2d',{willReadFrequently:false}),hex=v=>'#'+v.toString(16).padStart(6,'0');x.scale(kl,kl);x.fillStyle='#8b9096';x.fillRect(0,0,N,N);FARBEN.forEach((v,i)=>{x.fillStyle=hex(v);x.fillRect(i*16,0,16,20);});
   const feld=(k,f)=>{const[a,b,w,h]=LAGE[k];x.save();x.beginPath();x.rect(a,b,w,h);x.clip();x.translate(a,b);f(w,h);x.restore();},text=(t,px,X,Y,col,st='700',al='left',sp=0)=>{x.font=`${st} ${px}px Inter,Arial,sans-serif`;x.textAlign=al;x.textBaseline='middle';x.fillStyle=col;if('letterSpacing'in x)x.letterSpacing=sp+'px';x.fillText(t,X,Y);if('letterSpacing'in x)x.letterSpacing='0px';};
   const berg=(X,Y,s,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(X,Y+s*.5);x.lineTo(X+s*.36,Y-s*.36);x.lineTo(X+s*.56,Y+s*.02);x.lineTo(X+s*.7,Y-s*.16);x.lineTo(X+s*1.08,Y+s*.5);x.closePath();x.fill();};
   feld('luis',(w,h)=>{x.fillStyle='#e6e8ea';x.fillRect(0,0,w,h);berg(16,h/2,62,'#1d3a7a');text('LUIS',58,100,h/2+2,'#14295c','900');text('GROUND SERVICE',25,262,h/2+3,'#3a4252','600','left',2);});
@@ -31,6 +32,6 @@ export function fzBild(FARBEN){if(T)return T;const c=document.createElement('can
   feld('rueck',(w,h)=>{x.fillStyle='#1b1c1f';x.fillRect(0,0,w,h);x.fillStyle='#c81a14';x.fillRect(5,5,w-10,22);x.fillStyle='#f08a14';x.fillRect(5,29,w-10,13);x.fillStyle='#e9ecee';x.fillRect(5,44,w-10,14);});
   feld('blech',(w,h)=>{x.fillStyle='#a5abb1';x.fillRect(0,0,w,h);for(let j=0;j<16;j++)for(let i=0;i<16;i++){x.save();x.translate(i*16+8,j*16+8);x.rotate((i+j)%2?.8:-.8);x.fillStyle='#c9ced3';x.fillRect(-6,-1.6,12,3);x.fillStyle='#777d84';x.fillRect(-6,1.4,12,1);x.restore();}});
   feld('plane',(w,h)=>{for(let i=0;i<w;i++){const k=.5+.5*Math.sin(i*.17+Math.sin(i*.041)*2.2);x.fillStyle=`rgb(${38+k*30|0},${78+k*42|0},${130+k*52|0})`;x.fillRect(i,0,1,h);}x.fillStyle='rgba(10,20,36,.35)';x.fillRect(0,h-14,w,14);x.fillStyle='#d8dce0';for(let i=0;i<8;i++){x.beginPath();x.arc(16+i*32,10,4,0,7);x.fill();}});
-  T=new THREE.CanvasTexture(c);T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=8;return T;}
+  T=new THREE.CanvasTexture(c);T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=8;return einmal(T);}
 // Rauheit/Metall und Leuchten: Farbtafel in der obersten Zeile, für die Bilder einheitlich lackiert
 export function fzWerte(F,kanal,sonst){const S=64,d=new Uint8Array(S*S*4);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const v=j===S-1&&F[i]?kanal(F[i]):sonst,o=(j*S+i)*4;d[o]=v[0];d[o+1]=v[1];d[o+2]=v[2];d[o+3]=255;}const t=new THREE.DataTexture(d,S,S);t.needsUpdate=true;return t;}

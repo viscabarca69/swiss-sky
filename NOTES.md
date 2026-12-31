@@ -1341,6 +1341,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - js/angebot.js (nicht tempo.js, das gibt es schon!): fragt einmal, wenn 25 s lang unter 24 FPS und Kante «msaa» oder Automatik «aus»; settings.tempoNein merkt «So lassen».
 - ruckler.js: Bericht nennt Kanten, Automatik, Prozessor ms, ms je Teil und FPS je Kamera.
 
+## Version 17.29 (31.12.2026) – Handy startet wieder
+- Handy-Speicher (203): Messen mit tw/wk.py (WebKit, JSC_forceRAMSize, VERL=1 zeigt den Verlauf beim Start), tw/hspeicher.mjs (Chrome, echter Ablauf über die Knöpfe), tw/hmem.mjs (lebende Puffer je Codestelle), tw/hgpu.mjs (Texturen und Puffer), tw/hstart.mjs (Abfall in startFlight). Vor startFlight immer #hsPlay drücken: Solange der Startbildschirm da ist, steht die Schleife.
+- Die Spitze war Abfall in einem einzigen Zug: startFlight legte 1234 MB an, jetzt 487. Regeln: keine Texte als Schlüssel in Map (Zahlen nehmen), keine kleinen Listen je Dreieck, rund() und teilen() schreiben direkt in Zahlenfelder. cockpitShell entfällt am Handy.
+- anlauf.js: ANL.start(name, fertig, vor) – Abfertigung und Wald laufen am Handy als eigene Schritte mit Pausen.
+- Häuser am Handy: osmhouses.js houseRegion() – nur 30 km rund um die Kamera im Speicher, Nachladen ab 15 km Abstand mit durchlauf() (dataload.js). Immer D.P und D.blocks frisch holen, nie zwischenspeichern.
+- device.js einmal(): gibt die Leinwand eines Bildes nach dem Hochladen frei. Nur für Bilder, die nie neu gemalt oder geklont werden.
+- Abgestellte Flugzeuge ohne fertiges Bild (F/L-18, CL-415, Ju 52 …) gibt es am Handy nicht.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

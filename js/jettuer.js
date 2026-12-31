@@ -2,6 +2,7 @@
 // Dazu Notausstiege, Frachttüren (rechts), Servicedeckel, statische Öffnungen, Auslassventil und scharfe Beschriftung. Ersetzt die gemalten Linien der Lackierung.
 // Alles in den Achsen des Modells (x rechts, y oben, −z vorn, Ursprung Rumpfmitte). H(y0,z,dx,dy) = äusserste Haut (tueren.js/haut), yc(z) = Mittellinie, Lackierung = (Anteil der Länge, Winkel um yc).
 import * as THREE from 'three';
+import {einmal} from './device.js';
 const TAU=2*Math.PI,V3=THREE.Vector3;
 // Fläche einer Türe: Punkt (u nach hinten, v nach oben, h über der Haut) auf der rechten Seite. art 'w': waagrechte Strahlen (Türen), 'p': Winkel um die Mittellinie (Bauch, Deckel)
 function flaeche(H,yc,o){const st=.08,nu=Math.ceil((o.b/2+(o.t?.52:.24))/st)+1,nv=Math.ceil((o.h/2+.24)/st)+1,W=2*nu+1,X=new Float32Array(W*(2*nv+1)),R0=o.a!=null?H(yc(o.z),o.z,Math.sin(o.a*TAU),Math.cos(o.a*TAU)):0;if(o.a!=null&&!R0)return null;
@@ -34,7 +35,7 @@ class Netz{constructor(uv){this.p=[];this.n=[];this.c=[];this.t=[];this.i=[];thi
 export const ZEILEN=['EXIT','STATIC PORT · KEEP CLEAR','POTABLE WATER','GROUND CONNECTION','WASTE SERVICE','HYDRAULIC','PUSH TO OPEN','CARGO DOOR'];
 const BR=[.16,.86,.5,.66,.5,.36,.46,.42];/* Anteil der Bildbreite */
 let ST=null;
-export function schriftBild(){if(ST)return ST;const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.clearRect(0,0,1024,512);x.textBaseline='middle';x.textAlign='left';ZEILEN.forEach((t,i)=>{x.fillStyle=i===1||i===6?'#a8322c':'#3a404a';let g=46;x.font=`700 ${g}px Arial`;const w=x.measureText(t).width,z=BR[i]*1024-8;x.save();x.translate(4,i*64+33);x.scale(z/w,1);x.fillText(t,0,0);x.restore();});ST=new THREE.CanvasTexture(c);ST.colorSpace=THREE.SRGBColorSpace;ST.anisotropy=8;return ST;}
+export function schriftBild(){if(ST)return ST;const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.clearRect(0,0,1024,512);x.textBaseline='middle';x.textAlign='left';ZEILEN.forEach((t,i)=>{x.fillStyle=i===1||i===6?'#a8322c':'#3a404a';let g=46;x.font=`700 ${g}px Arial`;const w=x.measureText(t).width,z=BR[i]*1024-8;x.save();x.translate(4,i*64+33);x.scale(z/w,1);x.fillText(t,0,0);x.restore();});ST=new THREE.CanvasTexture(c);ST.colorSpace=THREE.SRGBColorSpace;ST.anisotropy=8;return einmal(ST);}
 // o: {H, yc, n0, L, tueren:[{z,y,b,h,t,fenster:{y,b,h}}], fracht:[{z,b,h,a}], deckel:[{z,a,b,h,s,zeile}], statik:[{z,a}], ventil:{z,a}}
 export function jetTueren(o){const{H,HL=H,yc,n0,L}=o,fl=(q,s)=>flaeche(s>0?H:HL,yc,q),uv=o.uv||((x,y,z)=>{let v=Math.atan2(x,y-yc(z))/TAU;if(v<0)v+=1;return[(z-n0)/L,v];}),haut=new Netz(uv),dk=new Netz(),me=new Netz(),gl=new Netz(),te=new Netz(),sw=[.05,.053,.06],spalt=.013;
   const schrift=(F,i,u,v,h,s,ho=.004)=>{const b=h*16*BR[i]*(1.0);te.tafel(F,u,v,b,h,ho,s,[0,i/8,BR[i],(i+1)/8]);};

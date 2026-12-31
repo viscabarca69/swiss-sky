@@ -32,7 +32,7 @@ const eckig=(L,zu,n=2)=>{for(let q=0;q<n;q++){const o=zu?[]:[L[0]];for(let i=0;i
 // ---------- Haut aus mehreren weich verschmolzenen Körpern: je Station Teile [cx, cy, halbe Breite, Höhe oben, Höhe unten, Form] ----------
 class Aufbau extends Rumpf{
   constructor(z0,z1,yc,teile,k){super({z0,z1,oben:1,unten:0,breit:1,mitte:.5});this.T=teile;this.k=k;this.yc=yc;this.spitz=false;this.oben=z=>this.sp(z).Y[0];this.unten=z=>{const Y=this.sp(z).Y;return Y[Y.length-1];};}
-  d(x,y,Q){let s=0;const k=this.k;for(const [cx,cy,w,ho,hu,e,g=1] of Q){const dx=Math.abs(Math.abs(x)-cx)/w,dy=y-cy,h=dy>0?ho:hu,n=Math.pow(Math.pow(dx,e)+Math.pow(Math.abs(dy)/h,e),1/e);s+=g*Math.exp(-(n-1)*Math.min(w,h)/k);}return-k*Math.log(s+1e-30);}
+  d(x,y,Q){let s=0;const k=this.k;for(let i=0;i<Q.length;i++){const q=Q[i],cx=q[0],cy=q[1],w=q[2],ho=q[3],hu=q[4],e=q[5],g=q[6]===undefined?1:q[6];const dx=Math.abs(Math.abs(x)-cx)/w,dy=y-cy,h=dy>0?ho:hu,n=Math.pow(Math.pow(dx,e)+Math.pow(Math.abs(dy)/h,e),1/e);s+=g*Math.exp(-(n-1)*Math.min(w,h)/k);}return-k*Math.log(s+1e-30);}
   sp(z){const key=Math.round(z*2000);let s=this.C.get(key);if(s)return s;const Q=this.T.map(t=>t(z)).filter(Boolean),K=104,X=[],Y=[],S=[0],yc=this.yc(z);let r=.6;
     for(let i=0;i<=K;i++){const p=Math.PI/2-i/K*Math.PI,c=Math.max(0,Math.cos(p)),n=Math.sin(p),f=q=>this.d(c*q,yc+n*q,Q);let a,b;if(f(r)<0){a=r;b=r;for(let q=0;q<60&&f(b)<0;q++){a=b;b+=.035;}}else{b=r;a=r;for(let q=0;q<60&&a>.001&&f(a)>=0;q++){b=a;a=Math.max(0,a-.035);}}
       for(let q=0;q<9;q++){const m=(a+b)/2;if(f(m)<0)a=m;else b=m;}r=Math.max(.004,(a+b)/2);X.push(c*r);Y.push(yc+n*r);if(i)S.push(S[i-1]+Math.hypot(X[i]-X[i-1],Y[i]-Y[i-1]));}

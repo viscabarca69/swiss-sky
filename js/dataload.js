@@ -40,6 +40,10 @@ async function strom(src){if(typeof DecompressionStream==='undefined')return nul
   if(k[0]!==31||k[1]!==139)return new Uint8Array(await B.arrayBuffer());
   const N=new DataView(await B.slice(B.size-4).arrayBuffer()).getUint32(0,true),u=new Uint8Array(N),R=B.stream().pipeThrough(new DecompressionStream('gzip')).getReader();let o=0;
   for(;;){const{done,value}=await R.read();if(done)break;u.set(value,o);o+=value.length;}if(o!==N)throw new Error(src+' unvollständig');return u;}
+// 17.29: gzip-Datei Stück für Stück durchlaufen (für Ausschnitte), ohne sie ganz im Speicher zu haben
+export async function durchlauf(src,f){const part=k=>k<2?src:src.replace(/\.bin$/,'_'+k+'.bin'),n=[src];if(!src.startsWith('data:'))for(let k=2;DATAV[part(k)];k++)n.push(part(k));
+  const B=new Blob(await Promise.all(n.map(async q=>{const r=await dfetch(q);if(!r.ok)throw new Error(q+' fehlt ('+r.status+')');return r.blob();}))),k=new Uint8Array(await B.slice(0,2).arrayBuffer()),R=(k[0]===31&&k[1]===139?B.stream().pipeThrough(new DecompressionStream('gzip')):B.stream()).getReader();
+  for(;;){const{done,value}=await R.read();if(done)break;f(value);}}
 export async function gunzip(u){if(u[0]!==31||u[1]!==139)return u;if(typeof DecompressionStream==='undefined')throw new Error('Browser kann gzip nicht entpacken');return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}
 // Vorgerechnetes zum Starten ohne Hausdaten (tools/mkstart.mjs): Abdeckung echter Gebäude und angepasste Ufer. null, wenn es nicht zu den Daten passt
 export async function startData(){if(!START||!START.b)return null;for(const f in START.src)if(!DATAV[f]||DATAV[f][0]!==START.src[f])return null;try{const u=await gunzip(b64bytes(START.b)),dv=new DataView(u.buffer,u.byteOffset),n=dv.getUint32(0,true);

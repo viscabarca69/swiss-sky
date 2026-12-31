@@ -5,7 +5,7 @@
 // nur Eckpunkt-Nummern, die Ecken selbst stammen vom Modell. Passt eine Liste nicht mehr zum Modell, wird es grob gerastert vereinfacht.
 import * as THREE from 'three';
 import {dfetch} from './dataload.js';
-import {FERN} from './device.js';
+import {FERN,LOWMEM,MOBILE} from './device.js';
 import {fromLocal} from './worldgen.js';
 const DEG=Math.PI/180,OFF=typeof window!=='undefined'&&window.__OFF||null;
 export function createParkiert(ctx){const {scene,PLANES,buildModel,bakeModel}=ctx;
@@ -85,7 +85,7 @@ function stufen(id){const T=parkTemplate(id);if(T.st)return T.st;const st=[T.par
 // ---------- Zeichnen ----------
 const D0=170,D1=750,D2=13000,_I=new THREE.Matrix4();
 async function finalize(wait,mehr=[]){const FL=ctx.FLUG;if(!(FL&&FL.da))await lodStart();const by=new Map(mehr.map(id=>[id,[]]));for(const p of PARKED){if(!by.has(p.id))by.set(p.id,[]);by.get(p.id).push(p);}
-  for(const [id,L] of by){if(TYP.has(id))continue;const fertig=FL&&FL.hat(id),T=fertig?{box:FL.T.get(id).box}:parkTemplate(id);if(fertig)PTPL.set(id,T);{const nf=-T.box.min.z;if(NOSE[id]!=null&&Math.abs(NOSE[id]-nf)>0.05)console.warn('NOSE veraltet:',id,nf.toFixed(2));}if(wait&&!fertig)await wait();
+  for(const [id,L] of by){if(TYP.has(id))continue;/* 17.29: am Handy nur Typen mit fertig gerechnetem Bild – F/L-18, Wasserflugzeug und Tante Ju aus dem vollen Modell brauchten rund 60 MB */if(LOWMEM&&MOBILE&&FL&&FL.da&&!FL.hat(id)){for(const p of L){p.weg=true;p.m.visible=false;}continue;}const fertig=FL&&FL.hat(id),T=fertig?{box:FL.T.get(id).box}:parkTemplate(id);if(fertig)PTPL.set(id,T);{const nf=-T.box.min.z;if(NOSE[id]!=null&&Math.abs(NOSE[id]-nf)>0.05)console.warn('NOSE veraltet:',id,nf.toFixed(2));}if(wait&&!fertig)await wait();
     const st=fertig?FL.T.get(id).L.map((g,l)=>[{g:g.alles,m:FL.T.get(id).m,w:_I,s:l<2,ro:0}]):stufen(id);if(wait)await wait();const N=L.length,ims=st.map((S,l)=>S.map(e=>{const im=new THREE.InstancedMesh(e.g,e.m,N);im.castShadow=e.s;im.receiveShadow=l<2;im.renderOrder=e.ro;im.frustumCulled=false;im.matrixAutoUpdate=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.count=0;im.visible=false;im.name='parkiert';im.userData.w=e.w;im.userData.fest=1;scene.add(im);return im;}));
     if(fertig){// weicher Schatten als vierte Schicht
       const im=FL.schatten(id,N);im.frustumCulled=false;im.matrixAutoUpdate=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.count=0;im.visible=false;im.userData.w=new THREE.Matrix4().makeTranslation(0,0.1-PLANES[id].gearH,0);im.userData.fest=1;scene.add(im);T.sch=im;}

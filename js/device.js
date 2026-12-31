@@ -18,6 +18,8 @@ try{if(LS){let m=null;try{m=JSON.parse(LS.getItem('swissSky-leben')||'null');}ca
   /* App in den Hintergrund: dort beendet iOS sie jederzeit – das ist kein Absturz */if(MOBILE)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')weg();else if(!u){h();u=setInterval(h,5000);}});LS.removeItem('swissSky-alive');LS.removeItem('swissSky-lite');
   // 16.33 (Luis: «kannst du ausstecken, dass die Grafik immer schlecht wird»): am Computer schaltet sich der Sparmodus nie mehr von selbst ein – ein einziger Abbruch der Grafik (z. B. Standby) liess ihn bisher für immer an
   if(!MOBILE)LS.removeItem('swissSky-spar');else if(crashed&&(st.lite||'auto')==='auto')LS.setItem('swissSky-spar','1');}}catch(e){}
+// 17.29: Bilder, die nur einmal gemalt werden, liegen nach dem Hochladen auf der Grafikkarte – am Handy geben wir die Leinwand im Hauptspeicher dann frei (je 1024² sind es 4 MB)
+export const einmal=t=>{if(LOWMEM&&MOBILE)t.onUpdate=()=>{t.onUpdate=null;const c=t.image;if(!c||!c.getContext)return;t.source.data={width:c.width,height:c.height};c.width=c.height=0;};return t;};
 export function stelle(s){if(s===stelleT)return;stelleT=s;if(stelleH&&document.visibilityState!=='hidden')stelleH();}
 const q=(()=>{try{return new URLSearchParams(location.search);}catch(e){return new URLSearchParams('');}})();
 export const LITE_MODE=q.has('lite')?'on':q.has('full')?'off':MOBILE?'auto'/* 17.4: am Handy gibt es eigene Stufen (HQ), nie die Computer-Grafik */:(st.lite||'auto');

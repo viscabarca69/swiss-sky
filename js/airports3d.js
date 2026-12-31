@@ -28,7 +28,7 @@ import {createBruecken} from './bruecken.js';
 import {halle} from './hallen.js';
 import {militaer} from './militaer.js';// 17.23 (Punkt 190)
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {LOWMEM,TEXS} from './device.js';
+import {LOWMEM,TEXS,einmal} from './device.js';
 import {buildOsmTaxi,pave} from './taxirender.js';
 import {toLocal,toXZ,RIVERS} from './worldgen.js';
 import {AIRPORTS,fromLocal} from './worldgen.js';
@@ -38,7 +38,7 @@ import {AIRLINER,PLANES} from './aircraft.js';
 import {taxiNet,nearestEdge} from './taxinet.js';
 // Masten stehen auf den Docks (hinter den Flugzeugnasen, Pushback geht weg davon) – nur nicht direkt auf einer Rollweg-/Rollgassenlinie
 const mastBlocked=(x,z)=>{const net=taxiNet('LSZH');if(!net)return false;return !!nearestEdge(net,x,z,12);};
-function canvasT(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}return t;}
+function canvasT(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}return einmal(t);}
 // 16.30: Glasfassade in 512 × 256 je 8 × 4,2 m: vier Scheiben mit Himmelsspiegelung, Räume dahinter (Decke, Leuchten, Stützen), Storen, Brüstungsband mit Fugen, Rahmen mit Schattenkante
 function facadeMat(rx,ry){
   const S=512,H=256,r0=mulberry(11),R=[...Array(16)].map(()=>r0());
@@ -70,7 +70,7 @@ function apronMat(A){
 
 
 // Vorfeld eines Regionalflughafens: Betonplatten, gelbe Rolllinien und Standplätze
-function regApron(A){const q=LOWMEM?1.5:3,t=canvasT(256*q,768*q,(x,W0,H0)=>{const W=256,H=768;x.scale(q,q);/* 16.30: dreifach so scharf, feine Linien mit dunklem Rand */x.fillStyle='#8a8b88';x.fillRect(0,0,W,H);const r=mulberry(A.len|0);
+function regApron(A){const q=LOWMEM?1:3,t=canvasT(256*q,768*q,(x,W0,H0)=>{const W=256,H=768;x.scale(q,q);/* 16.30: dreifach so scharf, feine Linien mit dunklem Rand */x.fillStyle='#8a8b88';x.fillRect(0,0,W,H);const r=mulberry(A.len|0);
     for(let i=0;i<20;i++)for(let j=0;j<60;j++){const v=128+(r()-0.5)*8|0;x.fillStyle=`rgb(${v},${v},${v-2})`;x.fillRect(i*W/20+0.5,j*H/60+0.5,W/20-1,H/60-1);}
     for(let i=0;i<140;i++){x.fillStyle=`rgba(40,35,30,${r()*0.12})`;x.beginPath();x.arc(r()*W,r()*H,2+r()*10,0,7);x.fill();}
     {const r2=mulberry(77);for(let i=0;i<2600;i++){const v=110+r2()*60|0;x.fillStyle=`rgba(${v},${v},${v-2},.22)`;x.fillRect(r2()*W,r2()*H,.4+r2()*.7,.4+r2()*.7);}for(let i=0;i<26;i++){x.strokeStyle='rgba(50,50,48,.28)';x.lineWidth=.3;x.beginPath();let px=r2()*W,py=r2()*H;x.moveTo(px,py);for(let k=0;k<6;k++)x.lineTo(px+=(r2()-.5)*16,py+=(r2()-.5)*16);x.stroke();}}

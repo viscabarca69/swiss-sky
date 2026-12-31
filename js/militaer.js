@@ -1,6 +1,7 @@
 // 17.23 (Punkt 190): Militärflugplätze – Flugzeugunterstände mit Erdaufschüttung, Kavernentore im Fels, Durchfahrtsdächer, Fanganlagen an der Piste, abgestellte F/L-18, Fahnenmast.
 // Lage je Platz in Pistenkoordinaten (längs, quer) nach den Rollwegenden der Karte; r = Richtung, in die das Tor zeigt (längs, quer).
 import * as THREE from 'three';
+import {einmal,LOWMEM} from './device.js';
 import {fromLocal,AIRPORTS,FINE,CF,NF,HALF,makeSampler,flatCells} from './worldgen.js';
 import {taxiNet} from './taxinet.js';
 import {grasTex} from './damm.js';
@@ -26,7 +27,7 @@ export function militaerEben(H,LK){const T=FINE.T;if(!T)return 0;const S=makeSam
   return n;}
 // keine Bäume vor den Toren und auf den Dächern
 let FREI=null;export function militaerFrei(x,z){if(!FREI){FREI=[];for(const A of AIRPORTS){const O=ORT[A.id];if(!O)continue;const f=(al,ac,r)=>{const p=fromLocal(A,al,ac);FREI.push([p.x,p.z,r*r]);};for(const k of[...(O.bunker||[]),...(O.kaverne||[])]){const l=Math.hypot(k[2],k[3]),a=k[2]/l,b=k[3]/l,e=k.e||0;for(let q=-e-14;q<=42;q+=14)f(k[0]+a*q,k[1]+b*q,q<0?17:20);}for(const j of O.jets||[])f(j[0],j[1],16);for(const d of O.dach||[])f(d[0],d[1],d[2]*.7+6);}}for(const c of FREI)if((c[0]-x)**2+(c[1]-z)**2<c[2])return true;return false;}
-const bild=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;let s=23;f(c.getContext('2d'),()=>(s=(s*16807)%2147483647)/2147483647);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
+const bild=(w,h,f)=>{const c=document.createElement('canvas'),k=LOWMEM&&w>=512?.5:1;c.width=w*k;c.height=h*k;let s=23;const g=c.getContext('2d');g.scale(k,k);f(g,()=>(s=(s*16807)%2147483647)/2147483647);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return einmal(t);};
 let ST=null;const stoffe=()=>{if(ST)return ST;const S=o=>new THREE.MeshStandardMaterial(o);
   const beton=bild(512,512,(g,q)=>{g.fillStyle='#8f8d84';g.fillRect(0,0,512,512);for(let i=0;i<1500;i++){g.fillStyle=q()<.5?'rgba(60,58,52,.06)':'rgba(226,224,214,.06)';g.fillRect(q()*512,q()*512,3+q()*26,2+q()*6);}for(let i=0;i<60;i++){const x=q()*512,l=60+q()*300,k=g.createLinearGradient(0,0,0,l);k.addColorStop(0,'rgba(44,44,36,.30)');k.addColorStop(1,'rgba(44,44,36,0)');g.fillStyle=k;g.fillRect(x,0,3+q()*12,l);}g.fillStyle='rgba(40,40,36,.4)';for(let x=0;x<512;x+=128)g.fillRect(x,0,1.6,512);for(let y=0;y<512;y+=128)g.fillRect(0,y,512,1.6);g.fillStyle='rgba(70,86,48,.18)';for(let i=0;i<40;i++){g.beginPath();g.arc(q()*512,q()*512,6+q()*26,0,7);g.fill();}});
   const tarn=bild(512,512,(g,q)=>{g.fillStyle='#5d6349';g.fillRect(0,0,512,512);for(const[c,n,r]of[['#474f37',16,95],['#5f4d39',12,80],['#34392c',10,62],['#7c7d6b',8,54]])for(let i=0;i<n;i++){const x=q()*512,y=q()*512,m=7+(q()*4|0),p=[];for(let k=0;k<m;k++){const a=k/m*6.283,e=r*(.45+.75*q());p.push([Math.cos(a)*e*1.35,Math.sin(a)*e*.8]);}g.fillStyle=c;for(const u of[-512,0,512])for(const v of[-512,0,512]){g.beginPath();for(let k=0;k<m;k++){const a=p[k],b=p[(k+1)%m];g.quadraticCurveTo(x+u+a[0],y+v+a[1],x+u+(a[0]+b[0])/2,y+v+(a[1]+b[1])/2);}g.closePath();g.fill();}}for(let i=0;i<2600;i++){g.fillStyle=q()<.5?'rgba(20,22,16,.08)':'rgba(206,206,188,.05)';g.fillRect(q()*512,q()*512,2+q()*7,1+q()*3);}});

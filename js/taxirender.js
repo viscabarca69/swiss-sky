@@ -7,7 +7,7 @@ import {taxiNet,standsFor} from './taxinet.js';
 import {TAXIWAYS} from './taxiways.js';
 import {toLocal} from './worldgen.js';
 import {inOrtho} from './ortho.js';
-import {LOWMEM} from './device.js';
+import {LOWMEM,einmal} from './device.js';
 // Belag (Piste, Rollweg, Vorfeld): wird nach dem Gelände gezeichnet und schreibt keine Tiefe. So schneidet der nach vorn gezogene Belag
 // (polygonOffset gegen Flimmern) nicht mehr die unteren Teile der Räder ab – vorher steckten die Räder scheinbar halb im Boden.
 // 17.4 (Punkt 106): Seit 17.0 wird das eigene Flugzeug zuerst gezeichnet (main.js «vorne»), der Belag also danach. Der Versatz nach Neigung (polygonOffsetFactor) wächst mit grober Auflösung –
@@ -21,7 +21,7 @@ vLi=1.0;if(dot(aB,aB)>0.0&&gl_Position.w>0.0){vec3 mi=position-vec3(aB.x,0.0,aB.
 const linienBild=r=>{const t=r.getRenderTarget();if(t)LB.uVH.value.set(t.width,t.height);else r.getDrawingBufferSize(LB.uVH.value);};
 const BIG=new Set(['LSZH','LSGG','LFSB']);
 function canvasT(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-  if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}t.anisotropy=4;if(LOWMEM)t.onUpdate=()=>{c.width=c.height=1;};/* 16.34: Handy – das Bild liegt danach auf der Grafikkarte */return t;}
+  if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}t.anisotropy=4;if(LOWMEM)t.onUpdate=()=>{c.width=c.height=1;};/* 16.34: Handy – das Bild liegt danach auf der Grafikkarte */return einmal(t);}
 function rnd(s){return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};}
 // einfache Geometrie-Sammler (Position + Welt-UV)
 function Buf(){const P=[],U=[],I=[],B=[];return{P,U,I,v(x,y,z,uS,bx=0,bz=0){P.push(x,y,z);B.push(bx,bz);U.push(x/(uS||10),z/(uS||10));return P.length/3-1;},

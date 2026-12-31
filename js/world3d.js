@@ -18,7 +18,7 @@ import {spiegelung} from './himmel3d.js';
 import {inOsmHall} from './airports3d.js';
 import {createDorf} from './dorf.js';
 import {crownStep,onCrowns,streamCrown,forestFrac,forestKind,freeMap,WDU,WALD_GLSL,initWald,ladeFels,waldWindow,waldCanvas,waldFrei,far8,setForestClear} from './wald.js';
-import {loadHouses,housesCover,createHouses,winterRoofs,distFade} from './osmhouses.js';
+import {loadHouses,housesCover,createHouses,winterRoofs,distFade,houseRegion,houseRegionNah} from './osmhouses.js';
 import {loadLines,createLines,eachLine} from './osmlines.js';
 
 const tick=()=>new Promise(r=>setTimeout(r,0));
@@ -97,7 +97,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   const img=ctx.createImageData(T,T),D=img.data;
   // 17.2 (Punkt 90): Fels, Geröll und Gletscher dort, wo sie wirklich sind (swissTLMRegio, data/land.bin aus tools/pipeline/land.py). Die Farbe kommt ins gemalte Bild, die Art in dessen
   // Deckung (255 nichts, 213 Fels, 170 Geröll, 128 Gletscher) – so braucht der Bodenshader keine weitere Textur
-  let LA=null;try{LA=await bytesOf(window.__OFF&&window.__OFF.land||'data/land.bin');for(let i=4096;i<LA.length;i++)LA[i]^=LA[i-4096];}catch(e){console.warn('Bodenbedeckung fehlt:',e);}const LQ=4096/T;W.gletscher=LA&&!LOWMEM?(x,z)=>{const c=LA[Math.max(0,Math.min(4095,(z+HALF)/WORLD*4096|0))*4096+Math.max(0,Math.min(4095,(x+HALF)/WORLD*4096|0))];return c===3||c>15;}:()=>false;
+  let LA=null;try{LA=await bytesOf(window.__OFF&&window.__OFF.land||'data/land.bin');for(let i=4096;i<LA.length;i++)LA[i]^=LA[i-4096];}catch(e){console.warn('Bodenbedeckung fehlt:',e);}const LAok=!!LA,LQ=4096/T;W.gletscher=LA&&!LOWMEM?(x,z)=>{const c=LA[Math.max(0,Math.min(4095,(z+HALF)/WORLD*4096|0))*4096+Math.max(0,Math.min(4095,(x+HALF)/WORLD*4096|0))];return c===3||c>15;}:()=>false;
   for(let j=0;j<T;j++){
     const z=-HALF+(j+0.5)*px,gz=(z+HALF)/CELL,j0=Math.min(G-1,gz|0),fz=gz-j0,gzq=(z+HALF)/CQ,jq=Math.min(GQ-1,gzq|0),fzq=gzq-jq;
     for(let i=0;i<T;i++){
@@ -173,6 +173,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
     if(BORDER.length){const ring=(r)=>{for(let i=0;i<r.length;i+=2)i?m.lineTo(P(r[i]),P(r[i+1])):m.moveTo(P(r[i]),P(r[i+1]));m.closePath();};
       m.save();m.beginPath();m.rect(0,0,MW,MW);BORDER.forEach(ring);m.clip('evenodd');m.globalCompositeOperation='saturation';m.fillStyle='hsl(0,0%,50%)';m.globalAlpha=0.55;m.fillRect(0,0,MW,MW);
       m.globalCompositeOperation='source-over';m.globalAlpha=1;m.fillStyle='rgba(18,26,40,0.32)';m.fillRect(0,0,MW,MW);m.restore();}}
+  if(LOWMEM)LA=null;/* 17 MB, nur zum Malen gebraucht */
   // 15.38 (Punkt 24): Linien der Karte in Kacheln zu 16 km – vorher lagen Flüsse (~650 m breit) und grobe weisse Strassen fest im Kartenbild
   // 17.5 (Punkt 71): dazu eine grobe Fassung (Punkte mindestens 160 m auseinander) für weite Ausschnitte – das iPhone brach beim Öffnen der Karte ab, weil je Bild über 100'000 Punkte neu gezeichnet wurden
   {const C=16000,V={C,cells:new Map(),grob:new Map(),border:null},add=(cls,pts)=>{linie(V.cells,cls,pts);const g=[pts[0]];let l=pts[0];for(let i=1;i<pts.length;i++){const p=pts[i];if(i===pts.length-1||Math.hypot(p[0]-l[0],p[1]-l[1])>160){g.push(p);l=p;}}linie(V.grob,cls,g);},linie=(Z,cls,pts)=>{let pc=null,q=null;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],k=Math.floor((a[0]+b[0])/2/C)+','+Math.floor((a[1]+b[1])/2/C);
@@ -271,9 +272,9 @@ if(o4P.a<0.998-uEco*0.6){
  {float alp=smoothstep(1850.0,2500.0,vWP.y+(n-0.5)*220.0)*(1.0-cl.b);vec3 ac=pow(mix(vec3(0.38,0.42,0.27),vec3(0.46,0.43,0.35),smoothstep(0.4,0.7,vn(vWP.xz*0.002))),vec3(2.2))*(0.85+0.3*n2);base=mix(base,ac,alp*0.75);
   // Alpweiden: Zwergsträucher, Blockfelder und Rinnen statt einer glatten grünen Fläche
   float al2=smoothstep(1250.0,1700.0,vWP.y)*(1.0-cl.g)*(1.0-cl.b)*(1.0-smoothstep(2500.0,2800.0,vWP.y)),sb=vn(vWP.xz*0.0062+vn(vWP.xz*0.02)*1.6)*0.6+vn(vWP.xz*0.027)*0.4;
-  base=mix(base,base*vec3(0.62,0.74,0.55),al2*smoothstep(0.5,0.68,sb)*0.8);al2*=${LA?'0.35':'1.0'};base=mix(base,pow(vec3(0.44,0.43,0.39),vec3(2.2))*(0.75+0.5*vn(vWP.xz*0.11)),al2*smoothstep(0.68,0.80,vn(vWP.xz*0.0091+5.0)*0.55+vn(vWP.xz*0.043)*0.30+vn(vWP.xz*0.19)*0.15)*smoothstep(0.05,0.16,slope)*0.7);}
+  base=mix(base,base*vec3(0.62,0.74,0.55),al2*smoothstep(0.5,0.68,sb)*0.8);al2*=${LAok?'0.35':'1.0'};base=mix(base,pow(vec3(0.44,0.43,0.39),vec3(2.2))*(0.75+0.5*vn(vWP.xz*0.11)),al2*smoothstep(0.68,0.80,vn(vWP.xz*0.0091+5.0)*0.55+vn(vWP.xz*0.043)*0.30+vn(vWP.xz*0.19)*0.15)*smoothstep(0.05,0.16,slope)*0.7);}
  float scF=0.0,lEr=0.0;{float lE=(1.0-sampledDiffuseColor.a)*2.0+((n-0.5)*0.26+(n2-0.5)*0.14)*step(0.02,1.0-sampledDiffuseColor.a),lk0=1.0-smoothstep(70.0,190.0,mpp);lEr=lE;rkF=smoothstep(0.17,0.27,lE)*(1.0-smoothstep(0.46,0.56,lE))*lk0;scF=smoothstep(0.46,0.56,lE)*(1.0-smoothstep(0.80,0.90,lE))*lk0;glF=smoothstep(0.80,0.92,lE)*lk0;}
- float rock=smoothstep(0.16,0.3,slope+(n-0.5)*0.12)*smoothstep(650.0,1100.0,vWP.y);rock=max(rock*${LA?'0.55':'1.0'},rkF*0.92);rock*=1.0-0.8*cl.g*(1.0-smoothstep(0.3,0.46,slope));// auf steilen Hängen wächst in der Schweiz Wald: Fels erst, wo es wirklich senkrecht wird
+ float rock=smoothstep(0.16,0.3,slope+(n-0.5)*0.12)*smoothstep(650.0,1100.0,vWP.y);rock=max(rock*${LAok?'0.55':'1.0'},rkF*0.92);rock*=1.0-0.8*cl.g*(1.0-smoothstep(0.3,0.46,slope));// auf steilen Hängen wächst in der Schweiz Wald: Fels erst, wo es wirklich senkrecht wird
  // Fels: Gesteinsschichten (Bänderung), Farbwechsel Kalk/Gneis, dunkle Klüfte; Geröllhalden am Hangfuss
  float geo=vn(vWP.xz*0.00035);vec3 rc0=mix(vec3(0.5,0.49,0.46),vec3(0.4,0.38,0.36),smoothstep(0.35,0.65,geo));
  float bAA=1.0-smoothstep(6.0,22.0,mpp);float bw=vWP.y+dot(vWP.xz,vec2(0.21,-0.13))+(vn(vWP.xz*0.0041)-0.5)*170.0+(vn(vWP.xz*0.017)-0.5)*38.0;float band=1.0+(0.34*(gn(vec2(bw*0.0085,vn(vWP.xz*0.0016)*5.0))-0.5)+0.24*(gn(vec2(bw*0.031,vn(vWP.xz*0.0033)*7.0+3.0))-0.5)+0.16*bAA*(gn(vec2(bw*0.11,n*2.0+9.0))-0.5));/* 17.24: Schichten schräg, ungleich dick und gewellt statt gleichmässiger waagrechter Linien */float flw=1.0-smoothstep(0.13,0.34,slope);band=mix(band,1.0,flw);// 17.2: auf flacheren Felsflächen Muster von oben statt seitlich (seitlich wurden daraus lange Striche entlang der Höhenlinien)
@@ -283,7 +284,7 @@ if(o4P.a<0.998-uEco*0.6){
  vec3 rcol=pow(mix(rc0,vec3(dot(rc0,vec3(0.34)))+vec3(0.055,0.05,0.045),rkF*0.6),vec3(2.2))*(0.7+0.5*mix(mix(vn(FQ*vec2(vWP.z*1.2,ry*1.4)*0.07)*0.6+vn(FQ*vec2(vWP.z,ry)*0.019+7.0)*0.4,vn(FQ*vec2(vWP.x*1.2,ry*1.4)*0.07)*0.6+vn(FQ*vec2(vWP.x,ry)*0.019+7.0)*0.4,wz),vn(vWP.xz*0.061+4.0)*0.6+vn(vWP.xz*0.21)*0.4,flw))*(0.85+0.3*n2)*band*(1.0-0.45*crack*near)*1.4;
  base=mix(base,rcol,rock*0.85);
  {float scree=smoothstep(0.1,0.16,slope)*(1.0-smoothstep(0.24,0.32,slope))*smoothstep(1650.0,2150.0,vWP.y)*smoothstep(0.47,0.60,vn(vWP.xz*0.003)*0.75+vn(vWP.xz*0.019)*0.25);
-  float sf=1.0-smoothstep(4.0,16.0,mpp);vec3 sc=pow(vec3(0.53,0.51,0.47),vec3(2.2))*(0.78+0.44*mix(0.5,vn(vWP.xz*0.16),sf))*(0.80+0.40*vn(vWP.xz*0.034))*(0.9+0.2*n);base=mix(base,sc,max(scree*${LA?'0.0':'0.7'},scF*0.86)*(1.0-0.35*smoothstep(3.0,12.0,mpp)));}
+  float sf=1.0-smoothstep(4.0,16.0,mpp);vec3 sc=pow(vec3(0.53,0.51,0.47),vec3(2.2))*(0.78+0.44*mix(0.5,vn(vWP.xz*0.16),sf))*(0.80+0.40*vn(vWP.xz*0.034))*(0.9+0.2*n);base=mix(base,sc,max(scree*${LAok?'0.0':'0.7'},scF*0.86)*(1.0-0.35*smoothstep(3.0,12.0,mpp)));}
  // Gletscher: unten blankes, graublaues Eis mit Schuttstreifen in Fliessrichtung, oben Firn
  if(glF>0.0){vec2 gd=normalize(vWN.xz+vec2(1e-4)),gq=vec2(dot(vWP.xz,vec2(-gd.y,gd.x)),dot(vWP.xz,gd));vec3 ic=mix(vec3(0.34,0.40,0.44),vec3(0.60,0.65,0.68),n)*(0.86+0.28*n2);{// Mittelmoränen: dunkle Bänder im festen Abstand zum Rand, also in Fliessrichtung; dazu Schutt am Rand
    float mk=(1.0-sampledDiffuseColor.a)*2.0-1.004+(vn(vWP.xz*0.0012)-0.5)*0.020+(vn(vWP.xz*0.025)-0.5)*0.008,ms=max(0.012,fwidth(mk)*1.2),mo=(1.0-smoothstep(0.004,0.016+ms,abs(mk-0.165)))*0.80+(1.0-smoothstep(0.003,0.012+ms,abs(mk-0.345)))*0.70+(1.0-smoothstep(0.0,0.05,mk))*0.7;ic=mix(ic,vec3(0.17,0.16,0.148)*(0.8+0.4*n2),clamp(mo*(0.55+0.45*vn(vWP.xz*0.05)),0.0,0.88));}{float ax=dot(vWP.xz,vec2(0.62,0.78))+(vn(vWP.xz*0.0035)-0.5)*160.0,bx=dot(vWP.xz,vec2(-0.78,0.62)),cg=1.0-abs(gn(vec2(ax*0.021,bx*0.0042))*2.0-1.0);ic=mix(ic,ic*vec3(0.58,0.71,0.82),smoothstep(0.80,0.95,cg)*smoothstep(0.40,0.58,gn(vWP.xz*0.0028+5.0))*(1.0-smoothstep(9.0,28.0,mpp))*0.8);}/* 17.24: Spaltenfelder aus der Höhe */ic=mix(ic,vec3(0.80,0.85,0.91)*(0.92+0.10*n2),smoothstep(2620.0,2950.0,vWP.y+(n-0.5)*260.0));base=mix(base,ic,glF);}
@@ -452,8 +453,8 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   W.LAKEZ='{vec4 zq=projectionMatrix*vec4(mvPosition.xyz*(1.0-max(min(0.006,-mvPosition.z*1.8e-7),0.010*smoothstep(1300.0,2800.0,-mvPosition.z))),1.0);gl_Position.z=zq.z/zq.w*gl_Position.w;}';
   // 16.42 (Punkt 102): Seenetz mit genauem Ufer. Vorher kannte die Fläche die Wassertiefe nur alle 120 m und wurde am Ufer viel zu früh durchsichtig – man sah den Seegrund als dunkle Zacken.
   // Uferzellen sind jetzt so fein wie das Gelände (30 m), Teile ganz an Land fallen weg; tiefe Zellen werden zu Blöcken von 480 m zusammengefasst (weniger Punkte als früher).
-  const LV=new Uint8Array(N1*N1);
-  W.seeNetz=liste=>{const P=[],I=[],D=[],Y=[],BL=new Set(),F=!!FINE.T,nh=S.nodeH,quad=(x,z,c,id,d)=>{const n=P.length/2;P.push(x,z,x+c,z,x,z+c,x+c,z+c);D.push(...d);Y.push(id,id,id,id);I.push(n,n+2,n+1,n+1,n+2,n+3);},ix=new Int32Array(25),zelle=(i,j)=>{const k=j*N1+i,id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)return;const lv=LAKES[id-1].level,x=-HALF+i*CELL,z=-HALF+j*CELL,d=[];for(const q of[k,k+1,k+N1,k+N1+1])d.push(lv-(F?nh((q%N1)*FF,Math.floor(q/N1)*FF):H[q]));// 17.3: Tiefe nach dem Abstand zum Ufer – vorher sprang sie an den Zellgrenzen von 5 auf 20 m, der türkise Streifen war aussen gezackt
+  let LV=LOWMEM?null:new Uint8Array(N1*N1);/* Merkfeld, am Handy nur während des Rechnens da (9 MB) */
+  W.seeNetz=liste=>{if(!LV){LV=new Uint8Array(N1*N1);setTimeout(()=>{LV=null;},0);}const P=[],I=[],D=[],Y=[],BL=new Set(),F=!!FINE.T,nh=S.nodeH,quad=(x,z,c,id,d)=>{const n=P.length/2;P.push(x,z,x+c,z,x,z+c,x+c,z+c);D.push(...d);Y.push(id,id,id,id);I.push(n,n+2,n+1,n+1,n+2,n+3);},ix=new Int32Array(25),zelle=(i,j)=>{const k=j*N1+i,id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)return;const lv=LAKES[id-1].level,x=-HALF+i*CELL,z=-HALF+j*CELL,d=[];for(const q of[k,k+1,k+N1,k+N1+1])d.push(lv-(F?nh((q%N1)*FF,Math.floor(q/N1)*FF):H[q]));// 17.3: Tiefe nach dem Abstand zum Ufer – vorher sprang sie an den Zellgrenzen von 5 auf 20 m, der türkise Streifen war aussen gezackt
       let nah=false;for(let b=-2;b<=3&&!nah;b++)for(let a=-2;a<=3;a++){const u=i+a,w=j+b;if(u>=0&&w>=0&&u<N1&&w<N1&&!LK[w*N1+u]){nah=true;break;}}
       const tief=(fa,fb,t)=>{if(!nah||t<1.2)return t;let m=1e9;for(let b=-3;b<=4;b++)for(let a=-3;a<=4;a++){const u=i+a,w=j+b;if(u>=0&&w>=0&&u<N1&&w<N1&&!LK[w*N1+u]){const e=(a-fa)*(a-fa)+(b-fb)*(b-fb);if(e<m)m=e;}}return Math.min(t,1.2+.066*Math.max(0,Math.sqrt(m)*CELL-45));};
       if(!F&&id>27)for(let q=0;q<4;q++)if(d[q]>25&&!LK[k+[0,1,N1,N1+1][q]])return;/* 17.2: kein Wasser über dem Tal hinter einer Mauer */
@@ -555,7 +556,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
     osm.lights(L,LOWMEM?40:10,(x,z)=>inReal(x,z)||!!airportNear(x,z,0));W.osmHouses=osm;}catch(e){console.warn('Gebäude (OSM):',e);}};if(HD)mkOsm(HD,lightsPos);
   // nach dem Start: zuerst die Häuser der ganzen Schweiz (bauen sich um die Kamera selbst auf), dann die Stadtgebäude in kleinen Schritten. Rückgabe: Nachtlichter
   W.late=!ST?null:async()=>{const L=[],fr=()=>new Promise(r=>{let d=false;const f=()=>{if(!d){d=true;r();}};requestAnimationFrame(f);setTimeout(f,120);});if(STUFE>1){W.realCount=0;return L;}dataStart(true);
-    try{const D=await loadHouses();await fr();HD=D;W.treesDirty();/* 15.45: Bäume weichen den Häusern aus – neu setzen, sobald die Häuser da sind */mkOsm(D,L);if(osm&&W.lastCam)osm.update(W.lastCam,false);}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}
+    try{const D=await loadHouses();await fr();HD=D;W.treesDirty();/* 15.45: Bäume weichen den Häusern aus – neu setzen, sobald die Häuser da sind */mkOsm(D,L);if(LOWMEM){/* 17.29: am Handy bleiben nur die Häuser im Umkreis von 30 km im Speicher (36 → rund 5 MB); beim Weiterfliegen werden sie nachgeladen */if(W.lastCam)houseRegionNah(D,W.lastCam.x,W.lastCam.z);W.hausNach=(x,z)=>houseRegion(D,x,z);}if(osm&&W.lastCam)osm.update(W.lastCam,false);}catch(e){console.warn('Gebäude (OSM) nicht geladen:',e.message);}
     if(LOWMEM){W.realCount=0;return L;}
     try{const D=await loadRealCity(),api={};await fr();const g=realCityJob(scene,D,S,L,api);let r;for(;;){const t=performance.now();do r=g.next();while(!r.done&&performance.now()-t<5);if(api.update&&!real)real=api;if(r.done)break;await fr();}
       real=r.value;W.realCount=real.count;W.heavy.push(...real.meshes);}catch(e){console.warn('Echte Gebäude nicht geladen:',e.message);}
@@ -566,7 +567,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
     // Stromleitungen am Flugplatz (Piste, Vorfeld, An- und Abflugbereich) weglassen – sie standen den Flugzeugen im Weg
     noPower:(x,z)=>{const A=airportNear(x,z,350);if(A)return true;for(const B of FLATS){const l=toLocal(B,x,z);if(Math.abs(l.across)<B.flatW+250&&Math.abs(l.along)<B.flatL+1500)return true;}return false;}});W.osmLines=lines;}catch(e){console.warn('Linien (OSM):',e);}}
   W.hitWire=(px,py,pz,qx,qy,qz,r)=>!!(lines&&lines.hit(px,py,pz,qx,qy,qz,r));W.lineT=0;W.lineNight=0;
-  {const uh=W.updateHouses;W.updateHouses=(cp,force)=>{uh(cp);W.lastCam=cp;if(real)real.update(cp);if(osm){try{osm.update(cp,force);}catch(e){console.warn('Gebäude (OSM) abgeschaltet:',e);osm=null;}}
+  {const uh=W.updateHouses;W.updateHouses=(cp,force)=>{uh(cp);W.lastCam=cp;if(W.hausNach&&HD&&HD.mitte&&!HD.laedt){const w=Math.hypot(cp.x-HD.mitte[0],cp.z-HD.mitte[1]);if(w>15000&&!(HD.wart>performance.now()))W.hausNach(cp.x,cp.z).then(()=>{if(w>24000)W.treesDirty();});}if(real)real.update(cp);if(osm){try{osm.update(cp,force);}catch(e){console.warn('Gebäude (OSM) abgeschaltet:',e);osm=null;}}
     if(lines){try{lines.update(cp,force,W.lineT,W.lineNight);}catch(e){console.warn('Linien (OSM) abgeschaltet:',e);lines=null;}}};}
   W.cityLights=lightsPos;
 

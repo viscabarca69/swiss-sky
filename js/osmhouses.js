@@ -7,7 +7,7 @@ import {windowShader} from './gfx.js';
 import {ORU,ORSEA,ORTHO_GLSL_HEAD} from './ortho.js';
 import {LOWMEM,FB,FERN} from './device.js';
 
-import {bytesOf} from './dataload.js';
+import {bytesOf,durchlauf} from './dataload.js';
 const OFF=typeof window!=='undefined'&&window.__OFF||null;
 export const HOUSES_SRC=OFF&&OFF.houses||'data/houses.bin';
 
@@ -29,8 +29,17 @@ export async function loadHouses(){
   {const N=H.cov.n,R=H.cov.res,h=H.half,Q=H.q;for(const B of blocks.values()){const x0=B.bx*H.blk-h,z0=B.bz*H.blk-h;let zq=0;
     for(let k=0;k<B.n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const i=Math.floor((x0+(P.x0l[j]|(P.x0h[j]<<8))*Q+h)/R),jj=Math.floor((z0+zq*Q+h)/R);
       if(i>=0&&jj>=0&&i<N&&jj<N)cov[jj*N+i]=1;}}}
-  return {H,P,esc,blocks,NB,cov};
+  return {H,P,esc,blocks,NB,cov,alle:LOWMEM?[...blocks.values()]:null,kopf:8+hl};
 }
+// ---------- Handy: nur ein Ausschnitt im Speicher (17.29) ----------
+const REG=30000,WAHL=(D,x,z)=>{const h=D.H.half,b=D.H.blk;return D.alle.filter(B=>Math.hypot(B.bx*b-h+b/2-x,B.bz*b-h+b/2-z)<REG);},FELD=D=>D.H.planes.map(p=>p[0]).filter(k=>k!=='esc');
+function tausch(D,x,z,S,P2){const M=new Map();for(const {B,s} of S)M.set(B.bz*D.NB+B.bx,{bx:B.bx,bz:B.bz,s,n:B.n,e:B.e});D.P=P2;D.blocks=M;D.mitte=[x,z];}
+const leer=(D,x,z)=>{let n=0;const S=WAHL(D,x,z).map(B=>{const s=n;n+=B.n;return{B,s};}),P={};for(const k of FELD(D))P[k]=new Uint8Array(n);return[S,P];};
+// beim ersten Laden liegen die ganzen Daten noch da: nur umkopieren
+export function houseRegionNah(D,x,z){if(!D.alle||D.mitte)return;const[S,P]=leer(D,x,z);for(const k in P)for(const {B,s} of S)P[k].set(D.P[k].subarray(B.s,B.s+B.n),s);tausch(D,x,z,S,P);}
+// später: Datei durchlaufen lassen und nur die Blöcke im Umkreis herausgreifen – nie liegt alles auf einmal im Speicher
+export async function houseRegion(D,x,z){if(!D.alle||D.laedt)return;D.laedt=true;try{const[S,P]=leer(D,x,z),T=[];let o=D.kopf;for(const [k,len] of D.H.planes){if(P[k])for(const {B,s} of S)T.push([o+B.s,B.n,P[k],s]);o+=len;}
+    let i=0,c=0;await durchlauf(HOUSES_SRC,u=>{const e=c+u.length;while(i<T.length){const t=T[i],a=Math.max(t[0],c),b=Math.min(t[0]+t[1],e);if(a<b)t[2].set(u.subarray(a-c,b-c),t[3]+a-t[0]);if(t[0]+t[1]<=e)i++;else break;}c=e;});if(i<T.length)throw new Error('unvollständig');tausch(D,x,z,S,P);}catch(e){console.warn('Häuser nachladen:',e.message);D.wart=performance.now()+20000;}finally{D.laedt=false;}}
 
 export function housesCover(D){
   if(!D)return ()=>false;const N=D.H.cov.n,R=D.H.cov.res,h=D.H.half,c=D.cov;
@@ -175,14 +184,14 @@ export function hitIndex(C=48){
 
 // opt: {S, skip(x,z,r) → true = hier nicht bauen, obstacle(x0,z0,x1,z1,top) → true = im Weg eines Flugzeugs, radius, lights}
 export function createHouses(scene,D,opt){
-  const {H,P,esc,blocks,NB}=D,S=opt.S,Q=H.q,BLK=H.blk,HALF=H.half;
+  const {H,esc,NB}=D,S=opt.S,Q=H.q,BLK=H.blk,HALF=H.half,ecke=id=>({bx:id%NB,bz:Math.floor(id/NB)});
   const R=Math.min(opt.radius||8000,LOWMEM?3500:1e9),DROP=R+2500;
   const WG=wallGeo(),RG=roofGeo(),RN=LOWMEM?null:roofNah(),wallMat=wallMaterial(),roofMat=roofMaterial();
   const live=new Map(),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),p=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),col=new THREE.Color();
   let count=0;
   // Bauen eines Blocks: Rechtecke dekodieren, ausschliessen (echte swisstopo-Gebäude, Flugplätze, Schneisen), Instanzen füllen
   function* build(id){
-    const B=blocks.get(id);if(!B)return null;
+    const B=D.blocks.get(id),P=D.P;if(!B)return null;
     const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
     const n=B.n,nW=n+Math.ceil(n/3)+4,wm=new Float32Array(nW*16),wc=new Float32Array(nW*3),wr=new Float32Array(nW*3),wf=new Float32Array(nW),wsl=new Float32Array(nW*2),rsl=new Float32Array(n*2),rwl=new Float32Array(n*3),ch=[],rm=new Float32Array(n*16),rc=new Float32Array(n*3),rr=new Float32Array(n);
     let nw=0,nr=0,zq=0,e=B.e;const HI=hitIndex(),hd=[];
@@ -245,7 +254,7 @@ export function createHouses(scene,D,opt){
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+SLV+'varying vec3 vWPf;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSl=iSl;vWPf=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SLF+'varying vec3 vWPf;uniform vec2 uFarR;\n'+ORTHO_GLSL_HEAD).replace('#include <color_fragment>',`#include <color_fragment>
 {float fk=smoothstep(uFarR.x,uFarR.y,distance(vWPf.xz,cameraPosition.xz));vec4 o4=orthoAt(vWPf.xz);diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.9,fk*0.85*o4.a);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*0.45+vec3(0.026,0.036,0.019),diffuseColor.rgb*0.3+vec3(0.034,0.047,0.025),fk),1.0-o4.a);diffuseColor.rgb=mix(diffuseColor.rgb,o4.rgb*0.95,0.7*o4.a);}`+SLS('vWPf'));};}
-  function* buildFar(id){const B=blocks.get(id);if(!B)return null;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
+  function* buildFar(id){const B=D.blocks.get(id),P=D.P;if(!B)return null;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF,check=opt.near?opt.near(x0,z0,x0+BLK,z0+BLK):true;
     const n=B.n,fm=new Float32Array(n*16),fc=new Float32Array(n*3),fsl=new Float32Array(n*2);let nf=0,zq=0,e=B.e;
     for(let k=0;k<n;k++){const j=B.s+k;if(k%120===119)yield;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));const xq=P.x0l[j]|(P.x0h[j]<<8);
       let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
@@ -266,13 +275,13 @@ export function createHouses(scene,D,opt){
   function update(cp,force){
     const t0=performance.now();
     if(force||Math.hypot(cp.x-lastX,cp.z-lastZ)>250){lastX=cp.x;lastZ=cp.z;
-      for(const id of [...live.keys()]){const b=blocks.get(id),cx=b.bx*BLK-HALF+BLK/2,cz=b.bz*BLK-HALF+BLK/2;if(Math.hypot(cx-cp.x,cz-cp.z)>DROP+BLK*0.7)drop(id);}
+      for(const id of [...live.keys()]){const b=ecke(id),cx=b.bx*BLK-HALF+BLK/2,cz=b.bz*BLK-HALF+BLK/2;if(Math.hypot(cx-cp.x,cz-cp.z)>DROP+BLK*0.7)drop(id);}
       want=[];const r=Math.ceil(R/BLK)+1,bx0=Math.floor((cp.x+HALF)/BLK),bz0=Math.floor((cp.z+HALF)/BLK);
-      for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const bx=bx0+i,bz=bz0+j;if(bx<0||bz<0||bx>=NB||bz>=NB)continue;const id=bz*NB+bx;if(live.has(id)||!blocks.has(id))continue;
+      for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const bx=bx0+i,bz=bz0+j;if(bx<0||bz<0||bx>=NB||bz>=NB)continue;const id=bz*NB+bx;if(live.has(id)||!D.blocks.has(id))continue;
         const cx=bx*BLK-HALF+BLK/2,cz=bz*BLK-HALF+BLK/2,dd=Math.hypot(cx-cp.x,cz-cp.z)-BLK*0.7;if(dd<R)want.push([dd,id]);}
       want.sort((a,b)=>b[0]-a[0]);
-      if(RF){farWant=[];for(const id of [...far.keys()]){const b=blocks.get(id),dd=Math.hypot(b.bx*BLK-HALF+BLK/2-cp.x,b.bz*BLK-HALF+BLK/2-cp.z)-BLK*0.7;if(dd>RF+2500)dropFar(id);}
-        const rf=Math.ceil(RF/BLK)+1;for(let i=-rf;i<=rf;i++)for(let j=-rf;j<=rf;j++){const bx=bx0+i,bz=bz0+j;if(bx<0||bz<0||bx>=NB||bz>=NB)continue;const id=bz*NB+bx;if(far.has(id)||live.has(id)||!blocks.has(id))continue;
+      if(RF){farWant=[];for(const id of [...far.keys()]){const b=ecke(id),dd=Math.hypot(b.bx*BLK-HALF+BLK/2-cp.x,b.bz*BLK-HALF+BLK/2-cp.z)-BLK*0.7;if(dd>RF+2500)dropFar(id);}
+        const rf=Math.ceil(RF/BLK)+1;for(let i=-rf;i<=rf;i++)for(let j=-rf;j<=rf;j++){const bx=bx0+i,bz=bz0+j;if(bx<0||bz<0||bx>=NB||bz>=NB)continue;const id=bz*NB+bx;if(far.has(id)||live.has(id)||!D.blocks.has(id))continue;
           const dd=Math.hypot(bx*BLK-HALF+BLK/2-cp.x,bz*BLK-HALF+BLK/2-cp.z)-BLK*0.7;if(dd>=R-BLK&&dd<RF)farWant.push([dd,id]);}
         farWant.sort((a,b)=>b[0]-a[0]);}}
     // 15.31: Blöcke entstehen in kleinen Schritten über mehrere Bilder (gemeinsames Budget FB), nahe zuerst
@@ -284,11 +293,11 @@ export function createHouses(scene,D,opt){
     if(!force&&t0-tF<180)return;tF=t0;/* 16.22: Auswahl nach Distanz fünfmal je Sekunde genügt */
     for(const L of far.values())for(const m of L.ms){const c=m.boundingSphere.center,d=Math.hypot(c.x-cp.x,c.z-cp.z)/FERN.k,f=d<8000?1:d<10500?0.45:d<13000?0.2:0;m.count=Math.ceil(m.userData.n*f);m.visible=f>0;}
     // Schatten nur nahe der Kamera
-    for(const [id,L] of live){const b=blocks.get(id),cx=b.bx*BLK-HALF+BLK/2,cz=b.bz*BLK-HALF+BLK/2,near=Math.hypot(cx-cp.x,cz-cp.z)<4500;for(const m of L.ms){m.castShadow=near;const D=m.userData.dach;if(D){const hs=m.boundingSphere,na=Math.hypot(Math.max(Math.abs(b.bx*BLK-HALF+BLK/2-cp.x)-BLK/2,0),Math.max(Math.abs(b.bz*BLK-HALF+BLK/2-cp.z)-BLK/2,0),Math.max(0,cp.y-hs.center.y-150))<(m.geometry===D[1]?480:400);m.geometry=D[na?1:0];}}}
+    for(const [id,L] of live){const b=ecke(id),cx=b.bx*BLK-HALF+BLK/2,cz=b.bz*BLK-HALF+BLK/2,near=Math.hypot(cx-cp.x,cz-cp.z)<4500;for(const m of L.ms){m.castShadow=near;const D=m.userData.dach;if(D){const hs=m.boundingSphere,na=Math.hypot(Math.max(Math.abs(b.bx*BLK-HALF+BLK/2-cp.x)-BLK/2,0),Math.max(Math.abs(b.bz*BLK-HALF+BLK/2-cp.z)-BLK/2,0),Math.max(0,cp.y-hs.center.y-150))<(m.geometry===D[1]?480:400);m.geometry=D[na?1:0];}}}
   }
   // Lichter für die Nacht-Ansicht aus der Ferne: jedes ~20. Gebäude
   function lights(out,every=20,skip){let e0=0;
-    for(const B of blocks.values()){const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF;let zq=0;const st=every>20?every:B.n>1600?Math.min(6,every):every;/* 15.50: in dichten Städten mehr Lichter */
+    for(const B of D.blocks.values()){const P=D.P;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF;let zq=0;const st=every>20?every:B.n>1600?Math.min(6,every):every;/* 15.50: in dichten Städten mehr Lichter */
       for(let k=0;k<B.n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));if((j%st)!==0)continue;
         const x=x0+(P.x0l[j]|(P.x0h[j]<<8))*Q,z=z0+zq*Q;if(skip&&skip(x,z))continue;out.push(x+2,S.heightAt(x,z)+2.5,z+2);e0++;}}
     return e0;}
@@ -299,7 +308,7 @@ export function createHouses(scene,D,opt){
   function chimneys(cp,max=600,rad=2500){const out=[];for(const L of live.values()){if(!L.ch||!L.ch.length)continue;if(cp.x<L.x0-rad||cp.x>L.x0+BLK+rad||cp.z<L.z0-rad||cp.z>L.z0+BLK+rad)continue;
       for(let i=0;i<L.ch.length&&out.length<max*3;i+=3)if(Math.hypot(L.ch[i]-cp.x,L.ch[i+2]-cp.z)<rad)out.push(L.ch[i],L.ch[i+1],L.ch[i+2]);}return out;}
   // Test: Datensätze um einen Punkt (Lage, Grösse, Traufhöhe, Art, Bodenhöhen)
-  function debugAt(px,pz,r=60){const out=[],bx=Math.floor((px+HALF)/BLK),bz=Math.floor((pz+HALF)/BLK),B=blocks.get(bz*NB+bx);if(!B)return out;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF;let zq=0,e=B.e;
+  function debugAt(px,pz,r=60){const out=[],bx=Math.floor((px+HALF)/BLK),bz=Math.floor((pz+HALF)/BLK),B=D.blocks.get(bz*NB+bx),P=D.P;if(!B)return out;const x0=B.bx*BLK-HALF,z0=B.bz*BLK-HALF;let zq=0,e=B.e;
     for(let k=0;k<B.n;k++){const j=B.s+k;zq=(k===0?0:zq)+(P.dzl[j]|(P.dzh[j]<<8));let w=P.w[j],d=P.d[j];w=w===255?esc[e++]*0.25:w<128?w*0.25:32+(w-128);d=d===255?esc[e++]*0.25:d<128?d*0.25:32+(d-128);
       const x=x0+(P.x0l[j]|(P.x0h[j]<<8))*Q,z=z0+zq*Q;if(Math.hypot(x-px,z-pz)<r)out.push({x:+x.toFixed(1),z:+z.toFixed(1),w,d,he:P.he[j]<=200?P.he[j]*0.25:50+(P.he[j]-200)*2.5,k:P.k[j],g:+S.heightAt(x,z).toFixed(1),skip:opt.skip(x,z,Math.max(w,d)*0.5)});}
     return out;}
