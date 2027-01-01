@@ -2,7 +2,6 @@
 import {basis} from '../ck_basis.js';
 import {FN} from './b787fn.js';
 import {fcu,kr,kn} from '../ck_jet.js';
-import * as THREE from 'three';
 import {pfdBoeing,eicas,eicas2,mcdu,hudJet} from '../ck_schirme.js';
 const E=['controls/engines/engine','controls/engines/engine[1]'],LI='controls/lighting/',EL='controls/electric/',PN='controls/pneumatic/',HY='controls/hydraulic/system',APU='controls/APU/off-start-run',I=[0,1],TA=['consumables/fuel/tank/selected','consumables/fuel/tank[1]/selected','consumables/fuel/tank[2]/selected'],GEN=[EL+'engine/generator',EL+'engine[1]/generator'];
 const T={exec:'EXEC',del:'DEL',clr:'CLR',index:'INDEX',rte:'RTE',next:'VOR',back:'ZUR','cdu.':'.',cdu00:'0'};for(let i=0;i<10;i++)T['cdu'+i]=String(i);for(const c of 'abcdefghijklmnopqrstuvwxyz')T[c]=c.toUpperCase();for(let i=1;i<7;i++){T['l'+i]=`LSK${i}L`;T['r'+i]=`LSK${i}R`;}for(const k of Object.keys(T))T['~'+k]=T[k];
@@ -29,11 +28,11 @@ const C={fms:{t:T},ohne:n=>/^(BATT\.led|reset|fbw\.|efb\.|nd\.reset|cdu\.reset|w
   lampen:S=>[{p:[0,2.55,-22.5],d:[0,-0.7,-0.7],att:[1,0,0.8],cut:70,col:[1,0.92,0.82],g:0.6,v:()=>S.licht()}]};
 // 17.39 (235): zwei Head-up-Displays wie beim Vorbild: gewölbte Scheibe vor jedem Piloten, am Overhead aufgehängt. Mass so, dass Horizont und Flugweg auf der Aussenwelt liegen
 const HU={b:.205,h:.164,d:.37};HU.k=1000/HU.b*HU.d*Math.tan(Math.PI/180);
-function glas({root,scrM}){if(scrM.hudL)return;const V='varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',dunkel=new THREE.MeshBasicMaterial({color:0x3a3f45}),scheibe=new THREE.MeshBasicMaterial({color:0xbfe8d2,transparent:true,opacity:.055,depthWrite:false,side:THREE.DoubleSide});
+function glas({root,scrM},THREE){/* THREE kommt vom Spiel: ein eigener Import packte im Artifact die ganze Bibliothek ein zweites Mal ein */if(scrM.hudL)return;const V='varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',dunkel=new THREE.MeshBasicMaterial({color:0x3a3f45}),scheibe=new THREE.MeshBasicMaterial({color:0xbfe8d2,transparent:true,opacity:.055,depthWrite:false,side:THREE.DoubleSide});
   for(const[k,sx]of[['hudL',-1],['hudR',1]]){const[ex,ey,ez]=[sx*.57,2.27,-22.93],g=new THREE.Group();g.position.set(ex,ey,ez-HU.d);
     const mat=scrM[k]=new THREE.ShaderMaterial({uniforms:{tM:{value:null},uB:{value:0}},vertexShader:V,fragmentShader:'uniform sampler2D tM;uniform float uB;varying vec2 vU;void main(){gl_FragColor=vec4(texture2D(tM,vU).rgb*clamp(uB,0.25,1.9),1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
     const a=new THREE.Mesh(new THREE.PlaneGeometry(HU.b,HU.h),mat),b=new THREE.Mesh(new THREE.PlaneGeometry(HU.b+.012,HU.h+.012),scheibe);b.position.z=-.002;a.renderOrder=4;b.renderOrder=3;g.add(b,a);
     // Rahmen, Arm zum Overhead und Projektor über dem Kopf
     const st=(w,h,d,x,y,z,r=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),dunkel);m.position.set(x,y,z);m.rotation.x=r;g.add(m);};st(.0022,HU.h+.012,.003,-HU.b/2-.006,0,0);st(.0022,HU.h+.012,.003,HU.b/2+.006,0,0);st(HU.b+.014,.0022,.003,0,-HU.h/2-.006,0);st(HU.b+.014,.009,.006,0,HU.h/2+.009,0);st(.04,.010,.11,0,HU.h/2+.034,.05,-.45);
     for(const o of g.children)o.frustumCulled=false;root.add(g);}}
-export const start=o=>{if(!o.low)glas(o.K);return basis({...o,C,FN});};
+export const start=o=>{if(!o.low)glas(o.K,o.THREE);return basis({...o,C,FN});};
