@@ -43,7 +43,7 @@ const LINIE=new Set(['a20n','a21n','a339','a343','a346','a350','b748','a380','b7
 export const PLANES={
   alpina:{id:'alpina',name:'Alpina S-72',type:'Hochdecker · 4 Plätze',cls:'small',desc:'Der gutmütige Klassiker für Rundflüge. Reist mit rund 240 km/h.',
     mass:1050,S:16.2,CL0:0.3,CLa:5.0,alphaStall:15,flapCL:[0,0.28,0.5,0.7],flapCD:0.05,flapNames:['0°','10°','20°','30°'],CD0:0.03,K:0.055,gearCD:0,fixedGear:true,
-    Tmax:2330,prop:true,Vprop:100,spool:3,Vr:28,Vref:33,gearH:1.32,bellyH:0.6,steer:0.7,rotRate:0.14,tailStrike:13,rollRate:0.95,yawAuth:1.3,kAlpha:10,dampP:5,qRef:900,
+    Tmax:2230,prop:true,Vprop:100,spool:3,Vr:28,Vref:33,gearH:1.32,bellyH:0.6,steer:0.7,rotRate:0.14,tailStrike:13,rollRate:0.95,yawAuth:1.3,kAlpha:10,dampP:5,qRef:900,
     brakeMu:0.7,reverse:0,maxBank:45,wingStrike:20,camDist:12.5,camH:3,shadow:20,ldgSink:2.6,engines:1,crates:4,wingTip:5.5},
   saentis:{id:'saentis',name:'Säntis S-22',type:'Schneller Tiefdecker · 4 Plätze',cls:'small',desc:'Moderner Reise-Einmot – ideal zum Erkunden, rund 320 km/h schnell.',
     mass:1450,S:13.5,CL0:0.25,CLa:5.2,alphaStall:15,flapCL:[0,0.3,0.55,0.75],flapCD:0.05,flapNames:['0°','16°','32°','40°'],CD0:0.026,K:0.05,gearCD:0,fixedGear:true,
@@ -52,15 +52,15 @@ export const PLANES={
   // 15.52 (Punkte 8 und 9): Spornradflugzeuge – tail = Nickwinkel am Boden, solange der Sporn aufliegt
   porter:{id:'porter',name:'Porter P-6',type:'Buschflugzeug mit Turboprop · 10 Plätze',cls:'small',desc:'Schweizer Legende für kurze Pisten, Wiesen und Gletscher: hebt nach rund 200 m ab und landet noch kürzer. Der Propeller bremst im Leerlauf wie eine Luftbremse.',
     mass:2300,S:30.15,CL0:0.35,CLa:5.3,alphaStall:17,flapCL:[0,0.35,0.65,0.95],flapCD:0.07,flapNames:['0°','13°','25°','38°'],CD0:0.042,K:0.052,gearCD:0,fixedGear:true,tail:6.6,
-    Tmax:7100,prop:true,Vprop:90,spool:2.2,Vr:23,Vref:28,gearH:1.55,bellyH:0.65,steer:0.7,rotRate:0.16,tailStrike:7,rollRate:0.8,yawAuth:1.3,kAlpha:8,dampP:4.6,qRef:700,
+    Tmax:7800,prop:true,Vprop:90,spool:2.2,Vr:23,Vref:28,gearH:1.55,bellyH:0.65,steer:0.7,rotRate:0.16,tailStrike:7,rollRate:0.8,yawAuth:1.3,kAlpha:8,dampP:4.6,qRef:700,
     brakeMu:0.7,reverse:0.55,maxBank:50,wingStrike:16,camDist:17,camH:4,shadow:26,ldgSink:4.2,engines:1,crates:4,wingTip:8.0},
   ju52:{id:'ju52',name:'Tante Ju J-52',type:'Oldtimer von 1939 · 3 Sternmotoren · 17 Plätze',cls:'regional',desc:'Wellblech, drei Neunzylinder und 180 km/h: der gemütlichste Weg über die Alpen. Lange in den Farben der Schweizer Luftwaffe unterwegs, heute für Rundflüge.',
     mass:9200,S:110.5,CL0:0.4,CLa:4.8,alphaStall:16,flapCL:[0,0.3,0.55,0.8],flapCD:0.06,flapNames:['0°','10°','25°','40°'],CD0:0.047,K:0.05,gearCD:0,fixedGear:true,tail:10.8,
-    Tmax:24000,prop:true,Vprop:86,spool:2,Vr:29,Vref:34,gearH:3.13,bellyH:1.5,steer:0.45,rotRate:0.09,tailStrike:11.2,rollRate:0.42,yawAuth:0.8,kAlpha:5.5,dampP:3.6,qRef:900,
+    Tmax:22500,prop:true,Vprop:86,spool:2,Vr:29,Vref:34,gearH:3.13,bellyH:1.5,steer:0.45,rotRate:0.09,tailStrike:11.2,rollRate:0.42,yawAuth:0.8,kAlpha:5.5,dampP:3.6,qRef:900,
     brakeMu:0.45,reverse:0,maxBank:40,wingStrike:14,camDist:33,camH:8,shadow:46,ldgSink:3,engines:3,crates:0,wingTip:14.6},
   titlis:{id:'titlis',name:'Titlis T-12 NGX',type:'Einmotorige Turboprop · 9 Plätze',cls:'small',desc:'Robuster Alleskönner für Berge und kurze Pisten, neueste Ausführung mit Fünfblatt-Propeller. Schnell (≈500 km/h), kann Kisten abwerfen.',
     mass:4300,S:25.8,CL0:0.3,CLa:5.3,alphaStall:15,flapCL:[0,0.35,0.6,0.85],flapCD:0.055,flapNames:['0°','15°','30°','40°'],CD0:0.024,K:0.045,gearCD:0.015,
-    Tmax:9300,prop:true,Vprop:254,spool:2,Vr:40,Vref:45,gearH:1.7,bellyH:0.8,steer:0.55,rotRate:0.1,tailStrike:11,rollRate:0.8,yawAuth:0.9,kAlpha:7,dampP:4,qRef:3000,
+    Tmax:10200,prop:true,Vprop:254,spool:2,Vr:40,Vref:45,gearH:1.7,bellyH:0.8,steer:0.55,rotRate:0.1,tailStrike:11,rollRate:0.8,yawAuth:0.9,kAlpha:7,dampP:4,qRef:3000,
     brakeMu:0.65,reverse:0.25,maxBank:45,wingStrike:16,camDist:20,camH:4.5,shadow:28,ldgSink:2.8,engines:1,crates:4,wingTip:8.1},
   foehn:{id:'foehn',name:'Föhn RJ-100',type:'Regionaljet · 4 Triebwerke · 100 Plätze',cls:'regional',desc:'Der «Jumbolino» wie früher bei Swiss: Schulterdecker mit vier leisen Triebwerken, T-Leitwerk und Luftbremse im Heck. Steile Anflüge und kurze Pisten (Lugano, London City) sind seine Spezialität.',
     mass:38000,S:77.3,CL0:0.3,CLa:5.4,alphaStall:14,flapCL:[0,0.6,0.82,1.12],flapCD:0.062,flapNames:['0','18','24','33'],CD0:0.023,K:0.045,gearCD:0.02,
@@ -71,7 +71,7 @@ export const PLANES={
     Tmax:39800,prop:true,Vprop:143,spool:1.8,Vr:36,Vref:42,gearH:2.15,bellyH:1.68,waterH:1.12,steer:0.5,rotRate:0.08,tailStrike:10,rollRate:0.6,yawAuth:0.8,kAlpha:5.5,dampP:3.6,qRef:2600,
     brakeMu:0.6,reverse:0.2,maxBank:40,wingStrike:12,camDist:30,camH:7,shadow:40,ldgSink:3,engines:2,crates:0,wingTip:14.5,amphib:true},
   segler:{id:'segler',name:'Segler LS-18',type:'Segelflugzeug · 1 Platz',cls:'small',desc:'Kein Motor, dafür 18 m Spannweite: Steig in der Thermik unter den Quellwolken und gleite lautlos über die Alpen.',
-    mass:450,S:10.5,CL0:0.4,CLa:5.6,alphaStall:14,flapCL:[0,0.12,0.25,0.4],flapCD:0.025,flapNames:['0°','5°','10°','Landung'],CD0:0.0095,K:0.018,gearCD:0,fixedGear:true,
+    mass:450,S:10.5,CL0:0.4,CLa:5.6,alphaStall:14,flapCL:[0,0.12,0.25,0.4],flapCD:0.025,flapNames:['0°','5°','10°','Landung'],CD0:0.0115,K:0.018,gearCD:0,fixedGear:true,
     Tmax:0,prop:true,Vprop:100,spool:1,Vr:20,Vref:27,gearH:0.62,bellyH:0.35,steer:0.6,rotRate:0.14,tailStrike:12,rollRate:0.75,yawAuth:1.2,kAlpha:9,dampP:4.8,qRef:450,
     brakeMu:0.5,reverse:0,maxBank:50,wingStrike:7,camDist:14,camH:2.6,shadow:20,ldgSink:2.4,engines:0,crates:0,wingTip:9.1,glider:true},
   rega:{id:'rega',name:'Rega H145',type:'Rettungshelikopter · 2 Turbinen · 5 Rotorblätter',cls:'heli',heli:true,desc:'Der neue rot-weisse Rettungshelikopter (Airbus H145 D3): senkrecht starten, schweben, am Berg landen und Patienten ins Spital fliegen.',
@@ -107,7 +107,7 @@ export const PLANES={
     Tmax:1000000,prop:false,spool:0.38,Vr:74,Vref:76,gearH:5.2,bellyH:2.8,steer:0.22,rotRate:0.038,tailStrike:9,rollRate:0.27,yawAuth:0.4,kAlpha:3.6,dampP:2.4,qRef:9500,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:8,camDist:98,camH:18,shadow:120,ldgSink:2.6,engines:4,crates:0,wingTip:31.8},
   l350:{id:'l350',name:'LUIS L-350',type:'Moderne Langstrecke · 350 Plätze',cls:'jet',desc:'Der neueste Langstrecken-Jet der Flotte: leise, effizient, 67 m lang.',
-    mass:250000,S:465,CL0:0.22,CLa:5.6,alphaStall:14,asF:2.6,flapCL:[0,0.378,0.512,0.7],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.019,K:0.038,gearCD:0.02,
+    mass:250000,S:465,CL0:0.22,CLa:5.6,alphaStall:14,asF:2.6,flapCL:[0,0.378,0.512,0.7],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.0172,K:0.035,gearCD:0.02,
     Tmax:749000,prop:false,spool:0.4,Vr:72,Vref:74,gearH:5.6,bellyH:2.6,steer:0.22,rotRate:0.04,tailStrike:10.5,rollRate:0.27,yawAuth:0.4,kAlpha:3.6,dampP:2.4,qRef:9500,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:9,camDist:96,camH:19,shadow:120,ldgSink:2.6,engines:2,crates:0,wingTip:32.4},
   l747:{id:'l747',name:'LUIS L-747-8',type:'Jumbo · 4 Triebwerke · 465 Plätze',cls:'jet',desc:'Die neueste Königin der Lüfte: 76 m lang, längeres Oberdeck, GEnx-Triebwerke mit Zackendüsen und schräge Flügelspitzen.',
@@ -123,7 +123,7 @@ export const PLANES={
     Tmax:640000,prop:false,spool:0.42,Vr:74,Vref:73,gearH:5.35,bellyH:2.5,steer:0.22,rotRate:0.042,tailStrike:10,rollRate:0.29,yawAuth:0.42,kAlpha:3.7,dampP:2.4,qRef:9400,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:9.5,camDist:92,camH:18,shadow:115,ldgSink:2.6,engines:2,crates:0,wingTip:30.1},
   l380:{id:'l380',name:'LUIS L-380',type:'Doppelstöcker · 4 Triebwerke · 500 Plätze',cls:'jet',desc:'Der Riese: zwei volle Passagierdecks, 80 m Spannweite. Nur für lange Pisten wie Zürich.',
-    mass:420000,S:845,CL0:0.24,CLa:5.6,alphaStall:14,asF:2.6,flapCL:[0,0.355,0.485,0.65],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.021,K:0.04,gearCD:0.02,
+    mass:420000,S:845,CL0:0.24,CLa:5.6,alphaStall:14,asF:2.6,flapCL:[0,0.355,0.485,0.65],flapCD:0.06,flapNames:['0','1','2','FULL'],CD0:0.0185,K:0.037,gearCD:0.02,
     Tmax:1360000,prop:false,spool:0.35,Vr:71,Vref:74,gearH:6.3,bellyH:4.2,steer:0.2,rotRate:0.035,tailStrike:10,rollRate:0.22,yawAuth:0.35,kAlpha:3.2,dampP:2.2,qRef:10000,
     brakeMu:0.6,reverse:0.3,maxBank:30,wingStrike:8,camDist:120,camH:24,shadow:150,ldgSink:2.6,engines:4,crates:0,wingTip:39.9},
   // 15.14: Kampfjet nach F/A-18D Hornet (Doppelsitzer der Schweizer Luftwaffe). Schub 2 × 49 kN trocken, mit Nachbrenner 2 × 79 kN; über Mach 1 Wellenwiderstand (flight.js)
@@ -2323,6 +2323,9 @@ export function buildModel(id,opts={}){AI=!!opts.ai;
         const cw=new THREE.Mesh(new THREE.LatheGeometry(NP.map(q=>new THREE.Vector2(q.r,q.t*LE.len)),40).rotateX(Math.PI/2),M.white);cw.castShadow=true;g.add(cw);
         einlauf(g,parts,{E:LE,k:'lf',x:0,cy:0,z1:0,NP});
         const core=new THREE.Mesh(new THREE.LatheGeometry([[1.55,0.52],[1.75,0.47],[2.05,0.42],[2.3,0.36]].map(([d,r])=>new THREE.Vector2(r*S,d*S)),24).rotateX(Math.PI/2),M.grey);g.add(core);
+        /* 17.33 (217): Nebenstromkanal geschlossen – von hinten sah man zwischen Gondel und Kern den Himmel */
+        {const inn=new THREE.MeshStandardMaterial({color:0x54585d,roughness:.6,metalness:.4,side:THREE.DoubleSide}),k=(a,b,m)=>g.add(new THREE.Mesh(new THREE.LatheGeometry(a.map(([d,r])=>new THREE.Vector2(r*S,d*S)),40).rotateX(Math.PI/2),m));k([[1.05,.63],[1.4,.64],[1.625,.597]],inn);k([[1.05,.5],[1.3,.52],[1.56,.52]],inn);const ri=new THREE.Mesh(new THREE.RingGeometry(.48*S,.65*S,40),new THREE.MeshBasicMaterial({color:0x07080a,side:THREE.DoubleSide}));ri.position.z=1.06*S;g.add(ri);}
+        hinten(g,{x:0,cy:0,z1:0,ra:.632*S,ri:.505*S,zf:1.16*S,rd:0,rk:1,zd:0,t:0});
         const ex=new THREE.Mesh(new THREE.CircleGeometry(0.36*S,24),M.dark);ex.position.z=2.3*S;g.add(ex);
         const pl=new THREE.Mesh(new THREE.LatheGeometry([[2.2,0.25],[2.6,0.2],[2.9,0.1],[3.05,0.01]].map(([d,r])=>new THREE.Vector2(r*S,d*S)),16).rotateX(Math.PI/2),M.hot);g.add(pl);
         return g;};

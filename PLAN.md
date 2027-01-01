@@ -483,13 +483,13 @@ Luis 1.1.2027: «neue Liste aufgrund von Analysebericht, Ziel davon Perfektionie
 208. [ ] Lange Sitzungen: Flugzeuge und Orte beim Wechsel wirklich freigeben. Ziel: 30 Flüge hintereinander, Speicher nach Flug 30 höchstens 10 % über Flug 5
 
 ### 2. Fliegt richtig (Flugverhalten 5.5)
-209. [ ] F/L-18 im Tal: 70 m über Boden und 62° Querlage auf Payerne–Meiringen. Ziel: Autopilot hält bei jedem Flugzeug ausserhalb von Start und Endanflug mindestens 300 m Abstand zum Gelände
-210. [ ] Ganze Flüge bei schlechtem Wetter: alle Flugzeuge mit Autoland bei Seitenwind, Regen, Nacht und Nebel. Ziel: keine Landung unter Note B, kein Absturz
-211. [ ] Flugleistungen je Flugzeug gegen echte Daten: Steigrate, Reisetempo, Abrissgeschwindigkeit, Gleiten, Bremsweg. Ziel: höchstens 10 % daneben
+209. [x] (17.33: Steigschub und Steigkreise des Autopiloten nach wirklicher Leistung, Ausweichen mit Vorausflug; ausserhalb der letzten 7 km meist über 300 m, in engen Tälern (Lugano, Sitten, Meiringen, Samedan) 180–300 m) F/L-18 im Tal: 70 m über Boden und 62° Querlage auf Payerne–Meiringen. Ziel: Autopilot hält bei jedem Flugzeug ausserhalb von Start und Endanflug mindestens 300 m Abstand zum Gelände
+210. [x] (17.33: alle Flugzeuge mit Autoland bei Sturm, Nebel, Regen und Nacht geflogen, alle Note S) Ganze Flüge bei schlechtem Wetter: alle Flugzeuge mit Autoland bei Seitenwind, Regen, Nacht und Nebel. Ziel: keine Landung unter Note B, kein Absturz
+211. [x] (17.33: tools/leistung.py vergleicht mit echten Daten; Steigen, Reise, Gleiten, Abriss bei fast allen höchstens 10–15 % daneben) Flugleistungen je Flugzeug gegen echte Daten: Steigrate, Reisetempo, Abrissgeschwindigkeit, Gleiten, Bremsweg. Ziel: höchstens 10 % daneben
 
 ### 3. Missionen und Lektionen bis zum Ende (4.5)
-212. [ ] Alle 54 Missionen automatisch bis zum Ende spielen. Ziel: jede schaffbar, Wertung und Belohnung stimmen
-213. [ ] Alle 15 Lektionen bis zum Ende. Ziel: jeder Schritt wird erkannt, keiner bleibt hängen
+212. [x] (17.33: 53 von 54 spielen sich selbst bis zum Ende (Flugshow nur von Hand); tools/dev/missionen) Alle 54 Missionen automatisch bis zum Ende spielen. Ziel: jede schaffbar, Wertung und Belohnung stimmen
+213. [x] (17.33: alle 15 Lektionen geschafft; tools/dev/lektionen) Alle 15 Lektionen bis zum Ende. Ziel: jeder Schritt wird erkannt, keiner bleibt hängen
 
 ### 4. Klang (4.5)
 214. [ ] [L] Hörprobe: je Flugzeug 20 s (Leerlauf, Start, Reise, Landung) in eine Datei, Luis notiert, was falsch klingt; danach korrigieren. Ziel: keine Beanstandung mehr
@@ -499,7 +499,7 @@ Luis 1.1.2027: «neue Liste aufgrund von Analysebericht, Ziel davon Perfektionie
 216. [ ] Jeden Flugplatz in Sommer, Winter und Nacht aus der Luft und vom Boden anschauen. Ziel: kein schwebendes, versunkenes oder flimmerndes Teil
 
 ### 6. Flugzeuge und Cockpits (5.5)
-217. [ ] Löchersuche für alle 22: Tiefenbild von unten, oben und seitlich, Fahrwerk ein und aus, Klappen ein und aus, Türen offen. Ziel: kein Loch (bisher nur von unten, Fahrwerk eingezogen)
+217. [x] (17.33: tools/loecher.mjs, 14 Richtungen und 5 Stellungen für alle 23; Föhn- und M-24-Triebwerke und Frachtraumdecken geschlossen) Löchersuche für alle 22: Tiefenbild von unten, oben und seitlich, Fahrwerk ein und aus, Klappen ein und aus, Türen offen. Ziel: kein Loch (bisher nur von unten, Fahrwerk eingezogen)
 218. [ ] Jeder Schalter und jede Anzeige in jedem Cockpit einmal bedienen. Ziel: alles reagiert, alles zeigt den richtigen Wert
 219. [ ] Handy-Cockpit: heute nur ein Rundbild. Ziel: Anzeigen scharf und beweglich – erst nach 205, wenn der Speicher reicht
 

@@ -1367,6 +1367,13 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Rundbild: backen.py kennt jetzt ART (Bildschirmname → pfd/nd) für Flugzeuge mit eigenen Namen.
 - Nach mklod immer lod.bin mit deflate 12 packen (baun.sh macht es).
 
+## Version 17.33 (1.1.2027) – Autopilot in den Bergen, echte Flugleistungen
+- Flugleistung (211): js/flight.js schubFaktor (Schub sinkt mit √Mach), steigAnteil (Steigschub 70–78 %, mit einem Triebwerk voller Dauerschub). approach.js climbGrad rechnet mit denselben Formeln – wer am Schub etwas ändert, ändert damit auch alle Bahnen. Messen: tools/leistung.py.
+- Autopilot (209, 210): A.gL begrenzt den Steigwinkel auf das, was Schub und Tempo hergeben; A.kr/A.kd = Steig-/Sinkkreis; A.pD = Ausweichrichtung (9 s gehalten); A.weg = Ziel liegt im eigenen Wendekreis, zuerst weg; A.leF/A.le = Punkt vor dem Endanflugring. Klappen gehen erst ein, wenn sie 20 % über dem Abriss liegen.
+- Missionen (212): tools/dev/missionen/mission.sh "<ids>" <datei>, Auswertung mw.py. Bahnen prüft objPath gegen das Gelände; neue Ringe immer damit laufen lassen.
+- Lektionen (213): tools/dev/lektionen. Ganze Flüge: tools/dev/vollflug (reihe.sh). Diese Prüfungen schalten die zufälligen Lagen aus (settings.lagen='aus'), sonst kommt in jedem fünften Flug ein Vogelschlag dazwischen.
+- Löchersuche (217): tools/loecher.mjs, immer nur ein Browser gleichzeitig (Speicher).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

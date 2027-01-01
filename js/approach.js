@@ -1,6 +1,7 @@
 // Anflugplaner: Bahn vom Flugzeug bis zur Piste mit echten Kurvenradien, Höhenprofil und Sinkflug-Empfehlungen
 import {fromLocal,toLocal,AIRPORTS} from './worldgen.js';
 import {APT,wayPath} from './career.js';
+import {schubFaktor,steigAnteil} from './flight.js';
 
 const DEG=Math.PI/180,G=9.81;
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
@@ -54,8 +55,9 @@ export function finalSlope(A,rev,S,jet){const s=rev?-1:1,yTH=A.elev+15,at=d=>fro
   return{deg:99,D:Dmin};}
 // 15.25 (28q): Steigvermögen aus Schub, Masse und Widerstand bei 1,5·Vref in der Höhe y, mit Reserve – vorher fest 6,5 % bzw. 5 %, der L-320neo kann
 // das Doppelte; aus Tälern galt darum jeder Grat als unüberwindbar und die Bahn wurde mitten durch den Berg gelegt
-export function climbGrad(F,P,y){if(!P.Tmax||P.heli)return 0.05;const v=P.Vref*1.5,rho=1.225*Math.exp(-y/8500),m=(F&&F.m)||P.mass,q=0.5*rho*v*v,CL=m*G/(q*P.S),CD=P.CD0+P.K*CL*CL+P.flapCD*0.1;
-  const T=(P.prop?P.Tmax*Math.max(0.15,1-v/P.Vprop*0.75):P.Tmax*(1-v/(P.Vjet||650)))*Math.pow(rho/1.225,0.75);return clamp((T/(m*G)-CD/CL)*0.62,0.035,P.prop?0.1:0.105);}
+// 17.33: gleiche Schubformel wie im Flugmodell, beim Steigtempo des Autopiloten (1,4 bzw. 1,55·Vref), 20 % Reserve
+export function climbGrad(F,P,y){if(!P.Tmax||P.heli)return 0.05;const rho=1.225*Math.exp(-y/8500),v=P.Vref*(P.prop?1.4:1.55)*Math.sqrt(1.225/rho),m=(F&&F.m)||P.mass,q=0.5*rho*v*v,CL=m*G/(q*P.S),CD=P.CD0+P.K*CL*CL;
+  const T=(P.prop||P.fighter?1.22:1)*P.Tmax*schubFaktor(P,v,y)*(F&&(F.thrMul??1)<.9?Math.max(.05,F.thrMul):steigAnteil(P,y))*Math.pow(rho/1.225,0.75);return clamp((T/(m*G)-CD/CL)*0.8,0.008,P.fighter?0.35:0.105);}
 export function planApproach(F,P,opt,S,fast){const TB=(fast?0.45:1)*(globalThis.__apprTB||1);// beim Neuberechnen im Flug halbe Rechenzeit (kein Ruckeln)
   const A=opt.A,s=opt.rev?-1:1,jet=!P.prop,t0=performance.now(),tLeft=()=>performance.now()-t0<450*TB;
   // steilstes Sinken: Jet mit Luftbremse 4,9°, schwere Propellermaschine 5,7°, leichte (Leerlauf, Klappen) 6,8°
@@ -79,7 +81,8 @@ export function planApproach(F,P,opt,S,fast){const TB=(fast?0.45:1)*(globalThis.
   // Basisteil links/rechts, Volte im Tal, schräger Zwischenanflug durch das Tal.
   const marg=jet?150:120;let best=null,tries=0;
   // Endanflug muss wirklich über die ganze Länge FAF→Schwelle geflogen werden (sonst kam die Bahn von der falschen Seite und hat IF/FAF übersprungen)
-  const judge=pl=>{let pre=1e9,fin=1e9;pl.pts.forEach((q,i)=>{const c=q.y-S.groundAt(q.x,q.z);if(i<pl.iFAF)pre=Math.min(pre,c+marg-Math.min(marg,30+(pl.sFAF-q.s)*0.055));/* 15.23: kurz vor dem FAF genügt der Abstand des Gleitpfads – sonst musste jeder kurze Bergendanflug zu hoch beginnen */else if(pl.L-q.s>600||Math.hypot(q.x-TH.x,q.z-TH.z)>600)fin=Math.min(fin,c);});
+  const agl0=Math.max(25,P0.y-S.groundAt(P0.x,P0.z));/* 17.33: gleich nach dem Start ist man noch tief – der Mindestabstand wächst auf den ersten Kilometern mit */
+  const judge=pl=>{let pre=1e9,fin=1e9;pl.pts.forEach((q,i)=>{const c=q.y-S.groundAt(q.x,q.z);if(i<pl.iFAF)pre=Math.min(pre,c+marg-Math.min(marg,30+(pl.sFAF-q.s)*0.055,agl0*0.75+q.s*0.02));/* 15.23: kurz vor dem FAF genügt der Abstand des Gleitpfads – sonst musste jeder kurze Bergendanflug zu hoch beginnen */else if(pl.L-q.s>600||Math.hypot(q.x-TH.x,q.z-TH.z)>600)fin=Math.min(fin,c);});
     const finLen=pl.L-pl.sFAF;if(finLen<Dfaf*0.8)fin=Math.min(fin,-200-(Dfaf*0.8-finLen));
     pl.pre=pre;pl.clear=Math.min(pre-marg,fin-20,(SMX-(pl.steep||0))*3000);pl.ok=pl.clear>=0;pl.vok=pl.vex<=40;
     // zu hoch am Eindrehpunkt kostet: 1 m Überhöhe (über 40 m) wiegt wie 250 m mehr Weg – so gewinnt eine längere Bahn, auf der man herunterkommt
@@ -144,15 +147,15 @@ export function planApproach(F,P,opt,S,fast){const TB=(fast?0.45:1)*(globalThis.
   // Zu tief für das Gelände voraus (Steigleistung reicht nicht): zuerst Steigkreise hier, dann die Bahn
   /* 15.0: auch wenn die Bahn vor dem FAF zu nah am Gelände liegt (nicht nur bei Steigmangel), und unabhängig vom Zeitbudget (nur 2 Versuche) */
   const defc=best?Math.max(best.cdef||0,marg-(best.pre??1e9)):0;
-  if(best&&!best.ok&&defc>40){const c0=best.c,gcA=climbGrad(F,P,P0.y+defc*0.5),k0=best.score,vh=Math.hypot(F.vel.x,F.vel.z),hx=vh>5?F.vel.x/vh:0,hz=vh>5?F.vel.z/vh:1,C=[];
+  if(best&&!best.ok&&defc>40){const c0=best.c,gcA=climbGrad(F,P,P0.y+defc*0.5),gcS=climbGrad(F,P,P0.y+300),k0=best.score,vh=Math.hypot(F.vel.x,F.vel.z),hx=vh>5?F.vel.x/vh:0,hz=vh>5?F.vel.z/vh:1,C=[];
     // 15.25: Mittelpunkt dort, wo der ganze Kreis frei ist (Talboden suchen) – vorher blind vor dem Flugzeug
     for(const [vk,bk] of [[1.5,28],[1.3,28]]){const vO=P.Vref*vk,R2=clamp(vO*vO/(G*Math.tan(bk*DEG)),220,4200);
-      for(const f of [0.15,1,2,3.5,5])for(const a of [0,-40,40,-80,80]){if(f<1&&a)continue;const cs=Math.cos(a*DEG),sn=Math.sin(a*DEG),ux=hx*cs-hz*sn,uz=hx*sn+hz*cs,x=P0.x+ux*Math.max(300,R2*f),z=P0.z+uz*Math.max(300,R2*f);
-        let leg=1e9;for(let k=1;k<=6;k++)leg=Math.min(leg,P0.y-S.groundAt(P0.x+(x-P0.x)*k/6,P0.z+(z-P0.z)*k/6));if(leg<100)continue;
+      for(const f of [0.15,1,2,3.5,5,8,12,17])for(const a of f>5?[0,-20,20,-40,40,180]:[0,-40,40,-80,80]){if(f<1&&a)continue;const cs=Math.cos(a*DEG),sn=Math.sin(a*DEG),ux=hx*cs-hz*sn,uz=hx*sn+hz*cs,x=P0.x+ux*Math.max(300,R2*f),z=P0.z+uz*Math.max(300,R2*f);
+        const dP=Math.hypot(x-P0.x,z-P0.z),yP=P0.y+gcS*dP;/* 17.33: auf dem Weg zum Kreis steigt man schon – tief im Tal zuerst talaus, dann kreisen */let leg=1e9;for(let k=1;k<=8;k++)leg=Math.min(leg,P0.y+gcS*dP*k/8-S.groundAt(P0.x+(x-P0.x)*k/8,P0.z+(z-P0.z)*k/8)+Math.max(0,60-k*20));if(leg<Math.min(100,P0.y-S.groundAt(P0.x,P0.z)))continue;
         for(const side of [1,-1]){let m=0;const ox=x+side*uz*R2,oz=z-side*ux*R2;for(let k=0;k<16;k++){const t=k*Math.PI/8;m=Math.max(m,S.groundAt(ox+Math.sin(t)*R2*1.08,oz+Math.cos(t)*R2*1.08));}
-          C.push({x,z,side,R2,sc:Math.max(0,m+marg-P0.y)*10+f*150+Math.abs(a)});}}}
+          C.push({x,z,side,R2,sc:Math.max(0,m+marg-yP)*10+f*150+Math.abs(a)});}}}
     C.sort((u,w)=>u.sc-w.sc);
-    for(const c of C.slice(0,fast?2:5)){const n=Math.min(12,Math.ceil(defc/gcA/(2*Math.PI*c.R2)+0.2));
+    const DN=fast?[0,4]:[0,3,7];for(const c of C.slice(0,fast?2:5).flatMap((c,i)=>i<2?DN.map(dn=>({...c,dn})):[{...c,dn:2}])){const n=Math.min(22,Math.ceil(defc/gcA/(2*Math.PI*c.R2)+0.2)+c.dn);/* 17.33: auch mehr Kreise versuchen, oben steigt es langsamer */
       tryC({...c0,W:[P0,{x:c.x,z:c.z,y:P0.y,orb:n,dir:c.side,r:c.R2},...c0.W.slice(1)]});if(best.ok){best.orbits=n;best.orbR=c.R2;break;}if(best.score>k0&&best.c.W[1]&&best.c.W[1].orb){best.orbits=best.c.W[1].orb;best.orbR=best.c.W[1].r;}}
     if(best.score>k0)best.climbOrb=true;}
   // Immer noch zu hoch zwischen Eindrehpunkt und FAF (typisch für Bergflugplätze: der Eindrehpunkt muss hoch über dem Gelände liegen,
@@ -211,31 +214,33 @@ export function planApproach(F,P,opt,S,fast){const TB=(fast?0.45:1)*(globalThis.
     // Höhenprofil wie ein Flugmanagement-System, aber fliegbar: steigen höchstens mit gc, sinken normal 3°, wenn man zu hoch ist
     // gleichmässig steiler bis gdx (Luftbremse) – keine Sprünge. Gelände mit Vorausschau (rechtzeitig steigen, nach dem Grat
     // höchstens mit gdx sinken), im Steigflug nie wieder runter, im Sinkflug nie wieder rauf. Was trotzdem zu hoch bleibt: pl.vex.
-    const gd=0.0524,gc=climbGrad(F,P,Math.max(F.pos.y,yIF)+300),gdx=GDX,marg=jet?300:220,y0=F.pos.y,nI=Math.max(1,iIF),nF=Math.max(1,Math.min(iFAF,pts.length-1));
+    const gd=0.0524,gc=climbGrad(F,P,Math.max(F.pos.y,yIF)+(jet?2000:900)),gdx=GDX,marg=300,y0=F.pos.y,nI=Math.max(1,iIF),nF=Math.max(1,Math.min(iFAF,pts.length-1));
     // Untergrenze: Gelände + Reserve; die letzten 3 km vor dem IF auf 60 % auslaufend (so hoch wie der IF selbst geplant ist)
-    const lo=pts.map(p=>p.s<sFAF?S.groundAt(p.x,p.z)+Math.min(marg*(p.s>=sIF?0.6:Math.max(0.6,Math.min(1,(sIF-p.s)/3000))),38+(sFAF-p.s)*0.065):-1e9);
+    const lo=pts.map(p=>p.s<sFAF?S.groundAt(p.x,p.z)+Math.min(marg*(p.s>=sIF?0.6:Math.max(0.6,Math.min(1,(sIF-p.s)/3000))),38+(sFAF-p.s)*0.065,agl0*0.75+p.s*0.03):-1e9);
     const dist=sIF;let cr=jet?Math.min(9000,1800+0.026*dist):Math.min(P.mass>8000?6000:4200,900+0.014*dist);
     const fit=(0.7*dist+y0/gc+yIF/gd)/(1/gc+1/gd);cr=Math.min(cr,fit);
     cr=Math.max(cr,yIF+150,Math.min(y0,jet?11000:6000));cr=Math.ceil(cr/150)*150;
+    // 17.33: Steigvermögen je Höhe (oben fehlt Schub) – erreichbare Höhe an jedem Bahnpunkt
+    const gT=[];for(let h=0;h<=12500;h+=500)gT.push(climbGrad(F,P,h));const gcY=y=>{const q=clamp(y/500,0,24.99),i=q|0;return gT[i]+(gT[i+1]-gT[i])*(q-i);},up=[y0];for(let i=1;i<pts.length;i++)up.push(up[i-1]+gcY(up[i-1])*(pts[i].s-pts[i-1].s));
     // Sinkpfad zum IF: 3°, oder – von hier aus zu hoch – die nötige Neigung (höchstens gdx); IF→FAF gerade
     const gE=y0>yIF+gd*sIF?clamp((y0-yIF)/Math.max(1,sIF),gd,gdx):gd;
     const Dn=q=>q<sIF?yIF+(sIF-q)*gE:yIF+(yF-yIF)*(q-sIF)/Math.max(1,sFAF-sIF);
     // 15.25 (28q): zu hoch → die letzten Kilometer vor dem Eindrehpunkt langsam, mit Fahrwerk, Klappen und Luftbremse steiler (GDS, Jet bis 6,4°) statt Kreise
     let sS=sIF,ys,iTop=0;for(let pass=0;pass<2;pass++){const st=s=>s>sS?GDS:gdx,dr=s=>gdx*Math.min(s,sS)+GDS*Math.max(0,s-sS);
-    ys=pts.map(p=>p.s<sFAF?Math.max(Math.min(y0+gc*p.s,cr,Dn(p.s)),y0-dr(p.s)):yTH+(L-p.s)*gs);
+    ys=pts.map((p,i)=>p.s<sFAF?Math.max(Math.min(up[i],cr,Dn(p.s)),y0-dr(p.s)):yTH+(L-p.s)*gs);
     // rechtzeitig steigen: nötige Höhe hier, um später jedes Hindernis mit gc zu überfliegen
-    {let r=-1e9;iTop=0;for(let i=nF-1;i>=0;i--){r=Math.max(r-gc*(pts[i+1].s-pts[i].s),lo[i]);if(ys[i]<r)ys[i]=r;}}
+    {let r=-1e9;iTop=0;for(let i=nF-1;i>=0;i--){r=Math.max(r-gcY(r)*(pts[i+1].s-pts[i].s),lo[i]);if(ys[i]<r)ys[i]=r;}}
     for(let i=0;i<nI;i++)if(ys[i]>ys[iTop]+0.01)iTop=i;
     for(let i=1;i<=iTop;i++)ys[i]=Math.max(ys[i],ys[i-1]);
     for(let i=nF-1;i>iTop;i--)ys[i]=Math.max(ys[i],ys[i+1]);
     for(let i=iTop+1;i<nF;i++)ys[i]=Math.max(ys[i],ys[i-1]-st(pts[i].s)*(pts[i].s-pts[i-1].s));
     const ex=ys[nF-1]-(yF+GDS*(sFAF-pts[nF-1].s));if(pass||ex<30||GDS<=gdx)break;sS=Math.max(3000,sIF-Math.min(14000,ex*1.1/(GDS-gdx)));}
     // schneller steigen als möglich geht nicht (dann meldet judge zu wenig Abstand zum Gelände)
-    for(let i=0;i<nF;i++)ys[i]=Math.min(ys[i],y0+gc*pts[i].s);
+    for(let i=0;i<nF;i++)ys[i]=Math.min(ys[i],up[i]);
     // Überhöhe: am FAF (dort beginnt der Gleitpfad) zu hoch – über dem IF ist gut, solange man auf dem Endanflugkurs mit gdx herunterkommt
     const vex=Math.max(0,ys[nF-1]-(yF+GDS*(sFAF-pts[nF-1].s)));
     // fehlende Steigleistung: so viel liegt das Gelände (mit Reserve) über dem, was man mit gc erreicht
-    let cdef=0;for(let i=0;i<nF;i++)cdef=Math.max(cdef,lo[i]-(y0+gc*pts[i].s));
+    let cdef=0;for(let i=0;i<nF;i++)cdef=Math.max(cdef,lo[i]-up[i]);
     pts.forEach((p,i)=>{p.y=ys[i];});
     let iTOD=-1;for(let i=iTop;i<iFAF;i++){if(pts[i].y<pts[iTop].y-5){iTOD=Math.max(0,i-1);break;}}
     let climb=false;for(let i=0;i<iIF;i++)if(pts[i].y>y0+60){climb=true;break;}

@@ -26,6 +26,10 @@ export function createFlight(P,pos,heading,opt={}){
 }
 export function stallSpeed(F){if(F.P.heli)return 0;const P=F.P,rho=1.225*Math.exp(-F.pos.y/8500);const CLmax=P.CL0+interp(P.flapCL,F.flapPos)+P.CLa*(P.alphaStall+(P.asF??-2)*F.flapPos)*DEG;return Math.sqrt(2*F.m*G/(rho*P.S*CLmax));}
 
+// 17.33 (211): Schub je nach Tempo und Steigschub wie bei wirklichen Mantelstromtriebwerken (1 − 0,49·√Mach); vorher verlor ein Triebwerk mit dem Tempo fast nichts,
+// Linienjets stiegen darum doppelt so schnell wie das Vorbild. Steigschub unten 78 % (Grossraum 70 %, dort wird immer reduziert gestiegen), ab 7500 m alles.
+export function schubFaktor(P,V,y){if(P.prop)return Math.max(0.15,1-V/P.Vprop*0.75);if(P.fighter)return 1-V/(P.Vjet||650);return 1-0.49*Math.sqrt(Math.max(0,V)/Math.max(295,340.3-0.0041*Math.max(0,y)));}
+export function steigAnteil(P,y){if(P.prop||P.fighter||P.heli||P.id==='m24')return 1;const c=(P.base?P.base.mass:P.mass)>150000?0.7:0.78;return clamp(c+(1-c)*y/7500,c,1);}
 function crash(F,reason){F.crashed=true;F.events.push({type:'crash',reason});}
 
 // 16.27: normaler Start mit reduziertem Schub («FLEX»): so viel, dass Piste und Gewicht passen (Laufzeit wie beim Vorbild), nicht immer alles.
@@ -34,10 +38,11 @@ function crash(F,reason){F.crashed=true;F.events.push({type:'crash',reason});}
 // Jetzt je Flugzeug die Zeit vom Schubgeben bis Vr bei normaler Beladung, schwerer beladen entsprechend länger
 const STARTZEIT={saentis:16,alpina:16.5,titlis:17,porter:8,ju52:20.5,feuer:19,foehn:23.5,m24:17.5,l32n:28,l320:31,l330:34,l340:43,l346:38,l350:34,l747:39,l777:36,l787:33,l380:41};
 function startschub(F,T,dt,W,fwd){const P=F.P,tz=STARTZEIT[P.id];if(P.fighter||P.heli||F.water||P.prop&&!tz)return 1;
-  if(F.onGround){const V=F.vel.length();if(F.thr<0.5||F.reversing)F.flex=0;else if(!F.flex&&V<25&&F.eng>0.02){let L=0;while(L<4200&&W.runwayAt(F.pos.x+fwd.x*L,F.pos.z+fwd.z*L))L+=100;F.bahn=L;const vr=P.Vr||70,sw=P.base?P.mass/P.base.mass:1,a=Math.max(vr/((tz||30)*sw),vr*vr/(2*(P.prop?0.42:0.50)*Math.max(P.prop?250:500,L))),T0=T/Math.max(0.02,F.eng);F.flex=clamp((a*(P.prop?1.2:1.12)+0.32)*F.m/T0,0.24,1);F.flexZ=F.flex;}
+  if(F.onGround){const V=F.vel.length();if(F.thr<0.5||F.reversing)F.flex=0;else if(!F.flex&&V<25&&F.eng>0.02){let L=0;while(L<4200&&W.runwayAt(F.pos.x+fwd.x*L,F.pos.z+fwd.z*L))L+=100;F.bahn=L;const vr=P.Vr||70,sw=P.base?P.mass/P.base.mass:1,a=Math.max(vr/((tz||30)*sw),vr*vr/(2*(P.prop?0.42:0.50)*Math.max(P.prop?250:500,L))),T0=T/Math.max(0.02,F.eng);F.flex=clamp((a*(P.prop?1.2:1.18)+0.32)*F.m/T0,0.24,1);F.flexZ=F.flex;}
     return F.flex&&!F.toga?F.flex:1;}
-  // 17.12: Steigschub (CLB) bei eingefahrenen Klappen, unten rund 88 %, mit der Höhe bis 100 % – wie im Airbus nach «THR CLB». TOGA gibt wieder alles
-  const clb=P.cls==='jet'&&!F.toga&&F.flapPos<0.02&&F.gearPos<0.5?clamp(0.87+0.13*F.pos.y/8500,0.87,1):1;
+  // 17.12: Steigschub (CLB) bei eingefahrenen Klappen, unten 70–78 %, mit der Höhe bis 100 % – wie im Airbus nach «THR CLB». TOGA gibt wieder alles
+  const clb=!F.toga&&F.flapPos<0.02&&F.gearPos<0.5&&(F.thrMul??1)>.9?steigAnteil(P,F.pos.y):1;/* mit einem Triebwerk: voller Dauerschub */
+  if((F.thrMul??1)<.9&&F.flex)F.flex=Math.min(1,F.flex+dt*0.1);
   if(!F.flex||F.flex>=1)return F.cl=Math.min(1,(F.cl??1)+clamp(clb-(F.cl??1),-dt*0.05,dt*0.1));if(P.prop){if(F.airTime>3)F.flex=Math.min(1,F.flex+dt*0.03);}else if(F.toga)F.flex=Math.min(1,F.flex+dt*0.25);else if(F.airTime>45||F.pos.y-W.heightAt(F.pos.x,F.pos.z)>450+(P.gearH||0))F.flex=Math.min(1,F.flex+dt*0.022);return F.cl=Math.min(F.flex,clb);}
 export function stepFlight(F,ctl,dt,W){
   const P=F.P;if(F.crashed)return;
@@ -66,15 +71,15 @@ export function stepFlight(F,ctl,dt,W){
   F.airbrake=!F.onGround&&(F.brake||!!F.apSb||F.sbL>0.3);/* apSb: Luftbremse vom Autopiloten (15.23, vorher wirkungslos) */
   F.spoiler=(F.onGround&&F.thr<0.05&&Vs>8&&!P.prop)||F.airbrake;
   if(F.spoiler)CL*=F.airbrake?0.9:0.5;
-  const idle=Math.max(0,1-F.eng/0.3)*(P.prop?0.03:0.02);
+  const idle=!P.Tmax?0/* Segelflugzeug: kein stehender Propeller – gleitet jetzt 1:34 wie die ASK 21, vorher 1:16 */:Math.max(0,1-F.eng/0.3)*(P.prop?0.03:P.fighter?0.02:0.004+0.016*Math.max(F.gearPos,F.flapPos));/* 17.33: glatt gleitet ein Linienjet im Leerlauf fast wie mit Schub (vorher 29 % zu steil) */
   // Bodeneffekt: unter etwa einer halben Spannweite trägt der Flügel mehr und der induzierte Widerstand sinkt – das Flugzeug «schwebt» beim Abfangen
   let kInd=1;if(!F.onGround&&!P.heli){const span=(P.wingTip||10)*2,h=F.pos.y-P.gearH-W.heightAt(F.pos.x,F.pos.z);if(h<span*0.5&&h>-1){const r=Math.pow(16*Math.max(h,0.3)/span,2);kInd=0.4+0.6*r/(1+r);CL*=1+0.04*(1-Math.max(h,0)/(span*0.5));}F.gEff=1-kInd;}else if(F.onGround&&!P.heli&&!F.spoiler&&!F.water)CL*=P.cls==='jet'?1.09:1.05;/* 17.12: Bodeneffekt auch beim Rotieren */
   F.CL=CL;
   // Kampfjet: Wellenwiderstand ab Mach 0,85 (Spitze knapp über Mach 1, darüber wieder etwas kleiner)
   let CDw=0;if(P.wave){const a=Math.max(295,340.3-0.0041*Math.max(0,F.pos.y)),M=Vs/a;F.mach=M;const s1=clamp((M-0.85)/0.2,0,1);CDw=P.wave*s1*s1*(3-2*s1)*(1-0.3*clamp((M-1.05)/0.75,0,1.3));}
   if(F.vmo){const r=Vs/F.vmo;if(r>0.96){const s=clamp((r-0.96)/0.12,0,1.6);CDw+=P.CD0*4*s*s;}}/* 15.17: Widerstandsanstieg kurz vor der Höchstgeschwindigkeit */
-  const CD=CDw+P.CD0+P.K*kInd*CL*CL+P.flapCD*F.flapPos+P.gearCD*F.gearPos+(F.spoiler?(F.airbrake?(P.prop?0.045:0.07):0.08):0)+idle+(F.stalled?0.22:0)+Math.abs(beta)*0.6;
-  let T=P.prop?TM*P.Tmax*F.eng*Math.max(0.15,1-Vs/P.Vprop*0.75):TM*P.Tmax*F.eng*(1-Vs/(P.Vjet||650))*(P.ab?1+(P.ab-1)*clamp((F.eng-0.955)/0.045,0,1):1);/* Nachbrenner im letzten Schubbereich */
+  const CD=CDw+P.CD0+P.K*kInd*CL*CL+P.flapCD*F.flapPos+P.gearCD*F.gearPos+(F.spoiler?(F.airbrake?(!P.Tmax?0.075:P.prop?0.045:0.07):0.08):0)+idle+(F.stalled?0.22:0)+Math.abs(beta)*0.6;
+  let T=P.prop?TM*P.Tmax*F.eng*schubFaktor(P,Vs,F.pos.y):TM*P.Tmax*F.eng*schubFaktor(P,Vs,F.pos.y)*(P.ab?1+(P.ab-1)*clamp((F.eng-0.955)/0.045,0,1):1);/* Nachbrenner im letzten Schubbereich */
   T*=(P.fighter?Math.pow(rho/1.225,0.7)*(1+0.25*(F.mach||0)):Math.pow(rho/1.225,0.75))*(F.thrMul??1);/* Kampfjet: Staudruck hilft dem Triebwerk */T*=startschub(F,T,dt,W,fwd);if(P.load&&!burnFuel(F,dt))T=0;F.thrust=T;
   _F.set(0,-F.m*G,0);
   if(Vs>0.5){_l.crossVectors(right,vdir).normalize();_F.addScaledVector(_l,qbar*P.S*CL);_F.addScaledVector(vdir,-qbar*P.S*CD);_F.addScaledVector(right,-qbar*P.S*2.4*beta);}

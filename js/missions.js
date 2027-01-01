@@ -19,7 +19,9 @@ export function buildObjectives(mission,S,opt){
   const SP=(id,k,n,tgt)=>{const A=APM[id],p=fromLocal(A,-A.len/2+tgt,0);return{type:'spot',ap:A,k,n,tgt,x:p.x,z:p.z,y:A.elev+3};};
   // Rollhalt Piste 34: echter Haltepunkt aus dem OSM-Rollwegnetz (falls vorhanden)
   const TX=()=>{const A=APM.ZRH16,h=holdFor(taxiNet('LSZH'),A,-1),p=h||fromLocal(A,A.len/2-45,-95);return{type:'taxi',x:p.x,z:p.z,y:A.elev+4,r:h?30:38,hold:h?h.n:null,ref:h?h.ref:''};};
-  const HL=(lat,lon,name,wait,kind)=>{const p=toXZ(lat,lon);return{type:'hland',x:p.x,z:p.z,y:gnd(p.x,p.z),r:kind==='pad'?16:30,wait,name,kind};};
+  // 17.33 (212): nächste ebene Stelle – das Spital in Bellinzona lag auf 20° Hang, dort war keine Landung möglich
+  const eben=p=>{const u=(x,z)=>{const h=gnd(x,z);let m=0;for(const r of[7,14])for(let a=0;a<6.28;a+=.785)m=Math.max(m,Math.abs(gnd(x+Math.sin(a)*r,z+Math.cos(a)*r)-h)*7/r);return m;};if(u(p.x,p.z)<1.3)return p;for(let r=20;r<=420;r+=20)for(let a=0;a<6.28;a+=Math.min(.8,20/r)){const x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(u(x,z)<.45&&!(S.isLake&&S.isLake(x,z)))return{x,z};}return p;};
+  const HL=(lat,lon,name,wait,kind)=>{let p=toXZ(lat,lon);if(kind==='pad')p=eben(p);return{type:'hland',x:p.x,z:p.z,y:gnd(p.x,p.z),r:kind==='pad'?16:30,wait,name,kind};};
   const HO=(lat,lon,name,wait,txt)=>{const p=toXZ(lat,lon);return{type:'hover',x:p.x,z:p.z,y:S.waterLevel&&S.isLake(p.x,p.z)?S.waterLevel(p.x,p.z):gnd(p.x,p.z),r:24,h:18,wait,name,txt};};
   // Aussenlandung für Flugzeuge (Gletscher, gesperrte Autobahn): aufsetzen und im Kreis anhalten
   const ZL=(lat,lon,name,wait,r,msg,hint)=>{const p=toXZ(lat,lon);return{type:'hland',kind:'site',zone:true,x:p.x,z:p.z,y:gnd(p.x,p.z),r:r||70,wait,name,msg,hint};};
@@ -35,6 +37,8 @@ export function buildObjectives(mission,S,opt){
   const list=list0.filter((o,i)=>{const q=list0[i-1];return!(o.type==='ring'&&q&&q.type==='ring'&&Math.hypot(o.x-q.x,o.y-q.y,o.z-q.z)<60);});
   // Ringe gut ein Drittel grösser (leichter zu treffen)
   for(const o of list)if(o.type==='ring'&&!o.big){o.r=Math.round(o.r*1.35);o.big=1;}
+  // 17.33 (212): so hoch anfangen, dass das Flugzeug den nächsten Ring im Steigflug wirklich erreicht (Pilatus, Matterhorn, Lauterbrunnental verlangten bis 16 %, möglich sind 4–10 %)
+  if(opt&&opt.gr)for(let i=list.length-1;i>0;i--){const o=list[i],q=list[i-1];if(o.type!=='ring'||q.type!=='ring'||o.final||q.final||o.dir||i===1&&mission.start&&!mission.start[2])continue;const n=o.y-opt.gr((o.y+q.y)/2)*Math.hypot(o.x-q.x,o.z-q.z);if(q.y<n)q.y=Math.min(n,q.y+700);}
   return mission.dyn||!opt||!opt.vref?list:roundRings(list,S,opt.vref);
 }
 // Zu enge Ecken im Ringkurs ausrunden: Ring an der Ecke durch Ringe auf einem Bogen ersetzen.
@@ -67,7 +71,7 @@ export function roundRings(list,S,vref,inner){const v=vref*1.7,RW=v*v/(9.81*Math
 // Richtung an einem Ring = Winkelhalbierende von Ein- und Ausflug (Endanflug-Ringe: Pistenrichtung).
 // Jedes Ziel o bekommt o.pi=[a,b] (Punktbereich der Bahn, die zu ihm führt) und o.hd (Flugrichtung im Ring).
 const M2P=Math.PI*2,md=a=>((a%M2P)+M2P)%M2P;
-function dubins(q0,q1,r){const dx=q1.X-q0.X,dy=q1.Y-q0.Y,D=Math.hypot(dx,dy),d=D/r,ph=Math.atan2(dy,dx),al=md(q0.t-ph),be=md(q1.t-ph);
+function dubins(q0,q1,r,typ){const dx=q1.X-q0.X,dy=q1.Y-q0.Y,D=Math.hypot(dx,dy),d=D/r,ph=Math.atan2(dy,dx),al=md(q0.t-ph),be=md(q1.t-ph);
   const sa=Math.sin(al),sb=Math.sin(be),ca=Math.cos(al),cb=Math.cos(be),cab=Math.cos(al-be),C=[];
   {const p2=2+d*d-2*cab+2*d*(sa-sb);if(p2>=0){const t1=Math.atan2(cb-ca,d+sa-sb);C.push(['LSL',md(-al+t1),Math.sqrt(p2),md(be-t1)]);}}
   {const p2=2+d*d-2*cab+2*d*(sb-sa);if(p2>=0){const t1=Math.atan2(ca-cb,d-sa+sb);C.push(['RSR',md(al-t1),Math.sqrt(p2),md(-be+t1)]);}}
@@ -75,8 +79,8 @@ function dubins(q0,q1,r){const dx=q1.X-q0.X,dy=q1.Y-q0.Y,D=Math.hypot(dx,dy),d=D
   {const p2=d*d-2+2*cab-2*d*(sa+sb);if(p2>=0){const p=Math.sqrt(p2),t2=Math.atan2(ca+cb,d-sa-sb)-Math.atan2(2,p);C.push(['RSL',md(al-t2),p,md(be-t2)]);}}
   {const tm=(6-d*d+2*cab+2*d*(sa-sb))/8;if(Math.abs(tm)<=1){const p=md(M2P-Math.acos(tm)),t=md(al-Math.atan2(ca-cb,d-sa+sb)+p/2);C.push(['RLR',t,p,md(al-be-t+p)]);}}
   {const tm=(6-d*d+2*cab+2*d*(-sa+sb))/8;if(Math.abs(tm)<=1){const p=md(M2P-Math.acos(tm)),t=md(-al-Math.atan2(ca-cb,d+sa-sb)+p/2);C.push(['LRL',t,p,md(md(be)-al-t+p)]);}}
-  let best=null;for(const c of C){const L=c[1]+c[2]+c[3];if(!best||L<best.L)best={w:c[0],s:[c[1],c[2],c[3]],L};}return best;}
-function dubinsPts(q0,q1,r,step){const b=dubins(q0,q1,r);if(!b)return null;const out=[];let X=q0.X,Y=q0.Y,t=q0.t;
+  let best=null;for(const c of C){if(typ&&c[0]!==typ)continue;const L=c[1]+c[2]+c[3];if(!best||L<best.L)best={w:c[0],s:[c[1],c[2],c[3]],L};}return best;}
+function dubinsPts(q0,q1,r,step,typ){const b=dubins(q0,q1,r,typ);if(!b)return null;const out=[];let X=q0.X,Y=q0.Y,t=q0.t;
   for(let k=0;k<3;k++){const ty=b.w[k],len=b.s[k]*r,n=Math.max(1,Math.ceil(len/step));
     for(let i=1;i<=n;i++){const u=len*i/n;let x,y,tt;
       if(ty==='S'){x=X+Math.cos(t)*u;y=Y+Math.sin(t)*u;tt=t;}
@@ -85,6 +89,17 @@ function dubinsPts(q0,q1,r,step){const b=dubins(q0,q1,r);if(!b)return null;const
       out.push({X:x,Y:y});if(i===n){X=x;Y=y;t=tt;}}}
   return {pts:out,L:b.L*r};}
 export function turnRadius(P){if(!P||P.heli)return 0;const V=(P.prop?1.45:1.5)*P.Vref,bk=P.prop?38:P.fighter?48:28;return V*V/(9.81*Math.tan(bk*Math.PI/180));}
+// 17.33 (212): führt ein Abschnitt trotz Anheben durch einen Berg (Lauterbrunnen, Haslital, Aletsch), sucht weg(von,nach) einen Umweg durch die Täler
+export function pfadFrei(objs,st,weg){let p=objPath(objs,st),T;const tief=q=>{const m=new Map();for(const k of q){const o=objs[k.leg];if(!o||o.type!=='ring'||o.final&&objs[k.leg-1]&&objs[k.leg-1].final||st.ground&&k.s<2600)continue;const c=k.y-st.gnd(k.x,k.z);if(c<(m.get(k.leg)??1e9))m.set(k.leg,c);}return m;};T=tief(p);
+  const via={},alt={},dr={},ne=(t,i)=>Math.min(...[i-1,i,i+1].map(k=>t.get(k)??1e9)),len=q=>q.length?q[q.length-1].s:0;
+  for(const i of [...T.keys()]){const c0=ne(T,i);if((T.get(i)??1e9)>=45||i===0&&st.ground)continue;const a=i?objs[i-1]:st,b=objs[i];if(i&&a.type!=='ring')continue;
+    // a) andere Kurvenrichtung, engere Kurve oder den Ring davor schräger anfliegen (Wende im engen Tal)
+    let be=null,bs=Math.min(60,c0)*100;const L0=len(p);for(const k of [1,.85])for(const w of [0,.6,-.6,1.2,-1.2])for(const typ of [null,'LSL','RSR','LSR','RSL','RLR','LRL']){const S2={...st,via,alt:{...alt,[i]:{typ,k}},dr:{...dr,[i-1]:w}},q=objPath(objs,S2),t=tief(q),L=len(q);if(L>L0+12000)continue;const sc=Math.min(60,ne(t,i))*100-(L-L0)*.1-(1-k)*600-Math.abs(w)*100;if(sc>bs+300){bs=sc;be={q,t,S2};}}
+    if(be){p=be.q;T=be.t;alt[i]=be.S2.alt[i];dr[i-1]=be.S2.dr[i-1];}if(T.get(i)>=45)continue;
+    // b) Umweg durch die Täler
+    const h=q=>({x:q.x,z:q.z,y:Math.max(q.y,st.gnd(q.x,q.z)+235)});let w=null;try{w=weg(h(a),h(b));}catch(e){}if(!w||!w.length)continue;
+    const q=objPath(objs,{...st,alt,dr,via:{...via,[i]:w}}),t=tief(q);if(ne(t,i)>ne(T,i)+10){via[i]=w;p=q;T=t;}}
+  objPath(objs,{...st,via,alt,dr});return p;}// letzter Lauf setzt o.pi und o.hd passend zur gewählten Bahn
 export function objPath(objs,st){
   const pts=[],R=st&&st.r||600,STEP=Math.max(25,Math.min(60,R/12));
   const th=(dx,dz)=>Math.atan2(-dz,dx);
@@ -95,7 +110,7 @@ export function objPath(objs,st){
       const f=objs[0];if(((f.x-st.x)*dx+(f.z-st.z)*dz)>roll+climb+600)cp.push({x:st.x+dx*(roll+climb),y:st.y+(st.jet?190:110),z:st.z+dz*(roll+climb),t:th(dx,dz),leg:0,fix:1,str:1});}
     else cp.push({x:st.x+dx*500,y:st.y,z:st.z+dz*500,t:th(dx,dz),leg:0,fix:1,str:1});}
   objs.forEach((o,i)=>{o.pi=null;
-    if(o.type==='ring'){const c={x:o.x,y:o.y,z:o.z,leg:i,o};if(o.dir){c.t=th(o.dir[0],o.dir[1]);c.fix=1;}cp.push(c);return;}
+    if(o.type==='ring'){if(st&&st.via&&st.via[i])for(const q of st.via[i])cp.push({x:q.x,y:q.y,z:q.z,leg:i});const c={x:o.x,y:o.y,z:o.z,leg:i,o};if(o.dir){c.t=th(o.dir[0],o.dir[1]);c.fix=1;}cp.push(c);return;}
     if(o.type==='land'&&cp.length&&objs[i-1]&&objs[i-1].type==='ring'&&objs[i-1].dir){const A=o.ap,dr=objs[i-1].dir,s=Math.sign(dr[0]*A.sin-dr[1]*A.cos)||1,t=th(dr[0],dr[1]);
       const td=fromLocal(A,-s*(A.len/2-330),0),ro=fromLocal(A,-s*(A.len/2-1100),0);o.td={x:td.x,y:A.elev,z:td.z};
       cp.push({x:td.x,y:A.elev+1,z:td.z,t,fix:1,str:1,leg:i,o},{x:ro.x,y:A.elev+0.5,z:ro.z,t,fix:1,str:1,leg:i});runs.push(cp);cp=[];return;}
@@ -108,9 +123,9 @@ export function objPath(objs,st){
       if(b){const l=Math.hypot(b.x-q.x,b.z-q.z)||1;ux+=(b.x-q.x)/l;uz+=(b.z-q.z)/l;}
       if(Math.hypot(ux,uz)<0.25&&a&&b){// Haarnadel: quer zur Einflugrichtung, zur Seite des nächsten Rings
         const l=Math.hypot(q.x-a.x,q.z-a.z)||1,ix=(q.x-a.x)/l,iz=(q.z-a.z)/l,side=Math.sign(ix*(b.z-q.z)-iz*(b.x-q.x))||1;ux=-iz*side;uz=ix*side;}
-      if(Math.hypot(ux,uz)<1e-6){ux=0;uz=-1;}q.t=th(ux,uz);}
+      if(Math.hypot(ux,uz)<1e-6){ux=0;uz=-1;}q.t=th(ux,uz)+(q.o&&st&&st.dr&&st.dr[q.leg]||0);}
     for(let j=0;j<c.length-1;j++){const A=c[j],B=c[j+1],a=pts.length;let seg=null;
-      if(!B.str){const dp=dubinsPts({X:A.x,Y:-A.z,t:A.t},{X:B.x,Y:-B.z,t:B.t},R,STEP);if(dp)seg=dp.pts.map(p=>({x:p.X,z:-p.Y}));}
+      if(!B.str){const al=st&&st.alt&&B.o&&st.alt[B.leg],dp=dubinsPts({X:A.x,Y:-A.z,t:A.t},{X:B.x,Y:-B.z,t:B.t},R*(al?al.k:1),STEP,al&&al.typ)||dubinsPts({X:A.x,Y:-A.z,t:A.t},{X:B.x,Y:-B.z,t:B.t},R,STEP);if(dp)seg=dp.pts.map(p=>({x:p.X,z:-p.Y}));}
       if(!seg){const L=Math.hypot(B.x-A.x,B.z-A.z),n=Math.max(1,Math.ceil(L/STEP));seg=[];for(let i=1;i<=n;i++)seg.push({x:A.x+(B.x-A.x)*i/n,z:A.z+(B.z-A.z)*i/n});}
       if(j===0)pts.push({x:A.x,y:A.y,z:A.z,leg:B.leg});
       // Höhe: weich (smoothstep) entlang der Weglänge
@@ -121,6 +136,14 @@ export function objPath(objs,st){
     const lo=c.find(q=>q.o&&q.o.type==='land');if(lo&&lo.o.pi)lo.o.pi[1]=pts.length;
     pts.push({...pts[pts.length-1],brk:1});}
   let sAcc=0;for(let k=0;k<pts.length;k++){if(k&&!pts[k-1].brk)sAcc+=Math.hypot(pts[k].x-pts[k-1].x,pts[k].z-pts[k-1].z);pts[k].s=sAcc;}
+  // 17.33 (212): Abstand zum Gelände auch zwischen den Ringen – die Bahn lag nur auf den Ringhöhen und lief auf dem Seeflug Luzern mitten durch den Wald. An den Ringen bleibt die Höhe, dazwischen höchstens 10 % steil.
+  if(st&&st.gnd&&pts.length>2){const n=pts.length,cap=new Float64Array(n).fill(1e9),mar=st.jet?150:90,G=st.gr>.11?st.gr*.8:Math.min(.1,st.gr||.1),GD=st.jet?.09:.11;/* steigen höchstens G, sinken GD */cap[0]=pts[0].y;if(st.ground)for(let k=0;k<n&&pts[k].s<(st.jet?2400:1100);k++)cap[k]=pts[k].y;
+    objs.forEach((o,i)=>{if(o.type!=='ring')return;let b=-1,bd=1e9;for(let k=0;k<n;k++){if(pts[k].leg!==i&&pts[k].leg!==i+1)continue;const d=Math.hypot(pts[k].x-o.x,pts[k].z-o.z);if(d<bd){bd=d;b=k;}}if(b>=0)cap[b]=Math.min(cap[b],pts[b].y);});
+    const frei=k=>{const l=pts[k].leg,o=objs[l];return!o||o.type==='land'||o.final&&objs[l-1]&&objs[l-1].final;},ds=k=>Math.hypot(pts[k].x-pts[k-1].x,pts[k].z-pts[k-1].z);
+    const SL=new Map();for(let k=1;k<n;k++){if(pts[k-1].brk)continue;const l=pts[k].leg,q=SL.get(l)||{a:pts[k-1].y,s:0};q.s+=ds(k);q.b=pts[k].y;SL.set(l,q);}const sl=(k,g,v)=>{const q=SL.get(pts[k].leg);return q?Math.max(g,1.2*v*(q.b-q.a)/Math.max(1,q.s)):g;};/* verlangt der Kurs selbst mehr, gilt das */
+    for(let k=1;k<n;k++)if(!pts[k-1].brk)cap[k]=Math.min(cap[k],cap[k-1]+sl(k,G,1)*ds(k));for(let k=n-2;k>=0;k--)if(!pts[k].brk)cap[k]=Math.min(cap[k],cap[k+1]+sl(k+1,GD,-1)*ds(k+1));
+    const ne=pts.map((p,k)=>frei(k)?-1e9:Math.min(st.gnd(p.x,p.z)+mar,cap[k]));for(let k=1;k<n;k++)if(!pts[k-1].brk)ne[k]=Math.max(ne[k],ne[k-1]-sl(k,GD,-1)*ds(k));for(let k=n-2;k>=0;k--)if(!pts[k].brk)ne[k]=Math.max(ne[k],ne[k+1]-sl(k+1,G,1)*ds(k+1));
+    for(let k=0;k<n;k++)if(!frei(k))pts[k].y=Math.max(pts[k].y,ne[k]);}
   return pts;}
 export const MISSIONS=[
   {id:'m1',name:'Platzrunde Birrfeld',plane:'alpina',start:['BIR',false],hour:10.5,weather:'fair',
@@ -130,11 +153,11 @@ export const MISSIONS=[
   {id:'m2',name:'Seeflug Luzern–Alpnach',plane:'alpina',air:{lat:47.058,lon:8.318,alt:600,hdg:118},hour:19.7,weather:'fair',wind:'light',
    brief:'Abendflug knapp über dem Wasser: vom Luzerner Seebecken am Meggenhorn vorbei zum Kreuztrichter, durch die Horwer Bucht und über den Alpnachersee zur Landung in Alpnach.',
    tip:'Bleib tief über dem Wasser und leite die Kurven früh ein – die Ringe liegen dicht hintereinander. Im Endanflug Klappen 20–30°.',
-   obj:({R,F,L})=>[R(47.05,8.335,60),R(47.035,8.37,75),R(47.02,8.38,55),R(46.99,8.33,55),R(46.985,8.335,60),R(46.972,8.33,70),R(46.965,8.31,60),...F('ALP',true,[1800,800],0.075),L('ALP')]},
-  {id:'m3',name:'Gipfelflug Pilatus',plane:'alpina',air:{lat:47.035,lon:8.292,alt:1900,hdg:205},hour:9.3,weather:'fair',wind:'light',
+   obj:({R,F,L})=>[R(47.05,8.335,60),R(47.035,8.37,75),R(47.02,8.38,55),R(46.99,8.33,55),R(46.985,8.335,60),R(46.972,8.33,70),R(46.965,8.31,60),...F('ALP',true,[1600,750],0.1),L('ALP')]},
+  {id:'m3',name:'Gipfelflug Pilatus',plane:'alpina',air:{lat:47.035,lon:8.292,alt:1990,hdg:205},hour:9.3,weather:'fair',wind:'light',
    brief:'Gipfelflug um den Pilatus (2128 m): von Kriens hinauf zum Pilatus Kulm, um das Tomlishorn herum und in einer steilen Kurve hinunter zum Alpnachersee und zur Landung in Alpnach.',
    tip:'Nah an den Felsen wird es eng – Tempo halten und die Kurve ums Tomlishorn früh einleiten. Danach Schub weg, Luftbremse (B / ✕) und Klappen für den steilen Abstieg.',
-   obj:({R,F,L})=>[R(47.01,8.265,870),R(46.99,8.262,820),R(46.979,8.255,200),R(46.977,8.24,450),R(46.965,8.31,420),...F('ALP',true,[1800,800],0.075),L('ALP')]},
+   obj:({R,F,L})=>[R(47.01,8.265,870),R(46.99,8.262,820),R(46.979,8.255,200),R(46.977,8.24,450),R(46.965,8.31,420),...F('ALP',true,[1600,750],0.1),L('ALP')]},
   {id:'m4',name:'Hüttenversorgung',plane:'foehn',start:['BUO',false],hour:13.5,weather:'fair',
    brief:'Die Klewenalp und die Hütte auf dem Niederbauen über dem Urnersee brauchen Nachschub. Wirf über jedem Ziel eine Kiste am Fallschirm ab (Leertaste / ▼) und lande wieder in Buochs.',
    tip:'Der weisse Kreis am Boden zeigt, wo die Kiste landen würde. Langsam und tief anfliegen – die Berge stehen nah.',
@@ -189,7 +212,7 @@ export const MISSIONS=[
   {id:'m16',name:'Notfall: Triebwerk aus nach dem Start',plane:'foehn',start:['ZRH10',true],hour:11,weather:'cloudy',wind:'light',emerg:{type:'engine2',ring:1},
    brief:'Start auf Piste 28 in Zürich. Kurz nach dem Abheben fällt das rechte Triebwerk aus. Das Flugzeug giert zur Seite – halte es mit dem Seitenruder gerade, fliege die Platzrunde und lande auf Piste 14.',
    tip:'Seitenruder (Q/E bzw. L1/R1) gegen das Gieren geben, Vollgas auf dem guten Triebwerk. Flache Kurven, nicht zu langsam werden.',
-   obj:({RL,F,L})=>[RL('ZRH10',-3200,0,420),RL('ZRH10',-4800,0,600),RL('ZRH14',-8000,3500,800),...F('ZRH14',false,[6000,3500,1500,600]),L('ZRH14')]},
+   obj:({RL,F,L})=>[RL('ZRH10',-3200,0,420),RL('ZRH10',-4800,0,470),RL('ZRH14',-8000,3500,620),...F('ZRH14',false,[6000,3500,1500,600]),L('ZRH14')]},
   {id:'m17',name:'Notfall: Fahrwerk klemmt',plane:'l320',start:['ZRH14',false,{dist:12500,agl:850}],hour:18.6,weather:'fair',wind:'light',emerg:{type:'gear',at:6},
    brief:'Anflug auf Zürich mit dem L-321neo. Die Hydraulik meldet einen Fehler – das Fahrwerk lässt sich nicht normal ausfahren. Pumpe es mit der Handpumpe aus und lande sicher auf Piste 14.',
    tip:'Fahrwerk-Taste (G bzw. ○) 6-mal drücken, dann ist das Fahrwerk verriegelt. Erst danach landen!',
@@ -209,7 +232,7 @@ export const MISSIONS=[
   {id:'m21',name:'Thermik am Pilatus',plane:'segler',air:{lat:46.952,lon:8.305,alt:1450,hdg:280},hour:13.5,weather:'fair',wind:'calm',thermals:true,
    brief:'Lautlos durch die Alpen: Mit dem Segler LS-18 suchst du unter den Quellwolken Thermik, kreist darin hoch bis zum Pilatus und landest danach in Alpnach.',
    tip:'Unter den weissen Quellwolken steigt die Luft. Dort enge Kreise fliegen (30° Schräglage), bis du hoch genug bist. Das Vario piepst, wenn es steigt. Zum Landen Luftbremse (B).',
-   obj:({R,F,L})=>[R(46.957,8.265,620),R(46.978,8.252,330),R(46.97,8.3,700),...F('ALP',true,[1800,800],0.075),L('ALP')]},
+   obj:({R,F,L})=>[R(46.957,8.265,620),R(46.978,8.252,330),R(46.97,8.3,700),...F('ALP',true,[1600,750],0.1),L('ALP')]},
   // ---------- Etappe 4 ----------
   {id:'m22',name:'Gewitterfront über Zürich',plane:'foehn',start:['ZRH14',false,{dist:12000,agl:700}],hour:17.3,weather:'storm',
    brief:'Ein Gewitter zieht über Zürich. Blitze, Böen und Regen – bring die Passagiere trotzdem sicher auf Piste 14.',
@@ -332,9 +355,9 @@ export const MISSIONS=[
    obj:({R})=>[R(46.6295,7.9010,180),R(46.5935,7.9085,130),R(46.5650,7.9050,150),R(46.5480,7.9070,220),R(46.5720,7.9150,300),R(46.6060,7.9220,220),R(46.6420,7.8960,260),R(46.6720,7.8730,260)]},
   // ---------- 15.15: F/L-18D (Arbeitsliste 7b) – grössere Ringe (70–90 m), weil der Jet 200–300 m/s schnell ist ----------
   {id:'j1',name:'Tiefflug Haslital – Grimsel – Goms',plane:'fl18',air:{lat:46.735,lon:8.06,alt:950,hdg:105},hour:10.5,weather:'clear',wind:'calm',race:[260,330],
-   brief:'Tiefflugstrecke der Luftwaffe: vom Brienzersee am Militärflugplatz Meiringen vorbei das Haslital hinauf, über Guttannen und die Grimselseen auf den Grimselpass, dann hinunter nach Gletsch und das Goms entlang bis Fiesch. Unter 4:20 gibt es drei Sterne.',
+   brief:'Tiefflugstrecke der Luftwaffe: vom Brienzersee am Militärflugplatz Meiringen vorbei das Haslital hinauf, über Guttannen und die Grimselseen auf den Grimselpass, dann steil hinunter ins Goms und das Tal entlang bis Fiesch. Unter 4:20 gibt es drei Sterne.',
    tip:'Nachbrenner nur auf den Geraden – vor engen Talkurven etwas Schub weg, sonst wird der Kurvenradius zu gross. Vor dem Grimselpass früh steigen: er liegt 1500 m höher als Meiringen. Nach dem Pass sofort wieder hinunter ins Goms.',
-   obj:({R})=>[R(46.727,8.185,150),R(46.707,8.229,150),R(46.655,8.290,170),R(46.615,8.310,200),R(46.586,8.326,200),R(46.571,8.334,180),R(46.561,8.338,180),R(46.563,8.360,220),R(46.533,8.348,170),R(46.505,8.308,150),R(46.488,8.265,150),R(46.40,8.135,170)].map(o=>({...o,r:75}))},
+   obj:({R})=>[R(46.727,8.185,150),R(46.707,8.229,150),R(46.655,8.290,170),R(46.615,8.310,200),R(46.586,8.326,200),R(46.571,8.334,180),R(46.561,8.338,180),R(46.533,8.348,170),R(46.505,8.308,150),R(46.488,8.265,150),R(46.40,8.135,170)].map(o=>({...o,r:75}))},
   {id:'j2',name:'Solo Display Payerne',plane:'fl18',start:['PAY',false,{dist:9000,agl:350}],hour:15,weather:'clear',wind:'light',
    brief:'Airshow auf dem Militärflugplatz Payerne: Vorführung wie das Hornet Solo Display. Tiefer Überflug über die Piste, ein Looping über dem Platz, danach ein senkrechter Steigflug in den Himmel – und zum Schluss die Landung.',
    tip:'Für den Looping mit rund 650 km/h anfliegen, dann gleichmässig und kräftig ziehen (Pfeil ↓ ganz) und Vollschub geben – oben auf dem Rücken nicht nachlassen. Nach dem Looping die Nase senkrecht hochziehen. Flughilfe dafür ausschalten (H).',
@@ -345,7 +368,7 @@ export const MISSIONS=[
    brief:'Klassischer Gletscherflug: Mit dem Porter auf Kufen landest du auf dem Petersgrat, 3120 Meter über Meer. Die Skitourengruppe steigt aus, dann geht es hinunter nach Raron.',
    tip:'Früh langsam werden: Klappen voll, rund 100 km/h. Im Leerlauf bremst der Propeller stark, darum etwas Schub stehen lassen. In der dünnen Luft ist die wahre Geschwindigkeit höher. Zum Start Vollgas und das Heck von selbst hochkommen lassen.',
    obj:({ZL,R,F,L})=>[ZL(46.4700,7.8325,'Petersgrat',4,130,'Gelandet auf dem Petersgrat – die Gruppe schnallt die Ski an.','Auf dem flachen Schneerücken aufsetzen und im orangen Kreis anhalten'),R(46.4430,7.8420,1000),R(46.4200,7.8080,900),R(46.3850,7.7640,800),R(46.3400,7.7480,600),R(46.3130,7.7100,750),...F('RAR',false,[1400,600],0.06),L('RAR')]},
-  {id:'p2',name:'Alpenrundflug mit der Tante Ju',plane:'ju52',air:{lat:46.7050,lon:7.9300,alt:2900,hdg:148},hour:16.5,weather:'fair',wind:'light',comfort:true,
+  {id:'p2',name:'Alpenrundflug mit der Tante Ju',plane:'ju52',air:{lat:46.7050,lon:7.9300,alt:3000,hdg:148},hour:16.5,weather:'fair',wind:'light',comfort:true,
    brief:'Siebzehn Gäste, drei Sternmotoren und die Eigernordwand im Abendlicht: ein Rundflug von Interlaken über Grindelwald und die Kleine Scheidegg, zurück durchs Lauterbrunnental.',
    tip:'Die Ju ist schwer und träge: sanft lenken und früh ausleiten. Mehr als 25° Querneigung mögen die Gäste nicht. Zur Landung Klappen setzen, mit rund 125 km/h anfliegen und auf den Haupträdern aufsetzen – der Sporn kommt von selbst.',
    obj:({R,F,L})=>[R(46.650,7.985,1150),R(46.622,8.030,1450),R(46.600,7.998,1050),R(46.590,7.955,420),R(46.602,7.912,1550),R(46.640,7.898,1450),R(46.688,7.905,1150),R(46.722,7.985,650),...F('INT',true,[2600,1200,500],0.06),L('INT')]}
