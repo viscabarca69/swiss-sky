@@ -63,6 +63,7 @@ import {createCockpit} from './cockpit.js';
 import {createCockpit3D} from './cockpit3d.js';
 import {createGearFx} from './gearfx.js';
 import {loadP,trimSpeeds,fuelText,LOADS,FUELCFG} from './loadout.js';
+import {klapMax,klapPos,vfeVon,startStufe,startOk,autobrake,abName,abMax,landetSelbst,gipfel} from './typen.js';
 import {bodenArt,bodenLicht,stadtRings,ALBEDO} from './bodenlicht.js';
 import {neuerBlitz} from './blitz.js';
 import {NASS} from './nahhaut.js';
@@ -342,7 +343,7 @@ function keyAction(code){
     case'KeyZ':{if(G.lesson||(G.mission&&!G.mission.contract)){toast('Zeitraffer gibt es im Freiflug und bei Aufträgen');break;}const agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(F.onGround||agl<300){toast('Zeitraffer nur in der Luft, ab 300 m über Grund');break;}const w=(G.warp||1)>=4?1:(G.warp||1)*2;audio.click();setWarp(w,w>1?`Zeitraffer ${w}× – Z schaltet weiter`:'Zeitraffer aus');break;}
     case'KeyG':if(G.gearStuck){G.pump=(G.pump||0)+1;audio.click();pad.rumble(0.15,0.3,90);if(G.pump>=6){G.gearStuck=false;F.gear=true;audio.gear();toast('Fahrwerk ausgefahren und verriegelt ✓',2600);hideEmerg();}else toast(`Handpumpe: ${G.pump} / 6`,900);break;}
       if(F.P.fixedGear)toast('Festes Fahrwerk – immer ausgefahren');else if(F.onGround)toast('Am Boden bleibt das Fahrwerk unten');else{F.gear=!F.gear;audio.gear();toast(F.gear?'Fahrwerk wird ausgefahren':'Fahrwerk wird eingefahren');}break;
-    case'KeyF':if(F.flaps<(F.P.flapCL||[0,0,0,0]).length-1){F.flaps++;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
+    case'KeyF':if(!klapMax(F.P)){toast(F.P.heli?'Ein Helikopter hat keine Klappen':'Dieses Flugzeug hat keine Klappen');break;}if(F.flaps<klapMax(F.P)){F.flaps++;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
     case'KeyV':if(F.flaps>0){F.flaps--;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
     case'KeyC':if(LOWMEM&&!G.ckWart&&(G.cam+1)%6===1&&CK3.laedt(G)&&!(HANDY&&RBD.hat(G.P))){G.ckWart=true;toast('Cockpit wird geladen …',6000);break;}/* 16.36: am Handy lädt das 3D-Cockpit erst jetzt – bis es da ist, bleibt die Aussensicht */G.cam=(G.cam+(G.ckWart?2:1))%6;G.ckWart=false;if(G.cam===4&&!G.model.userData.parts.gcam)G.cam=5;if(G.cam===5&&!AIRLINER[G.P.id])G.cam=0;G.camSnap=true;G.look.set(0,0);toast(['Verfolgerkamera',HANDY&&!CK3.aktiv(G)&&!RBD.hat(G.P)?'Pilotensicht':'Cockpit','Vorbeiflug-Kamera','Weitwinkel-Kamera','Fahrwerkskamera (Bauch, Blick aufs Bugrad)','Fensterplatz – Ziehen: umschauen, X: Seite wechseln'][G.cam]);break;
     case'KeyM':toggleMap();break;
@@ -353,7 +354,7 @@ function keyAction(code){
     case'KeyL':if(G.jobIcao)jobsOpen();else if(!G.mission&&!G.lesson)toast('Aufträge gibt es, wenn du an einem Flughafen stehst');break;
     case'KeyN':toast(audio.toggleMute()?'Ton aus – N schaltet ihn wieder ein':'Ton an',audio.muted?3500:1400);break;
     case'KeyU':if(F.P.heli){heliApTaste(F);break;}if(G.ap){apOff('Autopilot AUS');}else if(F.onGround)toast('Autopilot erst in der Luft');else apAskOpen();break;
-    case'KeyO':if(F.P.heli||F.P.cls==='small'){toast('Autobrake gibt es nur bei Jets und Turboprops');break;}F.autobrake=((F.autobrake|0)+1)%4;audio.click();toast('Autobrake '+['AUS','LO','MED','MAX'][F.autobrake]+(F.autobrake?' – bremst nach dem Aufsetzen von selbst':''));break;
+    case'KeyO':if(!autobrake(F.P)){toast('Dieses Flugzeug hat keine Autobrake');break;}F.autobrake=((F.autobrake|0)+1)%(abMax(F.P)+1);audio.click();toast('Autobrake '+abName(F.P,F.autobrake)+(F.autobrake?' – bremst nach dem Aufsetzen von selbst':''));break;
     case'KeyI':save.settings.units=save.settings.units==='metric'?'aviation':'metric';persist();audio.click();toast(save.settings.units==='metric'?'Einheiten: km/h und Meter':'Einheiten: Knoten und Fuss (wie im Cockpit)');break;
     case'KeyT':{// am Boden abseits der Piste: Rollweg über das echte Netz planen, dann nennt der Funk die Rollwege
       const F=G&&G.F;if(F&&F.onGround&&!G.taxiRoute&&!G.atGate&&!G.push&&F.vel.length()<6&&!WF.runwayAt(F.pos.x,F.pos.z)){try{if(routeToRunway())buildTaxiDots();}catch(e){console.warn('Rollweg',e);}}
@@ -430,8 +431,8 @@ function startFlight(cfg){if(HANDY&&state==='menu'&&!window.__lateDone&&!cfg.__w
   let startAP=null,startRev=false;if(!(mission&&mission.air)){const st=mission?mission.start:lesson?[lesson.ap,lesson.rev]:[cfg.ap,cfg.rev];startAP=AP[st[0]];startRev=!!st[1];}
   if(P.heli&&!air&&!standS&&!(mission&&mission.air)){const st=mission?mission.start:lesson?[lesson.ap,lesson.rev]:[cfg.ap,cfg.rev];const A=AP[st[0]],s=st[1]?-1:1,p=fromLocal(A,-s*(A.len/2-120),A.side*Math.min(75,(A.flatW||100)-30));pos=new THREE.Vector3(p.x,S.heightAt(p.x,p.z)+P.gearH,p.z);}
   const F=P.heli?createHeli(P,pos,yaw,{air,assist:save.settings.assist,speed:25}):createFlight(P,pos,yaw,{air,assist:save.settings.assist,level:LEVEL[save.settings.level]??0.35,speed:P.Vref*1.3});
-  if(air&&!P.heli){F.thr=F.eng=P.glider?0:P.prop?0.55:0.42;F.gammaT=mission&&mission.air?-1.5*DEG:-2.5*DEG;if(!P.prop){F.flaps=1;F.flapPos=1/3;}}
-  else if(!air&&!P.prop&&!P.heli&&!gateP&&!lesson&&!F.cold){F.flaps=1;F.flapPos=1/3;}/* 15.25 (28n): Jets stehen auf der Piste mit Startklappen (vorher 0 → Abheben erst 30 kt später) */
+  if(air&&!P.heli){F.thr=F.eng=P.glider?0:P.prop?0.55:0.42;F.gammaT=mission&&mission.air?-1.5*DEG:-2.5*DEG;if(!P.prop){F.flaps=1;F.flapPos=klapPos(P,1);}}
+  else if(!air&&!P.prop&&!P.heli&&!gateP&&!lesson&&!F.cold){F.flaps=startStufe(P);F.flapPos=klapPos(P,F.flaps);}/* 15.25 (28n): Jets stehen auf der Piste mit Startklappen (vorher 0 → Abheben erst 30 kt später) */
   if(gateP){F.brake=true;}
   CK.reset(cfg,F);{const e=$('warp');if(e)e.classList.add('hidden');}
   if(lesson&&lesson.airAt){F.gammaT=0;F.thr=F.eng=0.62;}if(lesson&&lesson.noAssist)F.assist=false;
@@ -733,7 +734,7 @@ function updateHUD(dt){
   if(!G.apAsk&&!$('apAsk').classList.contains('hidden'))$('apAsk').classList.add('hidden');
   {let ic=null;if(!G.mission&&!G.lesson&&F.onGround&&F.vel.length()<4&&!F.crashed){const A=nearAirport(F);if(A)ic=A.icao;}G.jobIcao=ic;const jb=$('jobBtn');if(!!ic===jb.classList.contains('hidden'))jb.classList.toggle('hidden',!ic);}
   {const z=audio.aus()?'':'none',q=$('tonInd');if(q.style.display!==z)q.style.display=z;}
-  $('brkInd').classList.toggle('on',F.brake);{const ab=F.autobrake|0;const e=$('abInd');if(e){e.style.display=ab?'':'none';e.classList.toggle('on',!!F.abAct);setTxt('abInd','AUTOBRAKE '+['','LO','MED','MAX'][ab]);}}$('splInd').classList.toggle('on',!!F.spoiler);$('astInd').classList.toggle('on',F.assist);$('apInd').classList.toggle('on',!!G.ap);setTxt('apInd',G.ap?`AP ${G.ap.mode&&G.ap.mode!=='HDG'?'▸'+G.ap.mode+' ':''}${String(Math.round(G.ap.hdg)).padStart(3,'0')}° · ${Math.round(units.metric?G.ap.alt:G.ap.alt*3.281)} · ${Math.round(units.metric?(G.ap.vT||G.ap.spd)*3.6:(G.ap.vT||G.ap.spd)*1.944)}${G.ap.max?' MAX':''}${G.ap.why?' ('+G.ap.why+')':''}`:'AUTOPILOT');
+  $('brkInd').classList.toggle('on',F.brake);{const ab=autobrake(F.P)?F.autobrake|0:0;const e=$('abInd');if(e){e.style.display=ab?'':'none';e.classList.toggle('on',!!F.abAct);setTxt('abInd','AUTOBRAKE '+abName(F.P,ab));}}$('splInd').classList.toggle('on',!!F.spoiler);$('astInd').classList.toggle('on',F.assist);$('apInd').classList.toggle('on',!!G.ap);setTxt('apInd',G.ap?`AP ${G.ap.mode&&G.ap.mode!=='HDG'?'▸'+G.ap.mode+' ':''}${String(Math.round(G.ap.hdg)).padStart(3,'0')}° · ${Math.round(units.metric?G.ap.alt:G.ap.alt*3.281)} · ${Math.round(units.metric?(G.ap.vT||G.ap.spd)*3.6:(G.ap.vT||G.ap.spd)*1.944)}${G.ap.max?' MAX':''}${G.ap.why?' ('+G.ap.why+')':''}`:'AUTOPILOT');
   setTxt('crateInd',G.crates>0?`KISTEN ${G.crates}`:'');setSty('crateInd','display',G.crates>0?'':'none');
   const s=Math.floor(G.t-(G.tm0||0));setTxt('timer',`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`);
   // Ziel
@@ -777,9 +778,10 @@ function updateHUD(dt){
   if(!F.onGround&&(F.stalled||(V<vs*1.04&&V>5)))w='ÜBERZOGEN – NASE RUNTER, SCHUB!';
   else if(!F.onGround&&agl<180&&F.vel.y<-Math.max(6,agl/7))w='BODEN – HOCHZIEHEN!';
   else if(P.amphib&&!F.onGround&&F.gearPos>0.1&&agl<80&&S.isLake(F.pos.x,F.pos.z)&&S.isLake(F.pos.x+F.vel.x*6,F.pos.z+F.vel.z*6))w='WASSER: FAHRWERK EINFAHREN (G)';
-  else if(!F.onGround&&!F.gear&&agl<300&&!(P.amphib&&(S.isLake(F.pos.x,F.pos.z)||S.isLake(F.pos.x+F.vel.x*8,F.pos.z+F.vel.z*8)))&&(F.flaps>=2||V<P.Vref*1.25))w='FAHRWERK AUSFAHREN (G)';
-  else if(F.flapPos>0.05&&V>P.Vr*(P.prop?2.1:2.3))w='KLAPPEN – ZU SCHNELL';
+  else if(!F.onGround&&!F.gear&&agl<300&&!(P.amphib&&(S.isLake(F.pos.x,F.pos.z)||S.isLake(F.pos.x+F.vel.x*8,F.pos.z+F.vel.z*8)))&&(P.glider?agl<130:F.flaps>=2||V<P.Vref*1.25))w='FAHRWERK AUSFAHREN (G)';
+  else if(F.flapPos>0.05&&V>vfeVon(P,F.flaps|0)*Math.exp(Math.max(0,F.pos.y)/17000)*1.04)w='KLAPPEN – ZU SCHNELL';
   else if(F.tailStrike&&V>10)w='HECK BERÜHRT – NASE RUNTER';
+  else if(F.gipfel&&!F.onGround&&F.vel.y>-1&&!P.heli)w='GIPFELHÖHE – HÖHER GEHT ES NICHT';
   else if(Math.abs(F.pos.x)>HALF-2500||Math.abs(F.pos.z)>HALF-2500)w='GRENZE DES FLUGGEBIETS – UMKEHREN';
   setTxt('warn',w);$('warn').classList.toggle('show',!!w);
   // Marker
@@ -969,7 +971,7 @@ function buildApprRibbon(){if(G.apprRib){scene.remove(G.apprRib);G.apprRib.geome
   const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.renderOrder=3;
   scene.add(m);G.apprRib=m;G.dyn.push(m);}
 // Warnung wie im Airliner: Startschub ohne Startklappen
-function configWarn(F,P){if(F.onGround&&!P.prop&&!P.fighter&&!P.heli&&F.thr>0.75&&(F.flaps|0)<1&&!G.cfgW&&!F.crashed&&S.runwayAt(F.pos.x,F.pos.z)){G.cfgW=true;toast('CONFIG: Klappen auf Startstellung setzen (F) – ohne Klappen hebt der Jet rund 25 kt später ab',4500);audio.warn&&audio.warn();}if(!F.onGround||F.thr<0.3)G.cfgW=false;}
+function configWarn(F,P){if(F.onGround&&!P.prop&&!P.fighter&&!P.heli&&F.thr>0.75&&!startOk(P,F.flaps|0)&&!G.cfgW&&!F.crashed&&S.runwayAt(F.pos.x,F.pos.z)){G.cfgW=true;toast('CONFIG: Klappen auf Startstellung setzen (F) – ohne Klappen hebt der Jet rund 25 kt später ab',4500);audio.warn&&audio.warn();}if(!F.onGround||F.thr<0.3)G.cfgW=false;}
 function apprTick(F){configWarn(F,G.P);if(!G.appr)return;G.apprG=approachGuide(G.appr,F,G.P);const g=G.apprG;
   // weit weg von der Bahn: neu berechnen (höchstens alle 12 s)
   if(g.phase!=='final'&&Math.hypot(g.p.x-F.pos.x,g.p.z-F.pos.z)>1800&&G.t-G.apprT>12){const nw=planApproach(F,G.P,G.apprOpt,S,true);G.apprT=G.t;if(nw&&!nw.refused){G.appr=nw;buildApprRibbon();toast('Anflug neu berechnet',2000);G.apprG=approachGuide(G.appr,F,G.P);}}
@@ -988,7 +990,7 @@ function vmoAt(P,h){const j=VMO_JET[P.id];if(!j)return{tas:VMO[P.id]||P.Vr*3};co
 // ---------- Autoland (15.18, Arbeitsliste 26): Airliner und Regionaljets landen mit dem Autopiloten bis zum Stillstand ----------
 // unter 110 m: Pistenachse statt Bahn, Abfangen ab einer Höhe passend zur Sinkrate (Sinkrate exponentiell abbauen), Schub auf Leerlauf («Retard»),
 // nach dem Aufsetzen Bugrad absenken, Spoiler, Autobrake und Umkehrschub, auf der Mittellinie bleiben, bei Rollgeschwindigkeit AUS
-const AUTOLAND=P=>P.cls==='jet'||P.cls==='regional'||!!P.fighter||(HANDY||window.__apAlle)&&!P.heli&&!P.glider;/* 16.29: auch F/L-18. 17.0 (Punkt 108): am Handy landen auch die Kleinflugzeuge von selbst (Vorbild: Garmin Autoland) */
+const AUTOLAND=P=>landetSelbst(P)||(window.__apAlle||(save.settings.alAlle??HANDY))&&!P.heli&&!P.glider;/* 17.38 (234): wie in echt nur Verkehrsjets (CAT III) und der Föhn; die anderen auf Wunsch (Optionen) *//* 16.29: auch F/L-18. 17.0 (Punkt 108): am Handy landen auch die Kleinflugzeuge von selbst (Vorbild: Garmin Autoland) */
 function autoland(F,ctl,dt,R,agl){const A=G.ap,P=F.P;if(!R){apOff('Autopilot AUS – jetzt von Hand landen');return;}
   const v=Math.max(1,F.vel.length()),vh=Math.max(1,Math.hypot(F.vel.x,F.vel.z)),trk=Math.atan2(F.vel.x,-F.vel.z);agl-=P.gearH||2;/* Radhöhe */
   if(!A.al){const s=Math.sign(F.vel.x*R.sin-F.vel.z*R.cos)||1;A.al={R,s,ph:'land'};toast('Autoland: Landung mit Autopilot – Steuereingabe übernimmt',2600);}
@@ -1011,7 +1013,7 @@ function autoland(F,ctl,dt,R,agl){const A=G.ap,P=F.P;if(!R){apOff('Autopilot AUS
     return;}
   // Ausrollen
   // wie im Airbus: Autobrake MED (3 m/s²), Umkehrschub bis etwa 60 kt (30 m/s), unter Rollgeschwindigkeit Bremse von Hand
-  if(L.ph!=='roll'){L.ph='roll';F.autobrake=F.autobrake||2;F.abOn=true;toast('Autoland: Aufgesetzt – Spoiler, Autobrake, Umkehrschub',2200);}
+  if(L.ph!=='roll'){L.ph='roll';F.autobrake=F.autobrake||(abMax(F.P)>3?3:2);F.abOn=true;toast('Autoland: Aufgesetzt – Spoiler, Autobrake, Umkehrschub',2200);}
   F.thr=0;F.spoiler=true;ctl.roll=0;ctl.pitch=-0.12;
   const vl=Math.hypot(F.vel.x,F.vel.z),yErr=wrapA(psiD-hdgR);ctl.yaw=clamp(-yErr*4,-1,1);F.revOn=vl>30;A.abrk=!F.abOn&&vl>6;
   if(vl<6){A.abrk=false;F.revOn=false;F.spoiler=false;apOff('Autoland: ausgerollt – Autopilot AUS. T: Rollfreigabe zum Standplatz');}}
@@ -1033,12 +1035,12 @@ const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;retur
 // Durchstarten: volle Leistung, 8–9° steigen, Pistenkurs, Fahrwerk und Klappen stufenweise ein; ab 600 m über Grund neuer Anflug auf dieselbe Piste
 function goAround(F,ctl,dt,agl,v,trk){const A=G.ap,P=F.P;A.mode='DURCHSTARTEN';A.why='';A.vT=P.Vref*1.5;F.apSb=false;A.spl=false;F.thr=v>P.Vref*1.7?0.6:1;A.ti=0.6;F.gammaT=clamp((v/P.Vref-1.06)*38,2,10)*DEG;/* 17.34: steiler und langsamer – mit 1,5·Vref kam er aus engen Tälern nicht mehr herum */
   const bk=F.bank||0,br=A.pb==null?0:(bk-A.pb)/Math.max(dt,1e-3);A.pb=bk;const w=clamp(-wrapA(A.gaH-trk)*1.2,-0.35,0.35);ctl.roll=clamp((w-bk)/(6*DEG)*0.85-br*0.32,-1,1);ctl.yaw=gierAus(F);
-  if(F.vel.y>2&&F.gear&&!P.fixedGear&&!G.gearStuck){F.gear=false;audio.gear&&audio.gear();}if((F.flaps|0)>1&&v>P.Vref*1.25&&G.t-(A.flT||-99)>4){F.flaps--;A.flT=G.t;}
+  if(F.vel.y>2&&F.gear&&!P.fixedGear&&!G.gearStuck){F.gear=false;audio.gear&&audio.gear();}if((F.flaps|0)>startStufe(P)&&v>P.Vref*1.25&&G.t-(A.flT||-99)>(klapMax(P)>4?2:4)){F.flaps--;A.flT=G.t;}
   if(agl>600&&v>P.Vref*1.2){A.ga=0;A.ti=0.6;if(G.apprOpt){const nw=planApproach(F,G.P,G.apprOpt,S);if(nw&&nw.refused){A.hdg=((trk/DEG)+360)%360;A.alt=Math.max(A.alt,nw.needY);A.nav=false;toast(nw.wind?'Kein Platz für einen neuen Anflug hier – wähle einen anderen Flugplatz':`Kein sicherer neuer Anflug von hier – der Autopilot steigt auf ${nw.needY} m`,4500);return;}G.appr=nw;G.apprT=G.t;buildApprRibbon();toast('Neuer Anflug geplant',2500);}}}
 const abrissBei=(F,fp)=>{const o=F.flapPos;F.flapPos=fp;const s=stallSpeed(F);F.flapPos=o;return s;};
 function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
   if(G.ap.al){const L=G.ap.al;autoland(F,ctl,dt,L.R,F.pos.y-S.groundAt(F.pos.x,F.pos.z));return;}
-  const A=G.ap,P=F.P,vg=Math.max(1,F.vel.length()),ia=F.ias>5&&!P.heli?F.ias:vg;A.va=A.va==null?ia:A.va+(ia-A.va)*Math.min(1,dt/1.2);/* 17.33 (210): Tempo gegen die Luft, nicht über Grund – im Sturm hielt der Autopilot sonst 90 m/s über Grund und kam mit Rückenwind an den Strömungsabriss */
+  const A=G.ap,P=F.P;if(A.alt>gipfel(P)-100)A.alt=gipfel(P)-100;const vg=Math.max(1,F.vel.length()),ia=F.ias>5&&!P.heli?F.ias:vg;A.va=A.va==null?ia:A.va+(ia-A.va)*Math.min(1,dt/1.2);/* 17.33 (210): Tempo gegen die Luft, nicht über Grund – im Sturm hielt der Autopilot sonst 90 m/s über Grund und kam mit Rückenwind an den Strömungsabriss */
   const v=Math.max(1,A.va),vh=Math.max(1,Math.hypot(F.vel.x,F.vel.z)),e=new THREE.Euler().setFromQuaternion(F.q,'YXZ'),hdg=((-e.y/DEG)%360+360)%360;
   const trk=Math.atan2(F.vel.x,-F.vel.z),agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);
   const J=!!P.fighter;/* 16.29 (Punkt 52): eigener Regler für den Kampfjet – vorher flog er wie ein Airliner (30° Querlage, 3,5° Steigen) auf Bahnen, die mit 70° geplant waren */
@@ -1140,25 +1142,25 @@ function apStep(F,ctl,dt,thrUp,thrDn,gpYawL,gpYawR){
     const vr=Math.max(stallSpeed(F)*1.3,Math.min(P.Vref*(P.prop?1.4:1.55)*Math.exp(Math.max(0,F.pos.y)/17000),A.vT||1e9)),li=A.gp+clamp((v-vr)/vr*(v<vr?0.35:0.8),v<stallSpeed(F)*1.2?-0.07:-0.03,0.3);/* begrenzt: voller Steigschub, das Tempo hält die Nase */
     if(!J&&(!landing||ff>0.01)&&F.gammaT>0&&F.gammaT>li&&(A.gL||F.thr>0.95)){A.gL=1;F.gammaT=Math.max(-0.02,agl<500?Math.min(A.gp*0.55,0.05):-1,li);A.ti=clamp(1-Math.sin(F.gammaT)*2.2,0,1);}else A.gL=0;}
   // Tempo
-  const n=(P.flapNames||[]).length,fk=F.flaps|0,vD=Math.exp(Math.max(0,F.pos.y)/17000)/* Klappentempo gilt für die angezeigte Fahrt, in der Höhe ist die wirkliche grösser */,vfe=fk>0&&n>1?P.Vref*(1.75-0.45*fk/(n-1))*0.95*vD:Infinity;
+  const n=(P.flapNames||[]).length,fk=F.flaps|0,vD=Math.exp(Math.max(0,F.pos.y)/17000)/* Klappentempo gilt für die angezeigte Fahrt, in der Höhe ist die wirkliche grösser */,vfe=fk>0&&n>1?vfeVon(P,fk)*0.95*vD:Infinity;
   // Klappen und Fahrwerk wie ein Copilot: nach dem Start einfahren, vor dem Anflug schrittweise ausfahren
   if((mode==='ROUTE'||mode==='ANFLUG'||mode==='ZIEL'&&G.mission)&&!P.heli){const nf=(P.flapNames||[]).length;
-    const vfeK0=k=>P.Vref*(1.75-0.45*k/(nf-1))*vD;if(nf>1&&G.t-(A.flT||-99)>4){const vc=Math.min(A.spd,A.capA??Infinity,mode==='ANFLUG'?cap:Infinity)/vD,stz=mode==='ANFLUG'&&G.apprG&&G.appr&&(G.apprG.phase==='if'||G.appr.sS<G.appr.sIF-500&&G.apprG.p.s>G.appr.sS-1500),st=stz&&ff<-0.062/* steiler Zwischenanflug: früh ganz konfigurieren */,steigt=(ff>0.015||dH>120)&&(!landing||ff>0.015)&&!st&&!(G.apprG&&mode==='ANFLUG'&&G.apprG.toGo<15000),fd0=dH>300&&agl>500&&!landing&&!st?0:(landing&&agl<1500)||(st&&v<vfeK0(nf-1))?nf-1:vc<P.Vref*(P.prop?1.14:1.24)?nf-1:vc<P.Vref*(P.prop?1.28:1.42)?Math.min(2,nf-1):vc<P.Vref*(P.prop?1.42:1.58)?1:0,fk=F.flaps|0,fd=steigt?Math.min(fd0,fk,Math.max(0,fk-(agl>60?1:0))):fd0;/* 17.33: im Steigflug nach dem Start nie Klappen nachfahren, sondern einziehen – Föhn und Ju 52 blieben sonst mit Landeklappen hängen und stiegen kaum *//* 16.33: Propellerflugzeuge später – sonst flog der Autopilot dauernd knapp über dem Klappenlimit */
+    const vfeK0=k=>vfeVon(P,k)*0.99*vD,mitte=(()=>{let k=1;while(k<nf-1&&klapPos(P,k)<.42)k++;return k;})(),fw=nf>4?16/nf:4;if(nf>1&&G.t-(A.flT||-99)>fw){const vc=Math.min(A.spd,A.capA??Infinity,mode==='ANFLUG'?cap:Infinity)/vD,stz=mode==='ANFLUG'&&G.apprG&&G.appr&&(G.apprG.phase==='if'||G.appr.sS<G.appr.sIF-500&&G.apprG.p.s>G.appr.sS-1500),st=stz&&ff<-0.062/* steiler Zwischenanflug: früh ganz konfigurieren */,steigt=(ff>0.015||dH>120)&&(!landing||ff>0.015)&&!st&&!(G.apprG&&mode==='ANFLUG'&&G.apprG.toGo<15000),fd0=dH>300&&agl>500&&!landing&&!st?0:(landing&&agl<1500)||(st&&v<vfeK0(nf-1))?nf-1:vc<P.Vref*(P.prop?1.14:1.24)?nf-1:vc<P.Vref*(P.prop?1.28:1.42)?mitte:vc<P.Vref*(P.prop?1.42:1.58)?startStufe(P):0,fk=F.flaps|0,fd=steigt?Math.min(fd0,fk,Math.max(0,fk-(agl>60?1:0))):fd0;/* 17.33: im Steigflug nach dem Start nie Klappen nachfahren, sondern einziehen – Föhn und Ju 52 blieben sonst mit Landeklappen hängen und stiegen kaum *//* 16.33: Propellerflugzeuge später – sonst flog der Autopilot dauernd knapp über dem Klappenlimit */
       const vfeK=vfeK0;
       if(fk<fd&&v<vfeK(fk+1)){F.flaps=fk+1;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}
-      else if(fk>fd&&(!landing||steigt)&&v>Math.max(abrissBei(F,(fk-1)/(nf-1))*1.2,steigt?0:P.Vref*Math.min(1.2+0.1*(fk-1),1.63-0.45*fk/(nf-1)))/* erst einfahren, wenn es auch mit weniger Klappen 20 % über dem Abriss ist *//* 17.12: beim langen Steigen mit vollem Schub früher einfahren, sonst fehlt der Schub zum Beschleunigen */){F.flaps=fk-1;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}}
+      else if(fk>fd&&(!landing||steigt)&&v>Math.max(abrissBei(F,klapPos(P,fk-1))*1.2,steigt?0:P.Vref*Math.min(1.2+0.1*(fk*3/(nf-1)-1),1.63-0.45*klapPos(P,fk)))/* erst einfahren, wenn es auch mit weniger Klappen 20 % über dem Abriss ist *//* 17.12: beim langen Steigen mit vollem Schub früher einfahren, sonst fehlt der Schub zum Beschleunigen */){F.flaps=fk-1;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}}
     if(!G.gearStuck&&!P.fixedGear){if((landing&&agl<1200||mode==='ANFLUG'&&G.apprG&&G.appr&&(G.apprG.phase==='if'||G.appr.sS<G.appr.sIF-500&&G.apprG.p.s>G.appr.sS-1500)&&ff<-0.062&&v<P.Vref*1.75)&&!F.gear){F.gear=true;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk aus',1600);}
       else if(!landing&&F.gear&&agl>120&&F.vel.y>1.5&&mode!=='ANFLUG'&&(G.oi===0||mode==='ROUTE')&&!(G.obj[G.oi]&&G.obj[G.oi].final)){F.gear=false;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk ein',1600);}}}
   else if(A.kon&&!P.heli&&agl>90&&F.vel.y>-1&&(mode==='HDG'||mode==='ZIEL')){/* 17.0: am Handy räumt der Copilot nach dem Start auf (einmal; danach gehören Klappen und Fahrwerk wieder dem Piloten) */
     if(!G.gearStuck&&!P.fixedGear&&F.gear){F.gear=false;audio.gear&&audio.gear();toast('Autopilot: Fahrwerk ein',1600);}
-    else if((F.flaps|0)>0){if(G.t-(A.flT||-99)>4&&v>P.Vref*(1.2+0.1*((F.flaps|0)-1))){F.flaps--;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}}else A.kon=false;}
+    else if((F.flaps|0)>0){if(G.t-(A.flT||-99)>(klapMax(P)>4?2:4)&&v>Math.max(abrissBei(F,klapPos(P,(F.flaps|0)-1))*1.18,P.Vref*(1.2+0.1*((F.flaps|0)*3/Math.max(1,klapMax(P))-1)))){F.flaps--;A.flT=G.t;audio.click();toast('Autopilot: Klappen '+P.flapNames[F.flaps],1600);}}else A.kon=false;}
   if(landing&&ff>0.015)cap=Math.max(cap,P.Vref*1.35);/* über einen Hügel zum Endanflug: Tempo zum Steigen behalten */
   const vT=Math.max(stallSpeed(F)*1.25,landing?P.Vref*1.06:0,pull?P.Vref*1.45:0,Math.min(A.spd,cap,vfe));A.vT=vT;A.mode=mode;
   A.why=vT<A.spd-1?(vT>=vfe-0.5?'Klappen':cap<=ZONE_AP+0.5?'Tempolimit Nahbereich':cap<A.spd?(landing?'Anflug':'Kurve/Anflug voraus'):''):A.max?apMaxWhy(F,P):'';/* warum begrenzt */
   const er=vT-v;if(A.ti==null)A.ti=F.thr;A.ti=clamp(A.ti+er*0.012*dt,0,1);const kP=P.prop&&er>1?0.045+Math.min(1,(er-1)/3)*0.07:0.045/* 17.14: Propellerflugzeuge fielen im steilen Sinkflug und in Kurven unter das Solltempo und pendelten */,kr=P.prop?(1/Math.cos(Math.min(Math.abs(bk),0.7))-1)*0.8:0;F.thr=pull&&er>-15||A.gL&&er>-6?1:clamp(A.ti+er*kP+kr+Math.sin(F.gammaT)*2.2,0,1);
   if(er<-4&&F.thr<0.04&&!F.onGround&&agl>250){F.apSb=true;A.spl=true;}else if(A.spl&&(er>-1.5||agl<250)){F.apSb=false;A.spl=false;}}
 function speedWarn(F,P,V){if(F.onGround||!G||G.lesson&&G.lesson.noWarn)return null;const u=save.settings.units==='metric',f=v=>u?`${Math.round(v*3.6/10)*10} km/h`:`${Math.round(v*1.944/5)*5} kt`;
-  const VM=vmoAt(P,F.pos.y),vmo=VM.tas,n=(P.flapNames||[]).length,k=F.flaps|0,vfe=k>0&&n>1?P.Vref*(1.75-0.45*k/(n-1))*Math.exp(Math.max(0,F.pos.y)/17000):Infinity,z=atc.zone;let w=null;
+  const VM=vmoAt(P,F.pos.y),vmo=VM.tas,n=(P.flapNames||[]).length,k=F.flaps|0,vfe=k>0&&n>1?vfeVon(P,k)*Math.exp(Math.max(0,F.pos.y)/17000):Infinity,z=atc.zone;let w=null;
   if(V>vmo)w={k:'vmo',lbl:'MAX '+f(vmo).replace(' km/h','').replace(' kt',''),msg:`Tempo rot = zu schnell! Die Höchstgeschwindigkeit der ${P.name} ist ${VM.kt?`${VM.kt} kt angezeigte Fahrt bzw. Mach ${VM.mmo.toFixed(2).replace('.',',')} – in dieser Höhe ${f(vmo)}`:f(vmo)}. Schub reduzieren (S), Nase etwas hoch oder Luftbremse (B).`};
   else if(V>vfe&&!P.heli)w={k:'vfe',lbl:'KLAPPEN',msg:`Tempo rot = zu schnell für Klappen ${P.flapNames[k]}: höchstens ${f(vfe)}. Klappen einfahren (${TOUCH.on?'Klappen −':'V'}) oder langsamer werden.`};
   else if(z&&V>z.limit)w={k:'zone',lbl:'LIMIT '+f(z.limit).replace(' km/h','').replace(' kt',''),msg:''};

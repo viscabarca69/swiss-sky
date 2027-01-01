@@ -22,7 +22,7 @@ export function koppeln(S,T){const {set,get,p,X}=S,FM=X.fmgc,I=FM.ITAF,ev=[],L={
     for(const i of ['','[1]'])sy('controls/engines/engine'+i+'/throttle',lv,v=>{if(auto){if(v>0.62||v<0.6){T.toast('Schubhebel bewegt – Autothrust AUS',1600);if(G.athr)G.athr=null;F.thr=clamp(v,0,1);}}else F.thr=clamp(v,0,1);if(i==='')L['controls/engines/engine[1]/throttle']=undefined,set('controls/engines/engine[1]/throttle',v),L['controls/engines/engine[1]/throttle']=v;});
     {const g0=get('controls/gear/lever-cockpit');if(g0<=0||g0>=3)sy('controls/gear/lever-cockpit',F.gear?3:0,v=>{const d=v>1;if(d===!!F.gear)return;if(gnd||G.gearStuck)return false;T.key('KeyG');});}
     /* 17.12 (192, Luis: «die klappen klemmen»): Der Hebel ist «flaps» (0, .2, .4, .6, .8), «flaps-input» rechnet das Cockpit in jedem Schritt daraus neu – vorher stellte es die Klappen nach Taste V oder F sofort zurück */
-    const FL=[0,.2,.4,.8];sy('controls/flight/flaps',FL[F.flaps|0]===.4&&Z.k3?.6:FL[F.flaps|0],v=>{Z.k3=v>.5&&v<.7;const n=v>=.7?3:v>=.3?2:v>=.1?1:0;if(n!==(F.flaps|0)){F.flaps=n;T.klick();}});
+    const FL=[0,.2,.4,.6,.8];sy('controls/flight/flaps',FL[F.flaps|0],v=>{const n=v>=.7?4:v>=.5?3:v>=.3?2:v>=.1?1:0;if(n!==(F.flaps|0)){F.flaps=n;T.klick();}});
     sy('controls/gear/brake-parking',G.pbrk?1:0,v=>{G.pbrk=v>0.5;T.toast(G.pbrk?'Parkbremse gesetzt':'Parkbremse gelöst',1300);});
     sy('controls/flight/speedbrake',gnd?(F.spoiler?get('controls/flight/speedbrake'):G.sbrk||0):F.brake||F.apSb?1:G.sbrk||0,v=>{G.sbrk=v;});
     sy('controls/autobrake/mode',F.autobrake|0,v=>{F.autobrake=v|0;});
@@ -105,7 +105,7 @@ export function ablauf(S,K,T){const {set,get,X}=S,run=i=>S.run[i]===1,an=k=>get(
     P('ENG 1 MASTER EIN – warten bis Leerlauf',()=>run(0),()=>{set('controls/engines/engine/cutoff-switch',0);},/^ENG 1 MASTER/,'ped')];
   const NACH=[P('ENG MODE auf NORM',()=>get('controls/ignition/start-sw')===1,()=>set('controls/ignition/start-sw',1),/^ENG MODE/,'ped'),
     P('APU BLEED AUS, APU MASTER AUS',()=>!an('controls/pneumatics/switches/apu')&&!an(AP+'master'),()=>{set('controls/pneumatics/switches/apu',0);set(AP+'master',0);},/^APU (BLEED|MASTER)/,ohp)];
-  const START=[P('Klappen 1 bis 2',(G,F)=>F.flaps>=1&&F.flaps<=2,(G,F)=>{F.flaps=1;},/^Klappenhebel/,'ped'),
+  const START=[P('Klappen 1, 2 oder 3',(G,F)=>F.flaps>=1&&F.flaps<=3,(G,F)=>{F.flaps=1;},/^Klappenhebel/,'ped'),
     P('Spoiler scharf (GND SPLRS ARMED)',()=>an('controls/flight/speedbrake-arm'),()=>{set('controls/flight/speedbrake',0);set('controls/flight/speedbrake-arm',1);},/^Spoiler/,'ped'),
     P('Autobrake MAX',(G,F)=>F.autobrake===3,(G,F)=>{F.autobrake=3;},/^Autobrake MAX/,'ecam'),
     P('Landescheinwerfer und STROBE EIN',()=>get('controls/switches/landing-lights-l')>0.9&&get('controls/switches/strobe')>0.9,()=>{set('controls/switches/landing-lights-l',1);set('controls/switches/landing-lights-r',1);set('controls/switches/strobe',1);},/^(Landeschein|Blitzl)/,ohp),
@@ -123,7 +123,7 @@ export function ablauf(S,K,T){const {set,get,X}=S,run=i=>S.run[i]===1,an=k=>get(
     P('Spoiler scharf',()=>an('controls/flight/speedbrake-arm'),()=>{set('controls/flight/speedbrake',0);set('controls/flight/speedbrake-arm',1);},/^Spoiler/,'ped'),
     P('Landescheinwerfer EIN',()=>get('controls/switches/landing-lights-l')>0.9,()=>{set('controls/switches/landing-lights-l',1);set('controls/switches/landing-lights-r',1);},/^Landeschein/,ohp),
     P('Fahrwerk AUS',(G,F)=>F.gear&&F.gearPos>0.98,(G,F)=>{if(!F.gear)T.key('KeyG');},/^Fahrwerkhebel/,'ecam'),
-    P('Klappen FULL',(G,F)=>F.flaps>=3,(G,F)=>{F.flaps=3;},/^Klappenhebel/,'ped')];
+    P('Klappen FULL',(G,F)=>F.flaps>=4,(G,F)=>{F.flaps=4;},/^Klappenhebel/,'ped')];
   // ---------- Pannen: echte Fehler in den Bordsystemen. Der ECAM zeigt Meldung und Massnahmen, hier dieselben Schritte auf Deutsch ----------
   const FL='systems/failures/',fb=i=>'controls/engines/engine'+(i?'[1]':'')+'/',HY='controls/hydraulic/switches/',PN='controls/pneumatics/switches/';
   const brand=i=>{const w=i?'right':'left',m=i+1;return{id:'feuer'+m,n:`Triebwerkbrand ${m}`,t:`Feuer im Triebwerk ${m}! Abstellen, absperren, löschen.`,go:()=>set(FL+`fire/engine-${w}-fire`,1),weg:()=>get(`systems/fire/engine${m}/warning-active`)<1&&S.t-S.pan.t>3,

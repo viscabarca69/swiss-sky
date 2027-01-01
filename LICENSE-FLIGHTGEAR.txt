@@ -24,7 +24,7 @@ Quelltext zum Ändern: das genannte Repository und tools/cockpit/.
 - Porter P-6 (pc6): PC-6 – Detlef Faber, JeeP Cheney
 - Tante Ju (ju52): ju52 – Detlef Faber
 - Alpina (c172): c172p, github.com/c172p-team/c172p – c172p-Team
-- Segler (ask21): ASK21 – Heiko Schulz, AJ MacLeod, Detlef Faber, Viktor Radnai, Gilberto Agostinho, Thomas Polzer, Benedikt Wolf
+- Segler (ls8): LS8 – Patrice Poly, D-ECHO und weitere (Aussenform und Cockpit)
 - Rega (ec145): EC145, FGUK Hangar – Anders Gidenstam und weitere
 - einzelne Instrumente: fgdata, Aircraft/Instruments-3d (FlightGear-Projekt)
 

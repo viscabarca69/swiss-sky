@@ -1416,6 +1416,17 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Prüfen: tools/dev/handy/cockpit.mjs <wurzel> <ordner> <typen> (Chromium als iPhone, Bilder _1 Rundbild, _2 3D, _3 nahe Ansicht), Speicher: CK=auto LISTE="typ:platz" bash tools/dev/handy/wkl.sh <name>.
 - Die Spitze in wkm.py schwankt bei gleichem Stand um ±150 MB (je nachdem, wann WebKit aufräumt) – immer mehrmals messen.
 
+## Version 17.38 (1.1.2027) – Flugzeuge 1:1 wie in echt
+- js/typen.js (neu): Betriebsdaten der Vorbilder – ks (Klappenstellung je Stufe), vfe (kt), kS (Startstufe), st (Steigschub), gh (Gipfelhöhe), ab (Autobrake a/b), al (Autoland), idl (Propellerwiderstand im Leerlauf). Klappen immer über klapPos/klapMax/klapCL/vfeVon ansprechen, nie mehr 1/3 oder >= 3.
+- Gewichte: FUEL in loadout.js hat jetzt Füllung bei «Normal» und Höchstgewicht. Die Masse in PLANES ist leer + Füllung + 70 % Zuladung. Beim Umstellen wurden S (und bei Propellern Tmax) im gleichen Verhältnis geändert, darum sind alle Geschwindigkeiten gleich geblieben. Prüfen: node tools/gewichte.mjs, python3 tools/leistung.py.
+- Nahhaut: keine Blechlinien mehr (nur noch Wellen, Regen, Logolicht). Nicht wieder einbauen – Luis mag das «graue Gitter» nicht.
+- Schubumkehr: schubumkehr() in aircraft.js teilt die Gondel bei 54 % der Länge; mit() nimmt Teile an der Hinterkante mit. CFM56-5C der L-340: vier Klappen. canvasTex ist ClampToEdge: für Wiederholung wrapS setzen, sonst wird die Fläche schwarz.
+- Muster «Facetten»: kz = ruhiges Feld unter dem Kennzeichen (dunkel mit weisser Schrift im Muster, sonst freier Lack).
+- Cockpit ls8: tw/../ck: bash bau.sh ls8 (Quelle FGMEMBERS LS8), ask21 entfernt (Dateien unter /home/claude/alt_ck), Klänge bleiben aus ask21. Rundbild neu gebacken.
+- HUD L-787: glas() in ck/b787.js, gezeichnet von hudJet() (ck_schirme.js); k = Einheiten je Grad aus Scheibenbreite und Abstand, nur ohne Sparfassung.
+- Hebelrasten: klappen:[…] in js/ck/*.js muss gleich viele Werte haben wie das Flugzeug Stufen, sonst gilt gleichmässig.
+- Prüfflüge (tools/dev/vollflug): M-24, Feuervogel, Ju 52, Porter, Säntis und Kampfjets übergeben auf 110 m an den Piloten («übergibt … an den Piloten»), das ist jetzt richtig so.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

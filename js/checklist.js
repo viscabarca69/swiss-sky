@@ -1,5 +1,6 @@
 // Checklisten und Kaltstart (Taste X): je nach Flugphase die passende Liste, Punkte haken sich ab, sobald sie erfüllt sind.
 // Kaltstart (Freiflug-Option): Triebwerke aus, Batterie/Pumpen/Avionik aus – Schritte mit Klick oder Ziffer 1–9 ausführen.
+import {startOk,autobrake} from './typen.js';
 export function createChecklist(ctx){
   const {$}=ctx;let open=false,last='',phase='',t=0,items=[];
   const el=$('ckl');
@@ -26,16 +27,16 @@ export function createChecklist(ctx){
       it(C.k>=0?`Triebwerk ${C.eng.length>1?C.k+1+' ':''}läuft an …`:`Triebwerk${C.eng.length>1?'e':''} anlassen (${run}/${C.eng.length})`,false,'start');it('Avionik EIN',C.av,'av');}
     else if(F.onGround){phase=spd>20?'Start':'Vor dem Start';
       if(C)it('Avionik EIN',C.av,'av');
-      it(jet?'Klappen auf Startstellung (F)':'Klappen 0 oder 1',jet?F.flaps>=1&&F.flaps<=2:F.flaps<=1);it('Autopilot AUS',!G.ap);
+      it(jet?'Klappen auf Startstellung (F)':'Klappen 0 oder 1',jet?startOk(P,F.flaps|0):F.flaps<=1);it('Autopilot AUS',!G.ap);
       if(!P.fixedGear)it('Fahrwerk ausgefahren',F.gear);it('Bremse gelöst',!F.brake);it('Auf der Piste ausgerichtet',ctx.onRunway());
-      if(jet)it('Autobrake für Startabbruch (O)',F.autobrake>0);}
+      if(jet)autobrake(P)&&it('Autobrake für Startabbruch (O)',F.autobrake>0);}
     else if(F.vel.y>-1.5&&agl<1800&&!(G.landing)){phase='Nach dem Start';
       if(!P.fixedGear)it('Fahrwerk EIN (G)',!F.gear);it('Steigflug',F.vel.y>1);it('Klappen EIN (V) ab 300 m über Grund',F.flaps===0||agl<300);
       it('Steigschub, Fahrt halten',kt(spd)>P.Vref*1.944*1.15);}
     else{phase='Anflug und Landung';const vr=P.Vref*1.944;
       if(!P.fixedGear)it('Fahrwerk AUS (G)',F.gear&&F.gearPos>0.98);it('Klappen voll (F)',F.flaps>=(P.flapCL.length-1));
       it(`Anfluggeschwindigkeit ≤ ${Math.round((vr+20)/(ctx.units()==='metric'?0.54:1))} ${ctx.units()==='metric'?'km/h':'kt'}`,kt(spd)<=vr+20);
-      if(jet)it('Autobrake (O)',F.autobrake>0);it('Autopilot AUS vor dem Aufsetzen',!G.ap||agl>300);if(!P.glider)it('Landelicht EIN',true);}
+      if(jet)autobrake(P)&&it('Autobrake (O)',F.autobrake>0);it('Autopilot AUS vor dem Aufsetzen',!G.ap||agl>300);if(!P.glider)it('Landelicht EIN',true);}
     return L;}
   function render(F){items=lists(F);const key=phase+'|'+items.map(i=>i.txt+i.ok).join('|');if(key===last)return;last=key;
     const done=items.filter(i=>i.ok).length;

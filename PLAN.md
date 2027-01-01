@@ -514,5 +514,21 @@ Luis 1.1.2027: «neue Liste aufgrund von Analysebericht, Ziel davon Perfektionie
 
 Reihenfolge: 203, 205, 206 → 221 → 209, 217 → 207, 208 → 212, 213 → 210, 211 → 215, 216, 218 → 214 → 220, 219, 222. 223 wächst bei jedem Schritt mit.
 
+## Version 18: Flugzeuge 1:1 (Liste 1.1.2027, aus dem Vergleich mit den Vorbildern)
+Luis 1.1.2027: «das graue Gitter ist auch nicht schön und alles davon verbessern», «auch die Optik nochmal … das graue Gitter auf der Karosserie bei manchen Flugzeugen». Ausgangslage Note 5,0; Messung mit tools/gewichte.mjs (neu) und tools/leistung.py.
+
+225. [x] (17.38: Raster in nahhaut.js und fv515.js entfernt, geprüft an allen 23 Flugzeugen aus zwei Blickwinkeln; F/L-18D nur mit dem Gelenk der Aussenflügel) Graues Gitter weg: keine Blechlinien mehr als Raster auf Rumpf und Flügel (Titlis, Porter, Alpina, M-24, Feuervogel, Helikopter, Jets aus der Nähe); F/L-18D nur mit seinen echten Fugen
+226. [x] (17.38: Kennzeichen auf ruhigem Grund, loses Viereck weg, Maske L-330 und L-350 schwärzer, Flügel hellgrau, Schubumkehr als bewegtes Teil) Optik der Flugzeuge: Kennzeichen lesbar und ohne Lichthof, loses Viereck am L-747 weg, Cockpitmaske L-330, Umkehrschub-Öffnung schöner
+227. [x] (17.38: tools/gewichte.mjs – leer höchstens 1 % daneben (Kampfjets 2 %), «Voll» überall höchstens das Höchstgewicht) Echte Leer- und Höchstgewichte; Ziel höchstens 3 % daneben, «Voll» nie über dem Höchstgewicht
+228. [x] (17.38: js/typen.js – Stufen, Stellung und Höchsttempo je Flugzeug, Hebelrasten im Cockpit) Echte Klappenstufen mit eigenem Höchsttempo (Airbus 0, 1, 2, 3, FULL; Boeing 747, 777, 787; Föhn; Säntis)
+229. [x] (17.38: tools/leistung.py – alle innerhalb von 9 %) Steigleistung nach dem neuen Gewicht; Ziel alle innerhalb von 10 %
+230. [x] (17.38: Cockpit aus dem LS8 von FlightGear, Hauptrad mit zwei Klappen, Gleitzahl 48) Segler ganz als LS8: Einsitzer-Cockpit, Einziehfahrwerk, keine Klappen, echte Gleitzahl
+231. [x] (17.38: ab der Gipfelhöhe lässt der Schub nach, Warnung im Bild, Autopilot bleibt darunter) Dienstgipfelhöhe: darüber geht dem Flugzeug der Schub aus, mit Warnung
+232. [x] (17.38: nur innen) L-380: Umkehrschub nur innen
+233. [x] (17.38: ohne Nachbrenner 8 bzw. 11 t/h, mit vollem Nachbrenner 28 bzw. 38 t/h auf Meereshöhe) Nachbrenner der Kampfjets: Verbrauch wie in echt
+234. [x] (17.38: Autobrake nur an den Verkehrsjets, Boeing mit 1–4 und MAX; Autoland nur Jets und Föhn, Option «Alle Flugzeuge», am Handy an) Autobrake und Autoland nur dort und mit den Stufen, die es gibt; am Handy bleibt «landet von selbst» als Hilfe
+235. [x] (17.38: zwei HUD, deckungsgleich mit der Aussenwelt) L-787 mit HUD
+236. [x] (17.38: Rotor 10,8 m, Porter 15,87 m, L-787 und L-777 höher. Die Gleitzahlen von Alpina, Säntis und Porter stimmten schon fast (der Bericht hatte den Propellerwiderstand vergessen), jetzt genau. Die Höhe der Alpina bleibt: 2,72 m gelten mit eingefedertem Bugrad) Kleine Masse und Gleitflug: Rega-Rotor, Porter-Spannweite, Höhe von L-787, L-777 und Alpina; Gleitzahl Alpina, Säntis, Porter
+
 ## Später / offen
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)

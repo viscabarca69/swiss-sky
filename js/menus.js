@@ -234,6 +234,7 @@ function renderSettings(){const {$,audio,buildComposer,env,persist,save}=ctx;con
   const opt=(id,vals,key)=>{$(id).innerHTML=vals.map(([v,n])=>`<button class="chip ${(st[key]??(vals[0][0]==='auto'?'auto':undefined))===v?'sel':''}" data-v="${v}">${n}</button>`).join('');$(id).querySelectorAll('.chip').forEach(el=>el.onclick=()=>{let v=el.dataset.v;if(v==='true')v=true;if(v==='false')v=false;st[key]=v;persist();renderSettings();if(key==='quality'||key==='lite'||key==='hq')$('qHint').style.display='';if(key==='lite')setLite(v);if((key==='ao'||key==='kante')&&env)buildComposer();if(key==='wolk3')ctx.wolkenWahl();if(key==='licht3')$('qHint').style.display='';if(key==='stream'&&window.__af&&window.__af.setStream)window.__af.setStream(v!=='off');});};
   opt('sUnits',[['metric','Metrisch (km/h, m)'],['aviation','Luftfahrt (kt, ft)']],'units');
   opt('sAssist',[[true,'Flughilfe an'],[false,'Manuell']],'assist');
+  if(save.settings.alAlle==null)save.settings.alAlle=document.documentElement.classList.contains('handy');opt('sAutoland',[[false,'Wie in echt (Jets, Föhn)'],[true,'Alle Flugzeuge']],'alAlle');
   opt('sInvert',[[false,'↓ = Nase hoch'],[true,'↑ = Nase hoch']],'invert');
   opt('sLevel',[['off','Aus'],['weak','Schwach'],['mid','Mittel'],['strong','Stark']],'level');
   opt('sAtc',[[true,'Funk & Freigaben an'],[false,'Funk aus']],'atc');

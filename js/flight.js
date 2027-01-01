@@ -1,11 +1,10 @@
 // Flugphysik: Auftrieb, Widerstand, Schub, Anstellwinkel, Bodenkontakt
 import * as THREE from 'three';
-import {burnFuel} from './loadout.js';
+import {burnFuel} from './loadout.js';import {klapCL,klapPos,autobrake,gipfel,steigSchub,leerlaufWiderstand} from './typen.js';
 const V3=THREE.Vector3,DEG=Math.PI/180,G=9.81;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const CO_SIGN=1;
 const _a=new V3(),_f=new V3(),_u=new V3(),_r=new V3(),_v=new V3(),_F=new V3(),_t=new V3(),_l=new V3(),_q=new THREE.Quaternion(),_e=new THREE.Euler(0,0,0,'YXZ');
-function interp(arr,t){const x=t*(arr.length-1),i=Math.min(arr.length-2,Math.floor(x)),f=x-i;return arr[i]*(1-f)+arr[i+1]*f;}
 
 // 15.27 (28x): Höhe des Bezugspunkts über Boden, wenn die Räder bei dieser Lage gerade aufstehen (Aufstandspunkte aus dem Modell, F.ct).
 // Das Bugbein darf einfedern (0,25 m), die Hauptbeine tragen. Ohne Punkte: Standhöhe gearH.
@@ -24,12 +23,12 @@ export function createFlight(P,pos,heading,opt={}){
   else if(P.tail)F.q.setFromEuler(new THREE.Euler(P.tail*DEG,heading,0,'YXZ'));/* 15.52: Spornrad – steht mit der Nase nach oben */
   return F;
 }
-export function stallSpeed(F){if(F.P.heli)return 0;const P=F.P,rho=1.225*Math.exp(-F.pos.y/8500);const CLmax=P.CL0+interp(P.flapCL,F.flapPos)+P.CLa*(P.alphaStall+(P.asF??-2)*F.flapPos)*DEG;return Math.sqrt(2*F.m*G/(rho*P.S*CLmax));}
+export function stallSpeed(F){if(F.P.heli)return 0;const P=F.P,rho=1.225*Math.exp(-F.pos.y/8500);const CLmax=P.CL0+klapCL(P,F.flapPos)+P.CLa*(P.alphaStall+(P.asF??-2)*F.flapPos)*DEG;return Math.sqrt(2*F.m*G/(rho*P.S*CLmax));}
 
 // 17.33 (211): Schub je nach Tempo und Steigschub wie bei wirklichen Mantelstromtriebwerken (1 − 0,49·√Mach); vorher verlor ein Triebwerk mit dem Tempo fast nichts,
 // Linienjets stiegen darum doppelt so schnell wie das Vorbild. Steigschub unten 78 % (Grossraum 70 %, dort wird immer reduziert gestiegen), ab 7500 m alles.
 export function schubFaktor(P,V,y){if(P.prop)return Math.max(0.15,1-V/P.Vprop*0.75);if(P.fighter)return 1-V/(P.Vjet||650);return 1-0.49*Math.sqrt(Math.max(0,V)/Math.max(295,340.3-0.0041*Math.max(0,y)));}
-export function steigAnteil(P,y){if(P.prop||P.fighter||P.heli||P.id==='m24')return 1;const c=(P.base?P.base.mass:P.mass)>150000?0.7:0.78;return clamp(c+(1-c)*y/7500,c,1);}
+export function steigAnteil(P,y){if(P.prop||P.fighter||P.heli||P.id==='m24')return 1;const c=steigSchub(P)||((P.base?P.base.mass:P.mass)>150000?0.7:0.78);return clamp(c+(1-c)*y/7500,c,1);}
 function crash(F,reason){F.crashed=true;F.events.push({type:'crash',reason});}
 
 // 16.27: normaler Start mit reduziertem Schub («FLEX»): so viel, dass Piste und Gewicht passen (Laufzeit wie beim Vorbild), nicht immer alles.
@@ -54,8 +53,8 @@ export function stepFlight(F,ctl,dt,W){
       if(!P.fighter&&F.onGround&&F.thr>0.55&&F.vel.lengthSq()<144){if(F.stab==null)F.stab=1;if(F.stab>0){zi=Math.min(zi,0.44);if(F.eng>0.4)F.stab-=dt;}}else if(F.vel.lengthSq()>144)F.stab=0;}else if(F.thr<0.5)F.stab=null;
     F.eng+=(zi-F.eng)*Math.min(1,dt*P.spool*SP*(F.thr<F.eng?1.4:g));}
   if(F.flaps>P.flapCL.length-1)F.flaps=P.flapCL.length-1;/* 16.28: F/L-18 hat nur drei Stellungen («undefined») */
-  F.flapPos+=clamp(F.flaps/(P.flapCL.length-1)-F.flapPos,-dt*0.2,dt*0.2);
-  if(P.fixedGear){F.gear=true;F.gearPos=1;}else F.gearPos+=clamp((F.gear?1:0)-F.gearPos,-dt/10,dt/10)/* 15.24: 10 s wie beim Vorbild (vorher 7 s) */;
+  F.flapPos+=clamp(klapPos(P,F.flaps)-F.flapPos,-dt*0.2,dt*0.2);
+  if(P.fixedGear){F.gear=true;F.gearPos=1;}else F.gearPos+=clamp((F.gear?1:0)-F.gearPos,-dt/(P.glider?2.5:10),dt/(P.glider?2.5:10))/* 15.24: 10 s wie beim Vorbild (vorher 7 s) */;
   const fwd=_f.set(0,0,-1).applyQuaternion(F.q),up=_u.set(0,1,0).applyQuaternion(F.q),right=_r.set(1,0,0).applyQuaternion(F.q);
   const VA=_a.copy(F.vel);if(W.wind&&!F.onGround)VA.sub(W.wind);else if(W.wind&&F.onGround)VA.addScaledVector(fwd,-W.wind.dot(fwd));
   const Vs=VA.length(),vdir=Vs>0.5?_v.copy(VA).divideScalar(Vs):_v.copy(fwd);F.ias=Vs;
@@ -63,7 +62,7 @@ export function stepFlight(F,ctl,dt,W){
   const alpha=Vs>2?Math.atan2(-wv,Math.max(Math.abs(u),0.5)):0,beta=Vs>3?Math.atan2(sv,Math.max(Math.abs(u),2)):0;
   F.alpha=alpha;F.beta=beta;
   const rho=1.225*Math.exp(-F.pos.y/8500),qbar=0.5*rho*Vs*Vs;F.qbar=qbar;
-  const flapCL=interp(P.flapCL,F.flapPos),as=(P.alphaStall+(P.asF??-2)*F.flapPos-(F.eis||0)*3.4)*DEG;/* 16.30: Eis auf den Flügeln → früherer Strömungsabriss *//* 16.29: asF – mit Klappen steht die Nase im Anflug wie beim Vorbild 3–4° hoch (vorher flogen L-350 und L-380 mit der Nase nach unten an) */
+  const flapCL=klapCL(P,F.flapPos),as=(P.alphaStall+(P.asF??-2)*F.flapPos-(F.eis||0)*3.4)*DEG;/* 16.30: Eis auf den Flügeln → früherer Strömungsabriss *//* 16.29: asF – mit Klappen steht die Nase im Anflug wie beim Vorbild 3–4° hoch (vorher flogen L-350 und L-380 mit der Nase nach unten an) */
   let CL;
   if(alpha>as){const CLs=P.CL0+flapCL+P.CLa*as;CL=CLs*Math.max(0.55,1-(alpha-as)*2.4);F.stalled=!F.onGround;}
   else if(alpha<-as*0.8){const CLs=P.CL0+flapCL-P.CLa*as*0.8;CL=CLs*Math.max(0.55,1-(-as*0.8-alpha)*2.4);F.stalled=!F.onGround;}
@@ -71,7 +70,7 @@ export function stepFlight(F,ctl,dt,W){
   F.airbrake=!F.onGround&&(F.brake||!!F.apSb||F.sbL>0.3);/* apSb: Luftbremse vom Autopiloten (15.23, vorher wirkungslos) */
   F.spoiler=(F.onGround&&F.thr<0.05&&Vs>8&&!P.prop)||F.airbrake;
   if(F.spoiler)CL*=F.airbrake?0.9:0.5;
-  const idle=!P.Tmax?0/* Segelflugzeug: kein stehender Propeller – gleitet jetzt 1:34 wie die ASK 21, vorher 1:16 */:Math.max(0,1-F.eng/0.3)*(P.prop?0.03:P.fighter?0.02:0.004+0.016*Math.max(F.gearPos,F.flapPos));/* 17.33: glatt gleitet ein Linienjet im Leerlauf fast wie mit Schub (vorher 29 % zu steil) */
+  const idle=!P.Tmax?0/* Segelflugzeug: kein stehender Propeller – gleitet jetzt 1:34 wie die ASK 21, vorher 1:16 */:Math.max(0,1-F.eng/0.3)*(P.prop?leerlaufWiderstand(P):P.fighter?0.02:0.004+0.016*Math.max(F.gearPos,F.flapPos));/* 17.33: glatt gleitet ein Linienjet im Leerlauf fast wie mit Schub (vorher 29 % zu steil) */
   // Bodeneffekt: unter etwa einer halben Spannweite trägt der Flügel mehr und der induzierte Widerstand sinkt – das Flugzeug «schwebt» beim Abfangen
   let kInd=1;if(!F.onGround&&!P.heli){const span=(P.wingTip||10)*2,h=F.pos.y-P.gearH-W.heightAt(F.pos.x,F.pos.z);if(h<span*0.5&&h>-1){const r=Math.pow(16*Math.max(h,0.3)/span,2);kInd=0.4+0.6*r/(1+r);CL*=1+0.04*(1-Math.max(h,0)/(span*0.5));}F.gEff=1-kInd;}else if(F.onGround&&!P.heli&&!F.spoiler&&!F.water)CL*=P.cls==='jet'?1.09:1.05;/* 17.12: Bodeneffekt auch beim Rotieren */
   F.CL=CL;
@@ -80,6 +79,8 @@ export function stepFlight(F,ctl,dt,W){
   if(F.vmo){const r=Vs/F.vmo;if(r>0.96){const s=clamp((r-0.96)/0.12,0,1.6);CDw+=P.CD0*4*s*s;}}/* 15.17: Widerstandsanstieg kurz vor der Höchstgeschwindigkeit */
   const CD=CDw+P.CD0+P.K*kInd*CL*CL+P.flapCD*F.flapPos+P.gearCD*F.gearPos+(F.spoiler?(F.airbrake?(!P.Tmax?0.075:P.prop?0.045:0.07):0.08):0)+idle+(F.stalled?0.22:0)+Math.abs(beta)*0.6;
   let T=P.prop?TM*P.Tmax*F.eng*schubFaktor(P,Vs,F.pos.y):TM*P.Tmax*F.eng*schubFaktor(P,Vs,F.pos.y)*(P.ab?1+(P.ab-1)*clamp((F.eng-0.955)/0.045,0,1):1);/* Nachbrenner im letzten Schubbereich */
+  // 17.38 (231): Dienstgipfelhöhe – darüber bleibt dem Vorbild kaum noch Schub zum Steigen; 300 m vorher lässt er nach, 900 m darüber ist die Hälfte weg
+  {const gh=gipfel(P);F.gipfel=F.pos.y>gh-60;if(F.pos.y>gh-300)T*=clamp(1-(F.pos.y-gh+300)/2400,0.35,1);}
   T*=(P.fighter?Math.pow(rho/1.225,0.7)*(1+0.25*(F.mach||0)):Math.pow(rho/1.225,0.75))*(F.thrMul??1);/* Kampfjet: Staudruck hilft dem Triebwerk */T*=startschub(F,T,dt,W,fwd);if(P.load&&!burnFuel(F,dt))T=0;F.thrust=T;
   _F.set(0,-F.m*G,0);
   if(Vs>0.5){_l.crossVectors(right,vdir).normalize();_F.addScaledVector(_l,qbar*P.S*CL);_F.addScaledVector(vdir,-qbar*P.S*CD);_F.addScaledVector(right,-qbar*P.S*2.4*beta);}
@@ -119,7 +120,7 @@ export function stepFlight(F,ctl,dt,W){
     const hold=P.cls==='jet'?0.55:P.cls==='regional'?0.7:2;F.skid=!!(F.brake&&!F.water&&a>0&&Math.abs(vl)<25&&(F.eng>hold||F.skid&&F.eng>hold-0.05));
     if(F.skid)fr=(mu*N+P.brakeMu*0.3*N)/F.m;
     // Autobrake nach dem Aufsetzen: bremst auf die gewählte Verzögerung (LO 1,7 / MED 3 / MAX 6 m/s²); aus bei Bremse, Schub oder Rollgeschwindigkeit
-    if(F.abOn){if(F.brake||F.thr>0.3||Math.abs(vl)<7||F.water)F.abOn=false;else{const dec=[0,1.7,3,6][F.autobrake|0],have=mu*N/F.m+rev/F.m-a*Math.sign(vl);fr+=clamp(dec-have,0,P.brakeMu*G);F.abAct=true;}}
+    if(F.abOn){if(F.brake||F.thr>0.3||Math.abs(vl)<7||F.water)F.abOn=false;else{const dec=(autobrake(P)||{d:[0,1.7,3,6]}).d[F.autobrake|0]||0,have=mu*N/F.m+rev/F.m-a*Math.sign(vl);fr+=clamp(dec-have,0,P.brakeMu*G);F.abAct=true;}}
     if(!F.abOn)F.abAct=false;
     // Rollhilfe: mit Flughilfe abseits der Piste höchstens etwa 30 Knoten
     if(F.assist&&!rw&&!F.water&&Math.abs(vl)>15&&F.thr<0.5)fr+=Math.min(2,(Math.abs(vl)-15)*0.8);
