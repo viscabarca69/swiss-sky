@@ -22,7 +22,12 @@ export const ORTHO_REGIONS=[
   {id:'ach',name:'Flugplatz St. Gallen-Altenrhein',e0:2758,e1:2762,n0:1260,n1:1263,T:256,ic:'LSZR'},
   {id:'bsl',name:'Flughafen Basel-Mulhouse',e0:2603,e1:2611,n0:1268,n1:1275,T:256,ic:'LFSB'}];// Frankreich: IGN BD ORTHO (tools/pipeline/ign_ortho.py), Basel-Allschwil SWISSIMAGE
 const ORTHO_DATA=typeof window!=='undefined'&&window.__OFF&&window.__OFF.ortho||null; // Offline-Datei: Bilder als Data-URLs
-const url=(e,n,k)=>{const key=`${e}_${n}_${k}`;return ORTHO_DATA&&ORTHO_DATA[key]||`data/ortho/${key}.webp`;};
+/* 17.32 (221): ein Übersichtsbild je Gebiet (u_<id>.webp) und Doppelkacheln (p_<E>_<N0>.bin: Länge der ersten, dann zwei WebP) statt 424 Dateien – tools/ortho_packen.py */
+const url=(key,end)=>ORTHO_DATA&&ORTHO_DATA[key]||`data/ortho/${key}.${end}`;
+const PAK=new Map();function kachel(R,e,n){const n0=R.n0+((n-R.n0)>>1)*2,key=`p_${e}_${n0}`;let p=PAK.get(key);if(p)PAK.delete(key);
+  else p=(ORTHO_DATA&&ORTHO_DATA[key]?Promise.resolve(new Blob([Uint8Array.from(atob(ORTHO_DATA[key]),c=>c.charCodeAt(0))])):fetch(url(key,'bin')).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();}))
+    .then(async b=>{const l=new DataView(await b.slice(0,4).arrayBuffer()).getUint32(0,true);return[b.slice(4,4+l,'image/webp'),b.slice(4+l,b.size,'image/webp')];});
+  PAK.set(key,p);p.catch(()=>PAK.delete(key));while(PAK.size>(LOWMEM?3:8))PAK.delete(PAK.keys().next().value);return p.then(q=>q[n-n0]);}
 
 // LV95 -> WGS84 (Näherungsformeln von swisstopo) -> Spielkoordinaten
 function lv95ToXZ(E,N){const y=(E-2600000)/1e6,x=(N-1200000)/1e6;
@@ -176,8 +181,7 @@ export function initOrtho(renderer){
   const loadImg=src=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src;});
   // 16.34 (Punkt 66): Handy – nur Gebiete in der Nähe laden (eines nach dem anderen) und ferne wieder freigeben; alle zehn auf einmal brauchten rund 270 MB (Zeichenfläche, Bildpunkte, Grafikspeicher). Die Zeichenfläche wird überall freigegeben, sobald das Bild auf der Grafikkarte liegt
   let holt=false;const holen=async(R,ri)=>{holt=true;const nx=R.e1-R.e0,ny=R.n1-R.n0,T=R.T,cv=document.createElement('canvas');cv.width=nx*T;cv.height=ny*T;const c=cv.getContext('2d',{willReadFrequently:LOWMEM});
-    const jobs=[];for(let e=R.e0;e<R.e1;e++)for(let n=R.n0;n<R.n1;n++)if(!(R.skip&&R.skip.includes(e+'_'+n)))jobs.push(()=>loadImg(url(e,n,'l')).then(im=>{if(im&&c)c.drawImage(im,(e-R.e0)*T,(R.n1-1-n)*T,T,T);if(im&&LOWMEM)im.src='';}));
-    if(LOWMEM)while(jobs.length)await Promise.all(jobs.splice(0,4).map(f=>f()));/* 16.35: am Handy vier aufs Mal statt alle 64 */else await Promise.all(jobs.map(f=>f()));try{R.pix=c.getImageData(0,0,cv.width,cv.height).data;R.pw=cv.width;R.ph=cv.height;}catch(e){}
+    const im=await loadImg(url('u_'+R.id,'webp'));if(im&&c)c.drawImage(im,0,0,cv.width,cv.height);if(im&&LOWMEM)im.src='';try{R.pix=c.getImageData(0,0,cv.width,cv.height).data;R.pw=cv.width;R.ph=cv.height;}catch(e){}
     const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=aniso;tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping;tx.onUpdate=()=>{tx.onUpdate=null;cv.width=cv.height=1;};
     if(LOWMEM)renderer.initTexture(tx);R.tex=tx;last=-1;slotDirty=true;holt=false;
     for(const f of READY)f(R);};
@@ -188,10 +192,10 @@ export function initOrtho(renderer){
   // scharfe Kacheln (2048²): im Hintergrund dekodieren, dann höchstens eine je Bild auf die Grafikkarte (sonst Hänger beim Nachladen)
   const PEND=[],bitmapOK=typeof createImageBitmap==='function';
   const done=(o,t)=>{t.needsUpdate=true;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;PEND.push({o,t});};
-  const get=(ri,e,n)=>{const key=ri+'_'+e+'_'+n;let o=cache.get(key);if(!o){o={key,ri,e,n,tex:null,used:0};cache.set(key,o);const u=url(e,n,'h');
-      if(bitmapOK)fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();}).then(b=>createImageBitmap(b,LOWMEM?{imageOrientation:'flipY',resizeWidth:1024,resizeHeight:1024}:{imageOrientation:'flipY'}))
-        .then(bm=>{const t=new THREE.Texture(bm);t.flipY=false;if(LOWMEM)t.onUpdate=()=>{t.onUpdate=null;bm.close();};done(o,t);}).catch(()=>loader.load(u,t=>done(o,t)));
-      else loader.load(u,t=>done(o,t));}
+  const get=(ri,e,n)=>{const key=ri+'_'+e+'_'+n;let o=cache.get(key);if(!o){o={key,ri,e,n,tex:null,used:0};cache.set(key,o);const K=kachel(ORTHO_REGIONS[ri],e,n);
+      if(bitmapOK)K.then(b=>createImageBitmap(b,LOWMEM?{imageOrientation:'flipY',resizeWidth:1024,resizeHeight:1024}:{imageOrientation:'flipY'}))
+        .then(bm=>{const t=new THREE.Texture(bm);t.flipY=false;if(LOWMEM)t.onUpdate=()=>{t.onUpdate=null;bm.close();};done(o,t);}).catch(()=>setTimeout(()=>cache.delete(key),20000));
+      else K.then(b=>{const u=URL.createObjectURL(b);loader.load(u,t=>{URL.revokeObjectURL(u);done(o,t);});}).catch(()=>setTimeout(()=>cache.delete(key),20000));}
     o.used=performance.now();return o;};
   return function update(cp,agl){
     if(PEND.length){const {o,t}=PEND.shift();if(cache.get(o.key)===o){renderer.initTexture(t);o.tex=t;last=-1;}else{t.dispose();if(t.image&&t.image.close)t.image.close();}}

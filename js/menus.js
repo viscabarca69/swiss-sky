@@ -13,6 +13,7 @@ import {setAtcLang} from './atc.js';
 import {appSettings} from './device.js';
 import {loadP,LOADS} from './loadout.js';
 import {THUMBS} from './thumbs.js';
+import {f35Bild} from './f35.js';
 import {zeigLeute} from './insassen.js';
 import {createLogbook,SPECIAL_LIV,logGet} from './logbook.js';
 export function createMenus(ctx){const ZS=ctx.ZS;
@@ -64,6 +65,7 @@ function renderBadges(){const {$,career}=ctx;const C=career.C;
 // Lackier-Editor (Hangar und freier Flug)
 function livHTML(id){const {$,career}=ctx;const C=career.C,L=livSpec(id,C.liv[id]),named=!['alpina','saentis'].includes(id);
   const sw=(k,v)=>LIV_COL.map(c=>`<button class="sw ${v===c?'sel':''}" data-k="${k}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
+  if(id==='fl35')return '<h4>Lackierung</h4><p class="hint">Luftwaffe grau – die Tarnhaut wird nicht umlackiert.</p>';
   if(PLANES[id]&&PLANES[id].fighter)return `<h4>Lackierung</h4><div class="chips">${[['lw','Luftwaffe grau'],['ps','Rot-Weiss (nach Patrouille Suisse)']].map(([k,n])=>`<button class="chip ${(L.tpl==='ps'?'ps':'lw')===k?'sel':''}" data-k="tpl" data-v="${k}">${n}</button>`).join('')}</div>
       <div class="btnrow"><button class="ghost small lvReset">Standard</button></div>`;/* Kampfjet: nur zwei feste Lackierungen */
   return `<h4>Lackierung · Vorlage</h4><div class="chips">${LIV_TPL.map(([k,n])=>`<button class="chip ${L.tpl===k?'sel':''}" data-k="tpl" data-v="${k}">${n}</button>`).join('')}</div>
@@ -131,6 +133,7 @@ async function thumbMake(id,key){const {DEG,myLivery,renderer,scene}=ctx;
     for(let it=0;it<6;it++){TH.cam.position.copy(tg).addScaledVector(dir,dist);TH.cam.lookAt(tg);TH.cam.updateMatrixWorld();let x0=9,x1=-9,y0=9,y1=-9;for(const q of pts){const v=q.clone().project(TH.cam);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y);}
       rt.setFromMatrixColumn(TH.cam.matrixWorld,0);up.setFromMatrixColumn(TH.cam.matrixWorld,1);tg.addScaledVector(rt,(x0+x1)/2*dist*tx).addScaledVector(up,((y0+y1)/2+0.04)*dist*ty);dist*=Math.max((x1-x0)/2/0.86,(y1-y0)/2/0.7);}
     TH.cam.position.copy(tg).addScaledVector(dir,dist);TH.cam.lookAt(tg);
+    if(id==='fl35')await f35Bild();// die Haut ist ein Bild: zuerst laden
     // Shader im Hintergrund übersetzen (KHR_parallel_shader_compile) statt das Bild 1–2 s anzuhalten
     try{await renderer.compileAsync(TH.sc,TH.cam);}catch(e){}if(ctx.state!=='menu'){TH.sc.remove(m);m.traverse(q=>{if(q.geometry)q.geometry.dispose();});TH.q.unshift(id);return;}
     const W=MOBILE?640:320,H=W*.625,pr=renderer.getPixelRatio(),cvs=renderer.domElement,ex=renderer.toneMappingExposure;

@@ -11,7 +11,7 @@ async function code(e){if(ohne.has(e.clientId)){const r=await saved(e.request);i
 // Luftbilder: sofort aus dem Speicher, im Hintergrund nachfragen, ob es ein neueres gibt (304 kostet fast nichts)
 async function bild(e){const c=await caches.open(BILD),h=await c.match(e.request);const net=fetch(e.request.url,{cache:'no-cache'}).then(r=>{if(r.ok)c.put(e.request,r.clone()).catch(()=>{});return r;});if(h){e.waitUntil(net.catch(()=>{}));return h;}return net;}
 self.addEventListener('fetch',e=>{const q=e.request,u=q.url;if(q.method!=='GET')return;if(q.mode==='navigate'){if(u.split(/[?#]/)[0].replace(/index\.html$/,'')===root())e.respondWith(nav(e));return;}
-  if(u.startsWith(root()+'data/ortho/')&&/\.(webp|jpg|png)/.test(u)){e.respondWith(bild(e));return;}
+  if(u.startsWith(root()+'data/ortho/')&&/\.(webp|jpg|png|bin)/.test(u)){e.respondWith(bild(e));return;}
   if(u.startsWith(root())&&!/[?]v=/.test(u)||/^https:\/\/cdn\.jsdelivr\.net\/npm\/three@/.test(u))e.respondWith(code(e));});
 self.addEventListener('message',e=>{const d=e.data;if(!d||d.t!=='save')return;e.waitUntil((async()=>{let ok=true,err='';
   if(e.source&&ohne.has(e.source.id)){e.source.postMessage({t:'saved',ok});return;}// ohne Netz gestartet: nichts Neues zu sichern

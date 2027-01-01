@@ -412,3 +412,10 @@ Geschnitten, angeglichen und als MP3 gepackt aus freien Projekten für FlightGea
 - dhc6 (FGMEMBERS): Propellerturbine · ask21 (FGMEMBERS): Fahrtwind, Bremsklappen, Winde
 - c172p (c172p-team): Kolbenmotor und Anlasser nach einer Aufnahme von JLWSound (freesound.org 322321, CC0), Reifen, Klappenmotor
 - ju52 (FGMEMBERS): Sternmotoren aus den DC-3-Aufnahmen von Trev Morson, frei für jede Verwendung mit Namensnennung («credit me as the original author»)
+
+======================================================================
+F/L-35 (js/f35dat.js, js/f35.js, bilder/f35.webp, data/ck/f35.bin, js/ck/f35.js) – seit Version 17.32
+======================================================================
+Form von Zelle und Cockpit aus dem FlightGear-Projekt F-35A (github.com/PaoloAmoroso/F-35A, zuvor FGUK/FGMEMBERS). Lizenz GNU GPL v2 (Text oben).
+Urheber laut Projekt: VooDoo und FGUK Development Dream Team, Geed, Petar Jedvaj, Detlef Faber, F-GTUX, Paolo Amoroso.
+Für Swiss Sky vereinfacht, neu bemalt (tools/f35/bild.py), Cockpit-Anzeigen und Helmvisier neu geschrieben.

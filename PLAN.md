@@ -505,11 +505,12 @@ Luis 1.1.2027: «neue Liste aufgrund von Analysebericht, Ziel davon Perfektionie
 
 ### 7. Bedienung und Welt (5)
 220. [ ] Tasten und Optionen aufräumen: Wichtiges zuerst, Seltenes unter «Mehr». Ziel: ein neuer Spieler startet ohne Hilfe in unter einer Minute
-221. [ ] Platz schaffen: rund 420 Luftbild-Dateien zu wenigen grossen zusammenlegen (512 von 512 Dateien belegt). Ziel: mindestens 300 Dateien frei
+221. [x] (17.32: 424 Luftbilder in 123 Paketen und 10 Übersichten, 292 Dateien frei und 4 MB kleiner) Platz schaffen: rund 420 Luftbild-Dateien zu wenigen grossen zusammenlegen (512 von 512 Dateien belegt). Ziel: mindestens 300 Dateien frei
 222. [ ] Luftbilder ausserhalb der Flughäfen auch im Artifact, soweit die 268 MB reichen – erst nach 221
 
 ### 8. Sicherung
 223. [ ] Grosse Prüfung vor jeder Version: ganzer Flug, Gate, Löcher, Mission und Handy-Speicher in einem Lauf. Ziel: Fehler fallen auf, bevor Luis sie findet
+224. [x] (17.32: F/L-35A mit 3D-Cockpit, Helmvisier, Rundbild fürs Handy, zwei Maschinen in Payerne; zwei ganze Flüge mit Note S) (Luis, 1.1.2027) Neuer Kampfjet: F-35, den die Schweiz bald bekommt – die Schweiz erhält die A-Version (nicht die B mit Senkrechtlandung), im Spiel «F/L-35A»
 
 Reihenfolge: 203, 205, 206 → 221 → 209, 217 → 207, 208 → 212, 213 → 210, 211 → 215, 216, 218 → 214 → 220, 219, 222. 223 wächst bei jedem Schritt mit.
 

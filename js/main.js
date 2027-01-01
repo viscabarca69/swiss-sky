@@ -289,7 +289,7 @@ let FLU=null;const VF=createVorfeld({scene,PLANES,AIRLINER});const ABF=createAbf
 const EW=createEinwinker({scene,terrain:()=>S,VF,haus:(x,z)=>{const q=world.grund?world.grund(x-2,z-2,x+2,z+2):[];for(let i=0;i<q.length;i+=6){const d=(a,b)=>(x-q[b])*(q[a+1]-q[b+1])-(q[a]-q[b])*(z-q[b+1]),u=d(i,i+2),v=d(i+2,i+4),w=d(i+4,i);if(!((u<0||v<0||w<0)&&(u>0||v>0||w>0)))return true;}return world.hitHaus(x,z,S.heightAt(x,z)+1.5,1.2);}});
 // 16.33: steht ein Triebwerk, tritt der Autopilot das Seitenruder (vorher hing das Flugzeug 30° schräg und kam nicht mehr herum)
 const gierAus=F=>F.asym?clamp(-F.asym*0.1*F.eng/(F.P.cls==='small'?0.22:F.P.cls==='regional'?0.15:0.105),-1,1):0;
-let WAE=null;const naseVor=P=>{const C=AIRLINER[P.id];return C?C.L/2:({foehn:14.2,m24:8.2,titlis:7.2,feuer:9.5,fl18:8.5,ju52:9}[P.id]||4);};// 16.30 (Punkt 36)
+let WAE=null;const naseVor=P=>{const C=AIRLINER[P.id];return C?C.L/2:({foehn:14.2,m24:8.2,titlis:7.2,feuer:9.5,fl18:8.5,fl35:8.9,ju52:9}[P.id]||4);};// 16.30 (Punkt 36)
 
 const PK=createParkiert({scene,PLANES,buildModel,bakeModel,FLUG,get S(){return S;}}),PARKED=PK.PARKED,addParked=PK.addParked,parkVis=PK.vis;
 
@@ -960,7 +960,7 @@ function apprTick(F){configWarn(F,G.P);if(!G.appr)return;G.apprG=approachGuide(G
   if(g.phase!=='final'&&Math.hypot(g.p.x-F.pos.x,g.p.z-F.pos.z)>1800&&G.t-G.apprT>12){const nw=planApproach(F,G.P,G.apprOpt,S,true);G.apprT=G.t;if(nw&&!nw.refused){G.appr=nw;buildApprRibbon();toast('Anflug neu berechnet',2000);G.apprG=approachGuide(G.appr,F,G.P);}}
   if(F.onGround&&g.phase==='final'){clearAppr();toast('Gelandet – Anflug beendet',2200);}}
 // Geschwindigkeitsgrenzen: Höchstgeschwindigkeit, Klappen, Tempolimit im Flugplatz-Nahbereich – mit Erklärung beim ersten Überschreiten
-const VMO={alpina:94,saentis:136,segler:69,porter:78,ju52:80,titlis:158,foehn:212,m24:226,feuer:125,rega:75,e160:88,fl18:1e4};/* Kampfjet: keine Höchstgeschwindigkeit (Luis: «fliegen ohne Grenzen») */
+const VMO={alpina:94,saentis:136,segler:69,porter:78,ju52:80,titlis:158,foehn:212,m24:226,feuer:125,rega:75,e160:88,fl18:1e4,fl35:1e4};/* Kampfjet: keine Höchstgeschwindigkeit (Luis: «fliegen ohne Grenzen») */
 // Verkehrsjets: echte VMO (angezeigte Fahrt, kt) und MMO nach Herstellerangaben – vorher stand hier die wahre Fahrt (L-321neo 480 kt statt 350 kt)
 const VMO_JET={l320:[350,0.82],l32n:[350,0.82],l330:[330,0.86],l340:[330,0.86],l346:[330,0.86],l350:[340,0.89],l380:[340,0.89],l747:[365,0.9],l777:[330,0.89],l787:[350,0.90]};
 function vmoAt(P,h){const j=VMO_JET[P.id];if(!j)return{tas:VMO[P.id]||P.Vr*3};const sig=Math.pow(Math.max(0.2,1-2.2558e-5*h),4.2559),a=340.3*Math.sqrt(Math.max(216.65,288.15-0.0065*h)/288.15);

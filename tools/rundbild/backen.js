@@ -6,7 +6,7 @@ const root=K.root,elt=root.parent,pos=root.position.clone(),e=C.A.auge;const sc=
 // lebende Bildschirme als Loch
 const loch=new THREE.ShaderMaterial({vertexShader:C.K.meshes[0].material.vertexShader,fragmentShader:'void main(){gl_FragColor=vec4(0.0);}',side:THREE.DoubleSide,blending:THREE.NoBlending}),alt=[],scr=[];
 for(const m of K.meshes){const k=m.name.startsWith('scr:')?m.name.slice(4):null;if(!k)continue;if(/^hud/.test(k)){alt.push([m,m.material,m.visible]);m.visible=false;continue;}
-  const art=/^pfdnd/.test(k)?'pn':/^(pfd|fnd)/.test(k)?'pfd':/^(nd|nav|mfd|gps|karte|efb|dmap)/.test(k)?'nd':null;if(!art||par.fest&&par.fest.includes(k))continue;
+  const art=par.art&&par.art[k]?par.art[k]:/^pfdnd/.test(k)?'pn':/^(pfd|fnd)/.test(k)?'pfd':/^(nd|nav|mfd|gps|karte|efb|dmap)/.test(k)?'nd':null;if(!art||par.fest&&par.fest.includes(k))continue;
   // Ecken: kleinste Quadrate aus Ort und Texturlage
   const g=m.geometry,P=g.attributes.aP.array,U=g.attributes.aU.array,q=m.material.uniforms.uUV.value,n=g.attributes.aP.count,mn=K.mn,ex=K.ex;let s=[0,0,0,0,0,0],r=[[0,0,0],[0,0,0],[0,0,0]];
   for(let i=0;i<n;i++){const u=U[i*2]/65535*q.z+q.x,v=U[i*2+1]/65535*q.w+q.y,p=[0,1,2].map(j=>P[i*4+j]/65535*ex+mn[j]-e[j]);s[0]+=u*u;s[1]+=u*v;s[2]+=u;s[3]+=v*v;s[4]+=v;s[5]++;for(let j=0;j<3;j++){r[j][0]+=u*p[j];r[j][1]+=v*p[j];r[j][2]+=p[j];}}

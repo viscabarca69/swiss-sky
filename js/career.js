@@ -2,15 +2,15 @@
 import {APM,fromLocal,toXZ,AREA_ID,HALF} from './worldgen.js';
 const BO=AREA_ID==='bo',CH=AREA_ID==='ch';
 
-export const PRICE={alpina:0,saentis:25000,segler:40000,porter:45000,ju52:140000,titlis:60000,foehn:120000,feuer:180000,rega:450000,e160:900000,m24:750000,l320:300000,l330:500000,l340:600000,l346:680000,l350:700000,l380:1000000,l32n:380000,l747:850000,l777:820000,l787:640000,fl18:1500000};
+export const PRICE={alpina:0,saentis:25000,segler:40000,porter:45000,ju52:140000,titlis:60000,foehn:120000,feuer:180000,rega:450000,e160:900000,m24:750000,l320:300000,l330:500000,l340:600000,l346:680000,l350:700000,l380:1000000,l32n:380000,l747:850000,l777:820000,l787:640000,fl18:1500000,fl35:2500000};
 const BASEPAY={alpina:1500,saentis:2500,porter:3600,ju52:8500,titlis:4000,foehn:8000,m24:14000,feuer:7000,l320:18000,l330:28000,l340:30000,l346:34000,l350:38000,l380:55000,l32n:19500,l747:46000,l777:43000,l787:35000};
 const MINRWY={alpina:0,saentis:0,porter:0,ju52:700,titlis:650,foehn:1100,m24:850,feuer:900,l320:BO||CH?1700:2000,l32n:BO||CH?1700:2000,l330:2400};
 // Linienflugzeuge nur auf echten Linienflughäfen
 const ONLY={};
-export const NOJOB=['segler','rega','e160','fl18'];
+export const NOJOB=['segler','rega','e160','fl18','fl35'];
 export const WIDE=['l340','l346','l350','l787','l777','l747','l380'];
 export const fmtCHF=n=>(n<0?'– ':'')+'CHF '+Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,"'");
-export const ORDER=['alpina','saentis','segler','porter','titlis','foehn','m24','ju52','feuer','rega','e160','l320','l32n','l330','l340','l346','l350','l787','l777','l747','l380','fl18'];
+export const ORDER=['alpina','saentis','segler','porter','titlis','foehn','m24','ju52','feuer','rega','e160','l320','l32n','l330','l340','l346','l350','l787','l777','l747','l380','fl18','fl35'];
 
 // Flugplätze: Anflug [Piste, rev, Distanzen, Gleitpfad] und Abflug [Piste, rev]
 const APT_ZS={
@@ -357,7 +357,7 @@ export function createCareer(save,persist){
   // 14.7: Standard-Lackierung neu mit Fensterband – unveränderte Standardfarben übernehmen sie
   if(!C.livV147&&C.liv){for(const k in C.liv){const q=C.liv[k];if(q&&q.tpl==='clean'&&q.c1==='#0b2545'&&q.c2==='#d7263d')q.tpl='band';}C.livV147=1;}
   // 15.30 (28ab, Luis): einmalig alle gespeicherten Lackierungen auf den neuen Standard (Facetten; Rega, Feuerwehr und Luftwaffe in ihrer eigenen) – der eigene Schriftzug bleibt
-  if(!C.livV1530&&C.liv){const N={};for(const k in C.liv){const n=C.liv[k]&&C.liv[k].name;if(n&&!['rega','feuer','fl18','alpina','saentis','segler'].includes(k)&&n!=='LUIS AIRLINES')N[k]={name:n};}C.liv=N;C.livV1530=1;}
+  if(!C.livV1530&&C.liv){const N={};for(const k in C.liv){const n=C.liv[k]&&C.liv[k].name;if(n&&!['rega','feuer','fl18','fl35','alpina','saentis','segler'].includes(k)&&n!=='LUIS AIRLINES')N[k]={name:n};}C.liv=N;C.livV1530=1;}
   // Aufträge enthalten Koordinaten: nach dem Kartenwechsel neu erzeugen
   if(CH&&C.jobsW!=='ch1'){C.jobs=[];delete C.jobsBO;C.jobsW='ch1';}
   const K={C,air:airlineOf(C,persist),jobs:()=>C[JK],

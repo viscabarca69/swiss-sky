@@ -20,5 +20,5 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
 const b=await chromium.launch({executablePath:process.env.CHROME,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const pg=await b.newPage({viewport:{width:1000,height:600}});pg.on('pageerror',e=>console.log('ERR',String(e.stack||e).slice(0,500)));pg.on('console',m=>{const t=m.text();if(m.type()==='error'&&!/404/.test(t)||m.type()==='log')console.log(t.slice(0,4000));});
 await pg.goto(`http://localhost:${PORT}/v`);await pg.waitForFunction('window.ready',null,{timeout:60000});
-for(const j of jobs){if(j.eval){console.log(await pg.evaluate(j.eval));continue;}await pg.evaluate(j=>{model(j);},j);if(j.id==='l350')await pg.waitForTimeout(400);const u=await pg.evaluate(j=>shot(j),j);fs.writeFileSync(path.join(OUT,j.n+'.png'),Buffer.from(u.split(',')[1],'base64'));}
+for(const j of jobs){if(j.eval){console.log(await pg.evaluate(j.eval));continue;}await pg.evaluate(j=>{model(j);},j);if(j.id==='l350'||j.id==='fl35')await pg.waitForTimeout(900);const u=await pg.evaluate(j=>shot(j),j);fs.writeFileSync(path.join(OUT,j.n+'.png'),Buffer.from(u.split(',')[1],'base64'));}
 await b.close();srv.close();

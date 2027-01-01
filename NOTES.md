@@ -1359,6 +1359,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Zählung Genf (L-321neo am Gate): die grossen Netze (Seen, Flüsse, Gleise) in der Liste sind nur die unsichtbaren Träger der Kacheln, kein Fehler.
 - Fugen (K.ln): Eckpunkte über den Umriss hinaus verlängern, sonst bleibt oben eine Lücke.
 
+## Version 17.32 (1.1.2027) – Der neue Kampfjet F/L-35A
+- Luftbilder gepackt (221): tools/ortho_packen.py <ein|aus>. data/ortho/p_<E>_<N0>.bin = uint32 Länge des ersten Bilds, dann zwei WebP (Kacheln N0 und N0+1, unverändert); Übersichten u_<id>.webp. js/ortho.js liest über kachel(R,e,n), bei Fehler neuer Versuch nach 20 s. Offline liegen die Pakete als eigene Blöcke (o-<name>).
+- F/L-35A (224): Vorlage FlightGear-Projekt F-35A (GPL v2, siehe LICENSE-FLIGHTGEAR.txt). tools/f35/bau.mjs (AC3D → js/f35dat.js, 41 000 Dreiecke, Schatten eingebacken), tools/f35/bild.py (Lackierung bilder/f35.webp), js/f35.js (Aufbau, Bewegung). Cockpit: tools/f35/ckteil.py, aussen.mjs, f35huelle.py, Eintrag «f35» in tools/cockpit/cks.json, Anzeigen in js/ck/f35.js; packen mit mk2n.sh f35 90000 0.0004, danach tools/cockpit/dicht.sh f35.
+- Die Vorlage hat eine Bugfahrwerk-Kammer, die durch den Cockpitboden stösst – f35huelle.py lässt diese Dreiecke weg.
+- Die Haut ist ein Bild: wer das Modell sofort fotografiert (Auswahlbilder), muss auf f35Bild() warten.
+- Rundbild: backen.py kennt jetzt ART (Bildschirmname → pfd/nd) für Flugzeuge mit eigenen Namen.
+- Nach mklod immer lod.bin mit deflate 12 packen (baun.sh macht es).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

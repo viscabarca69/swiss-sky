@@ -25,6 +25,10 @@ export function duesen(body,parts,{CT,AI}){
   for(const sx of [-.508,.508]){ad(lat('kragen',[[.474,7.28],[.485,7.5],[.489,7.57],[.486,7.62],[.468,7.63]]),blech,sx);ad(lat('rohr',[[.415,7.36],[.425,7.2],[.43,6.2]],48),mantel,sx);
     D.ringe.push(ad(ringNetz(true),aussen,sx),ad(ringNetz(false),innen,sx));const t=ad(merk('scheibe',()=>new THREE.CircleGeometry(.43,48).translate(0,0,6.22)),turb,sx);t.castShadow=false;
     if(!AI){for(const r of [.14,.29])ad(merk('fh'+r,()=>new THREE.TorusGeometry(r,.017,5,40).translate(0,0,6.72)),halter,sx);for(let i=0;i<8;i++){const o=ad(merk('arm',()=>new THREE.BoxGeometry(.3,.014,.04).translate(.27,0,6.7)),halter,sx);o.rotation.z=i*Math.PI/4;}}}
+  flammen(D,ad,[-.508,.508]);
+}
+// Nachbrennerflamme (auch F/L-35): ad(netz,stoff,x) setzt ein Netz ein
+export function flammen(D,ad,xs){
   // Flamme: Dichte aus der Sehnenlänge durch den Strahl (Blickwinkel), dazu Diamanten und Glühen in der Düse
   const U=D.U={uT:{value:0},uS:{value:0},uH:{value:1}},vs='varying vec3 vN,vP;varying float vZ;void main(){vZ=position.z;vec4 p=modelViewMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*p;}',
     kopf='uniform float uT,uS,uH;varying vec3 vN,vP;varying float vZ;float h1(float x){return fract(sin(x*127.1)*43758.5);}float ns(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}',
@@ -36,7 +40,7 @@ export function duesen(body,parts,{CT,AI}){
   glut.fragmentShader='uniform float uT,uS,uH;varying vec2 vQ;varying float vA;void main(){float r=length(vQ)/.4;float g=exp(-r*r*2.6);vec3 c=mix(vec3(1.,.42,.16),vec3(1.,.9,.72),g);gl_FragColor=vec4(c*g*vA*uS*uH*(1.7+.25*sin(uT*61.)),1.);}';
   const PS=[];for(let i=0;i<=26;i++){const s=i/26;PS.push([.36*(1+.16*Math.sin(s*3.1))*Math.pow(1-s,.42)+.004,8.05+4.8*s]);}
   const PK=[[.001,8.1]];for(let i=0,z=8.22;i<6;i++){const L=.52-.03*i,r=.15*(1-i*.13);for(let j=0;j<=8;j++){const u=j/8;PK.push([.012+r*Math.pow(1-Math.abs(u*2-1),.85),z+L*u]);}z+=L;}
-  for(const sx of [-.508,.508])for(const [g,m] of [[lat('strahl',PS,40),strahl],[lat('kern',PK,24),kern],[merk('glut',()=>new THREE.CircleGeometry(.4,32).translate(0,0,7.95)),glut],[merk('glut2',()=>new THREE.CircleGeometry(.36,32).translate(0,0,6.95)),glut]]){const o=ad(g,m,sx);o.castShadow=false;o.visible=false;o.renderOrder=5;o.frustumCulled=false;D.flam.push(o);}
+  for(const sx of xs)for(const [g,m] of [[lat('strahl',PS,40),strahl],[lat('kern',PK,24),kern],[merk('glut',()=>new THREE.CircleGeometry(.4,32).translate(0,0,7.95)),glut],[merk('glut2',()=>new THREE.CircleGeometry(.36,32).translate(0,0,6.95)),glut]]){const o=ad(g,m,sx);o.castShadow=false;o.visible=false;o.renderOrder=5;o.frustumCulled=false;D.flam.push(o);}
 }
 export function duesenTakt(D,st,t,dt){const thr=st.thr??0,an=thr>.955?1:0,z=an?0:thr<.12?.15:Math.min(1,(thr-.12)/.35);const k=Math.min(1,(dt||.016)*3.2);D.zu+=(z-D.zu)*k;D.an+=((an?.7+.3*Math.min(1,(thr-.955)/.045):0)-D.an)*Math.min(1,(dt||.016)*7);if(D.an<.004)D.an=0;
   for(const r of D.ringe)r.morphTargetInfluences[0]=D.zu;D.U.uT.value=t%1000;D.U.uS.value=D.an;D.U.uH.value=.75+.55*(st.night||0);const on=D.an>0;for(const f of D.flam)f.visible=on;const g=Math.max(0,thr-.5)*.16;D.glut[0].emissiveIntensity=D.an*.55+g*.14;D.glut[1].emissiveIntensity=D.an*2+g*.6;D.glut[2].emissiveIntensity=D.an*3+g*.9;D.glut[3].emissiveIntensity=D.an*2.2+g*.9;}
