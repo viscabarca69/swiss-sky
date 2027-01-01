@@ -1,0 +1,22 @@
+// cockpit.mjs <wurzel> <zielordner> <flugzeug,…> – Handy-Cockpit (219): Rundbild sofort, dann Ablösung durch das echte 3D-Cockpit; Bilder <id>_1 (Rundbild), _2 (3D), _3 (nahe Ansicht) und Zeiten
+import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {chromium} from '/home/claude/tw/node_modules/playwright/index.mjs';
+const [ROOT,ZI,PLS]=process.argv.slice(2),T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.avif':'image/avif','.woff2':'font/woff2','.jpg':'image/jpeg'},PT=9500+Math.floor(Math.random()*90);fs.mkdirSync(ZI,{recursive:true});
+http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),f=path.join(ROOT,u==='/'?'index.html':u);if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':T[path.extname(f)]||'x/y'});fs.createReadStream(f).pipe(r);}).listen(PT);
+const b=await chromium.launch({executablePath:process.env.CHROME,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const c=await b.newContext({viewport:{width:844,height:390},deviceScaleFactor:+process.env.DPR||2,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'}),p=await c.newPage();
+p.on('pageerror',e=>console.log('ERR',String(e.stack||e).slice(0,500)));p.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log('KON',m.text().slice(0,200));});
+await p.route(/^https?:\/\/(?!localhost)/,r=>{const u=r.request().url();if(u.includes('three@')){const f=path.join(process.env.THREE_DIR,u.split(/three@[^/]+\//)[1].split('?')[0]);return fs.existsSync(f)?r.fulfill({path:f,contentType:'text/javascript'}):r.abort();}return r.abort();});
+await p.goto(`http://localhost:${PT}/index.html`,{timeout:180000});await p.waitForFunction('window.__af&&window.__af.state==="menu"',null,{timeout:180000});await p.waitForFunction('window.__lateDone',null,{timeout:180000});
+await p.evaluate(()=>document.getElementById('hsPlay').click());
+for(const pl of PLS.split(',')){await p.setViewportSize({width:844,height:390});
+  await p.evaluate(pl=>window.__af.startFlight({rev:false,weather:'fair',wind:'light',hour:13,plane:pl,ap:'ZRH16',air:true,season:'summer'}),pl);
+  for(let i=0;i<600;i++){await p.waitForTimeout(500);if(await p.evaluate(()=>window.__af.state)==='fly')break;}
+  const t0=Date.now();await p.evaluate(()=>{window.__af.G.cam=1;});await p.waitForFunction(()=>{const A=window.__af;return A.RBD.cur&&A.RBD.cur.ok;},null,{timeout:120000}).catch(()=>console.log(pl,'kein Rundbild'));const t1=Date.now();
+  await p.waitForTimeout(1500);await p.screenshot({path:`${ZI}/${pl}_1.png`,timeout:200000});
+  if(process.env.DBG)for(let i=0;i<6;i++){await p.waitForTimeout(8000);console.log(await p.evaluate(()=>{const A=window.__af,G=A.G;return JSON.stringify([A.state,G.cam,Math.round(performance.now()-G.ckS),!!A.CK3.cur,A.CK3.cur&&A.CK3.cur.ok,!!A.CK3.lad,A.ANL&&A.ANL.an,G.t,A.CK3.hat(G.P),localStorage.getItem('swissSky-leiter')]);}));}
+  /* ohne Grafikkarte: beim Laden nicht zeichnen, sonst dauert jede Atempause eine Sekunde */await p.evaluate(()=>{const R=window.__af.renderer;if(!R.__r){R.__r=R.render;R.render=function(...a){if(!window.__ohne)return R.__r.apply(R,a);};}window.__ohne=1;});
+  const ok=await p.waitForFunction(()=>{const A=window.__af;return A.CK3.cur&&A.CK3.cur.ok&&A.CK3.aktiv(A.G);},null,{timeout:240000}).then(()=>1,()=>0);const t2=Date.now();await p.evaluate(()=>{window.__ohne=0;});await p.waitForTimeout(6000);
+  const m=await p.evaluate(()=>{const A=window.__af,c=A.CK3.cur;if(!c||!c.A)return null;const S=c.A.schritt||1/15,t=performance.now();for(let i=0;i<30;i++)c.A.step(A.G.F,A.G,S);return{rb:!!A.RBD.cur,schritt:+((performance.now()-t)/30).toFixed(2),proS:+(1/S).toFixed(0),hud:document.getElementById('hud').className,tri:A.renderer.info.render.triangles,bilder:A.renderer.info.memory.textures,netze:A.renderer.info.memory.geometries};});
+  await p.screenshot({path:`${ZI}/${pl}_2.png`,timeout:200000});await p.evaluate(()=>window.__af.CK3.blick("pfd"));await p.waitForTimeout(6000);await p.screenshot({path:`${ZI}/${pl}_3.png`,timeout:200000});
+  console.log(pl,'Rundbild nach',t1-t0,'ms · 3D',ok?t2-t0+' ms':'NEIN',JSON.stringify(m));}
+await b.close();process.exit(0);

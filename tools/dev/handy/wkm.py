@@ -148,11 +148,13 @@ try:
             time.sleep(8);q=[r for t,r in RS if t>=n0];L('Start',nr+1,x,'%.0f s'%((time.time()*1000-n0)/1000),'Spitze',max(q),'jetzt',q[-1],'gl',J('const g=window.__af.renderer.info;return [g.memory.textures,g.memory.geometries,g.programs.length]'));err()
             if os.environ.get('CK'):# 17.37 (219): ins Cockpit wechseln (CK=on 3D-Cockpit, CK=auto Rundbild) und Speicher messen
                 n1=time.time()*1000;J('const A=window.__af;A.save.settings.ck3=arguments[0];A.G.cam=1;return 1',os.environ['CK'])
-                for i in range(200):
+                for i in range(500):
                     time.sleep(.5)
-                    if J('const A=window.__af;return !!(A.CK3.cur&&A.CK3.cur.ok||A.RBD.cur&&A.RBD.cur.ok)'):break
+                    if J('const A=window.__af;return !!(A.CK3.cur&&A.CK3.cur.ok'+('' if os.environ['CK']!='off' else '||A.RBD.cur&&A.RBD.cur.ok')+')'):break
                 time.sleep(12);q=[r for t,r in RS if t>=n1];L('  Cockpit',pl,'%.0f s'%((time.time()*1000-n1)/1000),'vorher',q[0],'Spitze',max(q),'jetzt',q[-1],'gl',J('const g=window.__af.renderer.info;return [g.memory.textures,g.memory.geometries,g.programs.length,g.render.triangles]'));err();bild('ck_'+pl)
             J('window.__af.showMenu();return 1');time.sleep(3)
+        if os.environ.get('VERLAUF'):
+            marken();print('Verlauf',' '.join('%.1f:%d'%((t-TM)/1000,r) for t,r in RS[::4] if TM-12000<t<TM+90000),flush=True)
         raise SystemExit
     for i in range(700):
         st=J('return window.__af.state')

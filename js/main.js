@@ -73,7 +73,7 @@ import {createLogbook,SPECIAL_LIV,logGet} from './logbook.js';
 import {createCamera} from './camera.js';
 import {createMenus} from './menus.js';
 import {setClockTime} from './realcity.js';
-import {LOWMEM,MOBILE,CRASHED,STUFE,HQ,HQW,gutLauf,verloren,LETZT,stelle,setLite,FB,FERN,appReady} from './device.js';
+import {LOWMEM,MOBILE,CRASHED,STUFE,CK3NEIN,HQ,HQW,gutLauf,verloren,LETZT,stelle,setLite,FB,FERN,appReady} from './device.js';
 import {taxiNet,holdFor,standsFor,planPushback,route} from './taxinet.js';
 import {standListe} from './standwahl.js';
 import {UNITS,uTxt,VORS,brg as navBrg} from './units.js';
@@ -86,9 +86,9 @@ const CTX={jahr:f=>world&&world.setSeason(f.season||'summer',tagVon(f.monat)),ge
 const {setupGate,tugTick,noseDist,placeTug,startPushback,pushTick,planTaxi,buildTaxiDots,routeToRunway}=createGroundOps(CTX);
 const {buildCockpit,updateCockpit}=createCockpit(CTX);
 // 16.0: echte 3D-Cockpits (js/cockpit3d.js)
-/* 16.38: am Handy ist das grosse 3D-Cockpit nur auf Wunsch an (Optionen) – es brauchte bis 300 MB auf einmal; 16.40: stattdessen das Rundbild */const ck3Aus=()=>{const v=save.settings.ck3||'auto';return v==='off'||v==='auto'&&(LOWMEM&&!MOBILE||HANDY)&&!window.__ckFull;};
-const RBD=createRundbild({get G(){return G;},get scene(){return scene;},get env(){return env;},get hud(){return hud;},$,tex:t=>renderer.initTexture(t),get an(){return ck3Aus();},stufe:STUFE});
-const CK3=createCockpit3D({get G(){return G;},vor:o=>BILD.bereit(BILD.vor(o,cam2,true),9000),probe:o=>BILD.probe(o,G&&G.model),tex:t=>renderer.initTexture(t),get state(){return state;},get env(){return env;},get cam(){return cam2;},get renderer(){return renderer;},get low(){return(LOWMEM||MOBILE)&&!window.__ckFull;},get audio(){return audio;},get noCk3(){return ck3Aus();},$,
+/* 16.38: am Handy ist das grosse 3D-Cockpit nur auf Wunsch an (Optionen) – es brauchte bis 300 MB auf einmal; 16.40: stattdessen das Rundbild */let ckLahm=false;const ck3Aus=()=>{const v=save.settings.ck3||'auto';return v==='off'||v==='auto'&&(LOWMEM&&!MOBILE||HANDY&&(STUFE>0||CK3NEIN||ckLahm))&&!window.__ckFull;}/* 17.37 (219): am Handy zuerst sofort das Rundbild, das echte Cockpit lädt dahinter und löst es ab */;
+const RBD=createRundbild({get G(){return G;},get scene(){return scene;},get env(){return env;},get hud(){return hud;},$,tex:t=>renderer.initTexture(t),get an(){return ck3Aus()||HANDY&&!CK3.aktiv(G);},stufe:STUFE});
+const CK3=createCockpit3D({get G(){return G;},vor:o=>BILD.bereit(BILD.vor(o,cam2,true),9000),probe:o=>BILD.probe(o,G&&G.model),tex:t=>renderer.initTexture(t),get state(){return state;},get env(){return env;},get cam(){return cam2;},get renderer(){return renderer;},get low(){return(LOWMEM||MOBILE)&&!window.__ckFull;},get audio(){return audio;},get noCk3(){return ck3Aus();},/* am Handy erst laden, wenn man kurz im Cockpit bleibt und der Start vorbei ist */zuLahm(){if(!HANDY||(save.settings.ck3||'auto')!=='auto')return;ckLahm=true;toast('Das 3D-Cockpit ist für dieses Handy zu schwer – es geht mit dem einfachen Cockpit weiter',4500);},sanft:t=>!HANDY||!RBD.hat(G.P)||performance.now()-t>3000&&!ANL.an,$,
   T:{get S(){return S;},key:c=>keyAction(c),toast,klick:()=>audio.click(),apEin:()=>apEngage(false),apAus:()=>apOff('Autopilot AUS'),ils:F=>ilsDev(F),ll:(x,z)=>({lat:GEO.lat0-z/GEO.kz,lon:GEO.lon0+x/GEO.kx}),euler:q=>new THREE.Euler().setFromQuaternion(q,'YXZ'),
     wind:()=>WF.wind||{x:0,y:0,z:0},temp:y=>simTemp(y),uhr:()=>simClock(),get utc(){return(G&&G.season)==='summer'?2:1;},nacht:()=>env.night,pisteAn:()=>!!(G&&WF.runwayAt(G.F.pos.x,G.F.pos.z)),stall:F=>stallSpeed(F),vmax:F=>vmoAt(F.P,F.pos.y).tas,karte:()=>$('mini'),qnh:()=>{let b=AIRPORTS[0],d=1e12;for(const A of AIRPORTS){const q=(A.x-G.F.pos.x)**2+(A.z-G.F.pos.z)**2;if(q<d){d=q;b=A;}}return qnhFor(b.icao);},alpha:(F,x,y,z)=>{const v=new THREE.Vector3(x,y,z).applyQuaternion(_gq1.copy(F.q).invert());return Math.atan2(-v.y,-v.z)/DEG;},
     ziel:ic=>{const A=AIRPORTS.find(a=>a.icao===ic);if(!A||!G)return null;setWp(A.x,A.z);return A.name;},
@@ -344,7 +344,7 @@ function keyAction(code){
       if(F.P.fixedGear)toast('Festes Fahrwerk – immer ausgefahren');else if(F.onGround)toast('Am Boden bleibt das Fahrwerk unten');else{F.gear=!F.gear;audio.gear();toast(F.gear?'Fahrwerk wird ausgefahren':'Fahrwerk wird eingefahren');}break;
     case'KeyF':if(F.flaps<(F.P.flapCL||[0,0,0,0]).length-1){F.flaps++;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
     case'KeyV':if(F.flaps>0){F.flaps--;audio.click();toast('Klappen '+F.P.flapNames[F.flaps]);}break;
-    case'KeyC':if(LOWMEM&&!G.ckWart&&(G.cam+1)%6===1&&CK3.laedt(G)){G.ckWart=true;toast('Cockpit wird geladen …',6000);break;}/* 16.36: am Handy lädt das 3D-Cockpit erst jetzt – bis es da ist, bleibt die Aussensicht */G.cam=(G.cam+(G.ckWart?2:1))%6;G.ckWart=false;if(G.cam===4&&!G.model.userData.parts.gcam)G.cam=5;if(G.cam===5&&!AIRLINER[G.P.id])G.cam=0;G.camSnap=true;G.look.set(0,0);toast(['Verfolgerkamera',HANDY&&!CK3.aktiv(G)&&!RBD.hat(G.P)?'Pilotensicht':'Cockpit','Vorbeiflug-Kamera','Weitwinkel-Kamera','Fahrwerkskamera (Bauch, Blick aufs Bugrad)','Fensterplatz – Ziehen: umschauen, X: Seite wechseln'][G.cam]);break;
+    case'KeyC':if(LOWMEM&&!G.ckWart&&(G.cam+1)%6===1&&CK3.laedt(G)&&!(HANDY&&RBD.hat(G.P))){G.ckWart=true;toast('Cockpit wird geladen …',6000);break;}/* 16.36: am Handy lädt das 3D-Cockpit erst jetzt – bis es da ist, bleibt die Aussensicht */G.cam=(G.cam+(G.ckWart?2:1))%6;G.ckWart=false;if(G.cam===4&&!G.model.userData.parts.gcam)G.cam=5;if(G.cam===5&&!AIRLINER[G.P.id])G.cam=0;G.camSnap=true;G.look.set(0,0);toast(['Verfolgerkamera',HANDY&&!CK3.aktiv(G)&&!RBD.hat(G.P)?'Pilotensicht':'Cockpit','Vorbeiflug-Kamera','Weitwinkel-Kamera','Fahrwerkskamera (Bauch, Blick aufs Bugrad)','Fensterplatz – Ziehen: umschauen, X: Seite wechseln'][G.cam]);break;
     case'KeyM':toggleMap();break;
     case'Tab':if(CK3.lupe())break;/* falls through */
     case'KeyP':case'Escape':togglePause();break;
@@ -387,7 +387,10 @@ function holdStart(A,s,P){const net=taxiNet(A.icao),h=net&&holdFor(net,A,s);if(!
   return{x:net.X[h.n]+ux/ul*back,z:net.Z[h.n]+uz/ul*back,yaw:Math.atan2(ux/ul,uz/ul)};}
 // 17.2 (Punkt 87): Tag im Jahr aus der Wahl im Menü (null = nur Jahreszeit, 'heute' oder Monat 1–12)
 const tagVon=m=>m==='heute'?Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/864e5):+m>=1&&+m<=12?(+m-.5)*30.44:null,zeitVon=t=>{const m=Math.floor(((t%365.25)/30.44)%12)+1;return m===12||m<=2?'winter':m<=5?'spring':m<=8?'summer':'autumn';};
-function startFlight(cfg){
+// 17.37: Wer am Handy auf «Fliegen» tippt, während Häuser und Flugzeuge noch nachladen, hatte beide Speicherspitzen gleichzeitig – erst fertig laden, dann losfliegen
+let wartF=null;function wartStart(cfg){if(wartF){wartF.cfg=cfg;return;}const e=document.createElement('div'),t0=performance.now();e.id='anl';e.innerHTML='<b></b><div><i></i></div><span>Häuser und Flugzeuge werden fertig geladen</span>';e.querySelector('b').textContent=PLANES[cfg.plane]?PLANES[cfg.plane].name:'Flug';document.body.append(e);const w=wartF={cfg};
+  const h=()=>{const t=performance.now()-t0;e.querySelector('i').style.width=Math.round(96*(1-Math.exp(-t/9000)))+'%';if(!window.__lateDone&&t<45000){setTimeout(h,200);return;}setTimeout(()=>{wartF=null;e.remove();if(state==='menu')startFlight({...w.cfg,__w:1});},500);};h();}
+function startFlight(cfg){if(HANDY&&state==='menu'&&!window.__lateDone&&!cfg.__w){wartStart(cfg);return;}
   stelle('Flug wird vorbereitet – '+(PLANES[cfg.plane]?PLANES[cfg.plane].name:cfg.mission||'Mission'));
   VB.flug();RU.neu(`${cfg.plane||cfg.mission||'Mission'}${cfg.ap?' ab '+cfg.ap:''}`);
   LEI.pause(2.5);cfg=MP.cfg(cfg);queueMicrotask(()=>MP.flug());cleanup();audio.init();
@@ -1934,7 +1937,7 @@ function loop(now){
   FX.update(now/1000,dt,G&&G.F?WF.wind:null,BILD.hoehe());
   if((fxChimT-=dt)<0){fxChimT=2.5;FX.chimneys(world&&world.season==='winter'&&world.osmHouses?world.osmHouses.chimneys(cam.position,LOWMEM?80:220,1600):[]);}
   world.windS=wx.cfg.spd||0;setClockTime(G&&G.hour!=null?G.hour:12,env.night);airports.setNight(env.night);if(!FLU&&S&&VF.fertig)FLU=createFlutlicht({scene,S,AIRPORTS,mehr:PK.PARKED.filter(q=>q.A&&!q.weg&&!q.m.userData.bunker).map(q=>({ic:q.A.icao,x:q.m.position.x,z:q.m.position.z,k:!AIRLINER[q.id]}))});env.vorfeld=FLU?FLU.tick(env.night,cam.position):0;world.water.material.envMapIntensity=1.15*(1-0.8*env.night);const X=world.extras;if(X){X.windSpd=wx.cfg.spd;if(X.updateWater)X.updateWater(cam,T,env);X.updateBoats(dt,T,cam.position,wx.cfg.spd);}
-  hochkant();drehTick();if(MOBILE&&state==='fly'&&G&&(T-(G.stT||-9)>5)){G.stT=T;const A=nearestAP(G.F.pos);stelle(`Flug ${Math.round(G.t)} s – ${G.P.name}${A?' bei '+A.name:''}, Kamera ${G.cam}${window.__lateDone?'':', Häuser laden noch'}`);}
+  hochkant();drehTick();if(MOBILE&&state==='fly'&&G&&(T-(G.stT||-9)>5)){G.stT=T;const A=nearestAP(G.F.pos);stelle(`${CK3.lad||CK3.cur&&G.cam===1?'Cockpit 3D – ':''}Flug ${Math.round(G.t)} s – ${G.P.name}${A?' bei '+A.name:''}, Kamera ${G.cam}${window.__lateDone?'':', Häuser laden noch'}`);}
   if(window.__camHold){const h=window.__camHold;cam.position.set(h[0],h[1],h[2]);cam.up.set(0,1,0);cam.lookAt(h[3],h[4],h[5]);cam.fov=h[6]||50;cam.near=1;cam.updateProjectionMatrix();}
   if(window.__dbgCam){const d=window.__dbgCam;cam.position.set(d[0],d[1],d[2]);cam.up.set(0,1,0);cam.lookAt(d[3],d[4],d[5]);cam.fov=d[6]||50;cam.near=0.5;cam.updateProjectionMatrix();}// Testkamera (nur für Bild-Tests)
   safe('Abgestellt',()=>{PK.tick(cam);VF.tick(cam);});safe('Flugzeugbilder',()=>{FLUG.nacht(Math.min(1,env.night*1.4));FLUG.pflege();});safe('Mitflieger',()=>MP.tick(dt||0.016,T));if(MOBILE&&state==='fly')gutLauf(Math.min(dt||0,.2));safe('Scheinwerfer',landLight);safe('Cockpit 3D',()=>{RBD.tick(dt,T);CK3.tick(state==='fly'?dt*(G?G.warp||1:1):0,T);});safe('Cockpit-Ebene',ckSync);safe('Cockpit-Schatten',()=>CK3.vorBild(renderer));
@@ -1972,7 +1975,7 @@ const P_shadow=P=>PK.grossNah?Math.max(P.shadow,72):P.shadow;
 let wtG=null,wtN=0;function warteTick(){const an=state==='fly'&&!!G&&!ANL.an&&!FILM.an();if(G!==wtG){wtG=G;wtN=0;WARTE.leeren();WARTE.eigen=G&&G.model;}WARTE.an=an&&wtN>20;if(!an)return;wtN++;if(wtN===45){WARTE.vorbereiten(scene);if(!HANDY&&!LOWMEM&&G.model)WARTE.schirm(G.model);}if(wtN>45&&wtN%3===0)WARTE.ruhig();}
 boot().then(()=>requestAnimationFrame(loop)).catch(e=>{console.error(e);$('lstep').textContent='Fehler: '+e.message;});
 // ---------- Zusammen fliegen (16.2) ----------
-const MP=createMitfliegen({get state(){return state;},get G(){return G;},get S(){return S;},get env(){return env;},get wx(){return wx;},get cam(){return cam;},scene,save,persist,audio,PLANES,livSpec,buildModel,optimizeModel,animateModel,esc,fmtD,toast:(...a)=>toast(...a),startFlight:c=>startFlight(c),livery:id=>livSpec(id,myLivery(id)),
+const MP=createMitfliegen({get state(){return state;},get G(){return G;},get S(){return S;},get env(){return env;},get wx(){return wx;},get cam(){return cam;},scene,save,persist,audio,PLANES,livSpec,buildModel,optimizeModel,animateModel,esc,fmtD,toast:(...a)=>toast(...a),startFlight:c=>startFlight({...c,__w:1}),livery:id=>livSpec(id,myLivery(id)),
   fmtH:h=>(save.settings.units||'metric')==='metric'?Math.round(h/10)*10+' m':Math.round(h*0.328084)*10+' ft',naechster:(x,z)=>AIRPORTS.reduce((b,a)=>Math.hypot(a.x-x,a.z-z)<Math.hypot(b.x-x,b.z-z)?a:b)});
 {const m=location.hash.match(/^#mit=([\w-]{90,})/);if(m){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}MP.gast(m[1]);}}
 // 16.21: Ziele vom Desktop aus (Direkt losfliegen, Suche): 'quick', Menü-Reiter oder {plane,ap}

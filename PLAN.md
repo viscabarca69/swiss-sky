@@ -501,7 +501,7 @@ Luis 1.1.2027: «neue Liste aufgrund von Analysebericht, Ziel davon Perfektionie
 ### 6. Flugzeuge und Cockpits (5.5)
 217. [x] (17.33: tools/loecher.mjs, 14 Richtungen und 5 Stellungen für alle 23; Föhn- und M-24-Triebwerke und Frachtraumdecken geschlossen) Löchersuche für alle 22: Tiefenbild von unten, oben und seitlich, Fahrwerk ein und aus, Klappen ein und aus, Türen offen. Ziel: kein Loch (bisher nur von unten, Fahrwerk eingezogen)
 218. [x] (17.35: tools/cockpit/pruef218.py bedient alle rund 2900 Schalter in 21 Cockpits und vergleicht jede Anzeige in zwei Fluglagen) Jeder Schalter und jede Anzeige in jedem Cockpit einmal bedienen. Ziel: alles reagiert, alles zeigt den richtigen Wert
-219. [ ] Handy-Cockpit: heute nur ein Rundbild. Ziel: Anzeigen scharf und beweglich – erst nach 205, wenn der Speicher reicht
+219. [x] (17.37: echtes 3D-Cockpit in der sparsamen Fassung (Texturen höchstens 512), das Rundbild überbrückt das Laden. WebKit ohne Grafikteil: 950 → Spitze 1235 → 990 MB, also unter der Spitze beim Losfliegen; ob es auf dem iPhone flüssig läuft, zeigt Luis' Test) Handy-Cockpit: heute nur ein Rundbild. Ziel: Anzeigen scharf und beweglich – erst nach 205, wenn der Speicher reicht
 
 ### 7. Bedienung und Welt (5)
 220. [x] (17.34: Optionen in vier Hauptpunkten und vier Gruppen, Steuerung mit den neun Tasten, die zum Fliegen genügen) Tasten und Optionen aufräumen: Wichtiges zuerst, Seltenes unter «Mehr». Ziel: ein neuer Spieler startet ohne Hilfe in unter einer Minute

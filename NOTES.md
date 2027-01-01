@@ -1408,6 +1408,14 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Das WebKit der Prüfumgebung kann kein AVIF; wkm.py wandelt unterwegs in WebP um (/tmp/wkcache). Safari kann AVIF ab iOS 16.
 - Prüfumgebung: mit __DRAW = 0 ist auch gl.clear aus – beim Versetzen der Kamera kurz zeichnen lassen, sonst bleiben alte Kacheln stehen (tw/lb.sh).
 
+## Version 17.37 (1.1.2027) – Echtes 3D-Cockpit am Handy
+- Handy-Cockpit: ck3Aus() (main.js) gibt am Handy das 3D-Cockpit frei, ausser STUFE > 0, CK3NEIN (Abbruch im Cockpit, device.js, je Version) oder ckLahm (mit Rundbild unter 46 ms je Bild, im 3D-Cockpit über 65 ms). RBD läuft, solange CK3 nicht aktiv ist. sanft(): erst nach 3 s im Cockpit laden.
+- stelle() beginnt im Cockpit mit «Cockpit …»: daran erkennt device.js, dass der Abbruch vom Cockpit kam – dann keine Sparstufe, nur Rundbild.
+- Rundbild, Ecken der Bildschirme: tools/rundbild/ecken.js teilt Netze, die Kapitän und Copilot gemeinsam nutzen, nach Ort auf (vorher lag die Anzeige von feuer, foehn und titlis in der Mitte hinter dem Panel). Nachrechnen ohne Backen: tw/ecken.sh.
+- wartStart(): startFlight wartet am Handy aus dem Menü auf __lateDone (höchstens 45 s).
+- Prüfen: tools/dev/handy/cockpit.mjs <wurzel> <ordner> <typen> (Chromium als iPhone, Bilder _1 Rundbild, _2 3D, _3 nahe Ansicht), Speicher: CK=auto LISTE="typ:platz" bash tools/dev/handy/wkl.sh <name>.
+- Die Spitze in wkm.py schwankt bei gleichem Stand um ±150 MB (je nachdem, wann WebKit aufräumt) – immer mehrmals messen.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

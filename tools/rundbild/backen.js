@@ -3,15 +3,12 @@
 window.__DRAW=1;await new Promise(r=>{let n=0;const h=()=>++n>4?r():requestAnimationFrame(h);requestAnimationFrame(h);});
 const THREE=await import('three'),G=A.G,C=A.CK3.cur,K=C.K,R=A.renderer,W0=par.w||4096,JAW=150,HO=58,HU=67,H0=Math.round(W0*(HO+HU)/(2*JAW)),S=par.S||1.6,N=2048;
 const root=K.root,elt=root.parent,pos=root.position.clone(),e=C.A.auge;const sc=new THREE.Scene();elt.remove(root);root.position.set(-e[0],-e[1],-e[2]);sc.add(root);const lay=[];root.traverse(o=>{lay.push([o,o.layers.mask]);o.layers.set(0);});const matr=()=>{sc.traverse(o=>{o.updateMatrix();if(o.parent)o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix);else o.matrixWorld.copy(o.matrix);});};matr();/* tempo.js rechnet Matrizen nur noch für die Spielszene */
-// lebende Bildschirme als Loch
-const loch=new THREE.ShaderMaterial({vertexShader:C.K.meshes[0].material.vertexShader,fragmentShader:'void main(){gl_FragColor=vec4(0.0);}',side:THREE.DoubleSide,blending:THREE.NoBlending}),alt=[],scr=[];
+// lebende Bildschirme als Loch (Ecken: ecken.js, von backen.py davorgesetzt)
+const scr=[];for(const q of ecken(THREE,K,e,par))scr.push(q.slice(0,3));
+const loch=new THREE.ShaderMaterial({vertexShader:C.K.meshes[0].material.vertexShader,fragmentShader:'void main(){gl_FragColor=vec4(0.0);}',side:THREE.DoubleSide,blending:THREE.NoBlending}),alt=[];
 for(const m of K.meshes){const k=m.name.startsWith('scr:')?m.name.slice(4):null;if(!k)continue;if(/^hud/.test(k)){alt.push([m,m.material,m.visible]);m.visible=false;continue;}
   const art=par.art&&par.art[k]?par.art[k]:/^pfdnd/.test(k)?'pn':/^(pfd|fnd)/.test(k)?'pfd':/^(nd|nav|mfd|gps|karte|efb|dmap)/.test(k)?'nd':null;if(!art||par.fest&&par.fest.includes(k))continue;
-  // Ecken: kleinste Quadrate aus Ort und Texturlage
-  const g=m.geometry,P=g.attributes.aP.array,U=g.attributes.aU.array,q=m.material.uniforms.uUV.value,n=g.attributes.aP.count,mn=K.mn,ex=K.ex;let s=[0,0,0,0,0,0],r=[[0,0,0],[0,0,0],[0,0,0]];
-  for(let i=0;i<n;i++){const u=U[i*2]/65535*q.z+q.x,v=U[i*2+1]/65535*q.w+q.y,p=[0,1,2].map(j=>P[i*4+j]/65535*ex+mn[j]-e[j]);s[0]+=u*u;s[1]+=u*v;s[2]+=u;s[3]+=v*v;s[4]+=v;s[5]++;for(let j=0;j<3;j++){r[j][0]+=u*p[j];r[j][1]+=v*p[j];r[j][2]+=p[j];}}
-  const M=new THREE.Matrix3().set(s[0],s[1],s[2],s[1],s[3],s[4],s[2],s[4],s[5]);if(Math.abs(M.determinant())<1e-12)continue;M.invert();const co=r.map(z=>new THREE.Vector3(...z).applyMatrix3(M)),E=(u,v)=>co.map(c=>+(c.x*u+c.y*v+c.z).toFixed(4));
-  scr.push([k,art,[...E(0,0),...E(1,0),...E(1,1),...E(0,1)]]);alt.push([m,m.material,m.visible]);const lm=loch.clone();lm.uniforms=m.material.uniforms;m.material=lm;}
+  alt.push([m,m.material,m.visible]);const lm=loch.clone();lm.uniforms=m.material.uniforms;m.material=lm;}
 if(par.weg)K.J.obj.forEach((o,i)=>{if(o&&par.weg.includes(o.n))K.SD[i*20+15]=0;});K.tS.needsUpdate=true;
 const bg=R.getClearColor(new THREE.Color()),ba=R.getClearAlpha(),au=R.autoClear,rt0=R.getRenderTarget(),sh=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;R.autoClear=true;R.setClearColor(0,0);
 const F6=[[1,0,0,0,1,0],[-1,0,0,0,1,0],[0,1,0,0,0,1],[0,-1,0,0,0,-1],[0,0,1,0,1,0],[0,0,-1,0,1,0]],cam=new THREE.PerspectiveCamera(90,1,0.03,12),rt=new THREE.WebGLRenderTarget(N,N,{type:THREE.HalfFloatType,samples:4,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});

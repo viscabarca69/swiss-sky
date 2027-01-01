@@ -2,7 +2,7 @@
 import sys,json,base64,gzip,urllib.request,os
 import numpy as np
 from PIL import Image
-D=os.path.dirname(os.path.abspath(__file__));JS=open(D+'/backen.js').read()
+D=os.path.dirname(os.path.abspath(__file__));JS=open(D+'/ecken.js').read()+open(D+'/backen.js').read()
 def js(c,t=280):return urllib.request.urlopen(urllib.request.Request('http://localhost:8996/',data=c.encode()),timeout=t).read().decode()
 ST=1500000;WEG={'alpina':['leftwindow','leftwindow_interior','rightwindow','rightwindow_interior']};FEST={'e160':[],'fl18':[]};ART={'fl35':{'pl':'pfd','pr':'nd'}}
 for id in sys.argv[1].split(','):
