@@ -492,7 +492,7 @@ Luis 1.1.2027: «neue Liste aufgrund von Analysebericht, Ziel davon Perfektionie
 213. [x] (17.33: alle 15 Lektionen geschafft; tools/dev/lektionen) Alle 15 Lektionen bis zum Ende. Ziel: jeder Schritt wird erkannt, keiner bleibt hängen
 
 ### 4. Klang (4.5)
-214. [ ] [L] Hörprobe: je Flugzeug 20 s (Leerlauf, Start, Reise, Landung) in eine Datei, Luis notiert, was falsch klingt; danach korrigieren. Ziel: keine Beanstandung mehr
+214. [~] [L] (1.1.2027: Datei «Hoerprobe Swiss Sky.mp3» mit tools/hoerprobe.mjs gerechnet und geschickt – Luis hört sie an und nennt, was falsch klingt) Hörprobe: je Flugzeug 20 s (Leerlauf, Start, Reise, Landung) in eine Datei, Luis notiert, was falsch klingt; danach korrigieren. Ziel: keine Beanstandung mehr
 
 ### 5. Am Flughafen (Gate 5)
 215. [x] (17.35: 10 Jets an 9 Plätzen bei Tag, Nacht, Regen und Winter bis ans Ende des Pushbacks gespielt (tools/dev/abfertigung.js); kein Flugzeug mehr im Gebäude, kein Ruck, kein Sprung; selten streifen sich zwei wegfahrende Fahrzeuge kurz) Abfertigung bis zum Ende des Pushbacks für jeden Jet an jedem Flughafen mit Gate, Tag, Nacht, Regen und Winter. Ziel: nichts steht ineinander, nichts springt, nichts fehlt
