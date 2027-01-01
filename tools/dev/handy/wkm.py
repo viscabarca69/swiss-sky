@@ -5,6 +5,17 @@ THREE=os.environ['THREE_DIR'];UA=os.environ.get('UA','Mozilla/5.0 (iPhone; CPU i
 for k in list(os.environ):
     if k.lower().endswith('_proxy'):del os.environ[k]
 INJ='<script>'+os.environ.get('VORJS','')+'</script><script>/*HSCR MMQ*/{const m=window.matchMedia.bind(window);window.matchMedia=q=>/pointer: ?coarse|hover: ?none/.test(q)?{matches:true,media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}:m(q);}for(const [k,v] of [["width",390],["height",844],["availWidth",390],["availHeight",844]])Object.defineProperty(screen,k,{get:()=>v});for(const [k,v] of [["innerWidth",844],["innerHeight",390],["devicePixelRatio",3]])Object.defineProperty(window,k,{get:()=>v});Object.defineProperty(navigator,"userAgent",{get:()=>%s});Object.defineProperty(navigator,"maxTouchPoints",{get:()=>5});window.__ERR=[];addEventListener("error",e=>__ERR.push("E "+(e.message||(e.target&&(e.target.src||e.target.href)))+" "+(e.filename||"").split("/").pop()+":"+e.lineno+" "+String(e.error&&e.error.stack||"").slice(0,400)),true);addEventListener("unhandledrejection",e=>__ERR.push("P "+String(e.reason&&e.reason.stack||e.reason).slice(0,500)));for(const k of["error","warn"]){const f=console[k];console[k]=(...a)=>{__ERR.push(k+" "+a.map(String).join(" ").slice(0,400));f.apply(console,a);};}</script>'%json.dumps(UA)
+def webp(f,d):
+    """17.36: dieses WebKit kann kein AVIF (Safari ab iOS 16 schon) – für die Prüfung unterwegs in WebP umwandeln, gleiche Bildgrösse und damit gleicher Speicher"""
+    from PIL import Image;import io,struct
+    z='/tmp/wkcache/'+os.path.basename(f);os.makedirs('/tmp/wkcache',exist_ok=True)
+    if os.path.exists(z) and os.path.getmtime(z)>=os.path.getmtime(f):return open(z,'rb').read()
+    def w(b):
+        o=io.BytesIO();Image.open(io.BytesIO(b)).save(o,'WEBP',quality=80,method=0);return o.getvalue()
+    if f.endswith('.avif'):r=w(d)
+    else:
+        l=struct.unpack('<I',d[:4])[0];a=w(d[4:4+l]);r=struct.pack('<I',len(a))+a+(w(d[4+l:]) if len(d)>4+l else b'')
+    open(z+'.t%d'%threading.get_ident(),'wb').write(r);os.replace(z+'.t%d'%threading.get_ident(),z);return r
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
     def do_GET(self):
@@ -12,6 +23,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
         f=os.path.join(THREE,u[7:]) if u.startswith('/three/') else os.path.join(ROOT,'index.html' if u=='/' else u[1:])
         if not os.path.isfile(f):self.send_error(404);return
         d=open(f,'rb').read()
+        if f.endswith('.avif') or '/ortho/p_' in f:d=webp(f,d)
         if f.endswith('index.html'):d=d.decode().replace('https://cdn.jsdelivr.net/npm/three@0.160.0/','/three/').replace('<head>','<head>'+INJ,1).encode()
         self.send_response(200);t={'.js':'text/javascript','.webp':'image/webp','.woff2':'font/woff2'}.get(os.path.splitext(f)[1]) or mimetypes.guess_type(f)[0] or 'application/octet-stream'
         self.send_header('content-type',t);self.send_header('content-length',str(len(d)));self.end_headers()
@@ -134,6 +146,12 @@ try:
                 time.sleep(.4)
                 if J('return window.__af.state')=='fly':break
             time.sleep(8);q=[r for t,r in RS if t>=n0];L('Start',nr+1,x,'%.0f s'%((time.time()*1000-n0)/1000),'Spitze',max(q),'jetzt',q[-1],'gl',J('const g=window.__af.renderer.info;return [g.memory.textures,g.memory.geometries,g.programs.length]'));err()
+            if os.environ.get('CK'):# 17.37 (219): ins Cockpit wechseln (CK=on 3D-Cockpit, CK=auto Rundbild) und Speicher messen
+                n1=time.time()*1000;J('const A=window.__af;A.save.settings.ck3=arguments[0];A.G.cam=1;return 1',os.environ['CK'])
+                for i in range(200):
+                    time.sleep(.5)
+                    if J('const A=window.__af;return !!(A.CK3.cur&&A.CK3.cur.ok||A.RBD.cur&&A.RBD.cur.ok)'):break
+                time.sleep(12);q=[r for t,r in RS if t>=n1];L('  Cockpit',pl,'%.0f s'%((time.time()*1000-n1)/1000),'vorher',q[0],'Spitze',max(q),'jetzt',q[-1],'gl',J('const g=window.__af.renderer.info;return [g.memory.textures,g.memory.geometries,g.programs.length,g.render.triangles]'));err();bild('ck_'+pl)
             J('window.__af.showMenu();return 1');time.sleep(3)
         raise SystemExit
     for i in range(700):

@@ -1398,6 +1398,16 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Cockpits prüfen: python3 tools/cockpit/pruef218.py <typ,…>. Buchstabentasten «ohne Wirkung» heisst meist: Eingabezeile voll.
 - A320-Reserveanzeige: A320IESI.MainScreen._IESITime = −999 überspringt die 90 s Ausrichten.
 
+## Version 17.36 (1.1.2027) – Echte Luftbilder für die ganze Schweiz
+- Luftbilder ausserhalb der Flughäfen: data/luft/<z>_<bx>_<by>.avif (Blöcke 8 × 8 Kacheln, 2048²), Maske in js/luft_daten.js, Zugriff js/luft.js. Erzeugen: tools/luft_liste.mjs → luft_holen.py → luft_wahl.mjs → luft_packen.py <ordner> 40 33 (rund 30 Minuten; z14 mit Güte 33).
+- stream.js: nach sechs Fehlschlägen bei swisstopo schaltet paket() um (STU.stP = 1): Ebene 0 aus, Ebene 1 = 8 × 8 km mit Zoom 14, sonst wie bisher. Von Hand: A.streamUp.paket(). Auf GitHub Pages mit Internet bleibt swisstopo live.
+- Kacheln aus demselben Block laufen hintereinander (st.blk), am Handy ist höchstens ein Block (16 MB) offen, nach 8 s Ruhe keiner mehr.
+- Nahbereich in world3d.js: oN (Nähe) → orW (Ränder ausfransen), stWeich (nachschärfen), Körnung. Steiler Fels über 1000 m: gezeichneter Fels statt Bild.
+- compose(): Vereinfachung der Landesgrenze war falsch (Eckpunkte fielen weg, Fläche kippte) – betraf seit 17.28 auch die Live-Kacheln bei Genf und Basel.
+- Flughafenbilder (data/ortho) sind jetzt AVIF, auch die Übersichten u_*.avif. kachel() erkennt WebP weiterhin am ersten Byte. bildAus() weicht auf <img> aus, wenn createImageBitmap ein Bild nicht kann.
+- Das WebKit der Prüfumgebung kann kein AVIF; wkm.py wandelt unterwegs in WebP um (/tmp/wkcache). Safari kann AVIF ab iOS 16.
+- Prüfumgebung: mit __DRAW = 0 ist auch gl.clear aus – beim Versetzen der Kamera kurz zeichnen lassen, sonst bleiben alte Kacheln stehen (tw/lb.sh).
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

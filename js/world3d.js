@@ -222,7 +222,15 @@ vec3 felsT(vec2 q,vec2 a,vec2 b){vec2 qw=q+(vec2(gn(q*0.0071),gn(q*0.0071+9.0))-
     .replace('#include <map_fragment>',`#include <map_fragment>
 float dCam=length(vWP-cameraPosition);float fK=0.0,fSp=0.0;vec3 fRe=vec3(0.0);float gHo=0.0,rkF=0.0,glF=0.0;float near=1.0-smoothstep(500.0,7000.0,dCam);float mpp=length(fwidth(vWP.xz));
 // 15.25 (28o): Luftbild zuerst – wo es ganz deckt, entfällt die ganze Berechnung des gemalten Bodens (rund 40 Rauschwerte je Pixel)
-vec4 o4P=orthoAt(vWP.xz);float oM=0.0;vec4 cl=${NL?'texture(clsMap,vec3(vMapUv,0.0))':'texture2D(clsMap,vMapUv)'};float wRaw=cl.g;vec4 lk=${NL?`texture(clsMap,vec3((floor(vMapUv*${N1}.0)+0.5)/${N1}.0,1.0))`:'texture2D(lkMap,vMapUv)'};orLb=lk.b;
+float oN=stP*(1.0-smoothstep(1400.0,4200.0,dCam));if(oN>0.01){vec2 q=vWP.xz;orW=(vec2(vn(q*0.21)+0.8*vn(q*0.63+9.0),vn(q*0.21+31.0)+0.8*vn(q*0.63+57.0))-0.9)*4.6*oN;}
+vec4 o4P=orthoAt(vWP.xz);float oM=0.0;
+// 17.36 (222): mitgelieferte Bilder sind aus der Nähe zu grob – Ränder leicht ausgefranst, nachgeschärft, dazu feine Körnung
+oN*=orPk;if(oN>0.01){vec4 wc=stWeich(vWP.xz);if(wc.a>0.0){vec3 d=o4P.rgb-wc.rgb*orGain;o4P.rgb=max(o4P.rgb+d*1.5*oN,o4P.rgb*0.35);}
+ float g1=vn(vWP.xz*0.11)*0.5+vn(vWP.xz*0.34+5.0)*0.5,g2=vn(vWP.xz*1.1);o4P.rgb*=1.0+oN*((g1-0.5)*0.34*(1.0-smoothstep(2.0,7.0,mpp))+(g2-0.5)*0.26*(1.0-smoothstep(0.5,2.0,mpp)));}
+if(orPk>0.01&&vWP.y>1500.0){float bl=smoothstep(0.12,0.5,(o4P.b-o4P.g)/max(o4P.g,0.004))*smoothstep(1500.0,2000.0,vWP.y)*orPk;o4P.rgb=mix(o4P.rgb,dot(o4P.rgb,vec3(0.3,0.59,0.11))*vec3(1.30,1.38,1.56),bl*0.85);}// tiefblaue Schneeschatten
+vec4 cl=${NL?'texture(clsMap,vec3(vMapUv,0.0))':'texture2D(clsMap,vMapUv)'};float wRaw=cl.g;vec4 lk=${NL?`texture(clsMap,vec3((floor(vMapUv*${N1}.0)+0.5)/${N1}.0,1.0))`:'texture2D(lkMap,vMapUv)'};orLb=lk.b;
+// 17.36: steile Felswände zieht ein senkrecht aufgenommenes, grobes Bild in lange Streifen – dort bleibt der gezeichnete Fels
+if(stP>0.5&&orPk>0.0)o4P.a*=1.0-max(smoothstep(0.24,0.40,1.0-vWN.y),smoothstep(0.10,0.22,1.0-vWN.y)*(1.0-smoothstep(0.02,0.06,dot(o4P.rgb,vec3(0.3,0.59,0.11))))/* tiefer Schatten im Bild */)*smoothstep(1000.0,1500.0,vWP.y)*(1.0-0.9*smoothstep(0.3,0.7,cl.g))*(1.0-smoothstep(7000.0,16000.0,dCam))*min(1.0,orPk*1.2);
 if(o4P.a<0.998-uEco*0.6){
  float n=fbm3(vWP.xz*0.05);float n2=fbm3(vWP.xz*0.6);
  float m=vn(vWP.xz*0.0012)*0.5+vn(vWP.xz*0.004)*0.5;
@@ -304,7 +312,7 @@ if(o4P.a<0.998-uEco*0.6){
   base=mix(base,base*vec3(0.88,0.96,1.05)*(1.0-0.18*crev*(1.0-smoothstep(500.0,1800.0,dCam))*(1.0-smoothstep(2.0,6.0,mpp))),gl);}
  // Relief betonen: Hänge zur Sonne heller, abgewandte dunkler (stärker im Schnee)
  {float ndl=clamp(dot(normalize(vWN),normalize(uSun)),0.0,1.0)*smoothstep(-0.05,0.25,uSun.y);base*=mix(mix(0.8,0.62,snow),1.04,ndl);}
- diffuseColor.rgb=base;}
+ /* 17.36: neben Luftbildern (Ausland) ruhigerer Ton – sonst leuchtete der gemalte Boden gelbgrün hinter der Grenze */base=mix(base,mix(vec3(dot(base,vec3(0.3,0.59,0.11))),base,0.80)*vec3(0.80,0.84,0.95),stL[3].w*(1.0-uWin)*(1.0-smoothstep(0.25,0.5,base.b)));diffuseColor.rgb=base;}
 ${ORTHO_GLSL_BODY}
 {float mp3=length(fwidth(vWP)),sl=1.0-vWN.y;fK=smoothstep(0.24,0.40,sl+0.11*rkF)*(1.0-glF)*smoothstep(560.0,900.0,vWP.y)*(1.0-0.9*cl.g*max(oM,1.0-smoothstep(0.36,0.5,sl)))/* 17.3: im Luftbild sieht man den Wald selbst – keine Felsflecken darüber */*(1.0-smoothstep(1100.0,3200.0,dCam))*(1.0-smoothstep(2.6,7.5,mp3))*(1.0-uEco);
  vec3 fdx=dFdx(vWP),fdy=dFdy(vWP);if(fK>0.01){float wz=smoothstep(0.3,0.7,vWN.z*vWN.z/max(1e-4,vWN.x*vWN.x+vWN.z*vWN.z));vec3 A=vec3(0.0),B=vec3(0.0);if(wz<0.99)A=felsT(vWP.zy,fdx.zy,fdy.zy);if(wz>0.01)B=felsT(vWP.xy,fdx.xy,fdy.xy);

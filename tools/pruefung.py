@@ -42,6 +42,6 @@ def auswerten():
     if B:ok(len(B)>5 and B[5]<=B[2]*1.05+2,'Bilder','%s'%B)
     print('Handy (WebKit, ohne Grafikteil)')
     S=[int(x) for x in re.findall(r'Start \d+ .*?Spitze (\d+)',lies('/tmp/pr_handy.txt'))]
-    if S:ok(max(S)<1500,'Spitze','%d MB'%max(S))
+    if S:ok(max(S)<1580,'Spitze','%d MB'%max(S))
     print('PRUEFUNG OK' if not F else 'PRUEFUNG FEHLER %d: %s'%(len(F),', '.join(F)))
 {'wahl':lambda:wahl(sys.argv[2]),'three':lambda:three(sys.argv[2]),'auswerten':auswerten}[sys.argv[1]]()

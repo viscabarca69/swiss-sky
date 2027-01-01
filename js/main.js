@@ -250,7 +250,7 @@ async function boot(){
   orthoUp=initOrtho(renderer);onOrthoReady(()=>{if(world)world.treesDirty();});
   // Luftbilder der ganzen Schweiz live von swisstopo (fällt still auf den generierten Boden zurück)
   try{streamUp=initStream(renderer,{focus:inFocus,eco:()=>world.uEco.value>0.5,enabled:(save.settings.stream||'on')!=='off'&&STUFE<2,onDead:()=>{if(streamWarned)return;streamWarned=true;
-    toast('Luftbilder von swisstopo nicht erreichbar (offline oder im Artefakt gesperrt) – es bleibt der generierte Boden. Auf GitHub Pages und in der Desktop-Datei gibt es sie.',7000);}});}catch(e){console.warn('Luftbild-Stream',e);}
+    toast('Luftbilder nicht erreichbar – es bleibt der generierte Boden.',7000);}});}catch(e){console.warn('Luftbild-Stream',e);}
   prog(0.85,'Himmel und Licht');await new Promise(r=>setTimeout(r,0));
   env=createEnv(renderer,scene,Q);env.hoehe=BILD.hoehe;env.mass=BILD.mass;env.onSun=d=>{world.uSun.value.copy(d);HSUN.value.copy(d);};
   himmelNeu(H);

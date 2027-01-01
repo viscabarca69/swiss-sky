@@ -506,7 +506,7 @@ Luis 1.1.2027: «neue Liste aufgrund von Analysebericht, Ziel davon Perfektionie
 ### 7. Bedienung und Welt (5)
 220. [x] (17.34: Optionen in vier Hauptpunkten und vier Gruppen, Steuerung mit den neun Tasten, die zum Fliegen genügen) Tasten und Optionen aufräumen: Wichtiges zuerst, Seltenes unter «Mehr». Ziel: ein neuer Spieler startet ohne Hilfe in unter einer Minute
 221. [x] (17.32: 424 Luftbilder in 123 Paketen und 10 Übersichten, 292 Dateien frei und 4 MB kleiner) Platz schaffen: rund 420 Luftbild-Dateien zu wenigen grossen zusammenlegen (512 von 512 Dateien belegt). Ziel: mindestens 300 Dateien frei
-222. [ ] Luftbilder ausserhalb der Flughäfen auch im Artifact, soweit die 268 MB reichen – erst nach 221
+222. [x] (17.36: ganze Schweiz Zoom 13 (15,4 MB) und die meistgeflogenen Gegenden Zoom 14 (16,8 MB) als AVIF im Paket; Platz durch Umpacken der Flughafenbilder von WebP auf AVIF (35 MB weniger, gleich scharf)) Luftbilder ausserhalb der Flughäfen auch im Artifact, soweit die 268 MB reichen – erst nach 221
 
 ### 8. Sicherung
 223. [x] (17.34: tools/pruefung.sh kurz (rund 25 Minuten, jeden Tag eine andere Auswahl) oder voll) Grosse Prüfung vor jeder Version: ganzer Flug, Gate, Löcher, Mission und Handy-Speicher in einem Lauf. Ziel: Fehler fallen auf, bevor Luis sie findet
