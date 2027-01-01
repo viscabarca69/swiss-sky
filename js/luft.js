@@ -3,7 +3,7 @@
 // stream.js holt daraus dieselben Web-Mercator-Kacheln wie sonst von swisstopo; gröbere Stufen entstehen durch Verkleinern.
 import {LUFT} from './luft_daten.js';
 import {LOWMEM} from './device.js';
-const OFF=typeof window!=='undefined'&&window.__OFF&&window.__OFF.luft||null,BL=new Map(),NB=LOWMEM?1:3;
+const OFF=typeof window!=='undefined'&&window.__OFF&&window.__OFF.luft||null,PAK=typeof globalThis!=='undefined'&&globalThis.__LUFTPAK||null,BL=new Map(),NB=LOWMEM?1:3;
 // Bild auspacken; kann der Browser es nicht direkt (ältere Safari-Fassungen), über ein <img>
 export async function bildAus(b,o){const f=q=>o?createImageBitmap(q,o):createImageBitmap(q);try{return await f(b);}catch(e){const u=URL.createObjectURL(b),i=new Image();try{i.src=u;await i.decode();return await f(i);}finally{URL.revokeObjectURL(u);}}}
 // gibt es diese Kachel (Zoom 13 oder 14)?
@@ -15,9 +15,12 @@ export const blockVon=(z,X,Y)=>{const q=quelle(z,X,Y);return q?q.join('_'):'';};
 let kette=Promise.resolve(),ruhe=0;const zu=e=>{if(e.weg&&!e.n&&e.bm){e.bm.close();e.bm=null;}},raus=k=>{const e=BL.get(k);if(!e)return;BL.delete(k);e.weg=true;zu(e);};
 function block([z,bx,by]){const k=`${z}_${bx}_${by}`;let e=BL.get(k);if(e){BL.delete(k);BL.set(k,e);return e;}
   e={n:0,bm:null,weg:false,p:null};e.p=kette.then(async()=>{let b;if(OFF){const s=OFF(k);if(!s)throw new Error('fehlt '+k);b=new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))],{type:'image/avif'});}
+    else if(PAK&&PAK[k]){const[i,o,l]=PAK[k];b=(await teil(i)).slice(o,o+l,'image/avif');}
     else{const r=await fetch('data/luft/'+k+'.avif');if(!r.ok)throw new Error(r.status);b=await r.blob();}e.bm=await bildAus(b);return e.bm;});
   kette=e.p.catch(()=>{});BL.set(k,e);e.p.catch(()=>setTimeout(()=>{if(BL.get(k)===e)BL.delete(k);},15000));/* fehlt ein Block, erst nach 15 s wieder fragen */
   while(BL.size>NB)raus(BL.keys().next().value);return e;}
+// Artifact: die 234 Blöcke liegen nach Gegend gebündelt in wenigen Dateien (tools/build_artifact.mjs)
+const TL=new Map();function teil(i){let p=TL.get(i);if(p)TL.delete(i);else p=fetch('data/luft_'+i+'.bin').then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();});TL.set(i,p);p.catch(()=>TL.delete(i));while(TL.size>5)TL.delete(TL.keys().next().value);return p;}
 // Kachel als Bitmap w × h; null = keine Bilder dort
 export async function luftKachel(z,X,Y,w,h){const q=quelle(z,X,Y);if(!q)return null;const d=13-z,n=d>0?1<<d:1,x0=X*n,y0=Y*n;let k=0;
   if(d>0){for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(hat(13,x0+i,y0+j))k++;if(!k)return null;}
