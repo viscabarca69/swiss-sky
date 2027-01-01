@@ -495,12 +495,12 @@ Luis 1.1.2027: «neue Liste aufgrund von Analysebericht, Ziel davon Perfektionie
 214. [ ] [L] Hörprobe: je Flugzeug 20 s (Leerlauf, Start, Reise, Landung) in eine Datei, Luis notiert, was falsch klingt; danach korrigieren. Ziel: keine Beanstandung mehr
 
 ### 5. Am Flughafen (Gate 5)
-215. [ ] Abfertigung bis zum Ende des Pushbacks für jeden Jet an jedem Flughafen mit Gate, Tag, Nacht, Regen und Winter. Ziel: nichts steht ineinander, nichts springt, nichts fehlt
-216. [ ] Jeden Flugplatz in Sommer, Winter und Nacht aus der Luft und vom Boden anschauen. Ziel: kein schwebendes, versunkenes oder flimmerndes Teil
+215. [x] (17.35: 10 Jets an 9 Plätzen bei Tag, Nacht, Regen und Winter bis ans Ende des Pushbacks gespielt (tools/dev/abfertigung.js); kein Flugzeug mehr im Gebäude, kein Ruck, kein Sprung; selten streifen sich zwei wegfahrende Fahrzeuge kurz) Abfertigung bis zum Ende des Pushbacks für jeden Jet an jedem Flughafen mit Gate, Tag, Nacht, Regen und Winter. Ziel: nichts steht ineinander, nichts springt, nichts fehlt
+216. [x] (17.35: alle 22 Plätze in Sommer, Winter und Nacht aus vier Blickwinkeln angeschaut und behoben, dazu tools/dev/belag.js (Gras durch Belag) und tools/dev/staende.js (Standplätze)) Jeden Flugplatz in Sommer, Winter und Nacht aus der Luft und vom Boden anschauen. Ziel: kein schwebendes, versunkenes oder flimmerndes Teil
 
 ### 6. Flugzeuge und Cockpits (5.5)
 217. [x] (17.33: tools/loecher.mjs, 14 Richtungen und 5 Stellungen für alle 23; Föhn- und M-24-Triebwerke und Frachtraumdecken geschlossen) Löchersuche für alle 22: Tiefenbild von unten, oben und seitlich, Fahrwerk ein und aus, Klappen ein und aus, Türen offen. Ziel: kein Loch (bisher nur von unten, Fahrwerk eingezogen)
-218. [ ] Jeder Schalter und jede Anzeige in jedem Cockpit einmal bedienen. Ziel: alles reagiert, alles zeigt den richtigen Wert
+218. [x] (17.35: tools/cockpit/pruef218.py bedient alle rund 2900 Schalter in 21 Cockpits und vergleicht jede Anzeige in zwei Fluglagen) Jeder Schalter und jede Anzeige in jedem Cockpit einmal bedienen. Ziel: alles reagiert, alles zeigt den richtigen Wert
 219. [ ] Handy-Cockpit: heute nur ein Rundbild. Ziel: Anzeigen scharf und beweglich – erst nach 205, wenn der Speicher reicht
 
 ### 7. Bedienung und Welt (5)

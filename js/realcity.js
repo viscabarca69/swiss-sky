@@ -123,7 +123,7 @@ if(abs(nW.y)<0.4&&k>15.5){
     {float ab=1.0-smoothstep(0.1,0.5,fwidth(u)),bf=floor(u/5.0),bu=mod(u,5.0),h1=hh(vec2(bf,floor(vr*40.0)+5.0));if(hb>3.2){float th=min(hb-0.9,3.6);if(h1<0.30){float to=step(0.7,bu)*step(bu,4.3)*step(hA,th),rr=step(0.5,bu)*step(bu,4.5)*step(hA,th+0.2);c=mix(c,vec3(0.38,0.40,0.42),rr*ab);c=mix(c,mix(vec3(0.66,0.67,0.67),vec3(0.35,0.45,0.56),step(0.55,vr))*(1.0-0.14*step(0.84,fract(hA/0.5))),to*ab);}
       else{float y0=min(1.15,hb*0.3),fw=step(y0,hA)*step(hA,min(y0+1.35,hb-0.8))*step(0.35,bu)*step(bu,4.65)*step(0.06,fract((bu-0.35)/1.075));fw*=step(h1,0.86);c=mix(c,vec3(0.46,0.53,0.57),fw*ab);glassM=fw*ab;winMask=glassM;winLit=fw*ab*step(0.45,h1)*0.5;if(h1>0.86){float tu=step(1.9,bu)*step(bu,2.95)*step(hA,2.15);c=mix(c,vec3(0.30,0.34,0.38),tu*ab);}}}}c*=1.0-0.18*rs*(1.0-step(0.03,fract(hA/2.8)));if(hA<0.5)c*=0.7;if(top>0.5)c*=0.85;metA=0.2;
   }
-  if(sub>0.5&&(sub<1.5||sub>2.5&&sub<3.5))for(int i=0;i<6;i++)if(distance(vWP.xz,uMil[i].xy)<uMil[i].z){c=mix(vec3(dot(c,vec3(0.33))),c,0.45)*mix(vec3(0.84,0.92,0.70),vec3(0.93,0.88,0.73),step(0.55,vr));break;}
+  if(sub>0.5&&(sub<1.5||sub>2.5&&sub<3.5))for(int i=0;i<6;i++)if(distance(vWP.xz,uMil[i].xy)<uMil[i].z){c=mix(vec3(dot(c,vec3(0.33))),c,0.30)*mix(vec3(0.82,0.86,0.72),vec3(0.93,0.88,0.73),step(0.55,vr));break;}
   c*=mix(0.70,1.0,smoothstep(-0.2,2.6,hA))*mix(1.0,0.86,smoothstep(hb-2.4,hb-1.1,hA)*(1.0-top));
 }else if(abs(nW.y)<0.4){
   // 17.24: verputzte Wände in den Farben einer Schweizer Kleinstadt (vorher fast alle weiss)

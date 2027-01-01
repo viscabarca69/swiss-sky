@@ -26,6 +26,7 @@ export async function start({K,T,G,low}){const F=G.F,P=G.P,pause=()=>new Promise
   if(T.nacht()>0.25){for(const[k,v]of[['controls/lighting/main-panel-knb',0.7],['controls/lighting/overhead-panel-knb',0.7],['controls/lighting/fcu-panel-knb',0.7],['controls/lighting/ped-flood-knb',0.35],['controls/lighting/main-flood-knb',0.22]])S.set(k,v);}
   if(!F.onGround){S.set('controls/gear/lever-cockpit',F.gear?3:0);for(const k of['gear/gear/wow','gear/gear[1]/wow','gear/gear[2]/wow'])S.set(k,false);}
   N.vor(F,G,f);await lauf(F.onGround?30:320);
+  /* 17.35: Reserveanzeige – sie richtet sich nach dem Einschalten 90 s lang aus; laufen die Triebwerke schon, ist das längst vorbei (vorher stand sie die erste Minute still) */if(!kalt){const I=S.X.canvas_iesi&&S.X.canvas_iesi.A320IESI;if(I&&I.MainScreen)I.MainScreen._IESITime=-999;}
   const Q=n=>()=>(S.R.PL[n]||[])[0],an=(bus,kn)=>()=>S.get('systems/electrical/bus/'+bus)>100&&S.get('controls/lighting/DU/'+kn)>0.01;
   const nd=(i,bus,kn)=>{const on=an(bus,kn);return(x,cv,G)=>{if(!on())return;const k=cv.width/768;x.setTransform(k,0,0,k,0,0);const x2=N.cv||(N.cv=[]);let c=x2[i];if(!c){c=x2[i]=document.createElement('canvas');c.width=c.height=768;}N.nd(c.getContext('2d'),i,F,G,f);x.setTransform(1,0,0,1,0,0);x.drawImage(c,0,0,cv.width,cv.height);};};
   const X={P:S.P,fns:S.fns,S,N,f,auge:[-0.53,0.79,0.05],mitte:[0,0.55,-0.1],

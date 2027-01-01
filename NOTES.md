@@ -1386,6 +1386,18 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Abriss und Anflugtempo aller Flugzeuge: node tools/dev/vr.mjs – Vref/Vs muss über 1,15 liegen, sonst stürzt Autoland in der Höhe ab.
 - Optionen (220): details.mehr; die Kennungen der Felder sind gleich geblieben, menus.js und handy.js finden sie weiterhin über die id.
 
+## Version 17.35 (1.1.2027) – Flugplätze, Abfertigung und Cockpits durchgeprüft
+- Standplätze: js/standwahl.js = Tabelle aus tools/dev/staende.js (je Flugzeug und Platz eine Ziffer: 0 frei, 1–6 Wiese, 7 Pushback stösst an, 9 Gebäude). Neu rechnen, wenn sich Rollwege, Gebäude oder Flugzeugmasse ändern oder ein Jet dazukommt. main.js: standListe() + pushStoesst() (rechnet die Fahrt von pushTick nach). Das Bugrad steht auf dem Haltepunkt (back = −ng − cg).
+- Pushback: Gierrate höchstens 0,085 rad/s, in engen Ecken langsamer (groundops.js). planPushback verwirft Wege, auf denen das Heck zurück müsste, woher es kam. bugFrei(): der Schlepper kommt erst, wenn 34 m um den Bug und die Garage frei sind (höchstens 70/75 s).
+- Fahrzeuge: stell() dreht höchstens 0,55 rad je Meter Fahrt, Anhänger laufen auf der Schleppkurve (zieh).
+- Belag: anGelaende() (taxirender.js) zerschneidet Vorfeld und Rollwege an den Dreiecken des Geländenetzes. Prüfen: tools/dev/belag.js (0 m² überall). Blaue Randlichter nur, wo out.paved(…,−3.6,0) falsch ist.
+- world.standFrei (Bäume), world.aufBelag (Fahrzeuge): in main.js nach buildAirports gesetzt.
+- Winter: Laubbäume erkennt der Shader an vColor.r > vColor.g; Geäst = Löcher im 34-cm-Raster, das mit der Entfernung gröber wird. Waldboden und Wiese in world3d.js bei uWin > 0,5. Unterstände: MSCHNEE (militaer.js).
+- Prüfbilder aller Plätze: 4 Ansichten je Platz, höchstens 2–3 grosse Plätze je Browser (sonst 8 GB voll).
+- Abfertigung prüfen: tools/dev/abfertigung.js mit @PL @AP @WE @HO @SA in der REPL (ohne Bild, 30 s je Fall).
+- Cockpits prüfen: python3 tools/cockpit/pruef218.py <typ,…>. Buchstabentasten «ohne Wirkung» heisst meist: Eingabezeile voll.
+- A320-Reserveanzeige: A320IESI.MainScreen._IESITime = −999 überspringt die 90 s Ausrichten.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

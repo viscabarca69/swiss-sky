@@ -5,7 +5,7 @@ import {belag} from './belag.js';
 import * as THREE from 'three';
 import {taxiNet,standsFor} from './taxinet.js';
 import {TAXIWAYS} from './taxiways.js';
-import {toLocal} from './worldgen.js';
+import {toLocal,FINE,CF,CELL,HALF} from './worldgen.js';
 import {inOrtho} from './ortho.js';
 import {LOWMEM,einmal} from './device.js';
 // Belag (Piste, Rollweg, Vorfeld): wird nach dem Gelände gezeichnet und schreibt keine Tiefe. So schneidet der nach vorn gezogene Belag
@@ -23,6 +23,13 @@ const BIG=new Set(['LSZH','LSGG','LFSB']);
 function canvasT(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}t.anisotropy=4;if(LOWMEM)t.onUpdate=()=>{c.width=c.height=1;};/* 16.34: Handy – das Bild liegt danach auf der Grafikkarte */return einmal(t);}
 function rnd(s){return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};}
+// 17.35: konvexe Fläche an den Dreiecken des Geländenetzes zerschneiden – der Belag liegt dann überall gleich hoch über dem Boden.
+// Vorher spannten sich bis 30 m grosse Platten über Kuppen, und das Gras stiess durch (Payerne, Buochs, Meiringen)
+function anGelaende(P,B,y){const C=FINE.T?CF:CELL;let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;const Q=P.map(([x,z])=>{const u=(x+HALF)/C,v=(z+HALF)/C;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v);return[u,v];});
+  const ab=(L,f)=>{const o=[];for(let i=0,j=L.length-1;i<L.length;j=i++){const a=L[j],b=L[i],p=f(a),q=f(b);if(p>=0!==q>=0){const t=p/(p-q);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}if(q>=0)o.push(b);}return o;};
+  for(let i=Math.floor(u0);i<u1;i++){const S1=ab(ab(Q,q=>q[0]-i),q=>i+1-q[0]);if(S1.length<3)continue;for(let j=Math.floor(v0);j<v1;j++){const S2=ab(ab(S1,q=>q[1]-j),q=>j+1-q[1]);if(S2.length<3)continue;
+    for(const h of[1,-1]){const L=ab(S2,q=>h*(i+j+1-q[0]-q[1]));if(L.length<3)continue;let F=0;for(let k=1;k<L.length-1;k++)F+=(L[k][1]-L[0][1])*(L[k+1][0]-L[0][0])-(L[k][0]-L[0][0])*(L[k+1][1]-L[0][1]);if(Math.abs(F)*C*C<.02)continue;if(F<0)L.reverse();
+      const V=L.map(q=>{const x=q[0]*C-HALF,z=q[1]*C-HALF;return B.v(x,y(x,z),z,10);});for(let k=1;k<V.length-1;k++)B.tri(V[0],V[k],V[k+1]);}}}}
 // einfache Geometrie-Sammler (Position + Welt-UV)
 function Buf(){const P=[],U=[],I=[],B=[];return{P,U,I,v(x,y,z,uS,bx=0,bz=0){P.push(x,y,z);B.push(bx,bz);U.push(x/(uS||10),z/(uS||10));return P.length/3-1;},
   tri(a,b,c){I.push(a,b,c);},quad(a,b,c,d){I.push(a,b,c,a,c,d);},
@@ -48,6 +55,13 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
   const nets=[];
   for(const ic of Object.keys(TAXIWAYS)){const net=taxiNet(ic);if(!net||!net.edges.length)continue;out.nets[ic]=net;
     const A0=AIRPORTS.find(a=>a.icao===ic);if(!A0)continue;const small=net.rws.every(R=>R.small||R.wasSmall);nets.push({ic,net,A0,small});}
+  // Abfrage: liegt ein Punkt auf Belag (Rollweg, Vorfeld, Piste)? – für das Verschieben von Gebäuden
+  out.paved=(ic,x,z,mg,rm=20)=>{const net=out.nets[ic];if(!net)return false;mg=mg||0;
+    if(net.rws.some(R=>{const l=toLocal(R,x,z);return Math.abs(l.across)<R.w/2+rm+mg&&Math.abs(l.along)<R.len/2+80;}))return true;
+    for(const P of net.aprons){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;}if(c)return true;}
+    const {X,Z,edges,grid,C,key}=net;for(let gi=-1;gi<=1;gi++)for(let gj=-1;gj<=1;gj++){const L2=grid.get(key(Math.floor(x/C)+gi,Math.floor(z/C)+gj));if(L2)for(const k of L2){const e=edges[k],ax=X[e.a],az=Z[e.a],dx=X[e.b]-ax,dz=Z[e.b]-az;let t=((x-ax)*dx+(z-az)*dz)/(e.len*e.len);t=Math.max(0,Math.min(1,t));
+      if(!e.rwy&&Math.hypot(ax+dx*t-x,az+dz*t-z)<(BIG.has(ic)?e.w:Math.min(e.w,18))/2+3+mg)return true;}}
+    return false;};
   const sgnTxt=new Map();const cell=LOWMEM?[128,32]:[256,64];
   for(const {ic,net,A0,small} of nets){
     const zO=inOrtho(A0.x,A0.z),g=grpOf(A0),Y=(x,z,o)=>S.heightAt(x,z)+o,wOf=e=>BIG.has(ic)?e.w:Math.min(e.w,18);
@@ -57,24 +71,21 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
       // --- Belag (nicht mit Luftbild: dort zeigt das Bild die echten Flächen und Linien)
       if(zO)out.drawn[ic]=true;
       if(!zO){const B=Buf(),Ap=Buf(),pip2=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;}return c;},aufVf=(x,z)=>net.aprons.some(P=>pip2(P,x,z));// 16.30: auf dem Vorfeld kein Asphaltband über den Beton legen, nur die Linie
-        for(const e of edges){if(e.rwy)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,nx=-dz,nz=dx,h=wOf(e)/2,n=Math.max(1,Math.ceil(e.len/12));let pl=-1,pr=-1;
-          for(let k=0;k<=n;k++){const s=e.len*k/n,x=ax+dx*s,z=az+dz*s,l=B.v(x+nx*h,Y(x+nx*h,z+nz*h,0.12),z+nz*h),r=B.v(x-nx*h,Y(x-nx*h,z-nz*h,0.12),z-nz*h);const sm=e.len*(k-0.5)/n;if(k&&!onRwy(ax+dx*sm,az+dz*sm,1)&&!aufVf(ax+dx*sm,az+dz*sm))B.quad(pl,l,r,pr);pl=l;pr=r;}}
+        for(const e of edges){if(e.rwy)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,nx=-dz,nz=dx,h=wOf(e)/2,n=Math.max(1,Math.ceil(e.len/12));let s0=-1;
+          for(let k=0;k<=n;k++){const sm=e.len*(k+.5)/n,da=k<n&&!onRwy(ax+dx*sm,az+dz*sm,1)&&!aufVf(ax+dx*sm,az+dz*sm);if(da&&s0<0)s0=e.len*k/n;if(!da&&s0>=0){const s1=e.len*k/n,p=(q,w)=>[ax+dx*q+nx*w,az+dz*q+nz*w];anGelaende([p(s0,h),p(s1,h),p(s1,-h),p(s0,-h)],B,(x,z)=>Y(x,z,.12));s0=-1;}}}
         // runde Knoten (Kreuzungen, Kurven, Enden)
         for(let i=0;i<net.N;i++){if(!adj[i].length||onRwy(X[i],Z[i],2)||aufVf(X[i],Z[i]))continue;let h=0;for(const k of adj[i])if(!edges[k].rwy)h=Math.max(h,wOf(edges[k])/2);if(!h)continue;
-          const c=B.v(X[i],Y(X[i],Z[i],0.125),Z[i]),seg=14;let first=-1,prev=-1;for(let q=0;q<=seg;q++){const a=q/seg*Math.PI*2,x=X[i]+Math.cos(a)*h,z=Z[i]+Math.sin(a)*h;const v=q<seg?B.v(x,Y(x,z,0.125),z):first;if(q===0)first=v;else B.tri(c,v,prev);prev=v;}}
-        // Vorfelder: Dreiecke, fein unterteilt, damit sie dem Gelände folgen
+          const P=[];for(let q=0;q<14;q++){const a=q/14*Math.PI*2;P.push([X[i]+Math.cos(a)*h,Z[i]+Math.sin(a)*h]);}anGelaende(P,B,(x,z)=>Y(x,z,.125));}
+        // Vorfelder: Dreiecke, am Geländenetz zerschnitten
         for(const P0 of net.aprons){let P=P0.slice();if(P.length>3&&Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<0.5)P.pop();if(P.length<3)continue;
           const tri=THREE.ShapeUtils.triangulateShape(P.map(p=>new THREE.Vector2(p[0],p[1])),[]);
-          const sub=(a,b,c,d)=>{const L1=Math.hypot(a[0]-b[0],a[1]-b[1]),L2=Math.hypot(b[0]-c[0],b[1]-c[1]),L3=Math.hypot(c[0]-a[0],c[1]-a[1]);
-            if(d<5&&Math.max(L1,L2,L3)>30){const m=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];const ab=m(a,b),bc=m(b,c),ca=m(c,a);sub(a,ab,ca,d+1);sub(ab,b,bc,d+1);sub(ca,bc,c,d+1);sub(ab,bc,ca,d+1);return;}
-            const v=p=>Ap.v(p[0],Y(p[0],p[1],0.1),p[1],10);Ap.tri(v(a),v(c),v(b));};
-          for(const [i,j,k] of tri)sub(P[i],P[j],P[k],0);}
+          for(const [i,j,k] of tri)anGelaende([P[i],P[j],P[k]],Ap,(x,z)=>Y(x,z,.1));}
         const m1=B.mesh(mAsph),m2=Ap.mesh(mApron);if(m1){m1.renderOrder=-4;g.add(m1);}if(m2){m2.renderOrder=-4.5;g.add(m2);}
       }
       if(zO&&edges.some(e=>e.neu)){// 17.27: Rollwege, die es im Luftbild noch nicht gibt: Betonband mit runden Knoten
-        const B=Buf(),nv=(x,z,o)=>B.v(x,Y(x,z,o),z,10),im=(x,z)=>!onRwy(x,z,1);
-        for(const e of edges){if(!e.neu||e.rwy)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,h=wOf(e)/2,nx=-dz*h,nz=dx*h,n=Math.max(1,Math.ceil(e.len/8));let pl=-1,pr=-1;for(let k=0;k<=n;k++){const s=e.len*k/n,x=ax+dx*s,z=az+dz*s,l=nv(x+nx,z+nz,.11),r=nv(x-nx,z-nz,.11),m=e.len*(k-.5)/n;if(k&&im(ax+dx*m,az+dz*m))B.quad(pl,l,r,pr);pl=l;pr=r;}
-          for(const q of[e.a,e.b]){if(!im(X[q],Z[q]))continue;const c=nv(X[q],Z[q],.11);let first=-1,prev=-1;for(let j=0;j<=16;j++){const w=j/16*Math.PI*2,v=j<16?nv(X[q]+Math.cos(w)*h,Z[q]+Math.sin(w)*h,.11):first;if(!j)first=v;else B.tri(c,v,prev);prev=v;}}}
+        const B=Buf(),im=(x,z)=>!onRwy(x,z,1);
+        for(const e of edges){if(!e.neu||e.rwy)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len,h=wOf(e)/2,nx=-dz*h,nz=dx*h,n=Math.max(1,Math.ceil(e.len/8));const auf=P=>anGelaende(P,B,(x,z)=>Y(x,z,.11));for(let k=0;k<n;k++){const s=e.len*k/n,t=e.len*(k+1)/n,m=(s+t)/2,p=(q,w)=>[ax+dx*q+nx*w,az+dz*q+nz*w];if(im(ax+dx*m,az+dz*m))auf([p(s,1),p(t,1),p(t,-1),p(s,-1)]);}
+          for(const q of[e.a,e.b]){if(!im(X[q],Z[q]))continue;const P=[];for(let j=0;j<16;j++){const w=j/16*Math.PI*2;P.push([X[q]+Math.cos(w)*h,Z[q]+Math.sin(w)*h]);}auf(P);}}
         const m=B.mesh(mNeu);if(m){m.renderOrder=-4.6;g.add(m);}}
       {// gelbe Mittellinien (nicht auf der Piste). 16.30: auch über dem Luftbild – dort sind die echten Linien nur unscharfe Flecken – mit schwarzem Rand wie auf hellem Beton
         const C=Buf(),D=Buf(),rand=BIG.has(ic)||zO;
@@ -100,7 +111,7 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
       const green=ic==='LSZH'||ic==='LSGG',blue=!green;let lit=0;const cap=LOWMEM?1500:6000;
       for(const e of edges){if(e.rwy||e.wiese||lit>cap)continue;const ax=X[e.a],az=Z[e.a],dx=(X[e.b]-ax)/e.len,dz=(Z[e.b]-az)/e.len;
         if(green){for(let s=15;s<e.len;s+=30){const x=ax+dx*s,z=az+dz*s;if(onRwy(x,z,5))continue;L({x,z},Y(x,z,0.3),[0.2,1,0.35],1.3);lit++;}}
-        else if(blue&&!e.lane){const hw=wOf(e)/2+1.2;for(let s=20;s<e.len;s+=45){const x=ax+dx*s,z=az+dz*s;if(onRwy(x,z,8))continue;for(const q of [-1,1])L({x:x-dz*hw*q,z:z+dx*hw*q},Y(x,z,0.4),[0.25,0.35,1],1.5);lit+=2;}}}
+        else if(blue&&!e.lane){const hw=wOf(e)/2+1.2;for(let s=20;s<e.len;s+=45){const x=ax+dx*s,z=az+dz*s;if(onRwy(x,z,8))continue;for(const q of [-1,1]){const lx=x-dz*hw*q,lz=z+dx*hw*q;/* 17.35: nur am Rand – auf dem Vorfeld und auf kreuzenden Rollwegen standen die blauen Lichter mitten im Weg */if(out.paved(ic,lx,lz,-3.6,0))continue;L({x:lx,z:lz},Y(lx,lz,0.4),[0.25,0.35,1],1.5);lit++;}}}}
       // Stoppbalken (rot) an den grossen Flughäfen
       if(BIG.has(ic))for(const h of net.holds){const n=h.n;if(n<0||!adj[n].length)continue;const e=edges[adj[n][0]],m=e.a===n?e.b:e.a,tl=Math.hypot(X[m]-X[n],Z[m]-Z[n])||1,nx=-(Z[m]-Z[n])/tl,nz=(X[m]-X[n])/tl,hw=wOf(e)/2;
         for(let s=-hw+1.5;s<=hw-1.5;s+=3)L({x:X[n]+nx*s,z:Z[n]+nz*s},Y(X[n],Z[n],0.3),[1,0.12,0.08],1.2);}
@@ -133,11 +144,4 @@ export function buildOsmTaxi({S,AIRPORTS,grpOf,L,nightMats}){
         for(const [q1,q2,q3,q4] of [[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[3,2,6,7],[4,5,1,0]])K.quad(pts[q1],pts[q2],pts[q3],pts[q4]);};
       box(0,0,W+0.1,Hh+0.05,0.24);box(-W/2+0.3,-0.45,0.08,0.45,0.08);box(W/2-0.3,-0.45,0.08,0.45,0.08);}
     for(const [g,{F,K}] of byG){const m1=F.mesh(mS),m2=K.mesh(mDark);if(m1){m1.castShadow=false;g.add(m1);}if(m2){m2.castShadow=true;g.add(m2);}}}
-  // Abfrage: liegt ein Punkt auf Belag (Rollweg, Vorfeld, Piste)? – für das Verschieben von Gebäuden
-  out.paved=(ic,x,z,mg,rm=20)=>{const net=out.nets[ic];if(!net)return false;mg=mg||0;
-    if(net.rws.some(R=>{const l=toLocal(R,x,z);return Math.abs(l.across)<R.w/2+rm+mg&&Math.abs(l.along)<R.len/2+80;}))return true;
-    for(const P of net.aprons){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;}if(c)return true;}
-    const {X,Z,edges,grid,C,key}=net;for(let gi=-1;gi<=1;gi++)for(let gj=-1;gj<=1;gj++){const L2=grid.get(key(Math.floor(x/C)+gi,Math.floor(z/C)+gj));if(L2)for(const k of L2){const e=edges[k],ax=X[e.a],az=Z[e.a],dx=X[e.b]-ax,dz=Z[e.b]-az;let t=((x-ax)*dx+(z-az)*dz)/(e.len*e.len);t=Math.max(0,Math.min(1,t));
-      if(!e.rwy&&Math.hypot(ax+dx*t-x,az+dz*t-z)<(BIG.has(ic)?e.w:Math.min(e.w,18))/2+3+mg)return true;}}
-    return false;};
   return out;}

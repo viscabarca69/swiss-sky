@@ -1,0 +1,21 @@
+const T=A.THREE,o=[],R=A.renderer,W=A.world,S=A.S,N=512,M=@M||420;document.getElementById('desk').style.display='none';
+window.__DRAW=1;const wan=A.WARTE.an;A.WARTE.an=false;const rt=new T.WebGLRenderTarget(N,N),px=new Uint8Array(N*N*4),px2=new Uint8Array(N*N*4),cam=new T.OrthographicCamera(-M/2,M/2,M/2,-M/2,1,900);cam.rotation.set(-Math.PI/2,0,0);
+const mg=new Map(),mat=m=>{let q=mg.get(m);if(!q){q=new T.MeshBasicMaterial({color:0xff00ff,toneMapped:false,fog:false,side:T.DoubleSide,depthWrite:false,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits});mg.set(m,q);}return q;};
+const bel=[];A.scene.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh){const a=[].concat(m.material)[0];if(a&&a.userData&&a.userData.pave!==undefined)bel.push(m);}});
+o.push('Belagsnetze '+bel.length);window.__BL=[];
+for(const id of '@IDS'.split(' ')){const Q=A.AIRPORTS.find(a=>a.id===id);const osm=A.airports.osm;
+
+ const C=[],NZ=osm.nets[Q.icao];let bb=NZ?[Math.min(...NZ.X)-60,Math.max(...NZ.X)+60,Math.min(...NZ.Z)-60,Math.max(...NZ.Z)+60]:null;{const r=Q.len/2+200;bb=bb?[Math.min(bb[0],Q.x-r),Math.max(bb[1],Q.x+r),Math.min(bb[2],Q.z-r),Math.max(bb[3],Q.z+r)]:[Q.x-r,Q.x+r,Q.z-r,Q.z+r];}for(let x=bb[0];x<=bb[1]+M/2;x+=M*.9)for(let z=bb[2];z<=bb[3]+M/2;z+=M*.9){let n=0;for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++)if(osm.paved(Q.icao,x+i*M/12,z+j*M/12,0,0))n++;const a=(x-Q.x)*Q.sin-(z-Q.z)*Q.cos,c=(x-Q.x)*Q.cos+(z-Q.z)*Q.sin;if(n>0||Math.abs(c)<M*.6&&Math.abs(a)<Q.len/2+60)C.push([x,z]);}
+ let ges=0,fund=[];
+ for(const [x,z] of C){const y=S.groundAt(x,z);cam.position.set(x,y+420,z);cam.updateMatrixWorld();const p=new T.Vector3(x,y+40,z);for(let i=0;i<40;i++)W.updateTerrain(p,true);
+  const weg=[];for(const k of A.scene.children){const ist=k===W.terrain;weg.push([k,k.visible]);if(!ist){let hat=false;k.traverse(m=>{if(bel.includes(m))hat=true;});if(!hat)k.visible=false;}}
+  const alt=bel.map(m=>[m,m.material,m.onBeforeRender,m.layers.mask]);const un=[];A.scene.traverse(m=>{if((m.isMesh||m.isPoints||m.isSprite||m.isLine)&&!bel.includes(m)&&!(()=>{let q=m;while(q){if(q===W.terrain)return true;q=q.parent;}return false;})()){un.push([m,m.visible]);m.visible=false;}});
+  for(const m of bel){m.material=mat([].concat(m.material)[0]);m.onBeforeRender=()=>{};m.layers.enable(0);}
+  const f=A.scene.fog,bg=A.scene.background;A.scene.fog=null;A.scene.background=null;const cc=new T.Color();R.getClearColor(cc);const ca=R.getClearAlpha(),sh=R.shadowMap.enabled,au=R.autoClear;R.setClearColor(0x0000ff,1);R.autoClear=true;
+  R.setRenderTarget(rt);R.render(A.scene,cam);R.readRenderTargetPixels(rt,0,0,N,N,px);const tv=W.terrain.visible;W.terrain.visible=false;R.render(A.scene,cam);R.readRenderTargetPixels(rt,0,0,N,N,px2);W.terrain.visible=tv;
+  R.setRenderTarget(null);R.setClearColor(cc,ca);R.autoClear=au;A.scene.fog=f;A.scene.background=bg;for(const [m,a,b,l] of alt){m.material=a;m.onBeforeRender=b;m.layers.mask=l;}for(const [m,v] of un)m.visible=v;for(const [k,v] of weg)k.visible=v;
+  if(window.__ASC){let t='';for(let j=N-8;j>0;j-=16){for(let i=4;i<N;i+=8){const k=(j*N+i)*4;t+=px2[k]>200&&px2[k+2]>200?(px[k]>200&&px[k+2]>200?'#':'X'):(px[k+2]>200&&px[k]<50?'~':'.');}t+='\n';}o.push(id+' '+Math.round(x)+','+Math.round(z)+'\n'+t);}let n=0,bx=[1e9,-1e9,1e9,-1e9],mx=0,mz=0;const ist=(a,i)=>a[i*4]>200&&a[i*4+1]<60&&a[i*4+2]>200;let bn=0;for(let i=0;i<N*N;i++){if(!ist(px2,i))continue;bn++;if(!ist(px,i)){
+    const r=i%N,c=i/N|0;if(r<2||c<2||r>N-3||c>N-3)continue;if(!ist(px2,i-1)||!ist(px2,i+1)||!ist(px2,i-N)||!ist(px2,i+N))continue;n++;const wx=x+(r/N-.5)*M,wz=z-(c/N-.5)*M;mx+=wx;mz+=wz;bx=[Math.min(bx[0],wx),Math.max(bx[1],wx),Math.min(bx[2],wz),Math.max(bx[3],wz)];}}
+  ges+=bn;if(n>3)fund.push([n,Math.round(n*(M/N)**2)+' m2',Math.round(mx/n),Math.round(mz/n),bx.map(Math.round).join('/')]);if(n>3)window.__BL.push([id,n,mx/n,mz/n]);}
+ fund.sort((a,b)=>b[0]-a[0]);o.push(id+' Felder '+C.length+' Belag '+Math.round(ges*(M/N)**2/1000)+'k m2, durch: '+fund.reduce((a,f)=>a+f[0],0)*Math.round((M/N)**2*100)/100+' m2 '+fund.slice(0,5).map(f=>f.join(' ')).join(' | '));await new Promise(r=>setTimeout(r,0));}
+rt.dispose();window.__DRAW=0;A.WARTE.an=wan;return o.join('\n');

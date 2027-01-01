@@ -101,7 +101,7 @@ export function planPushback(net,x,z,nose,L,goal,opt={}){if(!net)return null;con
   // beste Rollrichtung: kürzester Weg zum Ziel, der in dieser Richtung beginnt; Rollweg, nicht zurück in die Zufahrt
   let best=null;for(const c of cands){const r=route(net,c.p[0]+c.dF[0]*0.6,c.p[1]+c.dF[1]*0.6,goal,{jet,maxD:3,heading:c.dF,strictHeading:true});
     // Wendung vom Rückwärtsschieben in die Rollrichtung: zwischen 45° und 135° zur Schubrichtung ist realistisch
-    const last=P[P.length-1],prev=P[P.length-2]||[x,z],ux=last[0]-prev[0],uz=last[1]-prev[1],ul=Math.hypot(ux,uz)||1,c2=Math.abs((ux*c.dF[0]+uz*c.dF[1])/ul);
+    const last=P[P.length-1],prev=P[P.length-2]||[x,z],ux=last[0]-prev[0],uz=last[1]-prev[1],ul=Math.hypot(ux,uz)||1,c1=(ux*c.dF[0]+uz*c.dF[1])/ul,c2=Math.abs(c1);if(c1>.4)continue;/* 17.35: das Heck müsste auf dem Weg zurück, den es gekommen ist – der Jet drehte sich dann auf der Stelle (Basel, Grenchen) */
     if(r&&(!best||r.len+c2*200<best.score))best={...c,r,score:r.len+c2*200};}
   if(!best)return null;
   // Heck in Gegenrichtung schieben

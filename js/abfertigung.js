@@ -22,7 +22,7 @@ export function createAbfertigung({scene,terrain,VF,AIRLINER,toast,audio,bruecke
   A.anfahrt=(G,x,z,m=90)=>{if(!B||B.G!==G)return null;const N=netz(),q=N&&N.weg(x,z);if(!q)return null;const an=[[x,z],...q];let l=0,i=1;for(;i<an.length;i++){l+=Math.hypot(an[i][0]-an[i-1][0],an[i][1]-an[i-1][1]);if(l>m)break;}return spur(an.slice(0,i+1).reverse(),1.9,0);};
   A.belegt=(x,z,m)=>{if(!B)return false;if(!B.frei(x,z,m))return true;for(const f of FA.L)if(!f.an&&Math.hypot(f.x-x,f.z-z)<f.la/2+2+m)return true;return false;};
   A.da=G=>!!B&&B.G===G&&!!B.crew;A.fertigFuer=G=>!B||B.G!==G||B.fertig;
-  A.an=()=>!!B;A.dbg=()=>B;A.FA=FA;A.nahe=(x,z,m)=>{for(const q of FA.L)if(Math.hypot(q.x-x,q.z-z)<m)return true;return false;};A.blick=G=>{if(!B||B.G!==G)return 0;if(G.F.thr>=.12)B.gas=1;/* 17.28 (201): Türblick nach dem ersten Schubgeben nicht mehr zurückholen – die Kamera schwenkte sonst bei jedem Gasgeben hin und her */return!B.bru&&!B.eil&&!B.los&&B.ph<5&&!G.push&&!B.gas?-2.15:0;};
+  A.an=()=>!!B;A.dbg=()=>B;A.FA=FA;A.nahe=(x,z,m,an)=>{for(const q of FA.L)if((!an||q.an)&&Math.hypot(q.x-x,q.z-z)<m)return true;return false;};A.blick=G=>{if(!B||B.G!==G)return 0;if(G.F.thr>=.12)B.gas=1;/* 17.28 (201): Türblick nach dem ersten Schubgeben nicht mehr zurückholen – die Kamera schwenkte sonst bei jedem Gasgeben hin und her */return!B.bru&&!B.eil&&!B.los&&B.ph<5&&!G.push&&!B.gas?-2.15:0;};
   // 16.33: Pushback – die Fluggastbrücken lösen sich zuerst vom Rumpf (Kabine fährt ein, dann schwenkt der Tunnel weg); gibt die Wartezeit in Sekunden zurück
   // 17.2 (Punkt 84): am Ziel – Treppe fährt an, Türe auf, alle steigen aus
   A.ankunft=(G,F)=>{A.start(G,F,false);if(!B)return false;B.raus=1;zeig();return true;};
