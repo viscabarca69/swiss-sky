@@ -1,6 +1,7 @@
 // Feindaten (Version 13): Höhen-Abweichung (swissALTIRegio) und Wald (LFI) im Raster CELL/4 (~30 m), Kacheln 256×256 Knoten.
 // Format (tools/pipeline/terrain_fine.py, forest_fine.py): 'SSFT'/'SSFW' | u16 Version | u16 TS | u16 NT | u16 Anzahl | f32 K | Anzahl×(u16 ti,u16 tj) | gzip(Kacheln)
 // Dateien liegen als Base64-Text vor (data/*.txt), weil der Artifact-Server keine Binärdateien ausliefert; offline als Data-URL.
+import {frei} from './speicher.js';
 import {bytesOf as holen,gunzip} from './dataload.js';
 const OFF=typeof window!=='undefined'&&window.__OFF||null;
 export const FINE_SRC={terrain:OFF&&OFF.tfine||'data/terrain_fine.bin',forest:OFF&&OFF.ffine||'data/forest_fine.bin'};
@@ -28,7 +29,7 @@ export async function loadFine(kind){
   if(kind==='terrain'&&dv.getUint16(4,true)===2)return loadTerrain2(u8,dv);
   const TS=dv.getUint16(6,true),NT=dv.getUint16(8,true),n=dv.getUint16(10,true),K=dv.getFloat32(12,true);let o=16;
   const idx=[];for(let k=0;k<n;k++){idx.push([dv.getUint16(o,true),dv.getUint16(o+2,true)]);o+=4;}
-  const raw=await gunzip(u8.subarray(o));const per=kind==='terrain'?TS*TS:TS*TS/4;
+  const raw=await gunzip(u8.subarray(o));frei(u8);const per=kind==='terrain'?TS*TS:TS*TS/4;
   if(raw.length<per*n)throw new Error('Feindaten unvollständig');
   const tiles=new Array(NT*NT).fill(null);
   for(let k=0;k<n;k++){const [ti,tj]=idx[k];let t=raw.subarray(k*per,(k+1)*per);
@@ -38,7 +39,7 @@ export async function loadFine(kind){
       t=u;}
     else t=t.slice();
     tiles[tj*NT+ti]=t;if(k%60===59)await tick();}
-  if(kind!=='terrain')return{TS,NT,K,tiles,n};
+  frei(raw);if(kind!=='terrain')return{TS,NT,K,tiles,n};
   const lut=new Float32Array(256);for(let u=0;u<256;u++){const c=u<128?u:u-256;lut[u]=Math.sign(c)*(c/K)*(c/K);}
   return{TS,NT,n,tiles,lut,zero:0,enc:d=>Math.max(-127,Math.min(127,Math.round(Math.sign(d)*Math.sqrt(Math.abs(d))*K)))&255};
 }

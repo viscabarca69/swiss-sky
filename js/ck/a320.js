@@ -14,7 +14,7 @@ export async function start({K,T,G,low}){const F=G.F,P=G.P,pause=()=>new Promise
     f.wow=F.onGround;f.noseUp=!!F.noseUp;f.gear=F.gearPos;f.ail=F.ail||0;f.elev=F.elev||0;f.rud=F.rud||0;f.brake=F.brake?0.8:F.abAct?0.4:0;const c=T.uhr();f.h=Math.floor(c/3600)-T.utc;if(f.h<0)f.h+=24;f.min=Math.floor(c/60)%60;f.sec=Math.floor(c)%60;f.day=24;f.mon=12;
     const m=F.thrMul??1,ep=F.eng||0;f.eng[0]=f.eng[1]=F.cold&&!F.cold.ok?0:ep;S.agl=f.agl;if(m<1&&G.emOn){if(m===0)f.fail[0]=f.fail[1]=1;else if((F.asym||0)<0)f.fail[1]=1;else f.fail[0]=1;}else f.fail[0]=f.fail[1]=0;f.kg=F.m;f.fuel=F.fuel??8000;f.licht=1-T.nacht();void q;}
   S.qnh=T.qnh();fluss(0.07);S.fuel(f.fuel);S.start(f);await pause();
-  const lauf=async(n,z)=>{for(let i=0;i<n;i++){S.step(f);if(i%40===39)await pause();if(z&&i>30&&!S.get('systems/acconfig/autoconfig-running'))return;}};
+  const lauf=async(n,z)=>{let t=performance.now();for(let i=0;i<n;i++){S.step(f);if(performance.now()-t>7){await pause();t=performance.now();}if(z&&i>30&&!S.get('systems/acconfig/autoconfig-running'))return;}};
   // Ausgangszustand passend zum Flug
   const kalt=F.cold&&!F.cold.ok,A=S.X.acconfig;await lauf(20);S.set('systems/acconfig/mismatch-reason','XX');
   if(kalt){A.colddark();await lauf(1500,1);}else{A.taxi();await lauf(1500,1);if(!F.onGround||F.eng>0.2||T.pisteAn()){A.takeoff();await lauf(900,1);}

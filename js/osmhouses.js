@@ -2,6 +2,7 @@
 // Daten: data/houses.bin (+ _2 …) aus tools/pipeline/osm_houses.py + houses_pack.py, Format SSH2 (Beschreibung in houses_pack.py). Jedes Gebäude = 1–4 gedrehte Rechtecke
 // mit Traufhöhe, Dachform (flach, Sattel, Walm, Turmhelm) und Farben. Gezeichnet wird nur rund um die Kamera, in Blöcken zu 2 km,
 // die im Lauf des Flugs nach und nach (Zeitbudget je Bild) gebaut und weit hinten wieder abgebaut werden.
+import {frei} from './speicher.js';
 import * as THREE from 'three';
 import {windowShader} from './gfx.js';
 import {ORU,ORSEA,ORTHO_GLSL_HEAD} from './ortho.js';
@@ -36,10 +37,10 @@ const REG=30000,WAHL=(D,x,z)=>{const h=D.H.half,b=D.H.blk;return D.alle.filter(B
 function tausch(D,x,z,S,P2){const M=new Map();for(const {B,s} of S)M.set(B.bz*D.NB+B.bx,{bx:B.bx,bz:B.bz,s,n:B.n,e:B.e});D.P=P2;D.blocks=M;D.mitte=[x,z];}
 const leer=(D,x,z)=>{let n=0;const S=WAHL(D,x,z).map(B=>{const s=n;n+=B.n;return{B,s};}),P={};for(const k of FELD(D))P[k]=new Uint8Array(n);return[S,P];};
 // beim ersten Laden liegen die ganzen Daten noch da: nur umkopieren
-export function houseRegionNah(D,x,z){if(!D.alle||D.mitte)return;const[S,P]=leer(D,x,z);for(const k in P)for(const {B,s} of S)P[k].set(D.P[k].subarray(B.s,B.s+B.n),s);tausch(D,x,z,S,P);}
+export function houseRegionNah(D,x,z){if(!D.alle||D.mitte)return;const[S,P]=leer(D,x,z);for(const k in P)for(const {B,s} of S)P[k].set(D.P[k].subarray(B.s,B.s+B.n),s);const alt=D.P;tausch(D,x,z,S,P);frei(alt.w);/* alle Ebenen liegen im selben Puffer */}
 // später: Datei durchlaufen lassen und nur die Blöcke im Umkreis herausgreifen – nie liegt alles auf einmal im Speicher
 export async function houseRegion(D,x,z){if(!D.alle||D.laedt)return;D.laedt=true;try{const[S,P]=leer(D,x,z),T=[];let o=D.kopf;for(const [k,len] of D.H.planes){if(P[k])for(const {B,s} of S)T.push([o+B.s,B.n,P[k],s]);o+=len;}
-    let i=0,c=0;await durchlauf(HOUSES_SRC,u=>{const e=c+u.length;while(i<T.length){const t=T[i],a=Math.max(t[0],c),b=Math.min(t[0]+t[1],e);if(a<b)t[2].set(u.subarray(a-c,b-c),t[3]+a-t[0]);if(t[0]+t[1]<=e)i++;else break;}c=e;});if(i<T.length)throw new Error('unvollständig');tausch(D,x,z,S,P);}catch(e){console.warn('Häuser nachladen:',e.message);D.wart=performance.now()+20000;}finally{D.laedt=false;}}
+    let i=0,c=0;await durchlauf(HOUSES_SRC,u=>{const e=c+u.length;while(i<T.length){const t=T[i],a=Math.max(t[0],c),b=Math.min(t[0]+t[1],e);if(a<b)t[2].set(u.subarray(a-c,b-c),t[3]+a-t[0]);if(t[0]+t[1]<=e)i++;else break;}c=e;});if(i<T.length)throw new Error('unvollständig');const alt=D.P;tausch(D,x,z,S,P);setTimeout(()=>{for(const k in alt)frei(alt[k]);},20000);/* ein laufender Hausbau liest noch aus den alten Feldern */}catch(e){console.warn('Häuser nachladen:',e.message);D.wart=performance.now()+20000;}finally{D.laedt=false;}}
 
 export function housesCover(D){
   if(!D)return ()=>false;const N=D.H.cov.n,R=D.H.cov.res,h=D.H.half,c=D.cov;

@@ -1,4 +1,5 @@
 // 3D-Welt: Gelände (echte Höhendaten), Satellitenbild, Seen, Wälder, Orte
+import {frei,Reihe} from './speicher.js';
 import {GRR} from './gras.js';
 import {nahBaeume} from './baeume.js';
 import {LOWMEM,STUFE,FB,FERN} from './device.js';
@@ -47,7 +48,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   const QG=LOWMEM?2:1,GQ=G/QG,NG=GQ+1,CQ=CELL*QG;const F16=s=>{if(!LOWMEM)return new Float32Array(N1*N1);const A=new Int16Array(NG*NG);A.q=1/s;return A;};let SL=F16(6000),FO=F16(5000),TW=F16(20000),VA=F16(9000);
   const qS=LOWMEM?1/6000:1,qF=LOWMEM?1/5000:1,qT=LOWMEM?1/20000:1,qV=LOWMEM?1/9000:1,wS=1/qS,wF=1/qF,wT=1/qT,wV=1/qV;
   // 16.25: nach dem Aufbau genügen 16 Bit je Wert (spart rund 57 MB)
-  const kompakt=()=>{VA=null;if(LOWMEM)return;const k=(A,s)=>{const B=new Int16Array(A.length);for(let i=0;i<A.length;i++)B[i]=Math.max(-32767,Math.min(32767,Math.round(A[i]*s)));B.q=1/s;return B;};SL=k(SL,6000);FO=k(FO,5000);TW=k(TW,20000);};
+  const kompakt=()=>{frei(VA);VA=null;if(LOWMEM)return;const k=(A,s)=>{const B=new Int16Array(A.length);for(let i=0;i<A.length;i++)B[i]=Math.max(-32767,Math.min(32767,Math.round(A[i]*s)));B.q=1/s;return B;};SL=k(SL,6000);FO=k(FO,5000);TW=k(TW,20000);};
   for(let j=0;j<N1;j+=QG){const z=-HALF+j*CELL;
     for(let i=0;i<N1;i+=QG){const x=-HALF+i*CELL,k=j/QG*NG+i/QG;
       const hx=H[j*N1+Math.min(G,i+1)]-H[j*N1+Math.max(0,i-1)],hz=H[Math.min(G,j+1)*N1+i]-H[Math.max(0,j-1)*N1+i];
@@ -67,7 +68,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   // Schweiz-Maske aus der Landesgrenze (240 m): dort gelten die echten Walddaten (LFI), ausserhalb der erfundene Wald
   const CHM=(()=>{if(!BORDER.length||!FINE.W)return null;const N=1536,cv=document.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d',{willReadFrequently:true});
     const P=v=>(v+HALF)/(2*HALF)*N;c.fillStyle='#fff';c.beginPath();for(const r of BORDER){for(let i=0;i<r.length;i+=2)i?c.lineTo(P(r[i]),P(r[i+1])):c.moveTo(P(r[i]),P(r[i+1]));c.closePath();}c.fill('evenodd');
-    const d=c.getImageData(0,0,N,N).data,m=new Uint8Array(N*N);for(let k=0;k<N*N;k++)m[k]=d[k*4]>127?1:0;cv.width=cv.height=0;/* 16.34: gibt den Speicher der Zeichenfläche sofort frei (Safari hält ihn sonst lange) */return{N,m};})();
+    const d=c.getImageData(0,0,N,N).data,m=new Uint8Array(N*N);for(let k=0;k<N*N;k++)m[k]=d[k*4]>127?1:0;frei(d);cv.width=cv.height=0;/* 16.34: gibt den Speicher der Zeichenfläche sofort frei (Safari hält ihn sonst lange) */return{N,m};})();
   const inCH=(x,z)=>{if(!CHM)return false;const N=CHM.N,i=Math.floor((x+HALF)/(2*HALF)*N),j=Math.floor((z+HALF)/(2*HALF)*N);return i>=0&&j>=0&&i<N&&j<N&&CHM.m[j*N+i]===1;};
   W.inCH=inCH;
   // Laubholzanteil für die Herbstfärbung (240 m): 0 Nadel … 255 Laub; 255 auch ohne Daten (Shader: Höhe entscheidet)
@@ -134,7 +135,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
     }
     if(j%256===0){progress(0.1+0.4*j/T,'Satellitenbild wird gemalt');await tick();}
   }
-  ctx.putImageData(img,0,0);
+  ctx.putImageData(img,0,0);frei(D);
   const W2P=(x)=>(x+HALF)/px;
   ctx.lineCap='round';ctx.lineJoin='round';
   const stroke=(c,pts)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(W2P(p[0]),W2P(p[1])):c.moveTo(W2P(p[0]),W2P(p[1])));c.stroke();};
@@ -154,13 +155,14 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
   for(let j=0;j<N1;j+=QK)for(let i=0;i<N1;i+=QK){const k=j*N1+i,x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)/QK*NK+i/QK)*4,h=H[k],q=(j/QG|0)*NG+(i/QG|0),sl=SL[q]*qS;
     const wat=isWater(k),town=TW[q]*qT>0.05,fo=!wat&&!town&&FO[q]*qF-forestThr(h,sl)>0&&sl<=1.0&&h<2050;
     cls[o]=(!wat&&!town&&!fo&&sl<0.16&&h<1150&&!airportNear(x,z,-40))?255:0;cls[o+1]=far8&&inCH(x,z)?far8[k]:fo?255:0;cls[o+2]=town?Math.min(255,40+TW[q]*qT*200):0;cls[o+3]=town&&(inReal(x,z)||inHouses(x,z))?0:255;}
-  const clsTex=NL?new THREE.DataArrayTexture(kb,N1,N1,2):new THREE.DataTexture(cls,NK,NK,THREE.RGBAFormat);clsTex.magFilter=THREE.LinearFilter;clsTex.minFilter=THREE.LinearFilter;if(!NL)clsTex.needsUpdate=true;
+  if(LA&&LOWMEM)frei(LA);const clsTex=NL?new THREE.DataArrayTexture(kb,N1,N1,2):new THREE.DataTexture(cls,NK,NK,THREE.RGBAFormat);clsTex.magFilter=THREE.LinearFilter;clsTex.minFilter=THREE.LinearFilter;if(!NL)clsTex.needsUpdate=true;
   // Seespiegel je Gitterpunkt (auch 3 Punkte um den See herum) für den Uferstreifen: R/G = Höhe·16 (16 bit), 0 = kein See
   const lkd=NL?kb.subarray(N1*N1*4):new Uint8Array(NK*NK*4);{const R=3;for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const id=LK[j*N1+i];if(!id)continue;const lv=Math.round(LAKES[id-1].level*16);
     for(let b=-R;b<=R;b++)for(let a2=-R;a2<=R;a2++){const ii=i+a2,jj=j+b;if(ii<0||jj<0||ii>G||jj>G)continue;const o=(((G-jj)/QK|0)*NK+(ii/QK|0))*4;if(lkd[o]|lkd[o+1])continue;lkd[o]=lv>>8;lkd[o+1]=lv&255;}}
     // B = Laubholzanteil (255 = keine Daten), A = in der Schweiz: spart zwei Texturen
     for(let j=0;j<N1;j+=QK)for(let i=0;i<N1;i+=QK){const x=-HALF+i*CELL,z=-HALF+j*CELL,o=((G-j)/QK*NK+i/QK)*4;lkd[o+2]=laubAt?laubAt(x,z):255;lkd[o+3]=far8&&inCH(x,z)?255:0;}}
   const lkTex=NL?null:new THREE.DataTexture(lkd,NK,NK,THREE.RGBAFormat);if(NL)clsTex.needsUpdate=true;else{lkTex.magFilter=THREE.NearestFilter;lkTex.minFilter=THREE.NearestFilter;lkTex.needsUpdate=true;}
+  W.karten=[sat,clsTex,lkTex];
   // Kartenbild
   const MW=LOWMEM?1024:T>=4096?4096:T>=2048?2048:1024;const mc=document.createElement('canvas');mc.width=mc.height=MW;{const m=mc.getContext('2d');m.imageSmoothingQuality='high';for(let k=0;k<(LA?7:1);k++)m.drawImage(cv,0,0,MW,MW);/* die Deckung trägt die Art des Bodens – mehrfach übereinander ist sie wieder dicht */{const w=waldCanvas(LOWMEM?2:1);if(w){m.drawImage(w,0,0,MW,MW);w.width=w.height=0;}}
     // Reliefschattierung (Licht aus Nordwesten) für eine plastische Karte
@@ -168,7 +170,7 @@ export async function buildWorld(scene,H,LK,S,Q,progress){
       for(let j=0;j<N1;j+=q)for(let i=0;i<N1;i+=q){const hl=H[j*N1+Math.max(0,i-1)],hr=H[j*N1+Math.min(N1-1,i+1)],hu=H[Math.max(0,j-1)*N1+i],hd=H[Math.min(N1-1,j+1)*N1+i];
         const dx=(hr-hl)/(2*CELL)*1.6,dz=(hd-hu)/(2*CELL)*1.6,nl=Math.hypot(dx,1,dz),sh=(-dx*L[0]+L[1]-dz*L[2])/nl/ll,v=Math.max(0,Math.min(255,128+190*(sh-fl))),o=(j/q*HN+i/q)*4;
         id.data[o]=id.data[o+1]=id.data[o+2]=v;id.data[o+3]=255;}
-      hx.putImageData(id,0,0);m.save();m.globalCompositeOperation='soft-light';m.globalAlpha=0.85;m.drawImage(hc,0,0,MW,MW);m.restore();hc.width=hc.height=0;}const k=MW/WORLD,P=v=>(v+HALF)*k;m.lineCap=m.lineJoin='round';
+      hx.putImageData(id,0,0);frei(id.data);m.save();m.globalCompositeOperation='soft-light';m.globalAlpha=0.85;m.drawImage(hc,0,0,MW,MW);m.restore();hc.width=hc.height=0;}const k=MW/WORLD,P=v=>(v+HALF)*k;m.lineCap=m.lineJoin='round';
     // Landesgrenze: Ausland abgedunkelt und entsättigt (Linie, Flüsse und Strassen zeichnet hud.js als Vektoren in jeder Zoomstufe scharf, siehe mc.vec)
     if(BORDER.length){const ring=(r)=>{for(let i=0;i<r.length;i+=2)i?m.lineTo(P(r[i]),P(r[i+1])):m.moveTo(P(r[i]),P(r[i+1]));m.closePath();};
       m.save();m.beginPath();m.rect(0,0,MW,MW);BORDER.forEach(ring);m.clip('evenodd');m.globalCompositeOperation='saturation';m.fillStyle='hsl(0,0%,50%)';m.globalAlpha=0.55;m.fillRect(0,0,MW,MW);
@@ -454,7 +456,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   // 16.42 (Punkt 102): Seenetz mit genauem Ufer. Vorher kannte die Fläche die Wassertiefe nur alle 120 m und wurde am Ufer viel zu früh durchsichtig – man sah den Seegrund als dunkle Zacken.
   // Uferzellen sind jetzt so fein wie das Gelände (30 m), Teile ganz an Land fallen weg; tiefe Zellen werden zu Blöcken von 480 m zusammengefasst (weniger Punkte als früher).
   let LV=LOWMEM?null:new Uint8Array(N1*N1);/* Merkfeld, am Handy nur während des Rechnens da (9 MB) */
-  W.seeNetz=liste=>{if(!LV){LV=new Uint8Array(N1*N1);setTimeout(()=>{LV=null;},0);}const P=[],I=[],D=[],Y=[],BL=new Set(),F=!!FINE.T,nh=S.nodeH,quad=(x,z,c,id,d)=>{const n=P.length/2;P.push(x,z,x+c,z,x,z+c,x+c,z+c);D.push(...d);Y.push(id,id,id,id);I.push(n,n+2,n+1,n+1,n+2,n+3);},ix=new Int32Array(25),zelle=(i,j)=>{const k=j*N1+i,id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)return;const lv=LAKES[id-1].level,x=-HALF+i*CELL,z=-HALF+j*CELL,d=[];for(const q of[k,k+1,k+N1,k+N1+1])d.push(lv-(F?nh((q%N1)*FF,Math.floor(q/N1)*FF):H[q]));// 17.3: Tiefe nach dem Abstand zum Ufer – vorher sprang sie an den Zellgrenzen von 5 auf 20 m, der türkise Streifen war aussen gezackt
+  W.seeNetz=liste=>{if(!LV){LV=new Uint8Array(N1*N1);setTimeout(()=>{frei(LV);LV=null;},0);}const P=new Reihe(Float32Array,liste?2048:400000),I=new Reihe(Uint32Array,liste?2048:400000),D=new Reihe(Float32Array,liste?1024:200000),Y=new Reihe(Uint8Array,liste?1024:200000),BL=new Set(),F=!!FINE.T,nh=S.nodeH,quad=(x,z,c,id,d)=>{const n=P.length/2;P.push(x,z,x+c,z,x,z+c,x+c,z+c);D.push(d[0],d[1],d[2],d[3]);Y.push(id,id,id,id);I.push(n,n+2,n+1,n+1,n+2,n+3);},ix=new Int32Array(25),zelle=(i,j)=>{const k=j*N1+i,id=LK[k]||LK[k+1]||LK[k+N1]||LK[k+N1+1];if(!id)return;const lv=LAKES[id-1].level,x=-HALF+i*CELL,z=-HALF+j*CELL,d=[];for(const q of[k,k+1,k+N1,k+N1+1])d.push(lv-(F?nh((q%N1)*FF,Math.floor(q/N1)*FF):H[q]));// 17.3: Tiefe nach dem Abstand zum Ufer – vorher sprang sie an den Zellgrenzen von 5 auf 20 m, der türkise Streifen war aussen gezackt
       let nah=false;for(let b=-2;b<=3&&!nah;b++)for(let a=-2;a<=3;a++){const u=i+a,w=j+b;if(u>=0&&w>=0&&u<N1&&w<N1&&!LK[w*N1+u]){nah=true;break;}}
       const tief=(fa,fb,t)=>{if(!nah||t<1.2)return t;let m=1e9;for(let b=-3;b<=4;b++)for(let a=-3;a<=4;a++){const u=i+a,w=j+b;if(u>=0&&w>=0&&u<N1&&w<N1&&!LK[w*N1+u]){const e=(a-fa)*(a-fa)+(b-fb)*(b-fb);if(e<m)m=e;}}return Math.min(t,1.2+.066*Math.max(0,Math.sqrt(m)*CELL-45));};
       if(!F&&id>27)for(let q=0;q<4;q++)if(d[q]>25&&!LK[k+[0,1,N1,N1+1][q]])return;/* 17.2: kein Wasser über dem Tal hinter einer Mauer */
@@ -466,10 +468,10 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
     if(liste)for(let o=0;o<liste.length;o+=2)zelle(liste[o],liste[o+1]);else for(let j=0;j<G;j++)for(let i=0;i<G;i++)zelle(i,j);
     const t=[20,20,20,20];for(const q of BL){const i=q%G*4,j=Math.floor(q/G)*4,id=LV[j*N1+i];let g=id>0&&i+4<=G&&j+4<=G;for(let b=0;b<4&&g;b++)for(let a=0;a<4;a++)if(LV[(j+b)*N1+i+a]!==id){g=false;break;}
       if(g)quad(-HALF+i*CELL,-HALF+j*CELL,CELL*4,id,t);for(let b=0;b<4;b++)for(let a=0;a<4;a++){const w=(j+b)*N1+i+a,e=LV[w];if(e&&!g)quad(-HALF+(i+a)*CELL,-HALF+(j+b)*CELL,CELL,e,t);LV[w]=0;}}
-    return{P,I,D,Y};};
+    return{P:P.ende(),I:I.ende(),D:D.ende(),Y:Y.ende()};};
   // fertige Geometrie: y = Höhe je See (oder 0)
   W.seeGeo=(liste,y0)=>{const N=W.seeNetz(liste),n=N.D.length,p=new Float32Array(n*3),u=new Float32Array(n*2),nn=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=N.P[i*2];p[i*3+1]=y0?LAKES[N.Y[i]-1].level+.05:0;p[i*3+2]=N.P[i*2+1];u[i*2]=p[i*3]/65;u[i*2+1]=p[i*3+2]/65;nn[i*3+1]=1;}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(nn,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setAttribute('aD',new THREE.BufferAttribute(Float32Array.from(N.D),1));g.setIndex(new THREE.BufferAttribute(Uint32Array.from(N.I),1));return g;};
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(nn,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setAttribute('aD',new THREE.BufferAttribute(N.D,1));g.setIndex(new THREE.BufferAttribute(N.I,1));frei(N.P,N.Y);return g;};
   const wg=W.seeGeo(null,1);
   // Seefarbe nach Tiefe: türkis im Flachwasser, dunkel in der Tiefe, weicher Uferrand
   const wmat=new THREE.MeshStandardMaterial({color:0x174450,roughness:0.06,metalness:0.05,normalMap:wnt,normalScale:new THREE.Vector2(0.28,0.28),envMapIntensity:1.15,transparent:true,opacity:0.94});
@@ -669,7 +671,7 @@ if(fK>0.01){vec3 dW=clamp(fRe,vec3(-2.6),vec3(2.6));normal=normalize(normal+(vie
   };
   progress(0.68,'Wälder werden gepflanzt');await tick();
   await tick();kompakt();if(LOWMEM)waldFrei();
-  for(const t of NL?[clsTex]:[clsTex,lkTex])t.onUpdate=()=>{t.onUpdate=null;t.image.data=null;};/* liegt jetzt auf der Grafikkarte (75 MB) */
+  for(const t of NL?[clsTex]:[clsTex,lkTex])t.onUpdate=()=>{t.onUpdate=null;const d=t.image.data;t.image.data=null;frei(d);};/* liegt jetzt auf der Grafikkarte (75 MB) */
   W.LK=LK;W.extras=buildExtras(scene,S,Q,W,airportNear);
   W.setWinter=on=>W.setSeason(on?'winter':'summer');
   // Jahreszeit: Gelände/Luftbild (ORU.orSea), Bäume werden neu eingefärbt

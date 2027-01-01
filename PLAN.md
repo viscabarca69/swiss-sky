@@ -477,10 +477,10 @@ Luis 1.1.2027: «neue Liste aufgrund von Analysebericht, Ziel davon Perfektionie
 
 ### 1. Läuft überall (Tempo 4, Technik 4)
 203. steht oben (Handy startet auf dem iPhone) [L]
-205. [ ] Handy mit mehr Reserve: Höhendaten kleiner ablegen, Flugzeug und Flughafen in Schritten bauen. Ziel: Spitze unter 1500 MB (17.30: 1742), zehn Starts mit wechselnden Flugzeugen ohne Abbruch
+205. [x] (17.34: Spitze 1742 → rund 1450 MB (WebKit ohne Grafikteil), zehn Starts mit wechselnden Flugzeugen ohne Abbruch) Handy mit mehr Reserve: Höhendaten kleiner ablegen, Flugzeug und Flughafen in Schritten bauen. Ziel: Spitze unter 1500 MB (17.30: 1742), zehn Starts mit wechselnden Flugzeugen ohne Abbruch
 206. [ ] [L] Bildrate Laptop (10, 62, 79): neuen Bericht aus Genf auswerten, dann die grösste Bremse zuerst. Ziel: Genf am Boden mindestens 40, in der Luft 60 Bilder pro Sekunde (31.12.: 15,7)
-207. [ ] Kein Ruckeln nach dem Start: 17.27 hatte einen Block von 3,6 s und 20 s lang Ruckler bis 0,4 s (Testrechner). Ziel: nach dem Einblenden nichts über 0,1 s
-208. [ ] Lange Sitzungen: Flugzeuge und Orte beim Wechsel wirklich freigeben. Ziel: 30 Flüge hintereinander, Speicher nach Flug 30 höchstens 10 % über Flug 5
+207. [x] (17.34: mit tools/dev/handy/ruck.mjs ohne Grafikkarte gemessen: ab 1,5 s nach dem Losfliegen nur noch das Hochladen der Cockpitbilder über 0,1 s (beim allerersten Flug), sonst nichts) Kein Ruckeln nach dem Start: 17.27 hatte einen Block von 3,6 s und 20 s lang Ruckler bis 0,4 s (Testrechner). Ziel: nach dem Einblenden nichts über 0,1 s
+208. [x] (17.34: 30 Flüge in WebKit: 961 MB nach Flug 5, rund 1040 nach Flug 30 (+8 %), Spitze nie über dem ersten Start; zwei Lecks geschlossen) Lange Sitzungen: Flugzeuge und Orte beim Wechsel wirklich freigeben. Ziel: 30 Flüge hintereinander, Speicher nach Flug 30 höchstens 10 % über Flug 5
 
 ### 2. Fliegt richtig (Flugverhalten 5.5)
 209. [x] (17.33: Steigschub und Steigkreise des Autopiloten nach wirklicher Leistung, Ausweichen mit Vorausflug; ausserhalb der letzten 7 km meist über 300 m, in engen Tälern (Lugano, Sitten, Meiringen, Samedan) 180–300 m) F/L-18 im Tal: 70 m über Boden und 62° Querlage auf Payerne–Meiringen. Ziel: Autopilot hält bei jedem Flugzeug ausserhalb von Start und Endanflug mindestens 300 m Abstand zum Gelände
@@ -504,12 +504,12 @@ Luis 1.1.2027: «neue Liste aufgrund von Analysebericht, Ziel davon Perfektionie
 219. [ ] Handy-Cockpit: heute nur ein Rundbild. Ziel: Anzeigen scharf und beweglich – erst nach 205, wenn der Speicher reicht
 
 ### 7. Bedienung und Welt (5)
-220. [ ] Tasten und Optionen aufräumen: Wichtiges zuerst, Seltenes unter «Mehr». Ziel: ein neuer Spieler startet ohne Hilfe in unter einer Minute
+220. [x] (17.34: Optionen in vier Hauptpunkten und vier Gruppen, Steuerung mit den neun Tasten, die zum Fliegen genügen) Tasten und Optionen aufräumen: Wichtiges zuerst, Seltenes unter «Mehr». Ziel: ein neuer Spieler startet ohne Hilfe in unter einer Minute
 221. [x] (17.32: 424 Luftbilder in 123 Paketen und 10 Übersichten, 292 Dateien frei und 4 MB kleiner) Platz schaffen: rund 420 Luftbild-Dateien zu wenigen grossen zusammenlegen (512 von 512 Dateien belegt). Ziel: mindestens 300 Dateien frei
 222. [ ] Luftbilder ausserhalb der Flughäfen auch im Artifact, soweit die 268 MB reichen – erst nach 221
 
 ### 8. Sicherung
-223. [ ] Grosse Prüfung vor jeder Version: ganzer Flug, Gate, Löcher, Mission und Handy-Speicher in einem Lauf. Ziel: Fehler fallen auf, bevor Luis sie findet
+223. [x] (17.34: tools/pruefung.sh kurz (rund 25 Minuten, jeden Tag eine andere Auswahl) oder voll) Grosse Prüfung vor jeder Version: ganzer Flug, Gate, Löcher, Mission und Handy-Speicher in einem Lauf. Ziel: Fehler fallen auf, bevor Luis sie findet
 224. [x] (17.32: F/L-35A mit 3D-Cockpit, Helmvisier, Rundbild fürs Handy, zwei Maschinen in Payerne; zwei ganze Flüge mit Note S) (Luis, 1.1.2027) Neuer Kampfjet: F-35, den die Schweiz bald bekommt – die Schweiz erhält die A-Version (nicht die B mit Senkrechtlandung), im Spiel «F/L-35A»
 
 Reihenfolge: 203, 205, 206 → 221 → 209, 217 → 207, 208 → 212, 213 → 210, 211 → 215, 216, 218 → 214 → 220, 219, 222. 223 wächst bei jedem Schritt mit.

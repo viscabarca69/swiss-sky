@@ -1,0 +1,13 @@
+import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {chromium} from '/home/claude/tw/node_modules/playwright/index.mjs';
+const ROOT=process.argv[2],AUS=process.argv[3],T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.jpg':'image/jpeg'},PT=9500+Math.floor(Math.random()*90);fs.mkdirSync(AUS,{recursive:true});
+http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),f=path.join(ROOT,u==='/'?'index.html':u);if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':T[path.extname(f)]||'x/y'});fs.createReadStream(f).pipe(r);}).listen(PT);
+const b=await chromium.launch({executablePath:process.env.CHROME,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+for(const H of [0,1]){const c=await b.newContext(H?{viewport:{width:844,height:390},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'}:{viewport:{width:1280,height:860}}),p=await c.newPage();p.on('pageerror',e=>console.log('ERR',String(e.stack||e).slice(0,300)));
+await p.route(/^https?:\/\/(?!localhost)/,r=>{const u=r.request().url();if(u.includes('three@')){const f=path.join(process.env.THREE_DIR,u.split(/three@[^/]+\//)[1].split('?')[0]);return fs.existsSync(f)?r.fulfill({path:f,contentType:'text/javascript'}):r.abort();}return r.abort();});
+await p.addInitScript(()=>{const P=WebGL2RenderingContext.prototype;for(const k of['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])P[k]=function(){};});
+await p.goto(`http://localhost:${PT}/index.html`,{timeout:180000});await p.waitForFunction('window.__af&&window.__af.state==="menu"',null,{timeout:200000});await p.waitForTimeout(1500);
+await p.evaluate(h=>{if(h)document.getElementById('hsPlay').click();else{document.getElementById('desk').style.display='none';window.__deskPlay&&window.__deskPlay();}},H);await p.waitForTimeout(1200);
+for(const t of ['tFree','tSet','tKeys']){await p.evaluate(t=>{document.querySelector(`.tabs button[data-t=${t}]`).click();},t);await p.waitForTimeout(500);await p.screenshot({path:`${AUS}/${H?'h':'p'}_${t}.png`});
+ if(t!=='tFree'||!H){await p.evaluate(t=>{for(const d of document.querySelectorAll('#'+t+' details.mehr'))d.open=true;const e=document.querySelector('#'+t);e.scrollTop=300;},t);await p.waitForTimeout(300);await p.screenshot({path:`${AUS}/${H?'h':'p'}_${t}_auf.png`});}}
+await c.close();}
+await b.close();process.exit(0);

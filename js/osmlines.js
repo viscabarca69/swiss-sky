@@ -2,6 +2,7 @@
 // Daten: data/lines.bin (+ _2 …) aus tools/pipeline/osm_lines.py, Format SSL1 (Beschreibung dort).
 // Gezeichnet blockweise (2 km) um die Kamera: Strassen/Gleise als Bänder auf dem Gelände, Masten und Leitungen, Seilbahnen mit fahrenden Kabinen,
 // Strassenlaternen in der Nacht. Leitungen und Seile sind Hindernisse (hit).
+import {frei} from './speicher.js';
 import {nightU} from './gfx.js';
 import {autosNah,autoTyp,autoFarbe,AUTOMASS,kabineGeo,kabStoff,stationGeo} from './verkehrsmittel.js';
 import * as THREE from 'three';
@@ -17,7 +18,7 @@ export async function loadLines(){
   if(String.fromCharCode(u8[0],u8[1],u8[2],u8[3])!=='SSL1')throw new Error('Linien: falsches Format');
   const hl=u8[4]|(u8[5]<<8)|(u8[6]<<16)|(u8[7]<<24),H=JSON.parse(new TextDecoder().decode(u8.subarray(8,8+hl)));
   let o=8+hl;const P={};for(const [k,len] of H.planes){P[k]=u8.slice(o,o+len);o+=len;}
-  const kind=P.kind,flag=P.flag,nv=new Uint16Array(P.nv.buffer),pt=new Int16Array(P.p.buffer);
+  frei(u8);const kind=P.kind,flag=P.flag,nv=new Uint16Array(P.nv.buffer),pt=new Int16Array(P.p.buffer);
   // Blöcke und Zeiger je Linie
   const NB=Math.floor(2*H.half/H.blk)+1,blocks=new Map(),ofs=new Uint32Array(H.n+1);let li=0,po=0;
   for(let i=0;i<H.bl.length;i+=3){const bx=H.bl[i],bz=H.bl[i+1],n=H.bl[i+2];blocks.set(bz*NB+bx,{bx,bz,s:li,n});for(let k=0;k<n;k++){ofs[li]=po;po+=nv[li]*2;li++;}}

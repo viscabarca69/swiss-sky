@@ -60,7 +60,9 @@ export class El{
   constructor(d,par){this.d=d;this.par=par;this.id=d.i;this.t=d.t||null;this.vis=!d.h;this.T=null;this.X=null;this.rot=0;this.rc=null;this.clip=null;this.cf=0;this.kids=null;this._p={};
     if(d.k)this.kids=d.k.map(k=>new El(k,this));if(d.d)this.path=typeof Path2D!=='undefined'?new Path2D(d.d):null;this.fill=d.f||null;this.stroke=d.c||null;this.sw=d.w||0;this.str=d.s;this.size=d.z;this.al=d.a||'s';}
   up(){let q=this;while(q&&!q.root)q=q.par;if(q)q.dirty=true;return this;}
-  find(id){if(this.id===id)return this;if(this.kids)for(const k of this.kids){const r=k.find(id);if(r)return r;}return null;}
+  /* 17.34 (207): Verzeichnis je Gruppe statt jedes Mal den ganzen Baum zu durchsuchen – beim Start der Bordsysteme der L-320neo stand das Spiel dafür 0,15 s */
+  find(id){if(this.id===id)return this;if(!this.kids)return null;if(!this._ix){const M=this._ix=new Map(),geh=e=>{for(const k of e.kids){if(!M.has(k.id))M.set(k.id,k);if(k.kids)geh(k);}};geh(this);}return this._ix.get(id)||null;}
+  neuK(){let q=this;while(q){q._ix=null;q=q.par;}}
   getElementById(id){return this.find(id);}
   show(){return this.setVisible(1);}hide(){return this.setVisible(0);}
   setVisible(v){v=!!v&&v!=='0';if(v!==this.vis){this.vis=v;this.up();}return this;}
@@ -92,9 +94,9 @@ export class El{
   setStrokeLineWidth(w){if(this.kids&&!this.d.d)for(const k of this.kids)k.setStrokeLineWidth(w);else if(w!==this.sw){this.sw=w;this.up();}return this;}
   setStrokeDashArray(a){this.d={...this.d,da:a};return this.up();}setStrokeLineCap(c){this.d={...this.d,lc:c};return this;}setStrokeLineJoin(c){this.d={...this.d,lj:c};return this;}
   setMaxWidth(){return this;}setLineHeight(){return this;}setPadding(){return this;}setDrawMode(){return this;}setColorBackground(){return this;}setBackgroundColor(){return this;}setFillRule(){return this;}setSourceRect(){return this;}addEventListener(){return this;}
-  update(){return this;}del(){if(this.par&&this.par.kids)this.par.kids=this.par.kids.filter(k=>k!==this);this.up();}
-  createChild(t,id){const d=t==='group'?{i:id,k:[]}:t==='text'?{i:id,s:'',x:[0,0],z:20,f:'#fff'}:t==='image'?{i:id,img:1}:{i:id,d:'M0 0',b:[0,0,0,0]};const e=new El(d,this);if(t==='path'){e.dd='';e.pt=[];}(this.kids||(this.kids=[])).push(e);this.up();return e;}
-  createGroup(id){return this.createChild('group',id);}removeAllChildren(){this.kids=[];return this.up();}getChildren(){return this.kids||[];}
+  update(){return this;}del(){if(this.par&&this.par.kids){this.par.kids=this.par.kids.filter(k=>k!==this);this.par.neuK();}this.up();}
+  createChild(t,id){const d=t==='group'?{i:id,k:[]}:t==='text'?{i:id,s:'',x:[0,0],z:20,f:'#fff'}:t==='image'?{i:id,img:1}:{i:id,d:'M0 0',b:[0,0,0,0]};const e=new El(d,this);if(t==='path'){e.dd='';e.pt=[];}(this.kids||(this.kids=[])).push(e);this.neuK();this.up();return e;}
+  createGroup(id){return this.createChild('group',id);}removeAllChildren(){this.kids=[];this.neuK();return this.up();}getChildren(){return this.kids||[];}
   // Pfade von Hand
   _a(s,...P){this.dd=(this.dd||'')+s;for(const p of P)this.pt.push(p);this.path=typeof Path2D!=='undefined'?new Path2D(this.dd):null;let b=null;for(const[x,y]of this.pt)b=b?[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)]:[x,y,x,y];this.d={...this.d,b:b||[0,0,0,0]};return this.up();}
   _l(){return this.pt[this.pt.length-1]||[0,0];}
@@ -172,7 +174,7 @@ export function createRT(P,opt={}){
   const reg=[];const em={GlobalTransmitter:{Register:r=>{if(!reg.includes(r))reg.push(r);return r;},DeRegister:r=>{const i=reg.indexOf(r);if(i>=0)reg.splice(i,1);},NotifyAll:n=>{for(const r of reg.slice())try{r.Receive(n);}catch(e){warn('Empfänger '+r.Ident,e);}},OverrunDetection(){},IsFailed:()=>0,Recipients:reg},Transmitter:{ReceiptStatus_OK:0,ReceiptStatus_Fail:1,ReceiptStatus_Abort:2,ReceiptStatus_Finished:3,ReceiptStatus_NotProcessed:-1,Register:r=>em.GlobalTransmitter.Register(r)},Recipient:{new:i=>({Ident:i,Receive:()=>-1,RecipientActive:1,del(){}})},Notification:{new:(t,i)=>({NotificationType:t,Ident:i,IsDistinct:1,FromIncomingBridge:0})}};
   fn.emesary=em;
   // Canvas
-  const CV=[],PL={};const canvas={Element:{GLOBAL:0,PARENT:1,LOCAL:2},Text:{},Path:{},new:o=>{const size=o.size||[1024,1024],r=new El({k:[]},null);r.root=1;const cv={r,size,view:o.view||size,bg:null,name:o.name,addPlacement(p){(PL[p.node]||(PL[p.node]=[])).push(cv);return cv;},createGroup(id){const g=new El({i:id,k:[]},r);r.kids.push(g);r.dirty=true;return g;},setColorBackground(...a){cv.bg=rgb(...a);r.dirty=true;return cv;},set(){return cv;},get:()=>null,del(){},data:{},update(){return cv;},getPath:()=>'canvas'};CV.push(cv);return cv;},parsesvg:(g,p)=>{const s=opt.svg&&opt.svg(p);if(!s){warn('SVG fehlt '+p);return 0;}for(const d of s.k)g.kids.push(new El(d,g));g.up();return 1;},Window:{new:()=>({set(){return this;},setCanvas(){return this;},getCanvas:()=>null})},_newCanvas:()=>null,get:()=>null};
+  const CV=[],PL={};const canvas={Element:{GLOBAL:0,PARENT:1,LOCAL:2},Text:{},Path:{},new:o=>{const size=o.size||[1024,1024],r=new El({k:[]},null);r.root=1;const cv={r,size,view:o.view||size,bg:null,name:o.name,addPlacement(p){(PL[p.node]||(PL[p.node]=[])).push(cv);return cv;},createGroup(id){const g=new El({i:id,k:[]},r);r.kids.push(g);r.neuK();r.dirty=true;return g;},setColorBackground(...a){cv.bg=rgb(...a);r.dirty=true;return cv;},set(){return cv;},get:()=>null,del(){},data:{},update(){return cv;},getPath:()=>'canvas'};CV.push(cv);return cv;},parsesvg:(g,p)=>{const s=opt.svg&&opt.svg(p);if(!s){warn('SVG fehlt '+p);return 0;}for(const d of s.k)g.kids.push(new El(d,g));g.neuK();g.up();return 1;},Window:{new:()=>({set(){return this;},setCanvas(){return this;},getCanvas:()=>null})},_newCanvas:()=>null,get:()=>null};
   fn.canvas=canvas;
   return{RT,fn,T,tick:dt=>{tick(dt);ipTick();},CV,PL,warn,num:tnum};
 }

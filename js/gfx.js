@@ -1,4 +1,5 @@
 // Grafik-Extras: Strassen/Flüsse in 3D, Kirchtürme, Fensterfassaden, Seespiegelung, Boote, Alpenpanorama
+import {frei,Reihe} from './speicher.js';
 import {FERN} from './device.js';
 import * as THREE from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
@@ -65,7 +66,7 @@ function keepOffAirports(R){if(!NETS.length)return;const pts=smoothPts(R.pts,40)
   const out=pts.map(([x,z],i)=>{let v=0;for(let k=Math.max(0,i-8);k<=Math.min(n-1,i+8);k++){const w=1-Math.abs(k-i)/9;if(Math.abs(sh[k]*w)>Math.abs(v))v=sh[k]*w;}return[Math.round(x+N[i][0]*v),Math.round(z+N[i][1]*v)];});
   R.pts=out;}
 function ribbon(list,S,widthOf,yOff,skip,water){
-  const P=[],UV=[],I=[],hh=water?(x,z)=>S.isLake(x,z)?S.waterLevel(x,z):S.heightAt(x,z):S.heightAt;// 17.9: im See zählt der Spiegel, nicht der Grund – sonst lag der Fluss nach jedem Seeauslauf metertief im Boden
+  const P=new Reihe(Float32Array,300000),UV=new Reihe(Float32Array,200000),I=new Reihe(Uint32Array,300000),hh=water?(x,z)=>S.isLake(x,z)?S.waterLevel(x,z):S.heightAt(x,z):S.heightAt;// 17.9: im See zählt der Spiegel, nicht der Grund – sonst lag der Fluss nach jedem Seeauslauf metertief im Boden
   for(const R of list){let pts=smoothPts(R.pts,30);const w0=widthOf(R);let run=false,v=0;
     // Wasser: fliesst immer bergab (Pegel nie höher als flussaufwärts), liegt am tiefsten Punkt des Querschnitts,
     // und steile Abschnitte (Wildbäche) sind schmal statt als breite Wassertreppe am Hang
@@ -80,8 +81,8 @@ function ribbon(list,S,widthOf,yOff,skip,water){
       const y=water?imSee?S.waterLevel(x,z)+.03:Math.min(lev[i],hh(x+nx,z+nz),hh(x-nx,z-nz))+yOff:Math.max(S.heightAt(x+nx,z+nz),S.heightAt(x-nx,z-nz),S.heightAt(x,z))+yOff;
       const n=P.length/3;P.push(x+nx,y,z+nz,x-nx,y,z-nz);UV.push(0,v/w/4,1,v/w/4);
       if(run)I.push(n-2,n,n-1,n-1,n,n+1);run=true;}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.setIndex(I);g.computeVertexNormals();
-  const nr=g.attributes.normal;for(let i=0;i<nr.count;i++)nr.setXYZ(i,0,1,0);return g;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P.ende(),3));g.setAttribute('uv',new THREE.BufferAttribute(UV.ende(),2));g.setIndex(new THREE.BufferAttribute(I.ende(),1));
+  const nr=new Float32Array(g.attributes.position.count*3);for(let i=1;i<nr.length;i+=3)nr[i]=1;g.setAttribute('normal',new THREE.BufferAttribute(nr,3));return g;
 }
 
 // 15.25 (28o): Netze über die ganze Schweiz (Strassen, Flüsse, Seen: zusammen 1,2 Mio Dreiecke) in 24-km-Kacheln teilen, damit nur gezeichnet wird,
@@ -89,15 +90,15 @@ function ribbon(list,S,widthOf,yOff,skip,water){
 const TILES=[];/* Strassen und Flüsse sind ab 26 km nur noch Flimmern: weglassen (Seen weiter, 90 km) */
 export function tileVis(p){for(const t of TILES){const b=t.geometry.boundingSphere;t.visible=Math.hypot(b.center.x-p.x,b.center.z-p.z)-b.radius<t.userData.far;}}
 // 16.35 (Punkt 71): am Handy Normalen als 8 statt 32 Bit je Zahl und Farben als Bytes – spart rund 30 MB im Arbeitsspeicher und nochmals so viel auf der Grafikkarte
-export function schlank(scene){const G=new Set();let n=0;scene.traverse(o=>{const g=o.geometry;if(g&&!G.has(g)){G.add(g);const N=g.attributes.normal;if(N&&N.isBufferAttribute&&!N.isInstancedBufferAttribute&&N.array instanceof Float32Array&&N.itemSize===3&&N.count>200){let q=N.klein;if(!q){const a=N.array,b=new Int8Array(N.count*4);for(let i=0;i<N.count;i++)for(let k=0;k<3;k++)b[i*4+k]=Math.max(-127,Math.min(127,Math.round(a[i*3+k]*127)));q=N.klein=new THREE.BufferAttribute(b,4,true);n+=a.byteLength-b.byteLength;}g.setAttribute('normal',q);}}});return n;}
-export function tileBig(scene,cell=24000,frei=false){let n=0;/* frei: am Handy behält nur die Grafikkarte diese Netze (rund 50 MB) */for(const m of [...scene.children]){if(!m.isMesh||m.isInstancedMesh||!m.geometry.index||Array.isArray(m.material)||m.frustumCulled===false)continue;const g=m.geometry,I=g.index.array,P=g.attributes.position;
+export function schlank(scene){const G=new Set(),ALT=[];let n=0;scene.traverse(o=>{const g=o.geometry;if(g&&!G.has(g)){G.add(g);const N=g.attributes.normal;if(N&&N.isBufferAttribute&&!N.isInstancedBufferAttribute&&N.array instanceof Float32Array&&N.itemSize===3&&N.count>200){let q=N.klein;if(!q){const a=N.array,b=new Int8Array(N.count*4);for(let i=0;i<N.count;i++)for(let k=0;k<3;k++)b[i*4+k]=Math.max(-127,Math.min(127,Math.round(a[i*3+k]*127)));q=N.klein=new THREE.BufferAttribute(b,4,true);n+=a.byteLength-b.byteLength;ALT.push(a);}g.setAttribute('normal',q);}}});frei(...ALT);return n;}
+export function tileBig(scene,cell=24000,nurGpu=false){let n=0;/* nurGpu: am Handy behält nur die Grafikkarte diese Netze (rund 50 MB) */for(const m of [...scene.children]){if(!m.isMesh||m.isInstancedMesh||!m.geometry.index||Array.isArray(m.material)||m.frustumCulled===false)continue;const g=m.geometry,I=g.index.array,P=g.attributes.position;
     if(I.length<45000)continue;if(!g.boundingSphere)g.computeBoundingSphere();if(g.boundingSphere.radius<30000)continue;
-    const T=new Map();for(let i=0;i<I.length;i+=3){const a=I[i],k=Math.floor(P.getX(a)/cell)*1000+Math.floor(P.getZ(a)/cell);let l=T.get(k);if(!l)T.set(k,l=[]);l.push(a,I[i+1],I[i+2]);}
-    const bb=new THREE.Box3(),v=new THREE.Vector3();for(const l of T.values()){const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.Uint32BufferAttribute(l,1));
+    const T=new Map();for(let i=0;i<I.length;i+=3){const a=I[i],k=Math.floor(P.getX(a)/cell)*1000+Math.floor(P.getZ(a)/cell);let l=T.get(k);if(!l)T.set(k,l=new Reihe(Uint32Array,6000));l.push(a,I[i+1],I[i+2]);}
+    const bb=new THREE.Box3(),v=new THREE.Vector3();for(const r of T.values()){const l=r.ende(),q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(l,1));
       bb.makeEmpty();for(const i of l)bb.expandByPoint(v.fromBufferAttribute(P,i));q.boundingBox=bb.clone();q.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());
-      const t=new THREE.Mesh(q,m.material);t.renderOrder=m.renderOrder;t.castShadow=m.castShadow;t.receiveShadow=m.receiveShadow;t.name='kachel';t.userData.far=m.userData.far||26000;m.add(t);TILES.push(t);n++;if(frei){const I=q.index;I.onUpload(function(){this.array=null;});}}
-    if(frei)for(const k in g.attributes)g.attributes[k].onUpload(function(){this.array=null;});
-    m.layers.disableAll();g.setIndex(null);g.setDrawRange(0,0);}
+      const t=new THREE.Mesh(q,m.material);t.renderOrder=m.renderOrder;t.castShadow=m.castShadow;t.receiveShadow=m.receiveShadow;t.name='kachel';t.userData.far=m.userData.far||26000;m.add(t);TILES.push(t);n++;if(nurGpu){const I=q.index;I.onUpload(function(){const a=this.array;this.array=null;frei(a);});}}
+    if(nurGpu)for(const k in g.attributes)g.attributes[k].onUpload(function(){const a=this.array;this.array=null;frei(a);});
+    m.layers.disableAll();if(nurGpu)frei(I);g.setIndex(null);g.setDrawRange(0,0);}
   return n;}
 // 15.26 (28v): alle 0,4 s ausblenden, was man nicht sehen kann: Kleinteile unter rund 2 Pixeln (Windsäcke, Schilder, Schranken), Pistenlampen ab 40 km und
 // Gelände, das der Dunst ganz verschluckt. Über die Ebenen (layers) statt visible – andere Stellen im Spiel schalten visible selbst.
@@ -321,11 +322,13 @@ function shipGeo(k){const W0=0xf4f4f0,G=[],F=[],win=(w,h,d,x,y,z)=>{const n=Math
     G.push(cBox(0.16,7,0.16,0,9.5,d?-20:-13,0xe8e4da));G.push(cBox(0.12,3,0.12,0,4.4,L/2-1.2,0xe8e4da));G.push(cBox(0.06,1.5,1.9,0,5.2,L/2-0.2,0xd31f26));G.push(cBox(0.08,0.9,0.28,0,5.2,L/2-0.2,0xffffff));G.push(cBox(0.08,0.28,0.9,0,5.2,L/2-0.2,0xffffff));}
   const j=A=>{const a=A.map(g=>{if(!g.attributes.normal)g.computeVertexNormals();for(const n of Object.keys(g.attributes))if(!['position','normal','color'].includes(n))g.deleteAttribute(n);return g;});return mergeGeometries(a);};return[j(G),j(F)];}
 // Weg über das Wasser: A* auf dem 120-m-Raster, Ufernähe kostet mehr; danach Knicke glätten
-function shipPath(S,W,id,A,B){const LK=W.LK,ix=(x,z)=>[Math.round((x+HALF)/CELL),Math.round((z+HALF)/CELL)],[ai,aj]=ix(A.x,A.z),[bi,bj]=ix(B.x,B.z),C=new Map();
-  const wet=(i,j)=>{const x=-HALF+i*CELL,z=-HALF+j*CELL;return LK[j*N1+i]===id&&S.isLake(x,z);},cost=(i,j)=>{const k=j*N1+i;let c=C.get(k);if(c!==undefined)return c;c=0;if(wet(i,j)){let n=0;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)if(wet(i+a,j+b))n++;c=1+(25-n)*0.22;}C.set(k,c);return c;};
-  const s=aj*N1+ai,g=bj*N1+bi,D=new Map([[s,0]]),P=new Map(),H=[[0,s]],push=e=>{H.push(e);let i=H.length-1;while(i>0){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p;}},pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let m=i;const a=2*i+1,b=a+1;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m;}}return t;},done=new Set();
-  while(H.length){const [,k]=pop();if(done.has(k))continue;done.add(k);if(k===g)break;const i=k%N1,j=(k/N1)|0,d=D.get(k);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const n=(j+b)*N1+i+a,c=cost(i+a,j+b);if(!c||done.has(n))continue;const e=d+c*Math.hypot(a,b);if(e<(D.get(n)??1e9)){D.set(n,e);P.set(n,k);push([e+Math.hypot(i+a-bi,j+b-bj),n]);}}}
-  if(!done.has(g))return null;const R=[];for(let k=g;k!==undefined;k=P.get(k))R.push([-HALF+(k%N1)*CELL,-HALF+((k/N1)|0)*CELL]);R.reverse();
+function shipPath(S,W,id,A,B){const LK=W.LK,ix=(x,z)=>[Math.round((x+HALF)/CELL),Math.round((z+HALF)/CELL)],[ai,aj]=ix(A.x,A.z),[bi,bj]=ix(B.x,B.z);
+  // 17.34: Zahlenfelder über den Ausschnitt statt Maps und kleiner Listen (36 MB Abfall beim Losfliegen)
+  const RD=90,i0=Math.max(2,Math.min(ai,bi)-RD),j0=Math.max(2,Math.min(aj,bj)-RD),w=Math.min(N1-3,Math.max(ai,bi)+RD)-i0+1,h=Math.min(N1-3,Math.max(aj,bj)+RD)-j0+1,C=new Float32Array(w*h).fill(-1),D=new Float32Array(w*h).fill(1e9),P=new Int32Array(w*h).fill(-1),done=new Uint8Array(w*h);
+  const wet=(i,j)=>LK[j*N1+i]===id&&S.isLake(-HALF+i*CELL,-HALF+j*CELL),cost=(i,j)=>{const a=i-i0,b=j-j0;if(a<0||b<0||a>=w||b>=h)return 0;const k=b*w+a;let c=C[k];if(c>=0)return c;c=0;if(wet(i,j)){let n=0;for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++)if(wet(i+u,j+v))n++;c=1+(25-n)*0.22;}C[k]=c;return C[k];};
+  const s=(aj-j0)*w+ai-i0,g=(bj-j0)*w+bi-i0,HF=[0],HK=[s],tausch=(a,b)=>{const f=HF[a],k=HK[a];HF[a]=HF[b];HK[a]=HK[b];HF[b]=f;HK[b]=k;},push=(f,k)=>{let i=HF.length;HF.push(f);HK.push(k);while(i>0){const p=(i-1)>>1;if(HF[p]<=HF[i])break;tausch(p,i);i=p;}},pop=()=>{const t=HK[0],f=HF.pop(),k=HK.pop(),n=HF.length;if(n){HF[0]=f;HK[0]=k;let i=0;for(;;){let m=i;const a=2*i+1,b=a+1;if(a<n&&HF[a]<HF[m])m=a;if(b<n&&HF[b]<HF[m])m=b;if(m===i)break;tausch(m,i);i=m;}}return t;};D[s]=0;
+  while(HF.length){const k=pop();if(done[k])continue;done[k]=1;if(k===g)break;const i=k%w+i0,j=(k/w|0)+j0,d=D[k];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const c=cost(i+a,j+b);if(!c)continue;const n=(j+b-j0)*w+i+a-i0;if(done[n])continue;const e=d+c*(a&&b?Math.SQRT2:1);if(e<D[n]-1e-4){D[n]=e;P[n]=k;push(e+Math.hypot(i+a-bi,j+b-bj),n);}}}
+  if(!done[g])return null;const R=[];for(let k=g;k>=0;k=P[k])R.push([-HALF+(k%w+i0)*CELL,-HALF+((k/w|0)+j0)*CELL]);R.reverse();
   const cl=(p,q)=>{const n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/60);for(let i=1;i<n;i++){const x=p[0]+(q[0]-p[0])*i/n,z=p[1]+(q[1]-p[1])*i/n;if(cost(...ix(x,z))===0||cost(...ix(x,z))>2.9)return false;}return true;};
   const O=[R[0]];let i=0;while(i<R.length-1){let j=Math.min(R.length-1,i+60);while(j>i+1&&!cl(R[i],R[j]))j--;O.push(R[j]);i=j;}
   let Q=O;for(let r=0;r<3;r++){const n=[Q[0]];for(let k=0;k<Q.length-1;k++){const a=Q[k],b=Q[k+1];n.push([a[0]*0.75+b[0]*0.25,a[1]*0.75+b[1]*0.25],[a[0]*0.25+b[0]*0.75,a[1]*0.25+b[1]*0.75]);}n.push(Q[Q.length-1]);Q=n;}return Q;}
@@ -350,3 +353,8 @@ function buildShips(scene,S,W){const V=7,DWELL=75,ships=[],jobs=[];
     M.forEach((A,k)=>{for(const m of A){m.count=n[k];m.visible=n[k]>0;m.instanceMatrix.needsUpdate=true;}});wake.count=nw;wake.visible=nw>0;wake.instanceMatrix.needsUpdate=true;if(wake.instanceColor)wake.instanceColor.needsUpdate=true;};
   return{update,ships,live:()=>live,at,left:()=>jobs.length,hit:(x,z,y,r)=>{for(const [sx,sz,a,lv,k] of live){const dx=x-sx,dz=z-sz;if(Math.abs(dx)+Math.abs(dz)>120||y>lv+(k===1?15:11.5))continue;const u=dx*Math.cos(a)+dz*Math.sin(a),w=dx*Math.sin(a)-dz*Math.cos(a);if(Math.abs(u)<5.5+r&&Math.abs(w)<31+r)return true;}return false;}};}
 const UPV=new THREE.Vector3(0,1,0);
+// 17.34 (205): am Handy Netze und Karten gleich nach dem Bauen auf die Grafikkarte laden (1 Bildpunkt, einfacher Stoff), damit der Hauptspeicher frei wird, bevor das Flugzeug gebaut wird
+export function ladeHoch(renderer,tex){for(const t of tex)if(t)renderer.initTexture(t);
+  const sc=new THREE.Scene(),m=new THREE.MeshBasicMaterial(),c=new THREE.OrthographicCamera(-1,1,1,-1,0,1),rt=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false}),alt=renderer.getRenderTarget(),sh=renderer.shadowMap.enabled;
+  for(const t of TILES){const o=new THREE.Mesh(t.geometry,m);o.frustumCulled=false;o.matrixAutoUpdate=false;sc.add(o);}
+  sc.matrixWorldAutoUpdate=false;renderer.setRenderTarget(rt);renderer.render(sc,c);renderer.setRenderTarget(alt);renderer.shadowMap.enabled=sh;rt.dispose();m.dispose();}

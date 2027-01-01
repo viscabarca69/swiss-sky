@@ -1374,6 +1374,18 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Lektionen (213): tools/dev/lektionen. Ganze Flüge: tools/dev/vollflug (reihe.sh). Diese Prüfungen schalten die zufälligen Lagen aus (settings.lagen='aus'), sonst kommt in jedem fünften Flug ein Vogelschlag dazwischen.
 - Löchersuche (217): tools/loecher.mjs, immer nur ein Browser gleichzeitig (Speicher).
 
+## Version 17.34 (1.1.2027) – Weniger Speicher, weniger Ruckler
+- Speicher (205): js/speicher.js – frei(a,…) gibt Puffer sofort zurück (ArrayBuffer.transfer(0)); Reihe = wachsendes Zahlenfeld. frei() nie auf etwas anwenden, das sich den Puffer mit Lebendem teilt (subarray!) oder das ein laufender Generator noch liest. ladeHoch() (gfx.js) lädt am Handy Karten und Kachelnetze gleich nach dem Bauen auf die Grafikkarte.
+- js/shaderkurz.js: Material.onBuild gibt onBeforeCompile leere Texte, wenn das Programm schon da ist. Folge: In onBeforeCompile darf nichts davon abhängen, dass im Text etwas steht – Uniforms immer setzen.
+- Messen: tools/dev/handy/wkl.sh <name> (WebKit; MALLOC_MMAP_MAX_=0 schiebt alles vom Grafiktreiber in [heap], NETTO zieht es ab; LISTE="typ:platz …" TIPP="#hsPlay" = viele Starts). Die Spitze folgt rund 2 × lebendem JSC-Speicher, darum zählt jedes lebende MB doppelt.
+- Lecksuche: leck.mjs (three.js-Kopie mit Herkunft, pruefung.py three). Abfall: hmuell.mjs, hbild.mjs. Ruckler: ruck.mjs (Zeichenbefehle abgeschaltet, misst nur den Prozessor).
+- Cockpitbilder (cockpit.js) und Helikopterbilder werden in cleanup() freigegeben.
+- nasalrt.js El.find(): Verzeichnis je Gruppe (_ix); wer kids ändert, muss neuK() rufen.
+- cockpitGlass: Blöcke von 16 × 16 Punkten, die weit neben oder tief in einer Scheibe liegen, werden nicht genau gerechnet (HD, RA). Bei neuen breiteren Rahmen RA anpassen.
+- Anflugplanung: Talanflug (langer schräger Zwischenanflug, th ±80°, 3,5–14 km) für Jets; vMin = 1,25 × Abriss + Wind als Mindesttempo für alle Kreise; best.wind = abgelehnt, weil zu eng (1 Wind, 2 Tal). F.wv = mittlerer Wind. Klappentempo zählt angezeigt (vD). Direktflug (ZIEL): zu hoch → Sinkkreis.
+- Abriss und Anflugtempo aller Flugzeuge: node tools/dev/vr.mjs – Vref/Vs muss über 1,15 liegen, sonst stürzt Autoland in der Höhe ab.
+- Optionen (220): details.mehr; die Kennungen der Felder sind gleich geblieben, menus.js und handy.js finden sie weiterhin über die id.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

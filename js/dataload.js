@@ -3,6 +3,7 @@
 // Hier entscheidet die Prüfsumme (js/dataver.js): gleiche Daten kommen sofort aus dem Zwischenspeicher, ohne Netz.
 import {DATAV,START} from './dataver.js';
 import {LOWMEM} from './device.js';
+import {frei} from './speicher.js';
 const NAME='swiss-sky-daten',OFF=typeof window!=='undefined'&&window.__OFF,P=new Map();
 let store;// Promise auf den Cache oder null (gesperrt, z. B. im Artefakt oder im privaten Modus)
 const open=()=>store||(store=(async()=>{try{return typeof caches==='undefined'?null:await caches.open(NAME);}catch(e){return null;}})());
@@ -27,7 +28,7 @@ export function dataStart(late,all){if(OFF||typeof fetch==='undefined')return;if
 // Dateien, die in Teile geteilt sind (name.bin, name_2.bin …) → Bytes am Stück. 16.26: echte Binärdateien statt Base64-Text (22 MB weniger zu laden, kein Umrechnen)
 export async function dbytes(src){const part=k=>k<2?src:src.replace(/\.bin$/,'_'+k+'.bin'),n=[src];for(let k=2;DATAV[part(k)];k++)n.push(part(k));
   const T=await Promise.all(n.map(async f=>{const r=await dfetch(f);if(!r.ok)throw new Error(f+' fehlt ('+r.status+')');return new Uint8Array(await r.arrayBuffer());}));if(T.length<2)return T[0];
-  const u=new Uint8Array(T.reduce((a,t)=>a+t.length,0));let o=0;for(const t of T){u.set(t,o);o+=t.length;}return u;}
+  const u=new Uint8Array(T.reduce((a,t)=>a+t.length,0));let o=0;for(const t of T){u.set(t,o);o+=t.length;frei(t);}return u;}
 // Base64 (nur in der Offline-Datei) → Bytes
 export function b64bytes(t){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
 // Quelle (Datei oder data:-Adresse) → Bytes, gzip ausgepackt
@@ -39,11 +40,11 @@ async function strom(src){if(typeof DecompressionStream==='undefined')return nul
   const B=new Blob(await Promise.all(n.map(async f=>{const r=await dfetch(f);if(!r.ok)throw new Error(f+' fehlt ('+r.status+')');return r.blob();}))),k=new Uint8Array(await B.slice(0,2).arrayBuffer());
   if(k[0]!==31||k[1]!==139)return new Uint8Array(await B.arrayBuffer());
   const N=new DataView(await B.slice(B.size-4).arrayBuffer()).getUint32(0,true),u=new Uint8Array(N),R=B.stream().pipeThrough(new DecompressionStream('gzip')).getReader();let o=0;
-  for(;;){const{done,value}=await R.read();if(done)break;u.set(value,o);o+=value.length;}if(o!==N)throw new Error(src+' unvollständig');return u;}
+  for(;;){const{done,value}=await R.read();if(done)break;u.set(value,o);o+=value.length;frei(value);}if(o!==N)throw new Error(src+' unvollständig');return u;}
 // 17.29: gzip-Datei Stück für Stück durchlaufen (für Ausschnitte), ohne sie ganz im Speicher zu haben
 export async function durchlauf(src,f){const part=k=>k<2?src:src.replace(/\.bin$/,'_'+k+'.bin'),n=[src];if(!src.startsWith('data:'))for(let k=2;DATAV[part(k)];k++)n.push(part(k));
   const B=new Blob(await Promise.all(n.map(async q=>{const r=await dfetch(q);if(!r.ok)throw new Error(q+' fehlt ('+r.status+')');return r.blob();}))),k=new Uint8Array(await B.slice(0,2).arrayBuffer()),R=(k[0]===31&&k[1]===139?B.stream().pipeThrough(new DecompressionStream('gzip')):B.stream()).getReader();
-  for(;;){const{done,value}=await R.read();if(done)break;f(value);}}
+  for(;;){const{done,value}=await R.read();if(done)break;f(value);frei(value);}}
 export async function gunzip(u){if(u[0]!==31||u[1]!==139)return u;if(typeof DecompressionStream==='undefined')throw new Error('Browser kann gzip nicht entpacken');return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}
 // Vorgerechnetes zum Starten ohne Hausdaten (tools/mkstart.mjs): Abdeckung echter Gebäude und angepasste Ufer. null, wenn es nicht zu den Daten passt
 export async function startData(){if(!START||!START.b)return null;for(const f in START.src)if(!DATAV[f]||DATAV[f][0]!==START.src[f])return null;try{const u=await gunzip(b64bytes(START.b)),dv=new DataView(u.buffer,u.byteOffset),n=dv.getUint32(0,true);

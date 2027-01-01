@@ -1,4 +1,5 @@
 // Welt: Zürich – Mittelland – Bern – Oberland – Wallis aus echten Höhendaten
+import {frei} from './speicher.js';
 import {dfetch,bytesOf,gunzip} from './dataload.js';
 import {reussFein} from './luzern_geo.js';
 import {GEO,LAKES,AIRPORTS_RAW,TOWNS,PEAKS,ROADS,RIVERS,TERRAIN,AREA_ID,AREA_NAME,BORDER} from './swissdata.js';
@@ -65,7 +66,7 @@ export async function buildGrid(progress){
   ctx.drawImage(bmp,0,0);bmp.close&&bmp.close();blob=null;
   const H=new Float32Array(N1*N1),LK=new Uint8Array(N1*N1);
   // 16.34 (Punkt 66): in Streifen lesen und die Leinwand sofort freigeben – vorher lagen vier Kopien der Karte (150 MB) gleichzeitig im Speicher
-  for(let j=0;j<N1;j+=256){const n=Math.min(256,N1-j),d=ctx.getImageData(0,j,N1,n).data;for(let k=0,o=j*N1;k<N1*n;k++){H[o+k]=((d[k*4]<<8)|d[k*4+1])/10-100;LK[o+k]=d[k*4+2];}}cv.width=cv.height=1;
+  for(let j=0;j<N1;j+=256){const n=Math.min(256,N1-j),d=ctx.getImageData(0,j,N1,n).data;for(let k=0,o=j*N1;k<N1*n;k++){H[o+k]=((d[k*4]<<8)|d[k*4+1])/10-100;LK[o+k]=d[k*4+2];}frei(d);}cv.width=cv.height=1;
   progress&&progress(0.5);await new Promise(r=>setTimeout(r,0));
   let UF=null;try{UF=await loadShore();shoreBase(UF,H,LK);}catch(e){console.warn('Uferdaten:',e.message);}
   const grob=LOWMEM||typeof location!=='undefined'&&/[?&]coarse/.test(location.search);if(grob)uferGrob(H,LK);
@@ -96,7 +97,7 @@ export function fineForest(x,z){const W=FINE.W;if(!W)return -1;const fi=Math.rou
 // 16.33: Seeufer genau (data/shore.bin aus tools/pipeline/shore_fine.py): Seemaske im 120-m-Raster und Feinknoten am Ufer nach dem Höhenmodell von swisstopo.
 // Vorher fehlten in Zellen mit Seemaske die Feinhöhen, das Ufer lag bis 100 m daneben und im Luftbild lief Wasser den Hang hinauf.
 const SHORE=typeof window!=='undefined'&&window.__OFF&&window.__OFF.shore||'data/shore.bin';
-async function loadShore(){const u=await bytesOf(SHORE,1),b=await gunzip(u),dv=new DataView(b.buffer,b.byteOffset,b.byteLength),n=dv.getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)));let o=4+n;
+async function loadShore(){const u=await bytesOf(SHORE,1),b=await gunzip(u),dv=(b!==u&&frei(u),new DataView(b.buffer,b.byteOffset,b.byteLength)),n=dv.getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)));let o=4+n;
   const vi=k=>{const L=new Uint32Array(k);let p=0;for(let i=0;i<k;i++){let v=0,s=1,e;do{e=b[o++];v+=(e&127)*s;s*=128;}while(e&128);p+=v;L[i]=p;}return L;},by=k=>b.subarray(o,o+=k),mk=vi(h.nm),mv=by(h.nm),K=vi(h.n),V=by(h.n),I=by(h.n);
   // 17.2: Land hinter Staumauern liegt tief unter dem Seespiegel – dort gilt die echte Höhe, und es wird kein Wasser gezeichnet
   if(h.nt){const T=vi(h.nt);for(let i=0;i<h.nt;i++)TROCKEN.set(T[i],(b[o+i*2]|b[o+i*2+1]<<8)/2);}return{mk,mv,K,V,I};}

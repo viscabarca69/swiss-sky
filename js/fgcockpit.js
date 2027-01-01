@@ -5,7 +5,7 @@ import {sprintf} from './nasalrt.js';
 const V3=THREE.Vector3,D=Math.PI/180;
 export async function gunzip(buf){const s=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));return new Response(s).arrayBuffer();}
 // Spaltenweise Differenzen, Bytes getrennt (siehe planes() in ckpack.py)
-function plan(u8,off,len,n,c,w){const A=w===1?Uint8Array:w===2?Uint16Array:Uint32Array,o=new A(n*c),T=n*c;for(let k=0;k<c;k++){let s=0;for(let i=0;i<n;i++){const j=off+k*n+i;let v=u8[j];if(w>1)v|=u8[j+T]<<8;if(w>2)v|=u8[j+2*T]<<16|u8[j+3*T]<<24;s=(s+v)|0;o[i*c+k]=s;}}return o;}
+/* 17.34: nach 7 ms kurz Pause – sonst ruckelte es beim Laden eines grossen Cockpits bis 0,2 s */let planT=0;async function plan(u8,off,len,n,c,w){const A=w===1?Uint8Array:w===2?Uint16Array:Uint32Array,o=new A(n*c),T=n*c;for(let k=0;k<c;k++){if(performance.now()-planT>7){await new Promise(r=>setTimeout(r,0));planT=performance.now();}let s=0;for(let i=0;i<n;i++){const j=off+k*n+i;let v=u8[j];if(w>1)v|=u8[j+T]<<8;if(w>2)v|=u8[j+2*T]<<16|u8[j+3*T]<<24;s=(s+v)|0;o[i*c+k]=s;}}return o;}
 export const LIGHT_VS=`
 attribute vec4 aP;attribute vec4 aN;attribute vec4 aC;attribute vec4 aL;attribute vec2 aU;
 uniform sampler2D tS;uniform vec3 uMin;uniform float uExt;uniform vec4 uUV;uniform float uHov;uniform float uGuide;
@@ -72,7 +72,7 @@ export async function loadCockpit(raw,o={}){// raw: ArrayBuffer (entpackt); o: {
   // Netze
   const PK=[],meshes=[],scrM={},blank=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);blank.needsUpdate=true;
   const shadowGeo=[];
-  for(const g of J.g){const p=plan(u8,base+g.p[0][0],g.p[0][1],g.n,4,2),uv=plan(u8,base+g.p[1][0],g.p[1][1],g.n,2,2),c=plan(u8,base+g.p[2][0],g.p[2][1],g.n,12,1),ix=plan(u8,base+g.p[3][0],g.p[3][1],g.i,1,4);await pause();
+  for(const g of J.g){const p=await plan(u8,base+g.p[0][0],g.p[0][1],g.n,4,2),uv=await plan(u8,base+g.p[1][0],g.p[1][1],g.n,2,2),c=await plan(u8,base+g.p[2][0],g.p[2][1],g.n,12,1),ix=await plan(u8,base+g.p[3][0],g.p[3][1],g.i,1,4);await pause();
     const N=new Int8Array(g.n*4),C=new Uint8Array(g.n*4),L=new Uint8Array(g.n*4);for(let i=0;i<g.n;i++)for(let k=0;k<4;k++){N[i*4+k]=c[i*12+k];C[i*4+k]=c[i*12+4+k];L[i*4+k]=c[i*12+8+k];}
     const geo=new THREE.BufferGeometry();geo.setAttribute('aP',new THREE.BufferAttribute(p,4,true));geo.setAttribute('aN',new THREE.BufferAttribute(N,4,true));geo.setAttribute('aC',new THREE.BufferAttribute(C,4,true));geo.setAttribute('aL',new THREE.BufferAttribute(L,4,true));geo.setAttribute('aU',new THREE.BufferAttribute(uv,2,true));geo.setIndex(new THREE.BufferAttribute(g.n<65536?new Uint16Array(ix):ix,1));
     const scr=g.t.startsWith('scr:')?g.t.slice(4):null,un={...U,uUV:{value:new THREE.Vector4(...g.u)},tM:{value:TX[g.t]||blank},uMap:{value:TX[g.t]?1:0},uTr:{value:g.a},uSchr:{value:g.b?1:0}};

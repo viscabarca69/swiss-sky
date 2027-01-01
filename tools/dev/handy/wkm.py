@@ -36,7 +36,7 @@ def ram():
                     t=open('/proc/%s/status'%p).read();o.append('/'.join(str(int(x.split()[1])//1024) for x in t.split('\n') if x.startswith(('VmRSS','VmHWM'))))
             except Exception:pass
     return 'Speicher (Spitze/jetzt MB) '+' '.join(o)
-RS=[]
+RS=[];RG={}
 def pid():
     for p in os.listdir('/proc'):
         if p.isdigit():
@@ -59,6 +59,14 @@ def mess():
                             break
                     f.close()
                 RS.append((time.time()*1000,r-h))
+                if os.environ.get('GROSS'):
+                    tt=time.time()*1000
+                    for l in open('/proc/%s/maps'%p):
+                        q=l.split()
+                        if len(q)==5 and q[1].startswith('rw'):
+                            a,b=q[0].split('-');z=(int(b,16)-int(a,16))/1048576
+                            if 9<=z<130:
+                                k=(a,round(z,1));RG.setdefault(k,[tt,tt])[1]=tt
         except Exception:p=None
         time.sleep(.05)
 threading.Thread(target=mess,daemon=True).start()
@@ -67,6 +75,15 @@ def marken():
     for i in range(len(M)-1):
         a,b=M[i][0],M[i+1][0];q=[r for t,r in RS if a<=t<=b] or [0]
         if b-a>60:print('%7.1fs %-22s Anfang %5d Spitze %5d Ende %5d'%((b-a)/1000,M[i][1],q[0],max(q),q[-1]),flush=True)
+def grosse():
+    M=[m for m in J('return window.__M||[]')]
+    def wo(t):
+        r='vor'
+        for m in M:
+            if m[0]<=t:r=m[1]
+        return r
+    for (a,z),(t1,t2) in sorted(RG.items(),key=lambda q:q[1][0]):
+        if t2-t1>150:print('  G %6.1f MB ab %6.1fs (%s) bis %6.1fs (%s)'%(z,(t1-T00)/1000,wo(t1),(t2-T00)/1000,wo(t2)),flush=True)
 def karte(n):
     import re,collections
     p=pid();G=collections.Counter();N=collections.Counter();big=[];cur=None
@@ -82,9 +99,9 @@ def karte(n):
     print('== Karte',n,round(sum(G.values())),flush=True)
     for k,v in G.most_common(14):print('   %6.0f MB %4dx %s'%(v,N[k],k))
     big.sort(reverse=True);print('   gross:',' '.join('%d/%.1f'%(a,b) for a,b,c in big[:60]),flush=True)
-t0=time.time();L=lambda *a:print('%ds'%(time.time()-t0),*a,flush=True)
+t0=time.time();T00=t0*1000;L=lambda *a:print('%ds'%(time.time()-t0),*a,flush=True)
 try:
-    s=R('POST','/session',{'capabilities':{'alwaysMatch':{'webkitgtk:browserOptions':{'binary':'/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser','args':['--automation','--geometry=%dx%d'%(W,H+90)]},'timeouts':{'script':200000,'pageLoad':280000}}}});S='/session/'+s['sessionId'];L('Sitzung',s['capabilities'].get('browserVersion'))
+    s=R('POST','/session',{'capabilities':{'alwaysMatch':{'webkitgtk:browserOptions':{'binary':'/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser','args':['--automation','--geometry=%dx%d'%(W,H+90)]+(['--features='+os.environ['FEAT']] if os.environ.get('FEAT') else [])},'timeouts':{'script':200000,'pageLoad':280000}}}});S='/session/'+s['sessionId'];L('Sitzung',s['capabilities'].get('browserVersion'))
     J=lambda c,*a:R('POST',S+'/execute/sync',{'script':c,'args':list(a)})
     def bild(n):
         open('/tmp/wk_%s.png'%n,'wb').write(base64.b64decode(R('GET',S+'/screenshot')))
@@ -109,13 +126,23 @@ try:
         L('tippe',sel,J('const e=document.querySelector(arguments[0]);if(!e)return "fehlt";e.click();return "ok"',sel));time.sleep(4);err();(os.environ.get('OHNEB') or bild(sel.strip('#')))
     if os.environ.get('VORCFG'):J(os.environ['VORCFG']);time.sleep(float(os.environ.get('VORT','1')));L('netto vor Start',RS[-1][1]);TM=time.time()*1000
     if os.environ.get('CFG'):L('Start',J('window.__af.startFlight(Object.assign({rev:false,weather:"fair",wind:"light",hour:13,air:false,gate:false,season:"summer"},JSON.parse(arguments[0])));return 1',os.environ['CFG']))
+    if os.environ.get('LISTE'):
+        for nr,x in enumerate(os.environ['LISTE'].split()):
+            pl,ap=x.split(':');n0=time.time()*1000;RS2=len(RS)
+            J('window.__af.startFlight(Object.assign({rev:false,weather:"fair",wind:"light",hour:13,air:false,gate:false,season:"summer"},JSON.parse(arguments[0])));return 1',json.dumps({'plane':pl,'ap':ap}))
+            for i in range(200):
+                time.sleep(.4)
+                if J('return window.__af.state')=='fly':break
+            time.sleep(8);q=[r for t,r in RS if t>=n0];L('Start',nr+1,x,'%.0f s'%((time.time()*1000-n0)/1000),'Spitze',max(q),'jetzt',q[-1],'gl',J('const g=window.__af.renderer.info;return [g.memory.textures,g.memory.geometries,g.programs.length]'));err()
+            J('window.__af.showMenu();return 1');time.sleep(3)
+        raise SystemExit
     for i in range(700):
         st=J('return window.__af.state')
         if os.environ.get('VERL'):
             q=J('let v="";try{v=JSON.parse(localStorage.getItem("swissSky-leben")||"{}").s}catch(e){}return ((document.querySelector("#anl")||{}).innerText||"").split("\\n").pop()+" | "+v');print('   %.1f'%(time.time()-t0),ram()[27:],q[:110],flush=True)
         if st=='fly':break
         time.sleep(.4)
-    L('Zustand',st);time.sleep(12);err();bild('flug');L(ram());print('Verlauf',' '.join('%.1f:%d'%((t-TM)/1000,r) for t,r in RS[::max(1,len([1 for t,r in RS if TM<t<TM+12000])//40)] if TM<t<TM+12000),flush=True);L('netto Start/Flug: Spitze',max(r for t,r in RS if t>TM),'jetzt',RS[-1][1]);marken();karte('Flug')
+    L('Zustand',st);time.sleep(12);err();bild('flug');L(ram());print('Verlauf',' '.join('%.1f:%d'%((t-TM)/1000,r) for t,r in RS[::max(1,len([1 for t,r in RS if TM<t<TM+12000])//40)] if TM<t<TM+12000),flush=True);L('netto Start/Flug: Spitze',max(r for t,r in RS if t>TM),'jetzt',RS[-1][1]);marken();os.environ.get('GROSS') and grosse();karte('Flug')
     L(J('return [window.__af.state,window.__af.renderer.info.programs.length,window.__af.renderer.info.render.triangles]'))
     print(subprocess.run("ps aux --sort=-rss | grep -i webkit | awk '{print $6/1024\" MB \"$11}' | head -4",shell=True,capture_output=True,text=True).stdout)
 finally:
