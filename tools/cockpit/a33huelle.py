@@ -6,7 +6,9 @@ for P in PARTS:# Kopfschalter waren fast schwarz: grau wie in echt; Schutzklappe
     P['mats']=[[.46,.035,.03,*q[3:]] if tuple(q[:3])==(.8,0.,0.) else q for q in P['mats']]
 weg(lambda P,a,b:(P['tex']=='frame_1.png' and max(b-a)>.3) or (P['tex']=='cpit_2.png' and P['name']=='unnamed' and max(b-a)>.5) or (P['tex']=='cpit_3.png' and P['name']=='object' and max(b-a)>1))
 weg(lambda P,a,b:P['tex'] in('seat_1.png','seat_2.png','fabric.png') or P['tex']=='extra.png' and P['name'] in('sphere','cylinder') and max(b-a)>.4 and a[2]>.2)
-STO=kachel('ab_sitz.png',(66,74,88),'stoff')
+weg(lambda P,a,b:P['tex'] in('cpit_1.png','cpit_4.png') and P['name'] in('box0000039','poly000040'))# alte Seitenkonsolen ragten durch die neuen
+weg(lambda P,a,b:P['tex']=='carpet.png')# heller Rand und doppelter Teppich
+STO=kachel('ab_sitz.png',(50,57,69),'stoff')
 BLA=kachel('ab_blau.png',(93,97,101),'plast');UNT=kachel('ab_unten.png',(66,69,73),'plast');DUN=kachel('ab_dunkel.png',(52,56,63),'stoff');TEP=kachel('ab_teppich.png',(44,47,54),'stoff');DEC=kachel('ab_decke.png',(124,127,129),'plast')
 # Fensterreihe so weit wie im echten A330/A340: Pfosten rund 45 cm vom Kopf weg, Scheiben hoch über den Augen
 SC=Schale([(.0,.040,-.945),(.46,.048,-.880),(.985,.060,-.590),(1.215,.030,-.080),(1.300,.015,.280),(1.440,.015,.700),(1.500,.015,1.050)],[(.0,.665,-.430),(.42,.682,-.375),(.905,.706,-.175),(1.085,.712,.110),(1.135,.712,.300),(1.225,.704,.700),(1.270,.698,1.050)],unten=.09,oben=.085,bauch=.012)
@@ -23,26 +25,25 @@ for s in(-1,1):
     leselampe(DE(s*.50,-.02),.026);duese(DE(s*.50,.16),0,0,.030);leselampe(DE(s*.74,.30),.020);duese(DE(s*.47,.46),0,0,.030)
     lautsprecher(DE(s*.74,.58))
     # Laufschiene des Schiebefensters mit Bürstendichtung und Schrauben
-    P,m=fm((.30,.32,.35),45,.5);ss=np.linspace(a+.05,I[4]-.03,14);rohr(P,[SC.p(s*q,-.030,.012) for q in ss],0,m,8,flach=(.052,.018));Q_,mq=fm((.022,.023,.025),6,.03);rohr(Q_,[SC.p(s*q,-.022,.0215) for q in ss[1:-1]],0,mq,6,flach=(.013,.003))
+    P,m=fm((.30,.32,.35),45,.5,NO);ss=np.linspace(a+.05,I[4]-.03,14);rohr(P,[SC.p(s*q,-.030,.012) for q in ss],0,m,8,flach=(.052,.018));Q_,mq=fm((.022,.023,.025),6,.03,NO);rohr(Q_,[SC.p(s*q,-.022,.0215) for q in ss[1:-1]],0,mq,6,flach=(.013,.003))
     fenstergriff(SC,s,a+.066,.060)
-gehaeuse(DE,DUN,[(-.165,.609,-.300),(.165,.609,-.300),(.326,.633,-.211),(.326,.902,.290),(-.326,.902,.290),(-.326,.633,-.211)],.030)
+gehaeuse(DE,UNT,[(-.165,.609,-.300),(.165,.609,-.300),(.326,.633,-.211),(.326,.902,.290),(-.326,.902,.290),(-.326,.633,-.211)],.030)
 # Verkleidung vorn unter der Fensterreihe bis hinter den Blendschutz (sonst sieht man am Rand hinaus)
-P=teil('schuerze',DUN);m=_mat(P,(1,1,1),sh=8,sp=.05)
-for v in(-1,1):loft(P,[[(lambda q:(q[0],q[1]-k*.42,q[2]))(SC.roh(v*x,-SC.ku*h+.004)) for k in np.linspace(0,1,8)] for x in np.linspace(.001,I[2]-.02,30)],m,lambda a,b_:(a*6,b_*3),zu=[0,-.1,.3])
+P=teil('schuerze',UNT);m=_mat(P,(1,1,1),sh=8,sp=.05)
+for v in(-1,1):loft(P,[[(lambda q:(q[0],q[1]-k*.42,q[2]))(SC.p(v*x,-SC.ku*h+.014,-.005)) for k in np.linspace(0,1,8)] for x in np.linspace(.001,I[2]-.02,30)],m,lambda a,b_:(a*6,b_*3),zu=[0,-.1,.3])
 # Seiten: Wand, Konsole mit Ablage, Becherhalter, Sauerstoffmaske, Kopfhörer
 seitenwand(SC,UNT,-.715,s0=I[2]-.05,ein=.02)
 for s in(-1,1):
-    n='L' if s<0 else 'R';KO=konsole(s,.800,1.285,-.500,.960,-.237,-.715,UNT,r=.026,neig=.0)
+    n='L' if s<0 else 'R';KO=konsole(s,.800,1.285,-.610,.960,-.237,-.715,UNT,r=.026,neig=.0)
     K=lambda v,KO=KO,s=s:KO(np.array([-s*(-.02)+v[0],v[1],v[2]]));K.R=KO.R
     becher(liegend(s*1.10,-.236,.120))
     B=lambda v,s=s:np.array([s*1.03+v[0],-.236+v[2],.42-v[1]]);B.R=np.array([[1,0,0],[0,0,1],[0,-1,0]]);sauerstoff(B,0,0,.20,.17);B=lambda v,s=s:np.array([s*1.03+v[0],-.236+v[2],.70-v[1]]);kopfhoerer(B,0,0)
-    P,m=fm((.095,.10,.11),20,.15);B=lambda v,s=s:np.array([s*1.005+v[0],-.237+v[2],-.345-v[1]]);fase(P,B,-.150,-.085,.150,.085,0,.006,.003,m)# Ablage vorn mit Klemme
-    P,m=fm((.45,.47,.50),70,.8);fase(P,B,-.030,.060,.030,.078,.006,.016,.004,m);P,m=fm((.88,.88,.84),8,.05);fase(P,B,-.100,-.070,.100,.066,.006,.0068,.0002,m)
+    B=lambda v,s=s:np.array([s*1.005+v[1]*0+v[0],-.237+v[2],-.325-v[1]]);klemmbrett(B,'ab_blatt%d.png'%(s>0),art=s>0)
     wandtafel(SC,s,I[3]+.10,'ab_seite%s.png'%n,('PNL & FLOOD','CHART','WIPER','AIR FLOW'))
 boden_rueck(TEP,BLA,1.52,-.716,-1.0,1.045,1.05,(.86,.87,.88));eckleiste(SC,DE,1.045,-.715,1.0,(.33,.36,.39));rueckwand_tuer(1.040,-.70,.88)
 feuerloescher((1.18,-.62,.99));B=rahmen((-.95,.30,1.035),0,180);sicherungen('ab_sich.png',B,.60,.42,[('AC BUS %d,DC BUS %d,TR %d,GALLEY %d,FAN %d,PUMP %d,ADIRU %d,FCDC %d'%((i,)*8)).split(',')[j] for i in range(1,6) for j in range(8)],8,(52,56,62),.0048)
 B=rahmen((.88,.42,1.035),0,180);sicherungen('ab_sich2.png',B,.46,.30,[('SEC %d,PRIM %d,VHF %d,ILS %d,DME %d,ATC %d'%((i,)*6)).split(',')[j] for i in range(1,5) for j in range(6)],6,(52,56,62),.0048)
-for s in(-1,1):sitz(s*.52,-.20,.38,.48,STO,gurt=(.42,.40,.34))
+for s in(-1,1):sitz(s*.52,-.20,.38,.48,STO,gurt=(.13,.135,.145),boden=-.716)
 # Tablet mit Karte am Seitenfenster, wie es Airbus-Piloten benutzen
 for s in(-1,1):
     o=np.array([s*1.055,.085,-.330]);zi=np.array([s*.53,.54,.12])-o;zi/=np.linalg.norm(zi);best=max(((ne,gi) for ne in(-32,32) for gi in(-50,50)),key=lambda q:float(rahmen(tuple(o),*q).R[:,2]@zi));B=rahmen(tuple(o),*best)

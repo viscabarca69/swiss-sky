@@ -3,6 +3,7 @@
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'baukasten.py')).read())
 X0=0.009;MITTE=[X0,1.0,-3.9];P0=np.array([X0,0.93,-4.55]);_c,_s=math.cos(math.radians(17)),math.sin(math.radians(17))
 IB=lambda v:P0+np.array([v[0],v[1]*_c+v[2]*_s,-v[1]*_s+v[2]*_c])   # Instrumentenbrett: x, y (nach oben), z (zum Piloten)
+IB.R=np.array([[1,0,0],[0,_c,_s],[0,-_s,_c]])
 LED=kachel('f18_leder.png',(25,26,27),'leder');MET=kachel('f18_metall.png',(62,65,68),'metall');STO=kachel('f18_stoff.png',(66,70,58),'stoff')
 
 # ================= Instrumentenbrett =================
@@ -130,9 +131,9 @@ P,m=fm((0.06,0.062,0.066),40,.4);fase(P,lambda v:np.array([X0+v[0],1.070+v[2],-4
 P=teil('bogen',MET);m=_mat(P,(0.50,0.51,0.52),sh=20,sp=.2);L=[]
 for u in np.linspace(-1,1,49):
     a=u*math.pi/2;x=.505*math.copysign(abs(math.sin(a))**.72,u);y=.985+.60*abs(math.cos(a))**.80;L.append((X0+x,y,-4.36+.20*(y-.985)/.6))
-rohr(P,L,0,m,18,flach=(.050,.030));P,m=fm((0.03,0.03,0.032),10,.05);rohr(P,[np.array(q)+[0,0,.006] for q in L],0,m,8,flach=(.020,.040))
+rohr(P,L,0,m,18,flach=(.050,.030));P,m=fm((0.03,0.03,0.032),10,.05);rohr(P,[np.array(q)+[0,0,.004] for q in L],0,_mat(P,(.03,.03,.032),NO,10,0.0,.05),14,flach=(.013,.048))
 for s in(-1,1):
-    P=teil('bord',MET);m=_mat(P,(0.52,0.53,0.54),sh=20,sp=.2);pr=[(-.030,-.055),(-.032,-.010),(-.026,.004),(-.012,.011),(.020,.012),(.050,.004),(.055,-.05)];S=[[np.array([X0+s*(.500+a),.985+b+(.0 if z>-4.4 else (z+4.4)*.05),z]) for a,b in pr] for z in np.linspace(-5.0,-3.0,48)];loft(P,S,m,lambda a,b:(a*9,b*1.2),zu=[X0,1.3,-4.0])
+    P=teil('bord',MET);m=_mat(P,(0.52,0.53,0.54),sh=20,sp=.2);pr=[(-.030,-.055),(-.032,-.010),(-.026,.004),(-.012,.011),(.020,.012),(.052,.010),(.074,.002),(.080,-.055)];S=[[np.array([X0+s*(.500+a),.985+b+(.0 if z>-4.4 else (z+4.4)*.05),z]) for a,b in pr] for z in np.linspace(-5.0,-3.0,48)];loft(P,S,m,lambda a,b:(a*9,b*1.2),zu=[X0,1.3,-4.0])
     P,m=fm((0.016,0.016,0.018),8,.04);rohr(P,[(X0+s*.489,.997,z) for z in np.linspace(-4.34,-3.0,20)],.0055,m,8)
     for z in(-4.20,-4.0,-3.8,-3.6):P,m=fm((0.30,0.31,0.33),60,.6);_dreh(P,lambda v,z=z:np.array([X0+s*(.500+v[1]),.9965+v[2],z+s*v[0]]),[(0,.0045),(.0016,.0040),(.0018,1e-4)],m,10)
 def spiegel(x,y,z,w,h,gi,ne,ro):
@@ -154,6 +155,8 @@ for s in(-1,1):
 wand((X0-.49,.30,-4.80),(X0+.49,.30,-4.80),(X0+.49,.97,-4.80),(X0-.49,.97,-4.80),dk,16,10)
 for s in(-1,1):wand((X0+s*.298,.6895,-4.80),(X0+s*.474,.6895,-4.80),(X0+s*.474,.6895,-4.395),(X0+s*.298,.6895,-4.395),dk,6,10)
 wand((X0-.474,.30,-3.10),(X0+.474,.30,-3.10),(X0+.474,1.0,-3.10),(X0-.474,1.0,-3.10),dk,12,10)
+for s in(-1,1):# Konsole bis zur Rückwand, mit Gerätekasten (vorher sah man dort ins Freie)
+    wand((X0+s*.298,.6895,-3.43),(X0+s*.474,.6895,-3.43),(X0+s*.474,.6895,-3.10),(X0+s*.298,.6895,-3.10),wm,6,10);P,m=fm((0.12,0.125,0.13),30,.25);fase(P,lambda v,s=s:np.array([X0+s*.385+v[0],.690+v[2],-3.27-v[1]]),-.062,-.110,.062,.110,0,.055,.006,m);[rohr(P,[(X0+s*(.35+.03*i),.740,-3.16),(X0+s*(.35+.03*i),.800,-3.14),(X0+s*(.37+.03*i),.900,-3.115)],.007,m,8) for i in range(3)]
 for s in(-1,1):# Pedale
     B=rahmen([X0+s*.20,.46,-4.66],-22);P,m=fm((0.28,0.29,0.30),50,.6);fase(P,B,-.045,-.06,.045,.06,0,.012,.003,m)
     for i in range(5):fase(P,B,-.040,-.045+i*.022,.040,-.038+i*.022,.012,.0155,.001,m)
@@ -270,6 +273,11 @@ P['T'][(m,False)]=[(p_,q_,r_) if np.cross(P['V'][q_][0]-P['V'][p_][0],P['V'][r_]
 SI=teil('sitz',STO);sm=_mat(SI,(1,1,1),sh=6,sp=.03)
 for s in(-1,1):fase(SI,lambda v:np.array([X0+s*.105+v[0],.545+v[2],-3.70-v[1]]),-.095,-.02,.095,.20,-.12,.0,.022,sm,lambda x,y:(x*9,y*9))
 P,m=fm((0.16,0.165,0.17),30,.3);fase(P,lambda v:np.array([X0+v[0],.52+v[2],-3.66-v[1]]),-.225,-.20,.225,.255,-.14,-.02,.012,m)
+# Schleudersitz: Lehne, Führungsschienen, Kopfkasten mit Polster, Gurte
+S2=teil('lehne',STO);s2=_mat(S2,(1,1,1),sh=8,sp=.04);a_=math.radians(13);o_=np.array([X0,.545,-3.50]);LB=lambda v:o_+np.array([-v[0],v[1]*math.cos(a_)+v[2]*math.sin(a_),v[1]*math.sin(a_)-v[2]*math.cos(a_)]);l1=polster(S2,LB,-.165,.0,.165,.235,-.05,.035,s2,.26,uv=9);l2=polster(S2,LB,-.165,.240,.165,.500,-.05,.030,s2,.26,uv=9);l3=polster(S2,LB,-.115,.575,.115,.745,-.02,.045,s2,.34,uv=9)
+P,m=fm((0.16,0.165,0.17),30,.3);fase(P,LB,-.205,-.06,.205,.520,-.105,-.045,.012,m);fase(P,LB,-.150,.520,.150,.800,-.150,-.012,.018,m);P,m=fm((0.34,0.35,0.36),60,.6);[rohr(P,[LB((s*.185,-.10,-.125)),LB((s*.185,.84,-.125))],.0125,m,12) for s in(-1,1)];P,m=fm((0.055,0.057,0.062),30,.3);[fase(P,lambda v,s=s:LB((s*.158+v[0],.66+v[1],-.07+v[2])),-.010,-.09,.010,.09,-.05,.05,.004,m) for s in(-1,1)]
+G_,mg=fm((.20,.215,.15),8,.05);zu_=np.array([X0,1.15,-4.3])
+for s in(-1,1):gurtband(G_,_fein([LB((s*.075,.535,-.005)),LB((s*.080,.47,.036)),LB((s*.088,.30,.038)),LB((s*.092,.12,.042)),LB((s*.110,.02,.055)),np.array([X0-s*.150,.560,-3.60])],26),mg,zu_,w=.044);M_,mm=fm((.50,.51,.53),70,.8);fase(M_,lambda v,s=s:LB((s*.090+v[0],.20+v[1],.043+v[2])),-.027,-.017,.027,.017,0,.006,.002,mm)
 g1=fm((0.80,0.62,0.04),30,.3);g2=fm((0.03,0.03,0.03),30,.3);LP=[(X0+.055*math.copysign(abs(math.sin(t))**.6,math.sin(t)),.545+.075*(1-math.cos(t))/2,-3.905+.012*math.cos(t)) for t in np.linspace(-math.pi*.98,math.pi*.98,41)]
 for i in range(0,40,2):Q,m=(g1,g2)[(i//2)%2];rohr(Q,LP[i:i+3],.0085,m,10)
 # ================= Schalter mit Wirkung =================

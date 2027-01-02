@@ -57,7 +57,7 @@ def kachel(n,fc,art):# kachelbare Oberfläche 512 px
 G0=['neu']
 def ix(P):return next(i for i,q in enumerate(PARTS) if q is P)
 def teil(n='neu',tex=''):P=_teil(n,G0,tex);PARTS.append(P);return P
-FEST={}
+FEST={};NO=(.0011,0,0)
 def fm(rgb,sh=20,sp=0.3,em=(0,0,0),tex='',tr=0.0):# unbewegte Teile gleichen Materials sammeln
     k=(tuple(rgb),sh,sp,em,tex,tr)
     if k not in FEST:P=teil('fest',tex);FEST[k]=(P,_mat(P,rgb,em,sh,tr,sp))
@@ -71,11 +71,16 @@ def ring(P,B,x0,y0,x1,y1,b,z0,z1,f,mt,zi=None,uv=None):# Rahmen um eine Öffnung
     for a,c in zip(L,L[1:]):
         A,C=E(a),E(c)
         for k in range(4):q=[A[k],A[(k+1)%4],C[(k+1)%4],C[k]];_poly(P,B,q,mt,[uv(v[0],v[1]) for v in q] if uv else None)
+KRAGEN=None# Farbe eines Metallkragens um Drehknöpfe (edle Cockpits)
+def kragen(B,x,y,z,r):
+    if KRAGEN:P,m=fm(KRAGEN,95,.95);_dreh(P,lambda v:B(np.array([x,y,z])+np.asarray(v,float)),[(0,r*1.34),(.0014,r*1.34),(.0026,r*1.24),(.0027,r*.98)],m,30)
+def kappe(P,K,r,h):
+    if KRAGEN:m=_mat(P,(.60,.585,.55),sh=95,sp=.9);_dreh(P,K,[(h*.995,r*.80),(h*1.012,r*.76),(h*1.035,r*.69),(h*1.036,1e-4)],m,24)
 def knopf(B,x,y,z,r,h,c=(0.05,0.05,0.055),strich=1,n=22,geriffelt=0):# Drehknopf (fest)
-    P,m=fm(c,45,0.45);K=lambda v:B(np.array([x,y,z])+v);R=[(0,r*1.12),(h*.22,r*1.12),(h*.30,r*.96),(h*.86,r*.9),(h,r*.74),(h*1.01,1e-4)];_dreh(P,K,R,m,n)
+    kragen(B,x,y,z,r);P,m=fm(c,45,0.45);K=lambda v:B(np.array([x,y,z])+v);KRAGEN and kappe(P,K,r,h);R=[(0,r*1.12),(h*.22,r*1.12),(h*.30,r*.96),(h*.86,r*.9),(h,r*.74),(h*1.01,1e-4)];_dreh(P,K,R,m,n)
     if geriffelt:
         for i in range(geriffelt):a=2*math.pi*i/geriffelt;ca,sa=math.cos(a),math.sin(a);_poly(P,K,[(ca*r*.93-sa*r*.05,sa*r*.93+ca*r*.05,h*.3),(ca*r*.93+sa*r*.05,sa*r*.93-ca*r*.05,h*.3),(ca*r*1.0,sa*r*1.0,h*.84),(ca*r*.9-sa*r*.05,sa*r*.9+ca*r*.05,h*.88)],m)
-    if strich:P,m=fm((0.93,0.93,0.9),20,0.2);a=_rn.uniform(-0.9,0.9);d=np.array([math.sin(a),math.cos(a)]);q=np.array([d[1],-d[0]])*r*.09;_poly(P,K,[(*(d*r*.12-q),h*1.02),(*(d*r*.12+q),h*1.02),(*(d*r*.72+q),h*1.02),(*(d*r*.72-q),h*1.02)],m)
+    if strich:P,m=fm((.05,.05,.055) if KRAGEN else (0.93,0.93,0.9),20,0.2);ho=h*(1.045 if KRAGEN else 1.02);a=_rn.uniform(-0.9,0.9);d=np.array([math.sin(a),math.cos(a)]);q=np.array([d[1],-d[0]])*r*.09;_poly(P,K,[(*(d*r*.12-q),ho),(*(d*r*.12+q),ho),(*(d*r*.72+q),ho),(*(d*r*.72-q),ho)],m)
 def kipp(B,x,y,z,auf=1,c=(0.80,0.81,0.83),schutz=None):# Kippschalter (fest)
     P,m=fm((0.42,0.43,0.45),60,0.8);K=lambda v:B(np.array([x,y,z])+v);_dreh(P,K,[(0,0.0058),(0.0022,0.0058),(0.0022,0.0040),(0.005,0.0036),(0.005,0.001)],m,6);P,m=fm(c,90,0.9);a=math.radians(-22*auf);Q=np.array([[1,0,0],[0,math.cos(a),-math.sin(a)],[0,math.sin(a),math.cos(a)]]);_dreh(P,lambda v:B(np.array([x,y,z+0.004])+Q@np.asarray(v,float)),[(0,0.0016),(0.011,0.0021),(0.0145,0.0030),(0.0165,0.0026),(0.0176,0.0006)],m,10)
     if schutz:P,m=fm(schutz,50,0.4);ring(P,K,-.0055,-.011,.0055,.011,.0022,0,.016,.001,m)
@@ -135,21 +140,79 @@ def griff_block(c,w,d,h,l=.16,e=.45):# gerundeter Block als Hebelgriff
     return g
 def griff_kugel(c,r,l):return lambda P,KB:_dreh(P,lambda v:KB(np.asarray(v,float)+[0,0,l]),[(r-r*math.cos(t),max(1e-4,r*math.sin(t))) for t in np.linspace(0.25,math.pi,12)],_mat(P,c,sh=60,sp=.6),20)
 def griff_quer(c,r,b,l):return lambda P,KB:_dreh(P,lambda v:KB((v[2]-b/2,v[0],l+v[1])),[(0,r*.7),(.002,r),(b-.002,r),(b,r*.7),(b+.0001,1e-4)],_mat(P,c,sh=50,sp=.5),18)
-def polster(P,K,x0,y0,x1,y1,z0,z1,mt,e=.30,uv=5.0,nu=30,nv=16):# weich gerundetes Kissen
-    c=np.array([(x0+x1)/2,(y0+y1)/2,(z0+z1)/2]);h=np.array([(x1-x0)/2,(y1-y0)/2,(z1-z0)/2]);f=lambda t:math.copysign(abs(t)**e,t);S=[[K(c+h*np.array([f(math.cos(v))*f(math.cos(u)),f(math.cos(v))*f(math.sin(u)),f(math.sin(v))])) for u in np.linspace(0,2*math.pi,nu+1)] for v in np.linspace(-math.pi/2*.999,math.pi/2*.999,nv)];n0=len(P['V']);m=np.array(K(c),float);loft(P,S,mt)
-    aussen(P,n0,lambda v:m,mt);R=getattr(K,'R',None)
+def polster(P,K,x0,y0,x1,y1,z0,z1,mt,e=.30,uv=5.0,nu=30,nv=16):# weich gerundetes Kissen; gibt die Höhe der Vorderseite H(x,y) zurück
+    c=np.array([(x0+x1)/2,(y0+y1)/2,(z0+z1)/2]);h=np.array([(x1-x0)/2,(y1-y0)/2,(z1-z0)/2]);f=lambda t:math.copysign(abs(t)**e,t);q=[math.acos(t**(1/e)) for t in(.30,.55)];vv=np.r_[-math.pi/2,-q[0],-q[1],[v for v in np.linspace(-math.pi/2,math.pi/2,nv) if abs(v)<q[1]-.04],q[1],q[0],math.pi/2];S=[[K(c+h*np.array([f(math.cos(v))*f(math.cos(u)),f(math.cos(v))*f(math.sin(u)),f(math.sin(v))])) for u in np.linspace(0,2*math.pi,nu+1)] for v in vv];n0=len(P['V']);m=np.array(K(c),float);loft(P,S,mt)
+    aussen(P,n0,lambda v:m,mt);ez=np.array(K(c+[0,0,1.]))-m;ez/=np.linalg.norm(ez)
+    for i in range(nu+1):
+        for j,z in((n0+i,-ez),(len(P['V'])-1-i,ez)):v=P['V'][j];P['V'][j]=(v[0],z,v[2],v[3])
     for i in range(n0,len(P['V'])):v=P['V'][i];q=v[0]-m;w=int(np.argmax(np.abs(v[1])));a_,b_=[(2,1),(0,2),(0,1)][w];P['V'][i]=(v[0],v[1],(float(q[a_]*uv),float(q[b_]*uv)),v[3])
-def sitz(x,y,z,w=.46,tex=None,c=(1,1,1),rueck=.62,lehne=1,gurt=(.10,.12,.16)):# Sitz: Kissen mit Wangen, Lehne, Kopfstütze, Armlehnen, Gurte (y = Kissenoberkante, z = Mitte)
-    P=teil('sitz',tex or STO);m=_mat(P,c,sh=10,sp=.07);K=lambda v:np.array([x+v[0],y+v[2],z-v[1]]);polster(P,K,-w/2+.045,-.22,w/2-.045,.245,-.13,.012,m)
-    for s in(-1,1):polster(P,K,s*(w/2-.035)-.042,-.22,s*(w/2-.035)+.042,.235,-.13,.034,m,.35)
-    B=rahmen((x,y,z+.235),-9);polster(P,B,-w/2+.06,-.02,w/2-.06,rueck-.10,-.075,.030,m)
-    for s in(-1,1):polster(P,B,s*(w/2-.045)-.045,.02,s*(w/2-.045)+.045,rueck-.15,-.070,.062,m,.35)
-    polster(P,B,-.125,rueck-.075,.125,rueck+.105,-.055,.030,m,.35);Q,mq=fm((.10,.102,.108),20,.2);fase(Q,B,-w/2+.02,-.05,w/2-.02,rueck-.12,-.105,-.070,.012,mq);fase(Q,lambda v:K((v[0],v[1],v[2])),-w/2+.03,-.20,w/2-.03,.20,-.36,-.12,.01,mq)
+    return lambda x,y:c[2]+h[2]*max(0,1-abs((x-c[0])/h[0])**(2/e)-abs((y-c[1])/h[1])**(2/e))**(e/2)
+def naht(K,H,pts,c,l=.0052,ab=.0086,b=.0012,auf=.0009):# Steppnaht: einzelne Stiche auf der Fläche H(x,y)
+    P,m=fm(c,12,.12,NO);p=np.array(pts,float);w=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))];g=lambda t:np.array([np.interp(t,w,p[:,0]),np.interp(t,w,p[:,1])])
+    for i in range(int(w[-1]/ab)):
+        a,e=g(i*ab),g(i*ab+l);d=(e-a)/(np.linalg.norm(e-a)+1e-9);q=np.array([-d[1],d[0]])*b/2;_poly(P,K,[(*v,H(*v)+auf) for v in(a-q,e-q,e+q,a+q)],m)
+def stepp(P,B,H,x0,y0,x1,y1,mt,r=.050,tief=.0060,faden=None,du=.0062,uv=5.0,steil=1.3,zu=None):# Rautensteppung als echte Wölbung auf der Fläche H(x,y) mit Stichen in den Rinnen
+    nx,ny=int((x1-x0)/du)+2,int((y1-y0)/du)+2;xm,ym=(x0+x1)/2,(y0+y1)/2;S=[]
+    for x in np.linspace(x0,x1,nx):
+        z=[]
+        for y in np.linspace(y0,y1,ny):a,b=(x-xm)/r,(y-ym)/(r*steil);d=min(abs(q-round(q)) for q in(a+b,a-b));k=min(1,max(0,min(x-x0,x1-x,y-y0,y1-y)/.011));k=k*k*(3-2*k);z.append(B((x,y,H(x,y)-.0015+(.0021+tief*(1-(1-min(1,d/.44))**2.4))*k)))
+        S.append(z)
+    loft(P,S,mt,lambda a,b:((x0+(x1-x0)*a)*uv,(y0+(y1-y0)*b)*uv),zu=B((xm,ym,.5)) if zu is None else zu)
+    if faden:
+        for v in(-1,1):
+            g=int(((x1-x0)/r+(y1-y0)/(r*steil))/2)+1
+            for n in range(-g,g+1):# Gerade (x-xm)/r + v (y-ym)/(r steil) = n, auf das Feld beschnitten
+                t=[y for y in np.linspace(y0+.012,y1-.012,200) if x0+.012<xm+r*(n-v*(y-ym)/(r*steil))<x1-.012]
+                if len(t)>6:f=lambda y:(xm+r*(n-v*(y-ym)/(r*steil)),y);naht(B,H,[f(t[0]),f(t[-1])],faden,auf=.0016)
+def keder(B,H,x0,y0,x1,y1,c,r=.0021,rund=.016,auf=.001):# Paspel rund um ein Feld
+    P,m=fm(c,30,.3,NO);q=_rund([(x0,y0),(x1,y0),(x1,y1),(x0,y1)],rund,0.0,6);L=[]
+    for i in range(len(q)):
+        a,b=q[i],q[(i+1)%len(q)];k=max(1,int(np.linalg.norm(b-a)/.03));L+=[a*(1-j/k)+b*j/k for j in range(k)]
+    L=[B((p[0],p[1],H(*p)+auf)) for p in L+[L[0]]];rohr(P,L,r,m,6)
+def gurtband(P,pts,mt,zu,w=.044,h=.0030):# flaches Gewebeband entlang von Punkten, Oberseite zu zu
+    p=np.array(pts,float);t=np.gradient(p,axis=0);t/=np.linalg.norm(t,axis=1)[:,None]+1e-9;O,U_=[],[]
+    for q,d in zip(p,t):
+        a=np.asarray(zu,float)-q;a-=d*(a@d);a/=np.linalg.norm(a);b=np.cross(d,a);O.append([q+b*w/2*u+a*h*k for u,k in((-1,0),(-.97,.9),(-.9,1),(-.3,1),(.3,1),(.9,1),(.97,.9),(1,0))]);U_.append([q-b*w/2,q-b*w/6,q+b*w/6,q+b*w/2])
+    g=lambda i,j:(j*.5,i*len(p)*.2);loft(P,O,mt,g,zu=zu);c=p.mean(0);loft(P,U_,mt,g,zu=c-(np.asarray(zu)-c)*3)
+def sitz(x,y,z,w=.46,tex=None,c=(1,1,1),rueck=.62,lehne=1,gurt=(.10,.12,.16),boden=None,neig=11.0,faden=None,schale=(.15,.155,.165),raute=0,paspel=None,kopf=1):# Sitz: Kissen mit Wangen, Lehne in Schale, Kopfstütze, klappbare Armlehnen, Gurte mit Schloss, Fuss auf Schienen (y = Kissenoberkante, z = Mitte, boden = Bodenhöhe)
+    P=teil('sitz',tex or STO);m=_mat(P,c,sh=14,sp=.10);K=lambda v:np.array([x+v[0],y+v[2],z-v[1]]);K.R=np.array([[1,0,0],[0,0,1],[0,-1,0]],float);a=math.radians(neig);R=np.array([[-1,0,0],[0,math.cos(a),math.sin(a)],[0,math.sin(a),-math.cos(a)]]);o=np.array([x,y,z+.235],float);B=lambda v:o+R@np.asarray(v,float);B.R=R;hw=w/2
+    # Sitzfläche: Mitte zweiteilig, Wangen, Vorderkante; Lehne: Lenden, Rücken, Wangen; Kopfstütze
+    k1=polster(P,K,-hw+.072,-.215,hw-.072,.060,-.10,.010,m,.24,nu=28,nv=12);k2=polster(P,K,-hw+.072,.056,hw-.072,.250,-.11,.014,m,.30,nu=28,nv=12);KW=[polster(P,K,s*(hw-.040)-.040,-.215,s*(hw-.040)+.040,.244,-.11,.036,m,.38,nu=22,nv=12) for s in(-1,1)]
+    l1=polster(P,B,-hw+.078,-.015,hw-.078,.215,-.065,.038,m,.26,nu=28,nv=12);l2=polster(P,B,-hw+.078,.211,hw-.078,rueck-.085,-.065,.028,m,.24,nu=28,nv=12);LW=[polster(P,B,s*(hw-.045)-.045,.010,s*(hw-.045)+.045,rueck-.115,-.065,.060,m,.38,nu=22,nv=12) for s in(-1,1)];k5=polster(P,B,-.130,rueck-.045,.130,rueck+.130,-.060,.034,m,.36,nu=24,nv=12) if kopf else None
+    if faden:
+        f=lambda K,H,x0,y0,x1,y1:[naht(K,H,q,faden) for q in([(x0,y0),(x0,y1)],[(x1,y0),(x1,y1)],[(x0,y0),(x1,y0)],[(x0,y1),(x1,y1)])];i=.020
+        for KK,HH,*q in((K,k1,-hw+.072+i,-.195,hw-.072-i,.040),(K,k2,-hw+.072+i,.076,hw-.072-i,.226),(B,l1,-hw+.078+i,.006,hw-.078-i,.196),(B,l2,-hw+.078+i,.231,hw-.078-i,rueck-.108)):
+            if raute:stepp(P,KK,HH,*q,m,faden=faden,r=.046);keder(KK,HH,*q,paspel or faden)
+            else:f(KK,HH,*q)
+        kopf and f(B,k5,-.105,rueck-.018,.105,rueck+.103)
+        for s,H in zip((-1,1),KW):naht(K,H,[(s*(hw-.040),-.19),(s*(hw-.040),.215)],faden)
+        for s,H in zip((-1,1),LW):naht(B,H,[(s*(hw-.045),.035),(s*(hw-.045),rueck-.14)],faden)
+    Q,mq=fm(schale,30,.28);D,md=fm((.055,.057,.062),25,.22);M,mm=fm((.50,.51,.53),70,.8)
+    U=lambda b,t,y_,zc,e=.5:[B((b*math.copysign(abs(math.cos(u))**e,math.cos(u)),y_,zc+t*math.copysign(abs(math.sin(u))**e,math.sin(u)))) for u in np.linspace(0,2*math.pi,33)]
+    # Rückenschale, oben gerundet, unten zum Gelenk hin schmaler
+    bo_=np.linspace(0,math.pi/2,10);rr=.095;W=hw+.012;yy=np.r_[-.085,-.080,np.linspace(-.06,rueck-.125,9),rueck-.120+rr*np.sin(bo_[1:]),rueck-.120+rr+.001];bb=np.r_[.60,.80,np.interp(np.linspace(0,1,9),[0,.3,1],[.88,1.0,1.0]),(W-rr+rr*np.cos(bo_[1:]))/W,.02];tt=np.r_[.02,.7,np.ones(9),.35+.65*np.cos(bo_[1:])**.5,.02];koerper(Q,[U(W*q,.040*t,v,-.072,.42) for v,q,t in zip(yy,bb,tt)],mq)
+    for s in(-1,1) if kopf else ():rohr(M,[B((s*.062,rueck-.10,-.030)),B((s*.062,rueck+.03,-.026))],.0065,mm,10)
+    # Sitzwanne
+    V=lambda b,d,h,zc=.0:[K((b*math.copysign(abs(math.cos(u))**.4,math.cos(u)),zc+d*math.copysign(abs(math.sin(u))**.4,math.sin(u)),h)) for u in np.linspace(0,2*math.pi,33)];koerper(Q,[V(hw*q,.232*q,h,.006) for q,h in((.02,-.150),(.90,-.150),(.985,-.135),(1.0,-.110),(1.0,-.066),(.99,-.060),(.02,-.060))],mq)
+    if boden is not None:
+        t=boden-y;koerper(Q,[V(b,d,h,-.01) for b,d,h in((.02,.02,-.14),(.125,.155,-.14),(.115,.140,-.20),(.115,.140,t+.085),(.150,.185,t+.055),(.150,.185,t+.030),(.02,.02,t+.030))],mq)
+        for s in(-1,1):
+            fase(D,lambda v,s=s:np.array([x+s*.135+v[0],boden+v[2],z-v[1]]),-.026,-.34,.026,.34,0,.010,.003,md);fase(M,lambda v,s=s:np.array([x+s*.135+v[0],boden+v[2],z-v[1]]),-.009,-.335,.009,.335,0,.020,.003,mm);fase(D,lambda v,s=s:np.array([x+s*.135+v[0],boden+v[2],z-v[1]]),-.022,-.18,.022,.16,.012,.040,.006,md)
+    else:koerper(Q,[V(b,d,h,-.01) for b,d,h in((.02,.02,-.14),(.15,.16,-.14),(.13,.14,-.36),(.02,.02,-.36))],mq)
+    # Verstellhebel vorn und an der Seite
+    for s in(-1,1):rohr(M,_fein([K((s*.10,.22,-.118)),K((s*.10,.262,-.122)),K((s*.10,.288,-.112))],8),.005,mm,8);polster(D,lambda v,s=s:K((s*.10+v[0],.292+v[1],-.108+v[2])),-.024,-.008,.024,.010,-.007,.007,md,.5,nu=14,nv=7)
     if lehne:
-        for s in(-1,1):polster(Q,lambda v,s=s:np.array([x+s*(w/2+.028)+v[0],y+.175+v[2],z-v[1]]),-.028,-.17,.028,.16,-.022,.022,mq,.4,nu=18,nv=9)
-    G,mg=fm(gurt,8,.05)
-    for s in(-1,1):rohr(G,_fein([B((s*.10,rueck-.06,.034)),B((s*.095,.32,.046)),B((s*.085,.10,.044)),K((s*.05,-.16,.030)),K((s*.02,-.05,.026))],22),0,mg,8,flach=(.044,.004))
-    Me,mm=fm((.55,.56,.58),70,.8);fase(Me,lambda v:K((v[0],-.05+v[1],.022+v[2])),-.030,-.024,.030,.024,0,.014,.004,mm)
+        for s in(-1,1):# Armlehne am Gelenk der Rückenschale: Träger, Gelenkscheibe, Polster
+            X=s*(hw+.036);g=B((-s*(hw+.012),.20,-.062));_dreh(Q,lambda v,g=g,s=s:g+np.array([s*v[2],v[0],v[1]]),[(-.012,.034),(.040,.034),(.046,.028),(.0465,1e-4)],mq,24);_dreh(M,lambda v,g=g,s=s:g+np.array([s*(v[2]+.0465),v[0],v[1]]),[(0,.014),(.0025,.012),(.0026,1e-4)],mm,16)
+            A=lambda v,X=X,g=g:np.array([X+v[0],g[1]+v[2],g[2]-.03-v[1]]);fase(Q,A,-.014,-.03,.014,.33,-.030,-.004,.006,mq);H=polster(P,A,-.030,.020,.030,.350,-.012,.026,m,.42,nu=22,nv=10)
+            if faden:naht(A,H,[(0,.05),(0,.32)],faden)
+    # Gurte: Schultern aus der Rolle oben, Becken von der Seite, Schrittgurt, Drehschloss
+    G,mg=fm(gurt,8,.05);zu=np.array([x,y+.9,z-.9]);ht=.0062 if raute else 0;LH=lambda a_,b_:ht+max(l1(a_,b_) if b_<.215 else -9,l2(a_,b_) if b_>=.211 else -9);SH=lambda a_,b_:ht+max(k1(a_,b_) if b_<.06 else -9,k2(a_,b_) if b_>=.056 else -9);bd=lambda pts:gurtband(G,pts,mg,zu)
+    for s in(-1,1):
+        u=np.linspace(0,1,12);ob=[B((-s*.075,rueck-.060,-.045)),B((-s*.078,rueck-.062,-.005))]+[B((-s*(.078+.006*q),(rueck-.10)*(1-q)+.045*q,max(LH(.08,(rueck-.10)*(1-q)+.045*q),.024)+.0045)) for q in u];kn=[K((s*(.080-.040*q),-.165+.085*q,SH(.05,-.165+.085*q)+.006+.010*q)) for q in(0,.5,1)];bd(_fein(ob+kn,34));bd(_fein([K((s*(hw-.004),-.13,-.05)),K((s*(hw-.016),-.125,.030)),K((s*(hw-.050),-.12,.041)),K((s*(hw-.090),-.105,.022)),K((s*.035,-.062,.021))],20))
+        fase(M,lambda v,s=s:K((s*.088+v[0],-.098+v[1],.018+v[2])),-.016,-.025,.016,.025,0,.007,.002,mm)
+    bd(_fein([K((0,-.055,.018)),K((0,.03,.016)),K((0,.10,SH(0,.10)+.004)),K((0,.20,SH(0,.20)+.004)),K((0,.252,-.03)),K((0,.252,-.09))],20))
+    SL=lambda v:K((v[0],-.060+v[1],.016+v[2]));_dreh(M,SL,[(0,.033),(.010,.033),(.014,.029),(.0142,1e-4)],mm,28);_dreh(D,SL,[(.014,.024),(.020,.023),(.021,1e-4)],md,24);[fase(D,SL,*q,.020,.027,.002,md) for q in((-.022,-.0045,.022,.0045),)]
 def gdu_tex(n,w,h,sw,sh,sy,ober='GARMIN',links=('VOL','COM','','CRS\nBARO'),rechts=('RANGE','D→','MENU','FMS'),unten=12):# Gehäuse eines Garmin-Bildschirms: Beschriftung als Bild
     K=Tafel(n,-w/2,-h/2,w/2,h/2,5200,(30,32,35));K.txt(0,h/2-.0085,ober,.0042,(150,155,160));xr=(w/2+sw/2)/2
     for i,t in enumerate(links):t and K.txt(-xr,sy+sh/2-.012-i*(sh-.024)/(len(links)-1)+.0155,t,.0032)
@@ -173,15 +236,15 @@ def nieten(P,pts,r,mt,ach):# kleine Schraubenköpfe an Punkten, ach(p,v) → Wel
     for p in pts:_dreh(P,lambda v,p=p:ach(p,v),[(0,r),(r*.35,r*.86),(r*.4,1e-4)],mt,8)
 def _achse(B,a=(0,0,1.)):return [round(float(q),6) for q in B.R@np.array(a,float)]
 def drehknopf(B,p,l,x,y,r,z=0.0,f=-20.0,c=(0.075,0.078,0.085),h=.021,schritt=1.0):# Drehknopf mit Wirkung (Rad oder Klick)
-    P=teil('zk:'+p);m=_mat(P,c,sh=50,sp=.5);w=_mat(P,(0.9,0.9,0.9));K=lambda v:B(np.array([x,y,z])+np.asarray(v,float));k=h/.021;_dreh(P,K,[(0,r*1.15),(.005*k,r*1.15),(.006*k,r*.95),(.019*k,r*.9),(.021*k,r*.7),(.0212*k,1e-4)],m,24)
+    kragen(B,x,y,z,r);P=teil('zk:'+p);m=_mat(P,c,sh=50,sp=.5);w=_mat(P,(0.9,0.9,0.9));K=lambda v:B(np.array([x,y,z])+np.asarray(v,float));k=h/.021;kappe(P,K,r,.0212*k);_dreh(P,K,[(0,r*1.15),(.005*k,r*1.15),(.006*k,r*.95),(.019*k,r*.9),(.021*k,r*.7),(.0212*k,1e-4)],m,24)
     for i in range(18):a=2*math.pi*i/18;ca,sa=math.cos(a),math.sin(a);_poly(P,K,[(ca*r*.94-sa*r*.05,sa*r*.94+ca*r*.05,.007*k),(ca*r*.94+sa*r*.05,sa*r*.94-ca*r*.05,.007*k),(ca*r,sa*r,.018*k),(ca*r*.91-sa*r*.05,sa*r*.91+ca*r*.05,.0188*k)],m)
-    fase(P,K,-.0006,r*.2,.0006,r*.8,.0208*k,.0216*k,.0002,w);i_=ix(P);ANI.append({'o':[i_],'a':_achse(B),'c':[round(float(q),6) for q in K((0,0,0))],'t':'rotate','p':prop(p),'f':f});ANI.append({'t':'pick','o':[i_],'l':l,'act':[{'d':[{'c':'property-adjust','p':prop(p),'step':schritt}],'b':[0]}]})
+    fase(P,K,-.0006,r*.2,.0006,r*(.66 if KRAGEN else .8),.0208*k,(.0223 if KRAGEN else .0216)*k,.0002,_mat(P,(.05,.05,.055)) if KRAGEN else w);i_=ix(P);ANI.append({'o':[i_],'a':_achse(B),'c':[round(float(q),6) for q in K((0,0,0))],'t':'rotate','p':prop(p),'f':f});ANI.append({'t':'pick','o':[i_],'l':l,'act':[{'d':[{'c':'property-adjust','p':prop(p),'step':schritt}],'b':[0]}]})
 def druck(B,p,l,x,y,w,h,z=0.0,c=(0.10,0.105,0.115),hz=.0065,uv=None,tex=''):# Taste mit Wirkung (nur solange gedrückt)
     P=teil('zs:'+p,tex);m=_mat(P,(1,1,1) if tex else c,sh=50,sp=.4);fase(P,lambda v:B(np.array([x,y,z])+v),-w/2,-h/2,w/2,h/2,0,hz,.0012,m,uv);i_=ix(P);ANI.append({'t':'translate','o':[i_],'p':prop(p),'f':-.0035,'a':_achse(B),'c':[0,0,0]});ANI.append({'t':'pick','o':[i_],'l':l,'act':[{'d':[{'c':'property-assign','p':prop(p),'v':[1.0]}],'b':[0],'u':[{'c':'property-assign','p':prop(p),'v':[0.0]}]}]})
 def wahl(K,B,p,l,x,y,r,st,g=.0036,w0=-60.0,dw=30.0,z=0.0,c=(0.10,0.105,0.115)):# Stufenschalter: st = Beschriftungen der Stellungen
     n=len(st)
     for i,t in enumerate(st):a=math.radians(w0+i*dw);K.linie([(x+math.sin(a)*r*1.25,y+math.cos(a)*r*1.25),(x+math.sin(a)*r*1.5,y+math.cos(a)*r*1.5)]);K.txt(x+math.sin(a)*(r*1.75+len(t)*g*.30*abs(math.sin(a))),y+math.cos(a)*(r*1.75+g*.35),t,g)
-    P=teil('zk:'+p);m=_mat(P,c,sh=50,sp=.5);wm=_mat(P,(0.92,0.92,0.92));a0=math.radians(-w0);R=np.array([[math.cos(a0),-math.sin(a0),0],[math.sin(a0),math.cos(a0),0],[0,0,1]]);Q=lambda v:B(np.array([x,y,z])+R@np.asarray(v,float));_dreh(P,Q,[(0,r),(.005,r),(.006,r*.9),(.0061,1e-4)],m,26);fase(P,Q,-r*.24,-r*.95,r*.24,r*.98,.005,.017,.0014,m);fase(P,Q,-.0006,r*.15,.0006,r*.9,.0168,.0174,.0002,wm)
+    kragen(B,x,y,z,r);P=teil('zk:'+p);m=_mat(P,c,sh=50,sp=.5);wm=_mat(P,(0.92,0.92,0.92));a0=math.radians(-w0);R=np.array([[math.cos(a0),-math.sin(a0),0],[math.sin(a0),math.cos(a0),0],[0,0,1]]);Q=lambda v:B(np.array([x,y,z])+R@np.asarray(v,float));_dreh(P,Q,[(0,r),(.005,r),(.006,r*.9),(.0061,1e-4)],m,26);fase(P,Q,-r*.24,-r*.95,r*.24,r*.98,.005,.017,.0014,m);fase(P,Q,-.0006,r*.15,.0006,r*.9,.0168,.0174,.0002,wm)
     i_=ix(P);ANI.append({'o':[i_],'a':_achse(B),'c':[round(float(q),6) for q in B((x,y,z))],'t':'rotate','p':prop(p),'f':-dw});ANI.append({'t':'pick','o':[i_],'l':l,'act':[{'d':[{'c':'property-adjust','p':prop(p),'step':1.0,'min':0.0,'max':float(n-1),'w':1}],'b':[0]}]})
 def spiegel(pts,s):return [(s*p[0],p[1],p[2]) for p in pts]
 def _fein(pts,n=26):# glatte Linie durch die Punkte
@@ -201,25 +264,35 @@ def kabine(u,o,pf,HEL,TEP,mitte=.05,boden=-1.1,seite=None,dach=.10,b=.075,d=.045
     F=teil('boden',TEP);fm_=_mat(F,(1,1,1),sh=4,sp=.02);w=uf[:,0].max();z0=uf[0][2]-.3;flaeche(F,(-w,boden,z0),(w,boden,z0),(w,boden,zr+.5),(-w,boden,zr+.5),fm_,20,24,(8,14),zu=[0,boden+1,zr-.8])
     h=zr+.45 if hinten is None else hinten;R=teil('rueck',HEL);rm=_mat(R,cw,sh=6,sp=.04);yo=of[-1][1]+dach;flaeche(R,(-w,boden,h),(w,boden,h),(w,yo,h),(-w,yo,h),rm,18,18,(8,8),zu=[0,boden+.8,h-1.5])
     for s in(-1,1):flaeche(W,(s*uf[-1][0],uf[-1][1],zr),(s*uf[-1][0],uf[-1][1],h),(s*of[-1][0],of[-1][1],h),(s*of[-1][0],of[-1][1],zr),wm,8,8,(3,3),zu=[0,uf[-1][1],zr])
-def horn(x,nabe,welle,groesse=.150,c=(0.075,0.078,0.085),leder=None,neig=-14,boden=None,name='SWISS SKY',hoch=.125,rueck=.05,roll=-55.0,wc=(0.45,0.46,0.48)):
+def horn(x,nabe,welle,groesse=.150,c=(0.075,0.078,0.085),leder=None,faden=(.80,.72,.58),zier=(.80,.66,.42),neig=-14,boden=None,name='SWISS SKY',hoch=.125,rueck=.05,roll=-55.0,wc=(0.45,0.46,0.48)):
     # Steuerhorn: Nabe mit zwei Hörnern, Welle aus dem Brett (welle = Punkt am Brett) oder Säule vom Boden (boden = Drehpunkt)
-    Q=teil('yoke'+('L' if x<0 else 'R'));m1=_mat(Q,c,sh=40,sp=.35);m2=_mat(Q,(0.045,0.047,0.052),sh=25,sp=.25);m3=_mat(Q,(0.72,0.07,0.05),sh=50,sp=.5);m4=_mat(Q,(0.45,0.46,0.48),sh=70,sp=.8);n=np.array(nabe,float);B=rahmen(tuple(n),neig);g=groesse
-    fase(Q,B,-.052,-.036,.052,.034,-.030,.020,.012,m1);fase(Q,B,-.030,-.016,.030,.016,.0195,.0225,.002,m4)
+    Q=teil('yoke'+('L' if x<0 else 'R'));m1=_mat(Q,c,sh=40,sp=.35);m2=_mat(Q,(0.045,0.047,0.052),sh=25,sp=.25);m3=_mat(Q,(0.72,0.07,0.05),sh=50,sp=.5);m4=_mat(Q,(0.45,0.46,0.48),sh=70,sp=.8);n=np.array(nabe,float);
+    if leder:G=teil('yokeG'+('L' if x<0 else 'R'),leder);mG=_mat(G,(1,1,1),sh=16,sp=.12);mF=_mat(G,faden,sh=10,sp=.1);mZ=_mat(G,zier,sh=95,sp=.95)
+    B=rahmen(tuple(n),neig);g=groesse
+    fase(Q,B,-.052,-.036,.052,.034,-.030,.020,.012,m1);fase(Q,B,-.036,-.0215,.036,.0215,.0195,.0215,.0014,m4);tn='horn_'+''.join(q for q in name.lower() if q.isalnum())+'.png';TN=Tafel(tn,-.034,-.0195,.034,.0195,5200,(24,25,28));TN.txt(0,.0005,name,.0088 if len(name)<7 else .0066,(222,204,164) if leder else (214,216,218));TN.linie([(-.026,-.0125),(.026,-.0125)],(160,140,96) if leder else (150,40,38),.0009);TN.fertig(.12);N_=teil('yokeN'+('L' if x<0 else 'R'),tn);_poly(N_,B,[(-.034,-.0195,.0219),(.034,-.0195,.0219),(.034,.0195,.0219),(-.034,.0195,.0219)],_mat(N_,(1,1,1),sh=50,sp=.35),[(0,0),(1,0),(1,1),(0,1)])
     for s in(-1,1):
         rohr(Q,[B((s*a,b_,z)) for a,b_,z in _fein([(.03,-.006,-.004),(g*.55,-.010,-.004),(g*.86,.004,-.002),(g*1.0,.034,.002)],14)],.0145,m1,14);W=[(g*1.0,.028,.002),(g*1.03,.055,.006),(g*1.025,hoch*.72,.012),(g*.985,hoch,.020)];p=_fein(W,16);S=[]
         for i,q in enumerate(p):
             k=i/15;r=np.interp(k,[0,.1,.55,.85,1],[.0150,.0185,.0170,.0190,.0165]);dd=p[min(i+1,15)]-p[max(i-1,0)];dd/=np.linalg.norm(dd);a=np.cross(dd,[0,0,1.]);a/=np.linalg.norm(a);e=np.cross(a,dd);S.append([B((s*(q+a*r*math.cos(t)+e*r*1.18*math.sin(t))[0],*(q+a*r*math.cos(t)+e*r*1.18*math.sin(t))[1:])) for t in np.linspace(0,2*math.pi,21)])
-        S.append([B((s*p[-1][0],p[-1][1]+.004,p[-1][2]))]*21);n0=len(Q['V']);loft(Q,S,m2);C=[B((s*q[0],q[1],q[2])) for q in p];aussen(Q,n0,lambda v,C=C:C[int(np.argmin([np.linalg.norm(v-q) for q in C]))],m2)
+        S.append([B((s*p[-1][0],p[-1][1]+.004,p[-1][2]))]*21);W_=G if leder else Q;mw=mG if leder else m2;n0=len(W_['V']);loft(W_,S,mw,lambda u,v:(u*.9,v*.5));C=[B((s*q[0],q[1],q[2])) for q in p];aussen(W_,n0,lambda v,C=C:C[int(np.argmin([np.linalg.norm(v-q) for q in C]))],mw)
+        if leder:# umnähtes Leder mit Stichen und zwei Metallringen
+            r_=lambda k:float(np.interp(k,[0,.1,.55,.85,1],[.0150,.0185,.0170,.0190,.0165]));U=[]
+            for k in np.linspace(0,1,61):
+                i=min(14,int(k*15));q=p[i]+(p[i+1]-p[i])*(k*15-i);dd=p[min(i+1,15)]-p[max(i-1,0)];dd/=np.linalg.norm(dd);a=np.cross(dd,[0,0,1.]);a/=np.linalg.norm(a);e=np.cross(a,dd);e=e if e[2]>0 else -e;U.append((q,a,e,r_(k)))
+            pt=lambda u,t,w=0:(lambda v:B((s*v[0],v[1],v[2])))(u[0]+u[1]*(u[3]+w)*math.cos(t)+u[2]*(u[3]*1.18+w)*math.sin(t))
+            for i in range(6,56,1):
+                for t in(1.32,1.82):rohr(G,[pt(U[i],t,.0004),pt(U[i],t,.0011),pt(U[i],t,.0011)*.45+pt(U[i+1],t,.0011)*.55,pt(U[i],t,.0004)*.42+pt(U[i+1],t,.0004)*.58],.00075,mF,4)
+            for i in(4,57):rohr(G,[pt(U[i],t,.0008) for t in np.linspace(0,2*math.pi,25)],.0017,mZ,8,zu=B((s*g,.08,.5)))
         KB=rahmen(tuple(B((s*g*.985,hoch*.93,.036))),neig)
         for dx,dy,r,mt in((-.006*s,.004,.0055,m3 if s*x<0 else m4),(.007*s,-.006,.0048,m4)):_dreh(Q,lambda v,dx=dx,dy=dy:KB(np.array([dx,dy,-.004])+v),[(0,r),(.007,r),(.0085,r*.6),(.0086,1e-4)],mt,12)
-    i_=ix(Q);f=B.R@np.array([0,0,1.]);
+    i_=ix(Q);oo=[i_,ix(N_)]+([ix(G)] if leder else []);f=B.R@np.array([0,0,1.]);
     if boden is None:
-        w=np.array(welle,float);rohr(Q,[w+(w-n)*.35,w,n+(w-n)*.08],.0135,_mat(Q,wc,sh=70,sp=.8),16);ANI.append({'t':'translate','o':[i_],'p':prop('controls/flight/elevator'),'f':rueck,'a':[0,0,1.0],'c':[0,0,0]});ax=(n-w)/np.linalg.norm(n-w);ANI.append({'o':[i_],'a':[round(float(q),6) for q in ax],'c':[round(float(q),6) for q in n],'t':'rotate','p':prop('controls/flight/aileron'),'f':roll})
+        w=np.array(welle,float);rohr(Q,[w+(w-n)*.35,w,n+(w-n)*.08],.0135,_mat(Q,wc,sh=70,sp=.8),16);ANI.append({'t':'translate','o':oo,'p':prop('controls/flight/elevator'),'f':rueck,'a':[0,0,1.0],'c':[0,0,0]});ax=(n-w)/np.linalg.norm(n-w);ANI.append({'o':oo,'a':[round(float(q),6) for q in ax],'c':[round(float(q),6) for q in n],'t':'rotate','p':prop('controls/flight/aileron'),'f':roll})
         P,m=fm((0.05,0.052,0.056),30,.3);K=rahmen(tuple(w),0);_dreh(P,K,[(0,.034),(.010,.032),(.022,.020),(.023,.0136)],m,26)
     else:
         b=np.array(boden,float);S=teil('saeule'+('L' if x<0 else 'R'));sm=_mat(S,c,sh=40,sp=.35);v=n+B.R@np.array([0,-.008,-.030]);k=[b,b+(v-b)*.5+np.array([0,0,-.03]),v+np.array([0,-.10,-.02]),v+np.array([0,-.030,-.012]),v];rohr(S,_fein(k,20),0,sm,16,flach=(.070,.046));j=ix(S);_dreh(S,lambda q:b+np.array([q[0],q[2],-q[1]]),[(0,.075),(.02,.070),(.06,.050),(.09,.040)],_mat(S,(0.04,0.042,0.045),sh=10,sp=.1),24)
-        for i in(i_,j):ANI.append({'o':[i],'a':[1.0,0,0],'c':[float(q) for q in b],'t':'rotate','p':prop('controls/flight/elevator'),'f':9.0})
-        ANI.append({'o':[i_],'a':[round(float(q),6) for q in f],'c':[round(float(q),6) for q in n],'t':'rotate','p':prop('controls/flight/aileron'),'f':roll})
+        for i in(oo,[j]):ANI.append({'o':i,'a':[1.0,0,0],'c':[float(q) for q in b],'t':'rotate','p':prop('controls/flight/elevator'),'f':9.0})
+        ANI.append({'o':oo,'a':[round(float(q),6) for q in f],'c':[round(float(q),6) for q in n],'t':'rotate','p':prop('controls/flight/aileron'),'f':roll})
 def pedale(x,y,z,neig=-25,ab=.10):
     for s in(-1,1):P,m=fm((0.30,0.31,0.32),55,.6);K=rahmen((x+s*ab,y,z),neig);fase(P,K,-.044,-.06,.044,.06,0,.010,.003,m);[fase(P,K,-.036,-.044+i*.019,.036,-.039+i*.019,.010,.013,.001,m) for i in range(5)];rohr(P,[(x+s*ab,y+.02,z-.02),(x+s*ab,y+.22,z-.08)],.010,m,8)
 def duese(B,x,y,r=.026,z=0.0):P,m=fm((0.05,0.052,0.056),45,.45);K=lambda v:B(np.array([x,y,z])+np.asarray(v,float));_dreh(P,K,[(0,r*1.15),(.008,r*1.15),(.012,r),(.010,r*.86),(.003,r*.80),(.002,1e-4)],m,28);[fase(P,K,-r*.74,-.0011+q*r*.3,r*.74,.0011+q*r*.3,.003,.009,.0005,m) for q in(-2,-1,0,1,2)]
@@ -256,7 +329,6 @@ def knueppel(x,b,h=.42,vor=.10,c=(0.05,0.052,0.057)):# Steuerknüppel vom Boden
     n0=len(Q['V']);loft(Q,S,m2);aussen(Q,n0,lambda v:np.array([x,v[1],g[2]+.006]),m2);_dreh(Q,lambda v:g+np.array([v[0],.112+v[2],.006+v[1]]),[(0,.0058),(.006,.0058),(.0075,.004),(.0076,1e-4)],m3,12)
     P,m=fm((0.04,0.042,0.045),10,.1);_dreh(P,lambda v:b+np.array([v[0],v[2],-v[1]]),[(0,.075),(.015,.066),(.03,.056),(.05,.040),(.075,.026),(.095,.016)],m,24);i_=ix(Q)
     for p,a,f in(('controls/flight/elevator',[1.0,0,0],11.0),('controls/flight/aileron',[0,0,1.0],-13.0)):ANI.append({'o':[i_],'a':a,'c':[float(q) for q in b],'t':'rotate','p':prop(p),'f':f})
-NO=(.0011,0,0)# Kennzeichen: wirft keine Verdeckung (Fugen, Nieten, dünne Spanten)
 # ===================== Verkleidung rund um die Fenster (16.26, zweiter Anlauf nach Fotos) =====================
 # Eine durchgehende Schale mit ausgeschnittenen, gerundeten Fenstern, tiefer Laibung, Gummidichtung, Schrauben und Fugen – statt runder Rohre.
 class Schale:
@@ -326,7 +398,7 @@ def verkleide(SC,FEN,tex,c=(1,1,1),dick=.040,fein=.0016,schrauben=.13,rs=.0030,c
     for l in fugen:
         for v in(1,-1):
             p=np.array(l,float);n=max(2,int(np.linalg.norm(np.diff(p,axis=0),axis=1).sum()/.03));w=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))];x=np.linspace(0,w[-1],n);q=np.c_[np.interp(x,w,p[:,0]),np.interp(x,w,p[:,1])];d=np.gradient(q,axis=0);d/=np.linalg.norm(d,axis=1)[:,None];o=np.c_[-d[:,1],d[:,0]]*.0012
-            loft(F_,[[SC.p(v*(a+b)[0],(a+b)[1],.0024),SC.p(v*(a-b)[0],(a-b)[1],.0024)] for a,b in zip(q,o)],mf,zu=M0)
+            loft(F_,[[SC.p(v*(a+b)[0],(a+b)[1],.0038),SC.p(v*(a-b)[0],(a-b)[1],.0038)] for a,b in zip(q,o)],mf,zu=M0)
 def himmel(SC,tex,dach=.12,c=(1,1,1),hinten=.5,n=46,m=72,flach=3.2,anlauf=.42,fugen=(),sh=6,sp=.04):# Decke zwischen den Oberkanten der Schale; gibt H(x,z) → (Punkt, Normale nach unten) zurück
     P=teil('himmel',tex);mt=_mat(P,c,sh=sh,sp=sp);h1=SC.H*(1+SC.ko);E=[SC.roh(s,h1) for s in np.linspace(1e-4,SC.L,m)];Z=[]
     zf=E[0][2]
@@ -337,7 +409,7 @@ def himmel(SC,tex,dach=.12,c=(1,1,1),hinten=.5,n=46,m=72,flach=3.2,anlauf=.42,fu
         e=.01;p=np.array([x,H(x,zz),zz]);a=np.array([2*e,H(x+e,zz)-H(x-e,zz),0]);b=np.array([0,H(x,zz+e)-H(x,zz-e),2*e]);a/=np.linalg.norm(a);k=np.cross(a,b);k/=np.linalg.norm(k);k=k if k[1]<0 else -k;b=np.cross(k,a);R=np.stack([a,b,k],1);f=lambda v:p+R@(np.asarray(v,float)+[0,0,t]);f.R=R;return f
     F_,mf=fm((.05,.052,.055),6,.03,NO)
     for (x0,z0),(x1,z1) in fugen:
-        q=[(x0+(x1-x0)*k,z0+(z1-z0)*k) for k in np.linspace(0,1,14)];d=np.array([x1-x0,z1-z0]);d=d/np.linalg.norm(d)*.0012;loft(F_,[[np.array([x-d[1],H(x-d[1],zz+d[0])-.0018,zz+d[0]]),np.array([x+d[1],H(x+d[1],zz-d[0])-.0018,zz-d[0]])] for x,zz in q],mf,zu=[0,0,0])
+        q=[(x0+(x1-x0)*k,z0+(z1-z0)*k) for k in np.linspace(0,1,14)];d=np.array([x1-x0,z1-z0]);d=d/np.linalg.norm(d)*.0012;loft(F_,[[np.array([x-d[1],H(x-d[1],zz+d[0])-.0046,zz+d[0]]),np.array([x+d[1],H(x+d[1],zz-d[0])-.0046,zz-d[0]])] for x,zz in q],mf,zu=[0,0,0])
     B.H=H;return B
 def seitenwand(SC,tex,boden,c=(1,1,1),s0=.0,ein=.05,z_fuge=(),name='wand',sh=8,sp=.06,cf=None):# Wand von der Schale bis zum Boden, ab Weg s0
     P=teil(name,tex);m=_mat(P,c,sh=sh,sp=sp);h=-SC.ku*SC.H
@@ -346,10 +418,33 @@ def seitenwand(SC,tex,boden,c=(1,1,1),s0=.0,ein=.05,z_fuge=(),name='wand',sh=8,s
         for s in np.linspace(s0,SC.L,34):q=SC.roh(v*s,h);S.append([(q[0]-v*ein*k**1.6-v*.004*min(1,k*8),q[1]+(boden-q[1])*k,q[2]) for k in np.linspace(0,1,20)])
         loft(P,S,m,lambda a,b_:(a*8,b_*5),zu=[0,boden*.4,SC.u[-1][2]-.6]);l,ml=fm((.05,.052,.055),6,.03,NO);loft(l,[[np.array(q[0])+[-v*.002,.0016,0],np.array(q[0])+[-v*.002,-.0016,0]] for q in S],ml,zu=[0,0,SC.u[-1][2]-.6])
 def konsole(v,x0,x1,z0,z1,y,boden,tex,c=(1,1,1),r=.018,neig=.0,ct=None):# Seitenkonsole neben dem Sitz: Deckfläche y zwischen x0 (innen) und x1 (Wand), gerundete Kante; gibt Rahmen der Deckfläche zurück (x' = nach hinten entlang z)
-    P=teil('konsole',tex);m=_mat(P,c,sh=10,sp=.08);Y=lambda q:y+neig*(q-x0)/(x1-x0);pr=[(x1,Y(x1)),(x0+r,Y(x0+r)),(x0+r*.5,Y(x0)-r*.12),(x0+r*.14,Y(x0)-r*.5),(x0,Y(x0)-r)]+[(x0,Y(x0)-r+(boden-Y(x0)+r)*k) for k in np.linspace(.1,1,9)]
-    loft(P,[[(v*a,b,z) for a,b in pr] for z in np.linspace(z0,z1,16)],m,lambda a,b:(a*7,b*5),zu=[0,y+1,(z0+z1)/2])
+    P=teil('konsole',tex);m=_mat(P,c,sh=10,sp=.08);Y=lambda q:y+neig*(q-x0)/(x1-x0);pr=[(q,Y(q)) for q in np.r_[np.linspace(x1,x0+r*3,12),x0+r*2,x0+r*1.4]]+[(x0+r,Y(x0+r)-r*.01),(x0+r*.5,Y(x0)-r*.12),(x0+r*.14,Y(x0)-r*.5),(x0,Y(x0)-r)]+[(x0,Y(x0)-r+(boden-Y(x0)+r)*k) for k in np.linspace(.06,1,12)]
+    loft(P,[[(v*a,b,z) for a,b in pr] for z in np.linspace(z0,z1,34)],m,lambda a,b:(a*7,b*5),zu=[0,y+1,(z0+z1)/2])
     for z,s in((z0,-1),(z1,1)):flaeche(P,(v*x1,Y(x1),z),(v*x0,Y(x0)-r*.3,z),(v*x0,boden,z),(v*x1,boden,z),m,5,8,(2,4),zu=[v*x0,y,z+s])
     c0=np.array([v*(x0+x1)/2,(Y(x0)+Y(x1))/2,(z0+z1)/2]);a=np.array([0,0,1.]) *(-v);k=np.array([-v*neig/(x1-x0),1.,0]);k/=np.linalg.norm(k);b=np.cross(k,a);R=np.stack([a,b,k],1);f=lambda q:c0+R@np.asarray(q,float);f.R=R;return f
+def blattdruck(n,w=.150,h=.216,art=0):# gedruckter Flugplan (0) oder Flugplatzblatt (1) als Tafel
+    T=Tafel(n,-w/2,-h/2,w/2,h/2,3400,(226,226,218));K=(38,40,44);z=lambda x,y,t,g=.0036,an='lm',c=K:T.txt(x,y,t,g,c,an);x0=-w/2+.008;y=h/2-.016;li=lambda y,b=.0004:T.linie([(x0,y),(w/2-.008,y)],(90,92,96),b)
+    if art==0:
+        z(x0,y,'OPERATIONAL FLIGHT PLAN',.0052);z(w/2-.008,y,'1/4',.0034,'rm');li(y-.007,.0007);y-=.014
+        for a_,b_ in(('FLT  SWI 321','REG  HB-LUI'),('DEP  LSZH 28','ARR  LSGG 22'),('ALTN LSZB','CI   35'),('TRIP FUEL  2100','BLOCK FUEL  7400')):z(x0,y,a_);z(.006,y,b_);y-=.0068
+        li(y+.001);y-=.006
+        z(x0,y,'WPT      FL     TRK    DIST   TIME   FUEL',.0032);y-=.0058
+        for q in('LSZH     014    275    0      0000   7.4','DEGES    110    246    21     0006   6.9','WIL      180    238    34     0011   6.5','BERSU    200    231    26     0015   6.2','FRI      200    229    22     0019   5.9','ROTOS    160    228    24     0023   5.7','SPR      070    225    23     0029   5.5','LSGG     014    224    12     0034   5.3'):
+            for i,t in enumerate(q.split()):z(x0+(0,.027,.047,.067,.087,.109)[i],y,t,.0033)
+            y-=.0072;li(y+.0036,.0002)
+        y-=.005;z(x0,y,'ATIS',.0034);li(y-.008);li(y-.018);z(x0,y-.026,'CLEARANCE',.0034);li(y-.034);li(y-.044)
+    else:
+        z(0,y,'GENÈVE  LSGG',.0056,'mm');li(y-.007,.0007);X=lambda a:-.055+a*.110;yy=lambda a:-h/2+.030+a*.130;T.linie([(X(.1),yy(.15)),(X(.9),yy(.75))],(60,62,66),.0038);T.linie([(X(.12),yy(.27)),(X(.84),yy(.81))],(140,142,146),.0016)
+        for q in(.2,.36,.52,.68,.84):T.linie([(X(q),yy(.15+(q-.1)*.75)),(X(q-.05),yy(.15+(q-.1)*.75+.10))],(140,142,146),.0013)
+        for q in(.35,.45,.55):T.feld(X(q)-.005,yy(q*.75+.28),X(q)+.008,yy(q*.75+.34),(168,172,178),.0006)
+        z(X(.06),yy(.07),'04',.0052,'mm');z(X(.94),yy(.85),'22',.0052,'mm');z(x0,-h/2+.018,'TWR 118.700   GND 121.675',.0034);z(x0,-h/2+.010,'ELEV 1411 ft',.0034)
+    T.fertig(.25);return T
+def klemmbrett(B,n,w=.150,h=.216,art=0,c=(.095,.10,.11)):# Klemmbrett mit gedrucktem Flugplan oder Startstrecken-Blatt (B = Rahmen der Auflage, Mitte)
+    P,m=fm(c,20,.15);fase(P,B,-w/2-.012,-h/2-.010,w/2+.012,h/2+.016,0,.005,.0025,m);T=blattdruck(n,w,h,art)
+    Q=teil('blatt',n);mq=_mat(Q,(1,1,1),sh=6,sp=.04);b=len(Q['V']);S=[[B((-w/2+w*i/10,-h/2+h*j/12,.0062+.0016*max(0,(.18-j/12))/.18*(.4+i/10))) for j in range(13)] for i in range(11)];nn=B((0,0,1))-B((0,0,0));Q['V']+=[(S[i][j],nn,T.uv(-w/2+w*i/10,-h/2+h*j/12),mq) for i in range(11) for j in range(13)];TT=Q['T'].setdefault((mq,False),[])
+    for i in range(10):
+        for j in range(12):q=b+i*13+j;TT+=[(q,q+13,q+14),(q,q+14,q+1)]
+    P,m=fm((.50,.52,.55),70,.8);fase(P,B,-.034,h/2-.004,.034,h/2+.014,.005,.012,.003,m);rohr(P,[B((-.030,h/2+.004,.013)),B((-.030,h/2-.008,.018)),B((.030,h/2-.008,.018)),B((.030,h/2+.004,.013))],.0022,m,8)
 def griff(p0,p1,n,r=.010,ab=.035,c=(.08,.082,.088),tex=None):# Haltegriff zwischen zwei Punkten, n = Richtung in die Kabine
     P,m=fm(c,25,.25);p0,p1,n=[np.array(q,float) for q in(p0,p1,n)];n/=np.linalg.norm(n);d=(p1-p0)/np.linalg.norm(p1-p0);rohr(P,_fein([p0,p0+n*ab*.7+d*.006,p0+n*ab+d*.03,(p0+p1)/2+n*ab*1.04,p1+n*ab-d*.03,p1+n*ab*.7-d*.006,p1],22),r,m,12)
 def leselampe(B,r=.024,c=(.09,.092,.098),an=(.95,.93,.86)):P,m=fm(c,40,.4);_dreh(P,B,[(0,r*1.35),(.004,r*1.32),(.006,r*1.12),(.003,r*1.02),(.012,r*.98),(.020,r*.72),(.0205,r*.55)],m,24);Q,mq=fm(an,30,.3);_dreh(Q,B,[(.0190,r*.56),(.0195,1e-4)],mq,18)
@@ -405,7 +500,7 @@ def ziernaht(pts,ab=.0,c=(.80,.80,.77),l=.006,luecke=.0035,r=.0011):# helle Naht
     P,m=fm(c,12,.1);p=_fein(pts,240);w=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))];s=0
     while s+l<w[-1]:a,b=[np.array([np.interp(q,w,p[:,j]) for j in range(3)]) for q in(s,s+l)];rohr(P,[a,(a+b)/2,b],0,m,4,flach=(r*2,r*1.3));s+=l+luecke
 def boden_rueck(TEP,HEL,w,boden,z0,z1,yo,c=(.8,.8,.78)):
-    F=teil('boden',TEP);f=_mat(F,(1,1,1),sh=4,sp=.02);flaeche(F,(-w,boden,z0),(w,boden,z0),(w,boden,z1),(-w,boden,z1),f,20,24,(8,14),zu=[0,boden+2,(z0+z1)/2]);R=teil('rueck',HEL);r=_mat(R,c,sh=6,sp=.04);flaeche(R,(-w,boden,z1),(w,boden,z1),(w,yo,z1),(-w,yo,z1),r,18,18,(8,8),zu=[0,0,z1-2])
+    F=teil('boden',TEP);f=_mat(F,(1,1,1),sh=4,sp=.02);flaeche(F,(-w,boden,z0),(w,boden,z0),(w,boden,z1),(-w,boden,z1),f,20,24,(8,14),zu=[0,boden+2,(z0+z1)/2]);R=teil('rueck',HEL);r=_mat(R,c,sh=6,sp=.04);flaeche(R,(-w,boden,z1),(w,boden,z1),(w,yo,z1),(-w,yo,z1),r,40,40,(8,8),zu=[0,0,z1-2])
 def kompass_am_pfosten(SC,h,raus=.055,k='kompass',b=.024,hh=.015):# Magnetkompass am Mittelpfosten, zum Piloten gerichtet
     p=SC.p(0,h,.0)+np.array([0,0,raus]);P,m=fm((.05,.052,.056),40,.4);K=rahmen(tuple(p),-4);fase(P,K,-b-.012,-hh-.017,b+.012,hh+.017,-raus-.03,.0,.008,m);ring(P,K,-b,-hh,b,hh,.004,0,.004,.001,m,.0005);bild(k,K,-b,-hh,b,hh,.0010)
 
@@ -416,13 +511,13 @@ def weg(f):# Nummern der Teile bleiben, damit die Bewegungen stimmen
         if P['V'] and f(P,*(lambda v:(v.min(0),v.max(0)))(np.array([x[0] for x in P['V']]))):P['V']=[];P['T']={};n+=1
     print('weg',n);return n
 def gehaeuse(DE,tex,ecken,b=.034,ab=.0,c=(.8,.82,.86),dick=.014):# Kasten um eine hängende Tafel: ecken = Punkte vorn links, vorn rechts, hinten rechts, hinten links …; Seiten reichen bis in die Decke
-    P=teil('oh_rahmen',tex);m=_mat(P,c,sh=16,sp=.1);E=[np.array(e,float) for e in ecken];M=sum(E)/len(E);n_=np.cross(E[1]-E[0],E[-1]-E[0]);n_/=np.linalg.norm(n_);n_=n_ if n_[1]<0 else -n_;A=[]
+    P=teil('oh_rahmen',tex);m=_mat(P,c,NO,16,0.0,.1);E=[np.array(e,float) for e in ecken];M=sum(E)/len(E);n_=np.cross(E[1]-E[0],E[-1]-E[0]);n_/=np.linalg.norm(n_);n_=n_ if n_[1]<0 else -n_;A=[]
     for i,e in enumerate(E):
         a,z=E[i-1],E[(i+1)%len(E)];d=lambda u:(lambda w:w/np.linalg.norm(w))(np.cross(u,n_));o1,o2=d(e-a),d(z-e);o1=o1 if o1@(e-M)>0 else -o1;o2=o2 if o2@(e-M)>0 else -o2;A.append(e+(o1+o2)/(1+o1@o2)*b)
     for i in range(len(E)):
         j=(i+1)%len(E);S=[]
-        for k in np.linspace(0,1,12):
-            e=E[i]*(1-k)+E[j]*k;a=A[i]*(1-k)+A[j]*k;v=np.array([0,1.,0]);y=max(a[1]+.01,DE.H(a[0],a[2])+.03);f=(a-e)/np.linalg.norm(a-e);S.append([e-n_*.02,e+n_*(dick-.004),e+f*.004+n_*dick,a-f*.006+n_*dick,a+n_*(dick-.006),np.array([a[0],y,a[2]])])
+        for k in np.linspace(0,1,22):
+            e=E[i]*(1-k)+E[j]*k;a=A[i]*(1-k)+A[j]*k;v=np.array([0,1.,0]);y=max(a[1]+.01,DE.H(a[0],a[2])+.03);f=(a-e)/np.linalg.norm(a-e);S.append([e-n_*.02,e+n_*(dick-.004),e+f*.004+n_*dick,a-f*.006+n_*dick,a+n_*(dick-.006)]+[(a+n_*(dick-.006))*(1-q)+np.array([a[0],y,a[2]])*q for q in(.08,.25,.45,.65,.82,1)])
         zu=M+n_*.4+((A[i]+A[j])/2-M)*3;loft(P,S,m,lambda a,b_:(a*6,b_*2),zu=zu)
 def lautsprecher(B,r=.074):
     P,m=fm((.20,.21,.23),25,.2);_dreh(P,B,[(0,r),(.005,r*.97),(.006,r*.865)],m,32);Q,mq=fm((.07,.073,.08),12,.1);_dreh(Q,B,[(.003,r*.885),(.0035,1e-4)],mq,32)

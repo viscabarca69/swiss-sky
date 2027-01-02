@@ -3,6 +3,7 @@
 // Zeichenaufrufen, nicht mit weniger Dreiecken. Auf Laptop-Grafik war das der grösste Bremser. Jetzt entscheidet jedes Flugzeug einzeln nach Distanz:
 // nah = volles Netz, mittel = rund 10 000, fern = rund 2000 Dreiecke. Die vereinfachten Netze sind vorgerechnet (data/ck/lod.bin aus tools/mklod.mjs):
 // nur Eckpunkt-Nummern, die Ecken selbst stammen vom Modell. Passt eine Liste nicht mehr zum Modell, wird es grob gerastert vereinfacht.
+import {hinstellen} from './standlage.js';
 import * as THREE from 'three';
 import {dfetch} from './dataload.js';
 import {FERN,LOWMEM,MOBILE} from './device.js';
@@ -63,9 +64,12 @@ function parkFern(parts,rMin=0.5){const keep=new Set(),mix=[];for(const o of par
   const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.5,metalness:0.2,side:THREE.DoubleSide}));mesh.castShadow=true;mesh.updateMatrixWorld(true);return{keep,mesh};}
 // 15.44: Abstand Drehpunkt–Nase je Typ (m), damit die Standplätze ohne fertiges Modell stimmen; die Modelle selbst entstehen nach dem Start (parkLate prüft die Werte)
 const NOSE={l380:27.36,l350:27.97,l340:26.88,l747:35.91,l777:33.42,l787:28.0,l330:26.88,l320:17.48,l32n:15.16,titlis:5.6,m24:8.05,foehn:13.2,alpina:2.48,saentis:2.8};
+// 17.39 (239): Räder je Typ [Bug z, Haupt z, halbe Spurweite] – auch abgestellte Flugzeuge stehen auf geneigtem Boden mit allen Rädern auf
+const RAD={l320:[-12.5,4.5,3.8],l32n:[-10.1,2.6,3.8],l330:[-20.7,4.5,5.7],l340:[-20.7,4.5,5.7],l346:[-26.9,4.7,5.7],l350:[-23.4,5.4,5.4],l747:[-28.1,1.8,5.5],l380:[-22.3,7.2,5.5],l777:[-27.1,3.6,5.6],l787:[-22.9,3.1,4.8],foehn:[-10.5,1.1,2.3],m24:[-6.4,.5,1.4],titlis:[-3.1,.4,2.2],alpina:[-1.4,.2,1.1],saentis:[-2,.2,1.8],porter:[-.8,6.8,1.5],ju52:[-.8,12.2,2],feuer:[-6,1.1,2.4],fl18:[-2.8,2.6,1.6],fl35:[-4.7,1.4,2.1],segler:[-.1,4,0]};
+const steh=(m,id)=>{const q=RAD[id];if(!q)return;hinstellen(m,ctx.S,q[1]>6&&q[2]<=2?[{nose:1,x:-q[2],z:q[0]},{nose:1,x:q[2],z:q[0]},{x:0,z:q[1]}]:[{nose:1,x:0,z:q[0]},{x:-q[2],z:q[1]},{x:q[2],z:q[1]}],PLANES[id].gearH);};
 function addParked(id,A,along,across,rot,nose,abs){const m=new THREE.Object3D();m.userData.parkId=id;let info=null;
   // echte Standplätze (Weltkoordinaten + Kurs in Grad)
-  if(abs){m.position.set(abs.x,ctx.S.heightAt(abs.x,abs.z)+PLANES[id].gearH,abs.z);m.rotation.y=-abs.h*DEG;scene.add(m);PARKED.push({id,m,A,along:2000,rot:0,abs:true,h:0,fest:!abs.frei});return{m};}if(nose){const nf=NOSE[id]??-parkTemplate(id).box.min.z;across=Math.sign(nose)*(Math.abs(nose)-nf);info={nf,across};}const p=fromLocal(A,along,across);m.position.set(p.x,A.elev+PLANES[id].gearH,p.z);m.rotation.y=-A.a+rot;
+  if(abs){m.position.set(abs.x,ctx.S.heightAt(abs.x,abs.z)+PLANES[id].gearH,abs.z);m.rotation.y=-abs.h*DEG;steh(m,id);scene.add(m);PARKED.push({id,m,A,along:2000,rot:0,abs:true,h:0,fest:!abs.frei});return{m};}if(nose){const nf=NOSE[id]??-parkTemplate(id).box.min.z;across=Math.sign(nose)*(Math.abs(nose)-nf);info={nf,across};}const p=fromLocal(A,along,across);m.position.set(p.x,A.elev+PLANES[id].gearH,p.z);m.rotation.y=-A.a+rot;steh(m,id);
   scene.add(m);PARKED.push({id,m,A,along,rot});return Object.assign(info||{},{m});}
 // ---------- vereinfachte Netze ----------
 let LOD=null,lodP=null;const lodStart=()=>lodP||(lodP=(async()=>{try{let b;const B=OFF&&OFF.ck&&OFF.ck('lod');if(B){const s=atob(B),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);b=u.buffer;}else{const r=await dfetch('data/ck/lod.bin');if(!r.ok)throw new Error('lod.bin '+r.status);b=await r.arrayBuffer();}
@@ -111,7 +115,7 @@ async function entwirren(W,paved,wait){let um=0,weg=0;
     if(!steckt(x,z,ry,0))continue;let neu=null;
     for(let d=6;d<=weit&&!neu;d+=6)for(let k=0;k<16&&!neu;k++){const a=ry+Math.PI*2*((k+1)>>1)*(k&1?1:-1)/16,nx=x+Math.sin(a)*d,nz=z+Math.cos(a)*d;/* zuerst rückwärts vom Gebäude weg */
       if(PARKED.some(q=>{if(q===p||q.weg)return false;const t=PTPL.get(q.id),r=t?Math.max(t.box.max.x,t.box.max.z):20;return Math.hypot(q.m.position.x-nx,q.m.position.z-nz)<(r+R)*0.95+4;}))continue;if(!steckt(nx,nz,ry,4))neu=[nx,nz];}
-    if(neu){M.position.set(neu[0],ctx.S.heightAt(neu[0],neu[1])+PLANES[p.id].gearH,neu[1]);M.updateWorldMatrix(true,false);if(p.c)p.c.setFromMatrixPosition(M.matrixWorld);um++;}else{p.weg=true;M.visible=false;weg++;}
+    if(neu){M.position.set(neu[0],ctx.S.heightAt(neu[0],neu[1])+PLANES[p.id].gearH,neu[1]);steh(M,p.id);M.updateWorldMatrix(true,false);if(p.c)p.c.setFromMatrixPosition(M.matrixWorld);um++;}else{p.weg=true;M.visible=false;weg++;}
     const Y=TYP.get(p.id);if(Y){Y.key=['','',''];Y.ks='';}if(wait)await wait();}
   return{um,weg};}
 return{/* 17.11: grosses Flugzeug daneben – Schattenkarte weiter fassen */get grossNah(){return grossNah;},PARKED,addParked,entwirren,finalize,tick,vis,fern,stufen,lodKey,template:parkTemplate,PTPL,TYP,get zoom(){return zoom;}};}

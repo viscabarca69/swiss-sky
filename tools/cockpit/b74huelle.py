@@ -17,7 +17,7 @@ for s in(-1,1):
     a=I[2];griff(SC.p(s*(a+.08),h+.042),SC.p(s*(a+.32),h+.042),SC.n(s*(a+.2),h+.03)+np.array([0,-.5,0]),.012,.045,(.09,.085,.080))
     leselampe(DE(s*.56,-24.30),.026);duese(DE(s*.56,-24.12),0,0,.030);leselampe(DE(s*.72,-23.78),.022);duese(DE(s*.54,-23.42),0,0,.030);lautsprecher(DE(s*.80,-23.52),.070)
     fenstergriff(SC,s,a+.062,.075,(.45,.42,.38))
-    P,m=fm((.34,.32,.29),45,.5);ss=np.linspace(a+.05,I[3]-.03,12);rohr(P,[SC.p(s*q,-.030,.012) for q in ss],0,m,8,flach=(.050,.018));Q_,mq=fm((.022,.022,.022),6,.03);rohr(Q_,[SC.p(s*q,-.022,.0215) for q in ss[1:-1]],0,mq,6,flach=(.012,.003))
+    P,m=fm((.34,.32,.29),45,.5,NO);ss=np.linspace(a+.05,I[3]-.03,12);rohr(P,[SC.p(s*q,-.030,.012) for q in ss],0,m,8,flach=(.050,.018));Q_,mq=fm((.022,.022,.022),6,.03,NO);rohr(Q_,[SC.p(s*q,-.022,.0215) for q in ss[1:-1]],0,mq,6,flach=(.012,.003))
 seitenwand(SC,BRA,2.65,s0=I[1]+.10,ein=.03)
 for s in(-1,1):
     n='L' if s<0 else 'R';KO=konsole(s,1.000,1.300,-24.480,-22.700,3.300,2.65,BRA,r=.026)
@@ -30,7 +30,14 @@ for s in(-1,1):
     wandtafel(SC,s,I[3]+.05,'bo_wand%s.png'%n,('WIPER','SHOULDER HTR','FOOT HTR'),.075,.21,(96,86,72))
 boden_rueck(TEP,BEI,1.36,2.648,-25.35,-22.505,4.45,(.92,.92,.92));eckleiste(SC,DE,-22.505,2.65,4.4,(.45,.42,.37));rueckwand_tuer(-22.512,2.66,4.22,(.52,.49,.43))
 P=teil('fuss',DUN);m=_mat(P,(1,1,1),sh=8,sp=.05)# Fussraum und Wand vor den Pedalen
-flaeche(P,(-1.33,2.65,-25.33),(1.33,2.65,-25.33),(1.05,3.52,-25.20),(-1.05,3.52,-25.20),m,24,12,(12,5),zu=[0,3.2,-24]);[flaeche(P,(s*.840,2.65,-24.66),(s*1.28,2.65,-24.50),(s*1.24,3.46,-24.46),(s*.835,3.50,-24.62),m,10,14,(3,5),zu=[s*.9,3.3,-23.5]) for s in(-1,1)]
+flaeche(P,(-1.33,2.65,-25.33),(1.33,2.65,-25.33),(1.05,3.52,-25.20),(-1.05,3.52,-25.20),m,24,12,(12,5),zu=[0,3.2,-24])
+P=teil('fusswand',BRA);m=_mat(P,(1,1,1),sh=8,sp=.06);[flaeche(P,(s*.840,2.65,-24.66),(s*1.28,2.65,-24.50),(s*1.24,3.46,-24.46),(s*.835,3.50,-24.62),m,10,14,(3,5),zu=[s*.9,3.3,-23.5]) for s in(-1,1)]
 feuerloescher((1.10,2.74,-22.57));B=rahmen((-.90,3.55,-22.515),0,180);sicherungen('bo_sich.png',B,.58,.62,[('AC BUS %d,DC BUS %d,IDG %d,PACK %d,HYD %d,FUEL %d,ADC %d,FCC %d'%((i,)*8)).split(',')[j] for i in range(1,8) for j in range(8)],8,(84,76,64),.0048)
-for s in(-1,1):sitz(s*.53,3.24,-23.76,.48,STO,gurt=(.09,.09,.10));sitz(-.60 if s<0 else .34,3.12,-22.90,.44,STO,rueck=.56,gurt=(.09,.09,.10))
+for s in(-1,1):sitz(s*.53,3.24,-23.76,.48,STO,gurt=(.09,.09,.10),boden=2.648);sitz(-.60 if s<0 else .34,3.12,-22.90,.44,STO,rueck=.56,gurt=(.09,.09,.10),boden=2.648)
 P,m=fm((.10,.10,.105),40,.4);rohr(P,_fein([SC.p(0,SC.H*.52,.0),(0,3.905,-25.00),(0,3.892,-24.86),(0,3.888,-24.80)],12),.006,m,10);_dreh(P,lambda v:SC.p(0,SC.H*.52,.0)+np.array([v[0],v[1],v[2]]),[(0,.020),(.008,.018),(.010,1e-4)],m,18)# Halter des Kompasses
+
+# Papier auf den Klemmbrettern der Steuerhörner (Vorlage: leere weisse Fläche)
+for nm,v in(('left_chart',-1),('right_chart',1)):
+    R_=next(q for q in PARTS if q['name']==nm);o=ix(R_);n_='bo_blatt%d.png'%(v>0);T=blattdruck(n_,.1396,.2120,0 if v<0 else 1);u=np.array([0,.214536,-.030152]);u/=np.linalg.norm(u);nn=np.array([0,-u[2],u[1]]);c=np.array([v*.53300,3.3076195,-24.5217995])+nn*.0016;B=lambda q,c=c,u=u,nn=nn:c+np.array([1.,0,0])*q[0]+u*q[1]+nn*q[2];P=teil('blatt',n_);m=_mat(P,(1,1,1),sh=6,sp=.04);_poly(P,B,[(-.0698,-.106,0),(.0698,-.106,0),(.0698,.106,0),(-.0698,.106,0)],m,[(0,0),(1,0),(1,1),(0,1)])
+    for a in ANI:
+        if o in a.get('o',()):a['o'].append(ix(P))

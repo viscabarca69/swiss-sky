@@ -74,7 +74,7 @@ wischer(SC,.075,.05,.085,.42,.046)
 for s in(-1,1):leselampe(DE(s*.44,-3.18),.020);duese(DE(s*.43,-3.02),0,0,.024);leselampe(DE(s*.20,-2.80),.028);duese(DE(s*.10,-2.84),0,0,.028);griff(SC.p(s*(SC.idx[3]-.13),h+.030),SC.p(s*(SC.idx[3]+.07),h+.030),SC.n(s*SC.idx[3],h+.02)+np.array([0,-.5,0]),.009,.038,(.30,.30,.29))
 P,m=fm((.42,.43,.45),80,.9);rohr(P,[SC.p(0,h*.98,.010),SC.p(0,h*.62,.030)],.013,m,14);kompass_am_pfosten(SC,h*.24,.050,b=.022,hh=.014)
 # ================= Kopfschalter =================
-OB,OW=deckenrahmen(DE,-3.375,-3.070,.030);TO=Tafel('pt_oben.png',-.27,-.155,.27,.155,4200,FA);P=teil('oben','pt_oben.png');m=_mat(P,(1,1,1),sh=20,sp=.16);fase(P,OB,-.27,-.155,.27,.155,-.03,0,.006,m,TO.uv)
+OB,OW=deckenrahmen(DE,-3.375,-3.070,.030);TO=Tafel('pt_oben.png',-.27,-.155,.27,.155,4200,FA);P=teil('oben','pt_oben.png');m=_mat(P,(1,1,1),NO,20,0.0,.16);fase(P,OB,-.27,-.155,.27,.155,-.03,0,.006,m,TO.uv)
 EL='controls/electric/';LI='controls/lighting/';FU='controls/fuel/tank';RO=dict(f=[.82,.14,.1])
 def reihe(x0,y,dx,L):
     for i,q in enumerate(L):schalter(TO,OB,OW,0,0.0,x0+i*dx,y,q[0],q[1],.0040,('EIN','AUS'),**(q[2] if len(q)>2 else {}))
@@ -93,7 +93,7 @@ for x in(-.262,.262):
 TO.fertig(.9)
 P,m=fm((0.62,0.62,0.60),10,.1);[_dreh(P,lambda v,s=s:np.array([s*.355+v[0],.690-v[2],-3.16+v[1]]),[(0,.030),(.010,.027),(.020,.020),(.021,1e-4)],m,22) for s in(-1,1)]
 # ================= Seiten, Boden, Rückwand =================
-seitenwand(SC,TAU,-.86,s0=SC.idx[1]+.10,ein=.015);boden_rueck(TEP,HEL,.78,-.86,-4.6,-2.06,.80)
+seitenwand(SC,TAU,-.86,s0=SC.idx[1]+.10,ein=.015);boden_rueck(TEP,HEL,.78,-.86,-4.6,-2.06,.84);eckleiste(SC,DE,-2.058,-.86,.84,(.26,.25,.235),r=.013);rueckwand_tuer(-2.064,-.85,.60,(.40,.385,.36),w=.26)
 SG,sg=fm((.020,.021,.023),80,.8)
 for s in(-1,1):
     n='L' if s<0 else 'R';st=[];zz=np.linspace(SC.idx[2]-.02,SC.idx[4]+.3,40)
@@ -106,5 +106,5 @@ for s in(-1,1):
     kopfhoerer(KO,s*.02,0,.004);LH=teil('lehne',LED);lm=_mat(LH,(1,1,1),sh=12,sp=.1);polster(LH,lambda v,s=s:np.array([s*.705+v[0],-.300+v[2],-2.86-v[1]]),-.050,-.20,.050,.20,-.02,.062,lm,.35)
     P,m=fm((.05,.052,.056),35,.4);K=rahmen((s*.735,-.055,-3.62),0,-s*70);_dreh(P,K,[(0,.024),(.008,.024),(.010,.019),(.012,.012),(.024,.010),(.0245,1e-4)],m,20)
 horn(-.42,(-.42,-.035,-3.480),(-.42,-.125,-3.830),boden=None);horn(.42,(.42,-.035,-3.480),(.42,-.125,-3.830))
-pedale(-.42,-.62,-3.86);pedale(.42,-.62,-3.86);sitz(-.42,-.27,-2.93,.46,STO);sitz(.42,-.27,-2.93,.46,STO)
+pedale(-.42,-.62,-3.86);pedale(.42,-.62,-3.86);sitz(-.42,-.27,-2.93,.46,STO,boden=-.86);sitz(.42,-.27,-2.93,.46,STO,boden=-.86)
 zusatz(ZUS)

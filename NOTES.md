@@ -1427,6 +1427,17 @@ Luis: «zuerst dieses Problem beheben» (Screenshot nachts: helle Wolke ums Fahr
 - Hebelrasten: klappen:[…] in js/ck/*.js muss gleich viele Werte haben wie das Flugzeug Stufen, sonst gilt gleichmässig.
 - Prüfflüge (tools/dev/vollflug): M-24, Feuervogel, Ju 52, Porter, Säntis und Kampfjets übergeben auf 110 m an den Piloten («übergibt … an den Piloten»), das ist jetzt richtig so.
 
+## Version 17.39 (2.1.2027) – Alles sauber: Himmel, Flügel, Cockpits, Klang
+- Himmel (himmel3d.js): Strahlrichtung nur aus der Drehung der Kamera (uIV), Versatz der Halbbildpunkte über uVs; weich() = bikubische Abtastung. Nie mehr mit Weltkoordinaten rechnen, sonst ruckelt es weit weg vom Ursprung.
+- standlage.js: aus() im Rechenschritt, an() nach animateModel – die Neigung ist nur im Bild, nicht in der Physik.
+- linien.js: Vorflügel aus viereck/schnitte/schale/hub; schräge Enden nie mit festem x schneiden. L-350 mit roh:true (Originalhaut).
+- Cockpit-Baukasten: sitz(x,y,z,w,tex,…,boden=,faden=,raute=,paspel=,kopf=) – vorher war die Lehne verkehrt herum. polster() gibt die Höhe H(x,y) zurück, darauf setzen naht(), stepp() (Rauten), keder(). KRAGEN=Farbe macht Metallringe an alle Knöpfe. NO als em = Teil wirft keinen Streuschatten (für alles, was dicht vor einer Wand liegt, sonst zackige Schatten).
+- Nach dem Ändern an tools/cockpit: nach /home/claude/wip kopieren, cks.json auch nach /home/claude/ck. bau.sh bricht bei Fehlern im Skript nicht ab, sondern nimmt den alten Stand: mit bash mk1.sh <key> prüfen.
+- fgcockpit.js tafel(): vier Proben für beschriftete Texturen, 512×512 (Stoffe, Lacke) ausgenommen.
+- ton.js KW: Klangwaage je Gruppe (Tiefen, Ausgleich, Glocke); «zuend» = gerechneter Zündschlag.
+- fahrten.js: stoss()/trifft() als letzte Sicherung; wer 8 s festsitzt und schon heimfährt, verschwindet.
+- leistung.py las bei fehlendem asF den Wert des nächsten Flugzeugs – behoben.
+
 ## Ablauf jeder Runde (für einen neuen Chat, 17.12.2026)
 Werkzeuge einrichten (nicht im Repo): Ordner tools-Arbeitsplatz mit `npm i three eslint@8 playwright`, Chrome unter /usr/bin/google-chrome; Umgebung `CHROME=/usr/bin/google-chrome THREE_DIR=<…>/node_modules/three`.
 1. ESLint: `npx eslint --no-eslintrc -c .eslintrc.json js/*.js`

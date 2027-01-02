@@ -41,6 +41,7 @@ import {createGamepad,createMenuNav,BTN} from './gamepad.js';
 import {createWeather,WIND_PRESETS} from './weather.js';
 import {createATC,CALLSIGN,setAtcLang,qnhFor} from './atc.js';
 import {createTraffic} from './traffic.js';
+import {createLage} from './standlage.js';
 import {createParkiert} from './parkiert.js';
 import {createAbfertigung} from './abfertigung.js';import {klappen,klappenTick} from './klapptuer.js';import {createStartlauf} from './startlauf.js';import {createRundbild} from './rundbild.js';import {createEinwinker} from './einwinker.js';import {createWaechten} from './waechten.js';import {createSpuren} from './spuren.js';import {createHandy} from './handy.js';
 import {createAnlauf} from './anlauf.js';
@@ -299,7 +300,7 @@ const EW=createEinwinker({scene,terrain:()=>S,VF,haus:(x,z)=>{const q=world.grun
 const gierAus=F=>F.asym?clamp(-F.asym*0.1*F.eng/(F.P.cls==='small'?0.22:F.P.cls==='regional'?0.15:0.105),-1,1):0;
 let WAE=null;const naseVor=P=>{const C=AIRLINER[P.id];return C?C.L/2:({foehn:14.2,m24:8.2,titlis:7.2,feuer:9.5,fl18:8.5,fl35:8.9,ju52:9}[P.id]||4);};// 16.30 (Punkt 36)
 
-const PK=createParkiert({scene,PLANES,buildModel,bakeModel,FLUG,get S(){return S;}}),PARKED=PK.PARKED,addParked=PK.addParked,parkVis=PK.vis;
+const LAGE=createLage();const PK=createParkiert({scene,PLANES,buildModel,bakeModel,FLUG,get S(){return S;}}),PARKED=PK.PARKED,addParked=PK.addParked,parkVis=PK.vis;
 
 // ---------- Eingabe ----------
 const K=new Set();
@@ -578,7 +579,7 @@ function touchSteuer(F,ctl,dt,inv){const m=Math.hypot(TOUCH.x,TOUCH.y),q=m<0.07?
   if(!x&&Math.abs(bk)<1.1*DEG&&Math.abs(br)<2.5*DEG){ctl.roll=0;}else ctl.roll=clamp((want-bk)/((P.fighter?22:13)*DEG)-br*0.35,-1,1);
   if(!y&&F.gammaT!=null&&Math.abs(F.gammaT)<1.1*DEG&&F.airTime>12&&!F.steigA){const agl=F.pos.y-S.groundAt(F.pos.x,F.pos.z);if(agl>150)F.gammaT*=Math.exp(-dt*1.5);}}
 function step(dt){
-  const F=G.F;G.t+=dt;
+  const F=G.F;LAGE.aus(F);G.t+=dt;
   if(G.t>=G.ghN&&!F.crashed&&G.gh.length<28000){G.ghN+=0.25;const q=F.q;G.gh.push(Math.round(F.pos.x*10)/10,Math.round(F.pos.y*10)/10,Math.round(F.pos.z*10)/10,Math.round(q.x*1e3)/1e3,Math.round(q.y*1e3)/1e3,Math.round(q.z*1e3)/1e3,Math.round(q.w*1e3)/1e3);}
   if(G.ghost){const d=G.ghost.d,n=d.length/7,f=Math.min(n-1.001,G.t/0.25),i=Math.floor(f),u=f-i,a=i*7,b=a+7,m=G.ghost.m;m.visible=G.t/0.25<n-1;
     m.position.set(d[a]+(d[b]-d[a])*u,d[a+1]+(d[b+1]-d[a+1])*u,d[a+2]+(d[b+2]-d[a+2])*u);_gq1.set(d[a+3],d[a+4],d[a+5],d[a+6]).normalize();_gq2.set(d[b+3],d[b+4],d[b+5],d[b+6]).normalize();m.quaternion.slerpQuaternions(_gq1,_gq2,u);}
@@ -967,7 +968,7 @@ function buildApprRibbon(){if(G.apprRib){scene.remove(G.apprRib);G.apprRib.geome
   // nahe der Kamera ausblenden, gestrichelt alle 120 m (wirkt wie Leitlinien in der Luft)
   const mat=new THREE.MeshBasicMaterial({color:0xd65cff,transparent:true,opacity:0.5,side:THREE.DoubleSide,depthWrite:false,fog:true});
   mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float al;varying float vAl;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAl=al;vWp=(modelMatrix*vec4(position,1.0)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vAl;varying vec3 vWp;').replace('#include <opaque_fragment>','float dc=length(vWp-cameraPosition);diffuseColor.a*=smoothstep(60.0,320.0,dc)*(0.35+0.65*step(0.45,fract(vAl/120.0)));\n#include <opaque_fragment>');};
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vAl;varying vec3 vWp;').replace('#include <opaque_fragment>','float dc=length(vWp-cameraPosition);diffuseColor.a*=smoothstep(60.0,320.0,dc)*(0.35+0.65*mix(smoothstep(0.40,0.47,fract(vAl/120.0)),0.55,smoothstep(0.35,0.9,fwidth(vAl)/60.0)))*(1.0-0.55*smoothstep(9000.0,26000.0,dc));/* 17.39: weit weg laufen die Striche zu einem ruhigen Band zusammen */\n#include <opaque_fragment>');};
   const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.renderOrder=3;
   scene.add(m);G.apprRib=m;G.dyn.push(m);}
 // Warnung wie im Airliner: Startschub ohne Startklappen
@@ -1609,7 +1610,7 @@ function winchTick(F,dt){const o=G.obj[G.oi],on=o&&o.type==='hover'&&G.model&&G.
   const f=clamp((G.hw||0)/o.wait,0,1),down=f<0.5?f*2:2-f*2,L=Math.max(0.6,L0*down);W.g.visible=true;W.g.position.copy(hp);
   W.rope.scale.y=L;W.m1.position.y=-L;W.m2.visible=f>0.5;W.m2.position.y=-L-0.1;}
 // ---------- Gewitter ----------
-let FETZ=null,wkT=0,wkD=0,echT=0,bArt='gras',bT=0,bStadt=0,bAlt='',bZ=0,UMSP=null;const WKF=new THREE.Color(),_ev=new THREE.Vector3();
+let FETZ=null,wkT=0,wkD=0,echT=0,bArt='gras',bT=0,bStadt=0,bAlt='',bZ=0,UMSP=null,bHoch=0;const WKF=new THREE.Color(),_ev=new THREE.Vector3();
 function lightning(dt){G.ltT-=dt;if(G.bolt&&!G.bolt.tick(dt,BILD.hoehe(),cam.aspect)){G.bolt.weg();G.bolt=null;}
   if(G.ltT>0)return;G.ltT=5+Math.random()*9;if(G.bolt)G.bolt.weg();const F=G.F,a=Math.random()*Math.PI*2,d=1500+Math.random()*7000,x=F.pos.x+Math.cos(a)*d,z=F.pos.z+Math.sin(a)*d,gy=S.groundAt(x,z),top=Math.max(gy+900,1620);/* 17.4: bis in die Wolkenbasis, dort ausgeblendet */
   const B=G.bolt=neuerBlitz(scene,{x,z,gy,top});G.dyn.push(B.m,B.hof);
@@ -1764,7 +1765,7 @@ function replayTick(dt){const R=G.rec,dur=(R.length-1)*0.1;if(!RP.pause)RP.t+=dt
   const f=RP.t/0.1,i=Math.floor(f),u=f-i,a=R[i],b=R[Math.min(R.length-1,i+1)];
   const p=new THREE.Vector3(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u),q=new THREE.Quaternion(a[3],a[4],a[5],a[6]).slerp(new THREE.Quaternion(b[3],b[4],b[5],b[6]),u);
   G.model.position.copy(p);G.model.quaternion.copy(q);{const C=G.model.userData.parts.contacts,h=p.y-S.heightAt(p.x,p.z);G.model.userData.rh=C&&a[8]>0.98&&h<G.F.P.gearH+0.6?h:null;}
-  animateModel(G.model,{h:G.model.userData.rh,q:G.model.quaternion,onGround:G.model.userData.rh!=null&&G.model.userData.rh<G.F.P.gearH+0.25,flapPos:a[7],gearPos:a[8],rpm:0.2+0.8*a[9],groundSpeed:a[10],ail:a[11],elev:a[12],rud:a[13],spoiler:!!(a[14]&1),rev:!!(a[14]&2),airbrake:!!(a[14]&4),thr:a[9],landingLight:env.night>0.2&&a[8]>0.5,night:env.night},T,dt);
+  animateModel(G.model,{h:G.model.userData.rh,q:G.model.quaternion,onGround:G.model.userData.rh!=null&&G.model.userData.rh<G.F.P.gearH+0.25,flapPos:a[7],gearPos:a[8],rpm:0.2+0.8*a[9],groundSpeed:a[10],ail:a[11],elev:a[12],rud:a[13],spoiler:!!(a[14]&1),rev:!!(a[14]&2),airbrake:!!(a[14]&4),thr:a[9],landingLight:env.night>0.2&&a[8]>0.5,night:env.night},T,dt);LAGE.modell(G.model,S,G.model.userData.parts.contacts,!!(a[14]&8)&&!G.P.heli);
   {// Durchbiegung: Lastvielfaches aus der Bahn (Beschleunigung über 0,6 s) und der Lage
     const w=R[Math.max(0,i-3)],m=R[i],z=R[Math.min(R.length-1,i+3)],k=i>=3&&i+3<R.length?1/0.09:0,up=new THREE.Vector3(0,1,0).applyQuaternion(q),bo=!!(a[14]&8);
     biegeWdh(G.model,dt*RP.speed,{n:bo?Math.min(1,(a[10]/Math.max(20,G.P.vr||70))**2)*0.8:((w[0]+z[0]-2*m[0])*k*up.x+((w[1]+z[1]-2*m[1])*k+9.81)*up.y+(w[2]+z[2]-2*m[2])*k*up.z)/9.81,V:a[10]||60,boden:bo});}
@@ -1910,6 +1911,7 @@ function loop(now){
     G.model.position.copy(F.pos);G.model.quaternion.copy(F.q);if(!F.P.heli){const h=F.pos.y-F.P.gearH-S.groundAt(F.pos.x,F.pos.z);if(h<1.5)G.model.position.y+=0.055*(1-Math.max(0,h)/1.5);}/* 16.42 (Punkt 106): Pistenbelag und Markierung liegen 3–6 cm über dem Boden – die Räder standen darin */
     const Vg=F.onGround?F.vel.length():0;const GT=gearTick(F,state==='fly'||state==='map'?dt:0,Vg);
     animateModel(G.model,{schoepf:G.P.amphib&&!G.tank&&!F.crashed&&F.gearPos<=.1&&S.isLake(F.pos.x,F.pos.z)&&F.pos.y-S.waterLevel(F.pos.x,F.pos.z)<25,onGround:!!F.onGround,nws:F.onGround?Math.max(-1,Math.min(1,(F.rud||0)+(F.ail||0)*0.4))/(1+Vg/12):0,susp:F.susp?F.susp.y:0,h:F.ct&&!F.water&&!F.crashed&&F.gearPos>0.98?F.pos.y-S.heightAt(F.pos.x,F.pos.z):null,q:G.model.quaternion,pitch:F.gearPos>0.98?Math.max(0,Math.min(0.25,Math.asin(Math.max(-1,Math.min(1,new THREE.Vector3(0,0,-1).applyQuaternion(F.q).y))))):0,flapPos:F.flapPos,ail:F.ail,elev:F.elev,rud:F.rud,gearPos:F.gearPos,rpm:F.crashed?0:F.P.heli?F.rotor:F.cold&&!F.cold.ok?F.eng*3:0.2+0.8*F.eng,groundSpeed:GT.spin,innen:G.cam===1,brakeGlow:GT.glow,taxiLight:(env.night>0.2||!!F.onGround)&&F.gearPos>0.9,landingLight:env.night>0.2&&F.gearPos>0.5&&!(F.onGround&&(G.atGate||G.push||G.parked||F.cold&&!F.cold.ok||G.standStart&&F.thr<.06&&Math.hypot(G.standStart.x-F.pos.x,G.standStart.z-F.pos.z)<26))/* 17.35: am Standplatz ist der Scheinwerfer aus, sonst stand ein heller Kegel vor der Nase */,night:env.night,spoiler:!!F.spoiler,airbrake:!!F.airbrake&&!F.onGround,rev:!!F.reversing,thr:F.crashed?0:F.eng,mach:F.mach||0},T,state==='fly'||state==='map'?dt:0);
+    if(LAGE.an(F,S,state==='fly'||state==='map'?dt:0)){const y=G.model.position.y-LAGE.y0;G.model.position.copy(F.pos);G.model.position.y+=y;G.model.quaternion.copy(F.q);}/* 17.39 (239): auf geneigtem Boden stehen alle Räder auf */
     if(G.deadProp!=null){const pr=G.model.userData.parts.props[G.deadProp];if(pr){pr.bl.visible=true;pr.disc.visible=false;pr.g.rotation.z+=(state==='fly'?dt:0)*(F.onGround?0:1.2);}}
     const pl=G.model.userData.parts.lights;if(pl){pl.u.uScale.value=glowU.uScale.value;pl.u.uFogD.value=glowU.uFogD.value;pl.u.uI.value=lichtPos(env.night);}
     biege(F,state==='fly'||state==='map'?dt:0,G);puffTick(state==='fly'||state==='map'?dt:0);vaporTick(state==='fly'||state==='map'?dt:0);
@@ -1955,7 +1957,7 @@ function loop(now){
   // 17.2 (Punkt 88): in der Wolke – Fetzen, Tropfen auf der Scheibe, Rütteln
   safe('Wolke',()=>{const h=env&&env.h3,an=h&&h.hier&&G&&state!=='menu';if(!FETZ){if(!an)return;FETZ=createFetzen(scene);}if((wkT-=dt)<0){wkT=.12;wkD=an?h.hier(cam.position):0;}wx.wolke=wkD;if(G)G.inWk=wkD;FETZ.tick(dt||.016,cam,state==='pause'?0:wkD,an&&h.wolkenFarbe?h.wolkenFarbe(WKF):null);});
   // 17.2 (Punkt 91): Licht vom Boden, weicher Schatten unter dem Flugzeug, Anpassung des Auges
-  safe('Bodenlicht',()=>{if(!env||!S||!world)return;if((bT-=dt)<0){bT=.35;const q=G&&G.F&&state!=='menu'?G.F.pos:cam.position,h=q.y-S.groundAt(q.x,q.z);bStadt=env.night>.05?stadtRings(world,q.x,q.z,h):0;bArt=h>2600?'gras':bodenArt(S,world,q.x,q.z,!!(G&&G.F&&G.F.onGround&&!G.F.water));}bodenLicht(env,bArt,dt);env.stadt=(env.stadt||0)+((bStadt||0)-(env.stadt||0))*Math.min(1,dt*.9);
+  safe('Bodenlicht',()=>{if(!env||!S||!world)return;if((bT-=dt)<0){bT=.35;const q=G&&G.F&&state!=='menu'?G.F.pos:cam.position,h=bHoch=q.y-S.groundAt(q.x,q.z);bStadt=env.night>.05?stadtRings(world,q.x,q.z,h):0;bArt=h>2600?'gras':bodenArt(S,world,q.x,q.z,!!(G&&G.F&&G.F.onGround&&!G.F.water));}bodenLicht(env,bArt,dt,bHoch);env.stadt=(env.stadt||0)+((bStadt||0)-(env.stadt||0))*Math.min(1,dt*.9);
     // 17.3: Logolicht am Seitenleitwerk (Linienflugzeuge, nachts)
     {const an=G&&G.F&&G.model&&AIRLINER[G.P.id]&&env.night>.05&&!(G.F.cold&&!G.F.cold.av),z=an?env.night*.85:0;NASS.uLg.value+=(z-NASS.uLg.value)*Math.min(1,dt*3);if(an){const A=AIRLINER[G.P.id],b=G.model.children[0],c=G.cshadow&&G.cshadow.userData.box;NASS.uLgM.value.copy(b.matrixWorld).invert();if(c)NASS.uLgB.value.set(c.max.z-b.position.z-A.L*.245,A.R*(A.sy||1)*.98,c.max.y-b.position.y,.75);}}
     {const r=G&&G.F&&!wx.snow&&!(CK3.aktiv&&CK3.aktiv(G))?Math.max(wx.rain||0,wkD*.5):0,n=NASS.uNs;n.value+=(Math.min(1,r*1.3)-n.value)*Math.min(1,dt*(r>n.value?.5:.035));if(n.value<.004)n.value=0;NASS.uNt.value=(NASS.uNt.value+dt)%600;NASS.uNv.value=G&&G.F?G.F.vel.length():0;}

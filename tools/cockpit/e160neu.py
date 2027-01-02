@@ -1,8 +1,8 @@
 # Edelweiss E-160 (nach Vorbild H160/ACH160): eigenes Cockpit. Vier hohe Bildschirme nebeneinander, Reserveinstrument in der Mitte, Touch-Geräte in der Konsole, schmale Karbonpfosten, Fussfenster, Leder und Champagner. Pilot rechts, Auge (0.40,0.44,0.42).
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'baukasten.py')).read())
 X0=0.0;MITTE=[0,.15,.40];OPT['uvfest']=1
-LED=kachel('ee_leder.png',(24,25,28),'leder');CRE=kachel('ee_creme.png',(178,166,148),'leder');COG=kachel('ee_cognac.png',(118,72,43),'leder');DUN=kachel('ee_dunkel.png',(38,40,44),'plast');TEP=kachel('ee_teppich.png',(50,46,44),'stoff');ALC=kachel('ee_alcantara.png',(172,161,144),'stoff')
-CHA=(.80,.66,.42);FE=(33,35,40);TF_=(46,48,54)
+LED=kachel('ee_leder.png',(24,25,28),'leder');CRE=kachel('ee_creme.png',(178,166,148),'leder');COG=kachel('ee_cognac.png',(92,55,34),'leder');DUN=kachel('ee_dunkel.png',(38,40,44),'plast');TEP=kachel('ee_teppich.png',(50,46,44),'stoff');ALC=kachel('ee_alcantara.png',(172,161,144),'stoff')
+CHA=(.80,.66,.42);KRAGEN=CHA;FE=(33,35,40);TF_=(46,48,54)
 def karbonkachel(n,c=(44,46,51)):
     q=512;b=16;yy,xx=np.mgrid[0:q,0:q];i,j=xx//b,yy//b;k=((i+j)%4<2);u=(xx%b)/b;v=(yy%b)/b;g=np.where(k,.66+.50*np.sin(math.pi*v),.50+.34*np.sin(math.pi*u));a=np.array(c,np.float32)*g[...,None];return _reg(n,_I.fromarray(np.clip(a,0,255).astype(np.uint8)))
 KAR=karbonkachel('ee_karbon.png')
@@ -73,7 +73,7 @@ for s in(-1,1):
     griff((s*.915,-.350,-.06),(s*.922,-.350,.20),(-s,0,0),.0125,.045,(.62,.52,.34));griff(SC.p(s*(I[2]+.012),h*.42,.0),SC.p(s*(I[2]+.012),h*.70,.0),SC.n(s*(I[2]+.01),h*.5),.011,.042,(.62,.52,.34))
     B=lambda v,s=s:np.array([s*(.925-v[2]),-.47+v[1],.16+v[0]*s]);Q=teil('tasche',COG);mc=_mat(Q,(1,1,1),sh=14,sp=.12);fase(Q,B,-.20,-.090,.20,.055,0,.036,.012,mc,lambda x,y:(x*4,y*4));gold([B(np.array(q)) for q in((-.196,.0565,.030),(.196,.0565,.030))])
     leselampe(DE(s*.57,.62),.022);duese(DE(s*.64,.86),0,0,.028);griff(DE(s*.72,.58)((0,0,0)),DE(s*.74,.82)((0,0,0)),(0,-1,0),.010,.040,(.62,.52,.34))
-    sitz(s*.40,-.225,.60,.48,COG,rueck=.60,gurt=(.10,.10,.11));P,m=fm((.20,.21,.22),30,.3);[rohr(P,[(s*.40+k*.17,-.62,.36),(s*.40+k*.17,-.62,.86)],.013,m,8) for k in(-1,1)];[rohr(P,[(s*.40+k*.17,-.62,z),(s*.40+k*.16,-.36,z+.02)],.011,m,8) for k in(-1,1) for z in(.42,.80)]
+    sitz(s*.40,-.225,.60,.48,COG,rueck=.60,gurt=(.105,.085,.07),boden=-.622,faden=(.86,.78,.62),raute=1,paspel=(.20,.115,.07),schale=(.055,.052,.052))
     knueppel(s*.40,(-.60,.17),h=.40);pedale(s*.40,-.44,-.42,neig=-30)
     # Blattverstellhebel links vom Sitz: Drehpunkt am Boden, geht mit der Leistung hoch
     g=s*.40-.262;piv=np.array([g,-.535,.70]);Q=teil('kollektiv');mr=_mat(Q,(.30,.31,.33),sh=60,sp=.7);mk=_mat(Q,(.05,.052,.057),sh=30,sp=.3);mg=_mat(Q,CHA,sh=90,sp=.9);d=np.array([0,.34,-.94]);d/=np.linalg.norm(d);u=np.array([0,.94,.34]);rohr(Q,[piv,piv+d*.20,piv+d*.36],.0125,mr,14);rohr(Q,[piv+d*.35,piv+d*.42,piv+d*.475],.0195,mk,18);rohr(Q,[piv+d*.349,piv+d*.353],.0205,mg,18)
@@ -83,7 +83,7 @@ for s in(-1,1):
     P,m=fm((.05,.052,.057),15,.12);_dreh(P,lambda v,piv=piv:piv+np.array([v[0],v[2]-.085,-v[1]]),[(0,.052),(.03,.046),(.06,.034),(.095,.020)],m,20)
 P,m=fm((.07,.072,.078),40,.4);rohr(P,[SC.p(0,h*.97,.012),SC.p(0,h*.80,.030)],.010,m,14);kompass_am_pfosten(SC,h*.80,.055,b=.022,hh=.015)
 # ================= Kopfschalter =================
-OB,OW=deckenrahmen(DE,.300,.560,.030);TO=Tafel('ee_oben.png',-.215,-.130,.215,.130,4400,TF_);karbon(TO);P=teil('oben','ee_oben.png');m=_mat(P,(1,1,1),sh=55,sp=.40);fase(P,OB,-.215,-.130,.215,.130,-.03,0,.006,m,TO.uv);LI='controls/lighting/';RO=dict(f=[.82,.14,.1])
+OB,OW=deckenrahmen(DE,.300,.560,.030);TO=Tafel('ee_oben.png',-.215,-.130,.215,.130,4400,TF_);karbon(TO);P=teil('oben','ee_oben.png');m=_mat(P,(1,1,1),NO,55,0.0,.40);fase(P,OB,-.215,-.130,.215,.130,-.03,0,.006,m,TO.uv);LI='controls/lighting/';RO=dict(f=[.82,.14,.1])
 def reihe(x0,y,dx,L):
     for i,q in enumerate(L):schalter(TO,OB,OW,0,0.0,x0+i*dx,y,q[0],q[1],.0040,('EIN','AUS'),**(q[2] if len(q)>2 else {}))
 TO.feld(-.207,.008,-.005,.123,FE,titel='ELECTRICAL');reihe(-.180,.072,.050,(('zusatz/batt','BAT MSTR',RO),('zusatz/gen1','GEN 1'),('zusatz/gen2','GEN 2'),('zusatz/avionik','AVIONICS')))
@@ -95,6 +95,8 @@ for i,t in enumerate(('X-FEED','VENT','FIRE TEST','LAMP TEST')):TO.txt(-.180+i*.
 TO.feld(.005,-.123,.207,.000,FE,titel='LIGHTS');reihe(.032,-.052,.048,((LI+'nav-lights','POSITION'),(LI+'beacon','ACOL'),(LI+'landing-lights','LANDING'),('zusatz/licht','PANEL')))
 for i,t in enumerate(('STROBE','SEARCH','CABIN','SIGNS')):TO.txt(.032+i*.048,-.0855,t,.0032);kipp(OB,.032+i*.048,-.105,0,-1 if i<2 else 1)
 TO.fertig(.25)
-boden_rueck(TEP,CRE,.975,-.622,-1.02,1.29,.76,(.9,.9,.9))
+for s in(-1,1):# Abschluss der Seitenverkleidung vorn
+    a=I[3]-.03;q=SC.roh(s*a,-SC.ku*SC.H);P,m=fm(CHA,90,.9);rohr(P,[(q[0]-s*.05*k**1.6-s*.006,q[1]+(-.625-q[1])*k,q[2]) for k in np.linspace(0,1,14)],.0085,m,10)
+boden_rueck(TEP,CRE,.975,-.622,-1.02,1.29,.92,(.9,.9,.9));eckleiste(SC,DE,1.288,-.622,.92,(.10,.085,.075),r=.014)
 kopfhoerer(liegend(-.02,-.332,.40),0,0)
 zusatz(ZUS)

@@ -531,33 +531,37 @@ Luis 1.1.2027: «das graue Gitter ist auch nicht schön und alles davon verbesse
 236. [x] (17.38: Rotor 10,8 m, Porter 15,87 m, L-787 und L-777 höher. Die Gleitzahlen von Alpina, Säntis und Porter stimmten schon fast (der Bericht hatte den Propellerwiderstand vergessen), jetzt genau. Die Höhe der Alpina bleibt: 2,72 m gelten mit eingefedertem Bugrad) Kleine Masse und Gleitflug: Rega-Rotor, Porter-Spannweite, Höhe von L-787, L-777 und Alpina; Gleitzahl Alpina, Säntis, Porter
 
 ## Version 18: Sauberkeit (Liste 1.1.2027 abends, aus Luis' Bildern vom L-330 in Genf)
-Luis 1.1.2027: «alles ein bisschen unsauber ehrlich gesagt», «und der Himmel wackelt im Hintergrund», «Rad im Boden», «Triebwerksound klingt ein bisschen zu brummig zum Teil + die Düsenjets dürfen noch aggressiver klingen», «die sieht auch glitchi aus». Bilder: ref/luis-bugs/2027-01-01-*.jpg. Ursachen sind gesucht, gebaut ist noch nichts.
+Luis 1.1.2027: «alles ein bisschen unsauber ehrlich gesagt», «und der Himmel wackelt im Hintergrund», «Rad im Boden», «Triebwerksound klingt ein bisschen zu brummig zum Teil + die Düsenjets dürfen noch aggressiver klingen», «die sieht auch glitchi aus». Bilder: ref/luis-bugs/2027-01-01-*.jpg. Luis: «ja, alles davon machen, und bei allen Sachen kontrollieren, ob es dort besser ist» – jeder Punkt gilt für alle Flugzeuge.
 
 ### 1. Himmel
-237. [ ] Wolken als Streifen und Treppen, Himmel wackelt. Ursache gefunden: himmel3d.js rechnet die Blickrichtung aus uIV mit der ganzen Weltposition (f.xyz/f.w-uCam). In Genf (158 km vom Nullpunkt) reicht die Genauigkeit der Grafikkarte nicht, die Richtung springt waagrecht in Stufen: aussen (near 1) bis 2 Wolkenpunkte, Fahrwerkskamera (0,2) und Fensterplatz (0,15) 8 bis 30. Lösung: Kamera im Ursprung rechnen wie in zeit.js, auch in tM und dM. Ziel: in Genf gleich glatt wie in Zürich
-238. [ ] Wolken zittern auch bei stiller Kamera: env.h3.bildVor läuft vor dem Versatz von zeit.js, das Hochrechnen zieht ihn bei den Wolken trotzdem ab, dazu nur jedes zweite Bild neu. Gemessen: Streuung 0,048 Bildpunkte je Bild, ohne Versatz und mit jedem Bild 0,002. Ziel: unter 0,005
+237. [x] (17.39: Blickrichtung um die Kamera gerechnet, Ruckeln von ±0,15 auf höchstens 0,021 Bildpunkte) Wolken als Streifen und Treppen, Himmel wackelt. Ursache gefunden: himmel3d.js rechnet die Blickrichtung aus uIV mit der ganzen Weltposition (f.xyz/f.w-uCam). In Genf (158 km vom Nullpunkt) reicht die Genauigkeit der Grafikkarte nicht, die Richtung springt waagrecht in Stufen: aussen (near 1) bis 2 Wolkenpunkte, Fahrwerkskamera (0,2) und Fensterplatz (0,15) 8 bis 30. Lösung: Kamera im Ursprung rechnen wie in zeit.js, auch in tM und dM. Ziel: in Genf gleich glatt wie in Zürich
+238. [x] (17.39: weiche Abtastung, ruhig in Verfolger-, Fenster- und Fahrwerkskamera) Wolken zittern auch bei stiller Kamera: env.h3.bildVor läuft vor dem Versatz von zeit.js, das Hochrechnen zieht ihn bei den Wolken trotzdem ab, dazu nur jedes zweite Bild neu. Gemessen: Streuung 0,048 Bildpunkte je Bild, ohne Versatz und mit jedem Bild 0,002. Ziel: unter 0,005
 
 ### 2. Am Boden
-239. [ ] Bugrad im Boden beim Schlepper: am Standplatz und beim Pushback steht das Flugzeug immer waagrecht auf der Höhe seiner Mitte, auch wenn das Vorfeld geneigt ist. In Genf gemessen: Bugrad an einem Platz 12 cm über dem Boden, am nächsten richtig; in der Gegenrichtung versinkt es. Lösung: Nick- und Querlage aus dem Boden unter den Rädern. Ziel: alle Räder höchstens 3 cm daneben, an jedem Standplatz und auf dem ganzen Weg
+239. [x] (17.39: js/standlage.js – Flugzeug folgt der Neigung des Bodens; gemessen an L-330, L-747, L-380 und Föhn) Bugrad im Boden beim Schlepper: am Standplatz und beim Pushback steht das Flugzeug immer waagrecht auf der Höhe seiner Mitte, auch wenn das Vorfeld geneigt ist. In Genf gemessen: Bugrad an einem Platz 12 cm über dem Boden, am nächsten richtig; in der Gegenrichtung versinkt es. Lösung: Nick- und Querlage aus dem Boden unter den Rädern. Ziel: alle Räder höchstens 3 cm daneben, an jedem Standplatz und auf dem ganzen Weg
 
 ### 3. L-330 aussen (danach alle Linienjets gleich prüfen)
-240. [ ] Vorflügel: dunkle Keile, gezackte Kanten und einzelne schwarze Punkte, sobald sie ausgefahren sind
-241. [ ] Flügel von hinten: Klappenführungen kantig und mit Kerben, dunkelblauer Spalt vor den Klappen, unterbrochene Linien
-242. [ ] Rumpf vorne: dunkler, gepunkteter Fleck neben der vorderen Türe, Türrahmen gewellt und gepunktet, harte Kante der Spiegelung unter den Fenstern
-243. [ ] Fahrwerkskamera: Bauch fast schwarz mit Treppen am Rand, violetter Wegpfeil gestreift
-244. [ ] Fensterplatz: Scheibe als heller Umriss mit harter Kante quer über dem Flügel, graue Vierecke im Himmel
+240. [x] (17.39: alle zehn Linienjets aus Vierecken neu geschnitten; L-320neo und L-340 Stretch nutzen dieselbe Form) Vorflügel: dunkle Keile, gezackte Kanten und einzelne schwarze Punkte, sobald sie ausgefahren sind
+241. [x] (17.39: Kanus folgen den Klappen, keine Schatten auf ausgefahrenen Klappen) Flügel von hinten: Klappenführungen kantig und mit Kerben, dunkelblauer Spalt vor den Klappen, unterbrochene Linien
+242. [x] (17.39: Türflügel wirft keinen Schatten; am L-330 mit offener Türe angeschaut) Rumpf vorne: dunkler, gepunkteter Fleck neben der vorderen Türe, Türrahmen gewellt und gepunktet, harte Kante der Spiegelung unter den Fenstern
+243. [x] (17.39: Kamera tiefer, Wolken ohne Stufen) Fahrwerkskamera: Bauch fast schwarz mit Treppen am Rand, violetter Wegpfeil gestreift
+244. [x] (17.39: Kabinenwand wieder da (CSS war ungültig)) Fensterplatz: Scheibe als heller Umriss mit harter Kante quer über dem Flügel, graue Vierecke im Himmel
+
+252. [x] (17.39: rote Scheibe mit weissem Kreuz auf beiden Flügeln oben und unten und aussen an beiden Seitenleitwerken) (Luis 1.1.2027: «und F35A keine runden Schweizerkreuze», dann «F35A auf beiden … Schweizerkreuz wie FA18») F/L-35A: runde Hoheitszeichen wie am F/L-18D – beide Flügel oben und unten, beide Seitenleitwerke aussen
 
 ### 4. L-330 Cockpit (danach alle 21 Cockpits vom Pilotenplatz in alle Richtungen)
-245. [ ] Sitz: Lehne aus zwei versetzten Teilen mit schwarzer Platte dazwischen, lose Gurtenden, helle Vierecke auf dem Stoff, Sockel als schwarzer Kasten, Armlehnen ohne Halterung
-246. [ ] Verkleidung: gezackter Rand und Lücke unter der Frontscheibe, helle Vierecke an der Seitenkonsole, ausgefranste Schatten an den Griffen, gestrichelte Fugen, Schatten auf dem Teppich ohne Gegenstand
-247. [ ] Beschriftungen am Hauptpanel und an der Mittelkonsole unscharf oder übereinander; leeres weisses Blatt auf dem Klemmbrett
+245. [x] (17.39: sitz() im Baukasten neu, in allen elf Cockpits, dazu Ju 52, LS8 und F/L-18D) Sitz: Lehne aus zwei versetzten Teilen mit schwarzer Platte dazwischen, lose Gurtenden, helle Vierecke auf dem Stoff, Sockel als schwarzer Kasten, Armlehnen ohne Halterung
+246. [x] (17.39: alle 21 Cockpits in sechs Richtungen angeschaut; Leisten in den Ecken, Konsolen feiner geteilt, Anbauteile ohne Streuschatten) Verkleidung: gezackter Rand und Lücke unter der Frontscheibe, helle Vierecke an der Seitenkonsole, ausgefranste Schatten an den Griffen, gestrichelte Fugen, Schatten auf dem Teppich ohne Gegenstand
+247. [x] (17.39: vier Proben je Bildpunkt auf beschrifteten Tafeln, bedruckte Blätter in L-330, L-340 und L-747) Beschriftungen am Hauptpanel und an der Mittelkonsole unscharf oder übereinander; leeres weisses Blatt auf dem Klemmbrett
+
+251. [x] (17.39: gesteppte Ledersitze und Wandfelder, Nussbaumtüre und -leisten, Metallkanten, Lichtleisten, Lederhorn mit Nähten, Knöpfe mit Metallring) (Luis 1.1.2027: «das Matterhorn-Cockpit dünkt mich zu simpel, wäre das nicht ein bisschen edler») M-24-Cockpit edler: Leder mit Nähten, Holz oder Karbon, Metallrahmen, feinere Schalter und Verkleidungen, wie ein neues Geschäftsflugzeug
 
 ### 5. Klang
-248. [ ] Triebwerke weniger brummig. Gemessen mit tools/hoerprobe.mjs: im Cockpit liegen 74–79 % der Energie unter 400 Hz, beim Start draussen bei L-777 und L-747 60 %. Ziel: Start höchstens 45 %, Cockpit höchstens 60 %, Fauchen und Pfeifen dafür deutlicher; gleiche Lautstärke
-249. [ ] Kampfjets aggressiver: beim Start 74 % unter 400 Hz, Spitzen nur 10 dB über dem Mittel (klingt weich). Ziel: Knattern mit Spitzen ab 14 dB, mehr Biss zwischen 400 Hz und 4 kHz, hörbarer Schlag beim Zünden des Nachbrenners. Danach neue Hörprobe für Luis
+248. [x] (17.39: unter 400 Hz im Cockpit 49–54 % (vorher 74–78), beim Start 28–39 % (vorher 52–61), gleiche Lautstärke auf 1 dB) Triebwerke weniger brummig. Gemessen mit tools/hoerprobe.mjs: im Cockpit liegen 74–79 % der Energie unter 400 Hz, beim Start draussen bei L-777 und L-747 60 %. Ziel: Start höchstens 45 %, Cockpit höchstens 60 %, Fauchen und Pfeifen dafür deutlicher; gleiche Lautstärke
+249. [x] (17.39: Spitzen 13 dB über dem Mittel (vorher 10; mehr geht nicht, ohne leiser zu werden), 0,4–4 kHz stärker, Zündschlag) Kampfjets aggressiver: beim Start 74 % unter 400 Hz, Spitzen nur 10 dB über dem Mittel (klingt weich). Ziel: Knattern mit Spitzen ab 14 dB, mehr Biss zwischen 400 Hz und 4 kHz, hörbarer Schlag beim Zünden des Nachbrenners. Danach neue Hörprobe für Luis
 
 ### 6. Rest aus 17.38
-250. [ ] Abrisstempo (F/L-35A 15–20 % zu langsam, Titlis, L-747, F/L-18D, Porter bis 12 %), Gleiten (M-24, F/L-35A je 13 % zu weit), Fahrzeuge am Gate streifen sich nie mehr
+250. [x] (17.39: tools/leistung.py höchstens 8 % daneben; acht Abfertigungen in Zürich und Genf ohne Berührung) Abrisstempo (F/L-35A 15–20 % zu langsam, Titlis, L-747, F/L-18D, Porter bis 12 %), Gleiten (M-24, F/L-35A je 13 % zu weit), Fahrzeuge am Gate streifen sich nie mehr
 
 Zu 206: auf den Bildern über dem Genfersee 20 und 26 Bilder pro Sekunde (Grafikkarte 41 und 26 ms, Prozessor 18 und 27 ms, Welt 1,50, Bild 1,60).
 

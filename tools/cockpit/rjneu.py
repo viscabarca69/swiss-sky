@@ -93,7 +93,7 @@ wischer(SC,.075,.03,.105,.50,.050);[griff(SC.p(s*(SC.idx[2]+.02),h+.035,.0),SC.p
 for s in(-1,1):leselampe(DE(s*.52,-.22));duese(DE(s*.52,-.08),0,0,.030);leselampe(DE(s*.62,.25),.020)
 # ================= Kopfschalter =================
 kompass_am_pfosten(SC,h*.90,.050,b=.024,hh=.015)
-OB,OW=deckenrahmen(DE,-.520,.005,.048);TO=Tafel('rj_oben.png',-.36,-.27,.36,.27,2900,FA);P=teil('oben','rj_oben.png');m=_mat(P,(1,1,1),sh=20,sp=.16);fase(P,OB,-.36,-.27,.36,.27,-.05,0,.008,m,TO.uv)
+OB,OW=deckenrahmen(DE,-.520,.005,.048);TO=Tafel('rj_oben.png',-.36,-.27,.36,.27,2900,FA);P=teil('oben','rj_oben.png');m=_mat(P,(1,1,1),NO,20,0.0,.16);fase(P,OB,-.36,-.27,.36,.27,-.05,0,.008,m,TO.uv)
 def reihe(x0,y,dx,L):
     for i,q in enumerate(L):schalter(TO,OB,OW,0,0.0,x0+i*dx,y,q[0],q[1],.0050,q[3] if len(q)>3 else ('EIN','AUS'),**(q[2] if len(q)>2 else {}))
 def fest(x0,y,dx,L,auf=None):
@@ -118,7 +118,7 @@ for x in(-.350,.350):
 TO.fertig(.9)
 # ================= Seiten, Boden, Rückwand =================
 seitenwand(SC,BEI,-.92,s0=SC.idx[1]+.25,ein=.03)
-F_=teil('boden',TEP);fm_=_mat(F_,(1,1,1),sh=4,sp=.02);flaeche(F_,(-1.0,-.92,-1.3),(1.0,-.92,-1.3),(1.0,-.92,1.0),(-1.0,-.92,1.0),fm_,20,24,(8,14),zu=[0,1,0]);R_=teil('rueck',HEL);rm=_mat(R_,(.8,.8,.78),sh=6,sp=.04);flaeche(R_,(-1.0,-.92,.97),(1.0,-.92,.97),(1.0,1.0,.97),(-1.0,1.0,.97),rm,18,18,(8,8),zu=[0,0,-1])
+F_=teil('boden',TEP);fm_=_mat(F_,(1,1,1),sh=4,sp=.02);flaeche(F_,(-1.0,-.92,-1.3),(1.0,-.92,-1.3),(1.0,-.92,1.0),(-1.0,-.92,1.0),fm_,20,24,(8,14),zu=[0,1,0]);R_=teil('rueck',HEL);rm=_mat(R_,(.8,.8,.78),sh=6,sp=.04);flaeche(R_,(-1.0,-.92,.97),(1.0,-.92,.97),(1.0,1.0,.97),(-1.0,1.0,.97),rm,40,40,(8,8),zu=[0,0,-1]);eckleiste(SC,DE,.970,-.92,1.0,(.36,.37,.37),r=.014);rueckwand_tuer(.966,-.91,.80,(.50,.51,.50),w=.31)
 for s in(-1,1):
     n='L' if s<0 else 'R';KO=konsole(s,.770,1.005,-.700,.560,.015,-.92,BEI,neig=.030)
     # Bedientafel vorn auf der Seitenkonsole
@@ -133,5 +133,5 @@ for s in(-1,1):
     if s<0:P,m=fm((.05,.052,.056),35,.35);K=lambda v:KO(np.array([-.165+v[0],-.062+v[1],.0+v[2]]));_dreh(P,K,[(0,.034),(.022,.030),(.026,.024),(.050,.022),(.052,.040),(.064,.042),(.070,.036),(.0705,1e-4)],m,28)
     griff((s*.965,.120,-.10),(s*.965,.120,.26),(-s,0,0),.013,.055,(.12,.122,.126))
 horn(-.50,(-.50,-.045,-.415),None,.165,(0.10,0.103,0.11),boden=(-.50,-.86,-.52),hoch=.135);horn(.50,(.50,-.045,-.415),None,.165,(0.10,0.103,0.11),boden=(.50,-.86,-.52),hoch=.135)
-pedale(-.50,-.66,-.90,ab=.12);pedale(.50,-.66,-.90,ab=.12);sitz(-.50,-.22,.16,.46,STO);sitz(.50,-.22,.16,.46,STO)
+pedale(-.50,-.66,-.90,ab=.12);pedale(.50,-.66,-.90,ab=.12);sitz(-.50,-.22,.16,.46,STO,boden=-.92);sitz(.50,-.22,.16,.46,STO,boden=-.92)
 zusatz(ZUS)

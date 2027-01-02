@@ -23,9 +23,9 @@ function updateCam(dt){const {G,S,cam,drag,lastDrag,applyShake,rpClear,$,DEG,cla
     cam.near=0.12;cam.fov=AIRLINER[P.id]?72:68;/* Blick leicht nach unten: Bildschirme im unteren Drittel statt als Streifen am Rand */cam.updateProjectionMatrix();applyShake(dt);return;}
   cam.near=1;
   // Fahrwerkskamera (wie Airbus TACS): fest am Rumpfbauch, Blick nach vorn unten aufs Bugrad
-  if(G.cam===4&&G.model.userData.parts.gcam&&!F.crashed){const gc=G.model.userData.parts.gcam,body=G.model.children[0];
+  if(G.cam===4&&G.model.userData.parts.gcam&&!F.crashed){if(G.paxOn){G.paxOn=false;const e=$('pax');if(e)e.classList.add('hidden');$('hud').classList.remove('ck');}const gc=G.model.userData.parts.gcam,body=G.model.children[0];
     const p=gc.p.clone().add(body.position).applyQuaternion(F.q).add(F.pos),t=gc.t.clone().add(body.position).applyQuaternion(F.q).add(F.pos);
-    cam.position.copy(p);cam.up.set(0,1,0).applyQuaternion(F.q);cam.lookAt(t);cam.fov=72;cam.near=0.2;cam.updateProjectionMatrix();applyShake(dt);return;}
+    cam.position.copy(p);cam.up.set(0,1,0).applyQuaternion(F.q);cam.lookAt(t);cam.fov=72;cam.near=0.12;cam.updateProjectionMatrix();applyShake(dt);return;}
   // Passagier-Kamera (15.46, Punkt 10): Fensterplatz hinter dem Flügel; der Fensterrahmen ist eine Ebene über dem Bild (css #pax). Umschauen über die Mitte hinaus wechselt die Seite
   {const A=AIRLINER[P.id],on=G.cam===5&&!!A&&!F.crashed,el=$('pax');if(el&&on!==G.paxOn){G.paxOn=on;el.classList.toggle('hidden',!on);$('hud').classList.toggle('ck',on);}
     if(on){const sd=G.paxS||(G.paxS=1),body=G.model.children[0],lx=clamp(G.look.x,-0.75,0.75),ly=clamp(G.look.y,-0.5,0.5);G.look.x=lx;const n=ctx.env?ctx.env.night:0,q=String(Math.round(n*20)/20);if(el.dataset.n!==q){el.dataset.n=q;el.style.setProperty('--n',q);}

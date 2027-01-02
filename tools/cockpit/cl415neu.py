@@ -82,7 +82,7 @@ for z in(-.12,.16,.44,.72):# Spanten quer an der Decke
     for x in np.linspace(-w_+.05,w_-.05,34):B_=DE(x,z,.020);_dreh(_ni,B_,[(0,.0026),(.001,.0020),(.0011,1e-4)],_nm,6)
 for s in(-1,1):leselampe(DE(s*.50,.02,.004),.026);duese(DE(s*.62,.02,.004),0,0,.028);griff(SC.p(s*(SC.idx[2]+.06),h+.030),SC.p(s*(SC.idx[2]+.28),h+.030),SC.n(s*(SC.idx[2]+.1),h+.03)+np.array([0,-.4,0]),.012,.045,(.62,.50,.06))
 kompass_am_pfosten(SC,h*.90,.045,b=.024,hh=.015)
-OB,OW=deckenrahmen(DE,-.470,-.050,.050);TO=Tafel('fv_oben.png',-.34,-.22,.34,.22,3000,FA);P=teil('oben','fv_oben.png');m=_mat(P,(1,1,1),sh=20,sp=.16);fase(P,OB,-.34,-.22,.34,.22,-.05,0,.008,m,TO.uv);LI='controls/lighting/';WE=(.86,.86,.82);RO=dict(f=[.82,.14,.1])
+OB,OW=deckenrahmen(DE,-.470,-.050,.050);TO=Tafel('fv_oben.png',-.34,-.22,.34,.22,3000,FA);P=teil('oben','fv_oben.png');m=_mat(P,(1,1,1),NO,20,0.0,.16);fase(P,OB,-.34,-.22,.34,.22,-.05,0,.008,m,TO.uv);LI='controls/lighting/';WE=(.86,.86,.82);RO=dict(f=[.82,.14,.1])
 def reihe(x0,y,dx,L):
     for i,q in enumerate(L):schalter(TO,OB,OW,0,0.0,x0+i*dx,y,q[0],q[1],.0048,('EIN','AUS'),**(q[2] if len(q)>2 else {}))
 def fest(x0,y,dx,L,auf=()):
@@ -101,7 +101,7 @@ for x in(-.332,.332):
     for y in(-.212,.212):TO.schraube(x,y,.0038)
 TO.fertig(.9)
 # ================= Seiten, Boden, Rückwand =================
-seitenwand(SC,GRU_,-.92,s0=SC.idx[1]+.25,ein=.03,sh=25,sp=.2);boden_rueck(TEP,HEL,1.0,-.92,-1.3,.97,1.0)
+seitenwand(SC,GRU_,-.92,s0=SC.idx[1]+.25,ein=.03,sh=25,sp=.2);boden_rueck(TEP,HEL,1.0,-.92,-1.3,.97,1.05);eckleiste(SC,DE,.966,-.92,1.05,(.27,.29,.30),r=.015);rueckwand_tuer(.964,-.91,.82,(.27,.29,.30),w=.31)
 for s in(-1,1):
     n='L' if s<0 else 'R';KO=konsole(s,.790,1.005,-.690,.560,-.030,-.92,GRU_,neig=.028);TS=Tafel('fv_seite%s.png'%n,-.150,-.076,.150,.076,3600,FE);SB=lambda v,KO=KO,s=s:KO(np.array([s*.34+v[0],-.004+v[1],.012+v[2]]));SB.R=KO.R;P=teil('seite','fv_seite%s.png'%n);m=_mat(P,(1,1,1),sh=20,sp=.16);fase(P,SB,-.150,-.076,.150,.076,-.02,0,.003,m,TS.uv);TS.feld(-.144,.004,.144,.070,SW,titel='INTERCOM  ·  OXYGEN');TS.feld(-.144,-.070,.144,-.002,SW,titel='HEAT  ·  WIPER')
     for i,t in enumerate(('N','100%','EMERG','MIC','MASK','TEST')):x=-.118+i*.047;TS.txt(x,.0460,t,.0044);(kipp(SB,x,.024,0,1 if i%2 else -1) if i in(3,4) else knopf(SB,x,.024,0,.0105,.014,geriffelt=18))
@@ -112,5 +112,5 @@ for s in(-1,1):
     P,m=fm((.66,.05,.03),40,.4);rohr(P,_fein([(s*.235,-.92,-.62),(s*.235,-.60,-.60),(s*.235,-.34,-.56),(s*.225,-.24,-.62)],14),.014,m,10)
 haube('haube',[(-1.12,.95,.235,-.30),(-1.45,.90,.150,-.34),(-1.85,.74,-.02,-.40),(-2.20,.50,-.22,-.46),(-2.42,.25,-.38,-.50)],(.55,.38,.02))
 horn(-.53,(-.53,-.045,-.415),None,.165,(0.085,0.088,0.095),boden=(-.53,-.86,-.52),hoch=.135);horn(.53,(.53,-.045,-.415),None,.165,(0.085,0.088,0.095),boden=(.53,-.86,-.52),hoch=.135)
-pedale(-.53,-.66,-.90,ab=.12);pedale(.53,-.66,-.90,ab=.12);sitz(-.53,-.22,.16,.46,STO);sitz(.53,-.22,.16,.46,STO)
+pedale(-.53,-.66,-.90,ab=.12);pedale(.53,-.66,-.90,ab=.12);sitz(-.53,-.22,.16,.46,STO,boden=-.92);sitz(.53,-.22,.16,.46,STO,boden=-.92)
 zusatz(ZUS)

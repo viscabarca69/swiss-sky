@@ -12,7 +12,7 @@ for(const [id,name] of L){const r=await p.evaluate(async id=>{const {tonwerk}=aw
   const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),vorbei=(s,h,q)=>{const D=Math.hypot(s,h,q),vo=-s/D;return{dist:D,vorn:vo};};
   const st=t=>{const g=[4.5,11,15].some(x=>Math.abs(t-x)<.14);if(g)return{silent:true};const B={id,kind,inside:false,fenster:0,dop:1,roll:0,rot:heli?1:undefined,last:0,agl:0,rpm:.25,speed:0,ho:2};
     if(t<4.5)return{...B,rpm:heli?1:.25,dist:24,vorn:.55};
-    if(t<11){const s=v0*(t-8.6),h=t>8?(t-8)*(heli?6:7):0,q=vorbei(s,h,heli?45:60);return{...B,...q,rpm:heli?1:cl(.25+(t-4.6)*1.1,.25,1),last:heli?.75:0,speed:v0*.35,agl:h,dop:1/(1-v0*q.vorn/340),ab:jagd};}
+    if(t<11){const s=v0*(t-8.6),h=t>8?(t-8)*(heli?6:7):0,q=vorbei(s,h,heli?45:60);return{...B,...q,rpm:heli?1:cl(.25+(t-4.6)*1.1,.25,1),last:heli?.75:0,speed:v0*.35,agl:h,dop:1/(1-v0*q.vorn/340),ab:jagd&&t>5.9};}
     if(t<15)return{...B,inside:true,rpm:heli?1:pr?.8:.78,last:heli?.6:0,speed:vr,agl:2500};
     const u=t-15,auf=1.7,v=u<auf?v0*.85:Math.max(v0*.2,v0*.85-(u-auf)*v0*.2),s=u<auf?(u-auf)*v0*.85:v0*.85*(u-auf)-(u-auf)**2*v0*.1,q=vorbei(s-25,0,55),rv=!heli&&!seg&&!jagd&&u>auf+.5;return{...B,...q,rpm:heli?1:u<auf?.5:rv?(pr?.6:.85):.3,last:heli?.45:0,speed:v*.35,roll:u>auf&&!heli?v:0,agl:Math.max(0,(auf-u)*3),rev:rv&&!pr,dop:1/(1-v*q.vorn/340)};};
   W.update(st(0));await new Promise(r=>setTimeout(r,900));for(let t=.05;t<dur;t+=.05)c.suspend(t).then(()=>{W.update(st(t));c.resume();});const a=await c.startRendering(),L=a.getChannelData(0),Q=a.getChannelData(1),o=new Int16Array(L.length*2);

@@ -44,23 +44,22 @@ def auf(X,u,v,bild,mitte,gr):
     d=X-np.array(mitte,np.float32);a=(d@np.array(u,np.float32))/gr[0]+.5;b=(d@np.array(v,np.float32))/gr[1]+.5
     m=(a>0)&(a<1)&(b>0)&(b<1);m&=~np.isnan(a);im=np.asarray(bild).astype(np.float32);h,w=im.shape[:2]
     y,x=np.where(m);p=im[(b[m]*h).astype(int),(a[m]*w).astype(int)];al=p[:,3:4]/255;B[y,x]=B[y,x]*(1-al)+p[:,:3]*al;return len(y)
-def scheibe(n=512):
-    r=Image.new('RGBA',(n,n),(0,0,0,0));d=ImageDraw.Draw(r);d.ellipse((2,2,n-3,n-3),fill=(176,34,30,255));k=n/2;b,l=n*.125,n*.395
-    d.rectangle((k-b,k-l,k+b,k+l),fill=(226,226,224,255));d.rectangle((k-l,k-b,k+l,k+b),fill=(226,226,224,255));return r
+def scheibe(n=512):# 17.39 (252): Hoheitszeichen wie am F/L-18D – rote Scheibe mit weissem Kreuz (Arme 1/4 breit, 4/5 lang)
+    q=n*4;r=Image.new('RGBA',(q,q),(0,0,0,0));d=ImageDraw.Draw(r);d.ellipse((8,8,q-9,q-9),fill=(206,37,44,255));k,b,l=q/2,q*.125,q*.4
+    d.rectangle((k-b,k-l,k+b,k+l),fill=(238,238,236,255));d.rectangle((k-l,k-b,k+l,k+b),fill=(238,238,236,255));return r.resize((n,n),Image.LANCZOS)
 def schrift(t,f=(38,40,43,255),h=200):
     F_=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf',h);w=int(F_.getlength(t));r=Image.new('RGBA',(w+16,int(h*.86)),(0,0,0,0));ImageDraw.Draw(r).text((8,-h*.13),t,font=F_,fill=f);return r
 if __name__=='__main__':
     W=lambda n,c,nn:nn[1]>.5 and c[1]>-.1;U=lambda n,c,nn:nn[1]<-.5
-    ob=karte(lambda n,c,nn:nn[1]>.6 and c[0]<-2.4 and c[2]<3.4);un=karte(lambda n,c,nn:nn[1]<-.6 and c[0]>2.4 and c[2]<3.4)
-    print(auf(ob,(1,0,0),(0,0,1),scheibe(),(-3.55,0,2.28),(.80,.80)),auf(un,(-1,0,0),(0,0,1),scheibe(),(3.55,0,2.28),(.80,.80)))
+    for sd in(-1,1):# beide Flügel, oben und unten
+        ob=karte(lambda n,c,nn:nn[1]>.6 and c[0]*sd>2.4 and c[2]<3.4);un=karte(lambda n,c,nn:nn[1]<-.6 and c[0]*sd>2.4 and c[2]<3.4)
+        print('Flügel',auf(ob,(1,0,0),(0,0,1),scheibe(),(sd*3.55,0,2.28),(.80,.80)),auf(un,(-1,0,0),(0,0,1),scheibe(),(sd*3.55,0,2.28),(.80,.80)))
     for sd in(-1,1):
-        se=karte(lambda n,c,nn:nn[0]*sd>.3 and c[0]*sd>1.15 and -2.35<c[2]<-.6 and c[1]>-.75)
-        print('seite',auf(se,(0,0,-sd),(0,-1,0),scheibe(),(0,-.16,-1.75),(.46,.46)))
-        # Seitenleitwerk aussen: Kennung, darüber die Schweizer Fahne
+        # Seitenleitwerk aussen: Kennung, darüber das runde Hoheitszeichen
         fi=karte(lambda n,c,nn:nn[0]*sd>.5 and c[0]*sd>1.3 and c[1]>.55 and c[2]>4.4)
         ob_=fi[~np.isnan(fi[...,0])];print('Leitwerk',ob_.min(0),ob_.max(0))
         t=schrift('J-6001');print(auf(fi,(0,0,-sd),(0,-1,0),t,(0,.98,5.52),(.26*t.width/t.height,.26)))
-        fl=Image.new('RGBA',(320,320),(176,34,30,255));d=ImageDraw.Draw(fl);d.rectangle((130,60,190,260),fill=(226,226,224,255));d.rectangle((60,130,260,190),fill=(226,226,224,255));print(auf(fi,(0,0,-sd),(0,-1,0),fl,(0,1.62,6.06),(.46,.46)))
+        print(auf(fi,(0,0,-sd),(0,-1,0),scheibe(),(0,1.60,6.06),(.56,.56)))
     A=Image.new('RGB',(2048,2560),(60,60,62));A.paste(Image.fromarray(np.clip(B,0,255).astype(np.uint8)).resize((2048,2048),Image.LANCZOS),(0,0))
     for k,f in enumerate(['35A-2.png','35A-3.png','35A-4.png','F35_miscellaneous_details.png']):A.paste(Image.open(f'{Q}/{f}').convert('RGB').resize((512,512),Image.LANCZOS),(k*512,2048))
     d=ImageDraw.Draw(A)

@@ -107,8 +107,8 @@ for s in(-1,1):
     for x,y,z,r,mt in((xx-s*.026-.007,.055,-1.722,.0058,m3),(xx-s*.026+.009,.050,-1.722,.0062,m4)):_dreh(Q,lambda v,x=x,y=y,z=z:np.array([x+v[0],y+v[1],z+v[2]]),[(-.004,r),(.004,r),(.0055,r*.7),(.0056,1e-4)],mt,14)
     i_=ix(Q);ANI.append({'t':'translate','o':[i_],'p':prop('controls/flight/elevator'),'f':.055,'a':[0,0,1.0],'c':[0,0,0]});ANI.append({'o':[i_],'a':[0,0,1.0],'c':[xx,-.045,-1.8],'t':'rotate','p':prop('controls/flight/aileron'),'f':-28.0})
     K=rahmen((s*.545,-.045,-1.905),0);P,m=fm((0.05,0.052,0.056),30,.3);_dreh(P,K,[(0,.028),(.012,.024),(.016,.016)],m,24)
-for x in(-.33,.33):sitz(x,-.13,-1.00,.46,LEH,(1,1,1),.60,0)
-for x in(-.30,.30):sitz(x,-.13,-.02,.44,LEH,(1,1,1),.52,0)
+for x in(-.33,.33):sitz(x,-.13,-1.00,.46,LEH,(1,1,1),.60,0,boden=-.46)
+for x in(-.30,.30):sitz(x,-.13,-.02,.44,LEH,(1,1,1),.52,0,boden=-.46)
 # Dachgriff CAPS, Leselampen
 P,m=fm((0.62,0.05,0.04),40,.4);fase(P,lambda v:np.array([v[0],.876-v[2],-1.10+v[1]]),-.038,-.055,.038,.055,0,.014,.005,m);P,m=fm((0.9,0.9,0.88),20,.2)
 # aussen: Tiefdecker-Flügel und Motorhaube

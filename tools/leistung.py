@@ -11,7 +11,7 @@ TY=open(os.path.dirname(os.path.abspath(__file__))+'/../js/typen.js').read()
 def ty(id,k,d):
     m=re.search(r'\b'+id+r':\{([^}]*)\}',TY);v=m and re.search(r'\b'+k+r':([\d.]+)',m[1]);return float(v[1]) if v else d
 def P(id):
-    i=re.search(r"\n\s*"+id+r":\{id:'"+id+"'",s).start();t=s[i:i+2600];d={'id':id}
+    i=re.search(r"\n\s*"+id+r":\{id:'"+id+"'",s).start();t=s[i:s.index('\n',s.index('camDist:',i))];d={'id':id}
     for k,v in re.findall(r"\b(mass|S|Tmax|CD0|K|flapCL|flapCD|gearCD|CLa|CL0|alphaStall|asF|Vref|Vr|Vjet|Vprop|prop):(\[[^\]]*\]|[-\d.e]+|true|false)",t):
         if k not in d:d[k]=eval(v.replace('true','True').replace('false','False')) if v!='' else 0
     d['cls']=re.search(r"cls:'(\w+)'",t).group(1);return d
@@ -35,5 +35,5 @@ if __name__=='__main__':
         gh=0
         for y in range(0,20000,200):
             vy=[(T(p,v,y)-D(p,v,y)[0])*v/(p['mass']*g) for v in V if v>stall(p,0)*1.2*math.exp(y/17000)]
-            if max(vy)>.5:gh=y
+            if vy and max(vy)>.5:gh=y
         print(f'{id:8}',f(rc,r[0]),f'{cl[k]:5.1f}@{V[k]:.0f}','|',f(min(mx,r[2]*1.03) if not p['prop'] else mx,r[2]),'|',f(stall(p,0),r[4]),f(stall(p,1),r[5]),'|',f(gl,r[6]),'| Gipfel ohne Grenze',gh,'echt',int(ty(id,'gh',0)))

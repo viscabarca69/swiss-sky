@@ -26,7 +26,13 @@ float schatten(vec3 p,vec3 n){if(uSh<0.5)return 1.0;float g=1.0-max(dot(n,uSun),
  // 17.22 (Punkt 129): zuerst vier Proben am Rand; sind sich alle einig, steht der Schatten fest (fast überall)
  o=texture(tD,vec3(c.xy+w,c.z))+texture(tD,vec3(c.xy-w,c.z))+texture(tD,vec3(c.xy+vec2(-w.y,w.x),c.z))+texture(tD,vec3(c.xy+vec2(w.y,-w.x),c.z));if(o<0.001)return 0.0;if(o>3.999)return 1.0;
  o=0.0;for(int i=0;i<10;i++){float f=float(i)+0.5,r=sqrt(f*0.1)*R,t=f*2.39996+a;o+=texture(tD,vec3(c.xy+vec2(cos(t),sin(t))*r,c.z));}return o*0.1;}
-void main(){vec4 m=uMap>0.5?texture2D(tM,vU,-0.7):vec4(1.0);/* 16.23: eine schärfere Texturstufe als üblich – Beschriftungen bleiben lesbar */vec3 al=m.rgb*pow(vC.rgb,vec3(2.2));float a=m.a*vC.a;if(a<0.03)discard;
+/* 17.39 (247): Beschriftete Tafeln mit vier Proben je Bildpunkt aus der nächstfeineren Stufe – scharf ohne zerfranste Buchstaben. Stoffe und Lacke (immer 512×512) brauchen das nicht. */
+vec4 tafel(vec2 u){vec2 a=dFdx(u),b=dFdy(u);
+#ifdef FEIN
+ vec2 t=vec2(textureSize(tM,0)),p=a*t,q=b*t;if(t.x*t.y!=262144.0&&max(dot(p,p),dot(q,q))>1.0){vec2 v=a*0.125+b*0.375,w=a*0.375-b*0.125;a*=0.5;b*=0.5;return 0.25*(textureGrad(tM,u+v,a,b)+textureGrad(tM,u-v,a,b)+textureGrad(tM,u+w,a,b)+textureGrad(tM,u-w,a,b));}
+#endif
+ return textureGrad(tM,u,a*0.65,b*0.65);}
+void main(){vec4 m=uMap>0.5?tafel(vU):vec4(1.0);vec3 al=m.rgb*pow(vC.rgb,vec3(2.2));float a=m.a*vC.a;if(a<0.03)discard;
  vec3 n=normalize(gl_FrontFacing?vN:-vN),v=normalize(vV);float ao=vL.x,sk=vL.y*vL.y,gr=vL.z*vL.z,gl=clamp(vR*2.0,0.0,1.0),ru=mix(0.82,0.32,gl);
  // 16.26 (Punkt 14): Oberfläche – feine Körnung, Flecken und Abrieb aus einer kleinen Rausch-Textur im Raum; Schmutz sammelt sich in den Ecken
  vec4 k1=texture(tK,vP*34.0)*2.0-1.0,k2=texture(tK,vP*3.1+0.37);float mt=1.0-0.75*gl;
@@ -77,7 +83,7 @@ export async function loadCockpit(raw,o={}){// raw: ArrayBuffer (entpackt); o: {
     const geo=new THREE.BufferGeometry();geo.setAttribute('aP',new THREE.BufferAttribute(p,4,true));geo.setAttribute('aN',new THREE.BufferAttribute(N,4,true));geo.setAttribute('aC',new THREE.BufferAttribute(C,4,true));geo.setAttribute('aL',new THREE.BufferAttribute(L,4,true));geo.setAttribute('aU',new THREE.BufferAttribute(uv,2,true));geo.setIndex(new THREE.BufferAttribute(g.n<65536?new Uint16Array(ix):ix,1));
     const scr=g.t.startsWith('scr:')?g.t.slice(4):null,un={...U,uUV:{value:new THREE.Vector4(...g.u)},tM:{value:TX[g.t]||blank},uMap:{value:TX[g.t]?1:0},uTr:{value:g.a},uSchr:{value:g.b?1:0}};
     let mat;if(scr){un.uB={value:0};mat=new THREE.ShaderMaterial({uniforms:un,vertexShader:LIGHT_VS,fragmentShader:SCR_FS,side:THREE.DoubleSide,...(/^hud/.test(scr)?{transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}:{})});scrM[scr]=mat;}
-    else mat=new THREE.ShaderMaterial({uniforms:un,vertexShader:LIGHT_VS,fragmentShader:LIGHT_FS,transparent:!!g.a,depthWrite:!g.a,side:g.d||g.a?THREE.DoubleSide:THREE.FrontSide,polygonOffset:!!g.a,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    else mat=new THREE.ShaderMaterial({uniforms:un,vertexShader:LIGHT_VS,fragmentShader:LIGHT_FS,defines:o.low?{}:{FEIN:1},transparent:!!g.a,depthWrite:!g.a,side:g.d||g.a?THREE.DoubleSide:THREE.FrontSide,polygonOffset:!!g.a,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
     const m=new THREE.Mesh(geo,mat);m.frustumCulled=false;m.name=g.t;m.renderOrder=g.a?2:0;root.add(m);meshes.push(m);if(!g.a&&!scr)shadowGeo.push(m);
     for(const[id,f,n]of g.r)(PK[id]||(PK[id]=[])).push({p,ix,f,n,a:!!g.a});}
   const mn=J.min,ex=J.ext;

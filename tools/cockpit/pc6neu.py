@@ -75,11 +75,11 @@ for x in(-.42,-.21,.0,.21,.42):# Spanten und Nieten an der Decke
     sp_=teil('spant',HEL);sm_=_mat(sp_,(.96,.96,.96),NO,sh=40,sp=.35);rohr(sp_,[np.array([x,DE.H(x,z)-.006,z]) for z in np.linspace(-.34,.58,24)],0,sm_,8,flach=(.030,.012))
     for z in np.linspace(-.32,.56,24):
         for q in(-.009,.009):B_=DE(x+q,z,.012);_dreh(_ni,B_,[(0,.0021),(.0008,.0016),(.0009,1e-4)],_nm,6)
-OB=rahmen((0,DE.H(0,-.12)-.024,-.12),88);TO=Tafel('p6_oben.png',-.11,-.085,.11,.085,4200,FE);_to=TO.txt;TO.txt=lambda x,y,t,m=.0032,c=TC,**k:_to(x,y,t,m,c,**k);P=teil('oben','p6_oben.png');m=_mat(P,(1,1,1),sh=20,sp=.16);fase(P,OB,-.11,-.085,.11,.085,-.03,0,.005,m,TO.uv);TO.txt(-.055,.068,'EMER FLAP CRANK',.0040);TO.txt(.055,.068,'STAB TRIM',.0040);TO.txt(.055,-.070,'NOSE UP     NOSE DN',.0036)
+OB=rahmen((0,DE.H(0,-.12)-.024,-.12),88);TO=Tafel('p6_oben.png',-.11,-.085,.11,.085,4200,FE);_to=TO.txt;TO.txt=lambda x,y,t,m=.0032,c=TC,**k:_to(x,y,t,m,c,**k);P=teil('oben','p6_oben.png');m=_mat(P,(1,1,1),NO,20,0.0,.16);fase(P,OB,-.11,-.085,.11,.085,-.03,0,.005,m,TO.uv);TO.txt(-.055,.068,'EMER FLAP CRANK',.0040);TO.txt(.055,.068,'STAB TRIM',.0040);TO.txt(.055,-.070,'NOSE UP     NOSE DN',.0036)
 P,m=fm((0.72,0.07,0.05),50,.5);_dreh(P,lambda v:OB(np.array([-.055,0,0])+v),[(0,.020),(.012,.020),(.016,.014),(.017,1e-4)],m,24);rohr(P,[OB((-.055,0,.012)),OB((-.055,.045,.020))],.006,m,10);_dreh(P,lambda v:OB(np.array([-.055,.045,.018])+v),[(0,.010),(.030,.012),(.034,.008),(.0345,1e-4)],m,16)
 ring(*(lambda q:(q[0],OB,.020,-.040,.090,.040,.004,0,.006,.0015,q[1],.001))(fm((0.05,0.052,0.056),40,.4)));[TO.linie([(.034+i*.0105,-.012),(.034+i*.0105,.012)]) for i in range(5)];fase(*(lambda q:(q[0],OB,.0535,-.016,.0565,.016,.001,.003,.0006,q[1]))(fm((.95,.95,.9),20,.2)));TO.fertig(.8)
 # ================= Seiten, Boden, Rückwand =================
-seitenwand(SC,HEL,-.80,s0=SC.idx[1]+.05,ein=.015,sh=40,sp=.35);boden_rueck(TEP,HEL,.66,-.80,-1.2,.60,.86)
+seitenwand(SC,HEL,-.80,s0=SC.idx[1]+.05,ein=.015,sh=40,sp=.35);boden_rueck(TEP,HEL,.66,-.80,-1.2,.60,.90);eckleiste(SC,DE,.598,-.80,.90,(.40,.44,.47),r=.014)
 for s in(-1,1):# Türstreben und Nietreihen
     for q in(.10,SC.idx[4]-SC.idx[3]-.10):p0=SC.roh(s*(SC.idx[3]+q),-.050);sp_=teil('spant',HEL);sm_=_mat(sp_,(.96,.96,.96),NO,sh=40,sp=.35);rohr(sp_,[p0+np.array([-s*.010,-k*.62,0]) for k in np.linspace(0,1,10)],0,sm_,8,flach=(.034,.014))
     for q in np.arange(SC.idx[2]+.05,SC.L-.05,.040):p0=SC.p(s*q,-.038,.0);nn=SC.n(s*q,-.038);_dreh(_ni,lambda v,p0=p0,s=s:p0+np.array([-s*v[2],v[1],v[0]]),[(0,.0021),(.0008,.0016),(.0009,1e-4)],_nm,6)
@@ -89,5 +89,5 @@ for s in(-1,1):# Türen: Griffe, Taschen
     A=teil('strebe');am=_mat(A,(.40,.41,.425),sh=61,sp=.35);rohr(A,[(s*(.72+k*2.6),-.62+k*1.46,.05+k*.12) for k in np.linspace(0,1,14)],0,am,18,flach=(.135,.050))
 fluegel('fluegel',[(.56,.885,-.40,1.95),(1.4,.890,-.40,1.95),(3.0,.900,-.40,1.95),(4.6,.910,-.40,1.95)],None)
 haube('haube',[(-1.00,.60,.215,-.20),(-1.30,.585,.180,-.22),(-1.80,.530,.120,-.24),(-2.40,.455,.055,-.26),(-2.90,.370,-.015,-.28),(-3.15,.300,-.070,-.28)]);propeller(0,-.26,-3.16,.8,.20)
-for x in(-.27,.27):knueppel(x,(-.79,-.34),.46);pedale(x,-.56,-.84,ab=.085);sitz(x,-.24,.13,.44,POL,(1,1,1),.56,0)
+for x in(-.27,.27):knueppel(x,(-.79,-.34),.46);pedale(x,-.56,-.84,ab=.085);sitz(x,-.24,.13,.44,POL,(1,1,1),.56,0,boden=-.80)
 zusatz(ZUS)
