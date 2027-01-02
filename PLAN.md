@@ -567,5 +567,12 @@ Zu 206: auf den Bildern über dem Genfersee 20 und 26 Bilder pro Sekunde (Grafik
 
 Reihenfolge: 237, 238 → 239 → 240–244 → 245–247 → 248, 249 → 250.
 
+### 7. Neu nach 17.39 (Luis 2.1.2027)
+255. [ ] (Luis: «ich kann keinen Schub geben nach dem Abkoppeln des Schleppers») Sofort wichtig. Ursache gefunden: in js/groundops.js `pushTick` wartet die Bedingung «Schlepper noch nicht da» (bis 115 s) auch NACH dem Abkuppeln, erst danach laufen die 7,5 s und der Schub wird frei. Gemessen: L-330 in Zürich 123 s, L-32N in Genf 69 s gesperrt (/tmp/schub.js). Neu: nach dem Abkuppeln nicht mehr warten (`!p.weg`), Schubhebel schon vorher stellbar, frei sobald der Schlepper neben der Nase weg ist. Ziel: höchstens 7 s, dazu ein fester Test in tools/pruefung.sh
+253. [ ] (Luis: «bin ich lost oder ist das Triebwerk viel zu weit vorne») L-330: Lufteinlass stimmt zum Rumpf (21,05 m ab Nase, Airbus-Massblatt; im Foto gleich), Länge der Gondel auch. Im gleichen Blickwinkel wie das Foto liegt aber die Flügelvorderkante am Triebwerk rund 0,5 m zu weit hinten, die Gondel hängt rund 0,3 m zu tief, und die Aufhängung ist zu dünn – von oben klafft eine Lücke. Neu: Vorderkante, Höhe und Aufhängung nach Foto. Danach L-777, L-380 aussen und L-340 Stretch aussen gleich prüfen (Bild: ref/luis-bugs/2027-01-02-triebwerk-foto-und-spiel.jpg)
+254. [ ] (Luis: «und Fensterkamera ohne weisses Fenster, einfach POV aus dem Fenster ohne Fenster») Fensterplatz (Kamera 5): Kabinenwand und weissen Rahmen (`#pax`) weglassen, nur die freie Aussicht auf Flügel und Landschaft
+
+Reihenfolge: 255 → 254 → 253.
+
 ## Später / offen
 - Ideen-Doc aus Analysebericht 4 (noch nicht entschieden)
